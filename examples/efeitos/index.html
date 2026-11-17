@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="keynote">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Luz: da física ao sfumato</title>
+  <link rel="stylesheet" href="../../engine/slidex.css">
+  <link rel="stylesheet" href="../../themes/keynote.css">
+  <style>
+    /* 1 · paisagem em camadas (parallax) */
+    .dusk { background: linear-gradient(180deg, #070a1c 0%, #1b1840 38%, #6a3a5c 62%, #f0a35e 82%, #ffd9a0 100%); }
+    .dusk-sun { position: absolute; left: 62%; top: 52%; width: 260px; height: 260px; border-radius: 50%;
+      background: radial-gradient(circle, #fff6d8 0%, #ffd27a 45%, rgba(255, 170, 80, 0) 72%); filter: blur(2px); }
+    .opening .sx-display { font-size: 260px; max-width: none; }
+    .opening .sx-lead { color: rgba(255, 244, 230, 0.86); }
+
+    /* 3 · painel 3D */
+    .panel-stage { position: absolute; inset: 0; z-index: 1; }
+    .panel-copy { position: absolute; left: var(--sx-pad-x); top: var(--sx-pad-y); z-index: 2; max-width: 620px; display: flex; flex-direction: column; gap: 24px; }
+    .panel .sx-hero-type { top: 46%; font-size: 420px; color: color-mix(in oklab, var(--sx-text) 7%, transparent); }
+    .panel[data-state~="exploded"] .sx-hero-type { opacity: 0; transform: translate(-50%, -40%) scale(1.06); }
+    .panel .sx-marquee { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; width: 100%; z-index: 2; }
+    .layers { position: absolute; right: var(--sx-pad-x); top: 50%; transform: translateY(-50%); z-index: 2;
+      list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
+    .layers li { display: grid; grid-template-columns: 22px auto; gap: 4px 20px; align-items: center; font-size: 30px; font-weight: 600; }
+    .layers li small { grid-column: 2; font-size: 22px; font-weight: 400; color: var(--sx-text-muted); }
+    .layers i { width: 22px; height: 22px; border-radius: 6px; }
+
+    /* 4 · luz dura × difusa */
+    .light-ba { height: 640px; }
+
+    /* 5 · portal no rosto */
+    .face-lens { width: 560px; height: 560px; border-radius: 50%; flex: none;
+      background: url("assets/mona-lisa.jpg") -620px -532px / 2000px auto no-repeat;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 40px 120px -20px rgba(0, 0, 0, 0.9); }
+
+    /* 6 · pintura anotada */
+    .painting { height: 960px; aspect-ratio: 960 / 1431; flex: none; border-radius: 18px; }
+    .annot-copy { display: flex; flex-direction: column; gap: 36px; max-width: 760px; }
+    .annot-copy .sx-callout { font-size: 30px; }
+  </style>
+</head>
+<body>
+<main class="sx-deck" data-transition="fade">
+
+  <!-- 1 · PARALLAX: camadas que reagem ao mouse e "respiram" sozinhas -->
+  <section class="sx-slide opening sx-parallax sx-bottom">
+    <div class="dusk sx-layer" data-depth="0.15"></div>
+    <div class="dusk-sun" data-depth="0.25" data-range="90"></div>
+    <div class="sx-layer" data-depth="0.4">
+      <svg viewBox="0 0 1920 1080" preserveAspectRatio="none"><path d="M0 760 L180 690 L340 730 L520 640 L700 710 L880 650 L1060 720 L1260 630 L1440 700 L1640 650 L1920 720 V1080 H0 Z" fill="#3b2550"/></svg>
+    </div>
+    <div class="sx-layer" data-depth="0.7">
+      <svg viewBox="0 0 1920 1080" preserveAspectRatio="none"><path d="M0 850 L240 770 L420 820 L640 740 L860 830 L1080 760 L1300 840 L1520 770 L1720 830 L1920 790 V1080 H0 Z" fill="#221634"/></svg>
+    </div>
+    <div class="sx-layer" data-depth="1.2">
+      <svg viewBox="0 0 1920 1080" preserveAspectRatio="none"><path d="M0 950 C 320 900, 620 990, 980 940 S 1600 900, 1920 960 V1080 H0 Z" fill="#0d0a16"/></svg>
+    </div>
+    <h1 class="sx-display" data-anim="blur" data-duration="1600">Luz</h1>
+    <p class="sx-lead" data-anim="rise" data-delay="600">Da física do fóton ao sfumato de Leonardo.</p>
+    <aside class="sx-notes">Efeito: parallax em camadas (data-depth). Mexa o mouse: cada camada se move numa profundidade diferente. Parado, a cena "respira" sozinha. Inspirado no reel “Não é vídeo”.</aside>
+  </section>
+
+  <!-- 2 · ODÔMETRO -->
+  <section class="sx-slide sx-center sx-bg-inverse" data-transition="zoom">
+    <div class="sx-stat"><span data-anim="roll">1.361</span><span class="sx-muted" style="font-size:0.32em;letter-spacing:-0.02em"> W/m²</span></div>
+    <p class="sx-stat-label" data-anim="rise" data-delay="900">chegam do Sol a cada metro quadrado, no topo da atmosfera. É a chamada constante solar.</p>
+    <aside class="sx-notes">Efeito: data-anim="roll" — dígitos giram como um contador mecânico; os da direita giram mais. Inspirado nos números dos reels do carro e do painel solar.</aside>
+  </section>
+
+  <!-- 3 · 3D + TIPOGRAFIA GIGANTE + VISTA EXPLODIDA -->
+  <section class="sx-slide panel" data-transition="blur">
+    <div class="sx-hero-type sx-reacts">SOLAR</div>
+    <div class="panel-stage sx-scene" data-scene="painel"></div>
+    <div class="panel-copy">
+      <h2 class="sx-title" data-anim="rise">Um painel são cinco camadas</h2>
+      <p class="sx-lead" data-anim="rise" data-delay="150">Clique para desmontar.</p>
+    </div>
+    <ol class="layers" data-step data-state="exploded" data-anim="stagger" data-gap="140" data-delay="350">
+      <li><i style="background:#c9ced6"></i>Moldura<small>alumínio anodizado</small></li>
+      <li><i style="background:#bcd6ff"></i>Vidro temperado<small>protege e deixa a luz passar</small></li>
+      <li><i style="background:#1d3b7a"></i>Células de silício<small>onde o fóton vira corrente</small></li>
+      <li><i style="background:#e9e4d8"></i>EVA<small>encapsulante, sela as células</small></li>
+      <li><i style="background:#f4f4f2"></i>Backsheet<small>isola e protege a traseira</small></li>
+    </ol>
+    <div class="sx-marquee is-band" data-anim="fade" data-delay="500">
+      <div class="sx-marquee-track">
+        <span>Vidro temperado</span><span>Células de silício</span><span>EVA</span><span>Backsheet</span><span>Moldura de alumínio</span>
+      </div>
+    </div>
+    <aside class="sx-notes">Efeitos: cena 3D (Three.js) que segue o mouse; palavra gigante atrás do objeto; faixa de letreiro (marquee). No clique, data-state="exploded" desmonta o painel em camadas e revela a legenda. Inspirado nos reels do painel solar, do drone e do relógio.</aside>
+  </section>
+
+  <!-- 4 · ANTES / DEPOIS + MOSAICO -->
+  <section class="sx-slide">
+    <h2 class="sx-title" data-anim="rise">Fonte grande, sombra macia</h2>
+    <div class="sx-before-after light-ba" data-anim="tiles" data-cols="24" data-delay="200">
+      <svg viewBox="0 0 1664 640" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Luz dura: fonte pontual, sombra de borda nítida">
+        <defs>
+          <radialGradient id="ballHard" cx="30%" cy="28%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset="0.35" stop-color="#e9a873"/><stop offset="1" stop-color="#2a1208"/></radialGradient>
+        </defs>
+        <rect width="1664" height="640" fill="#17171b"/>
+        <rect y="420" width="1664" height="220" fill="#232329"/>
+        <circle cx="300" cy="90" r="16" fill="#fff"/>
+        <ellipse cx="1010" cy="480" rx="230" ry="40" fill="#050506"/>
+        <circle cx="832" cy="330" r="140" fill="url(#ballHard)"/>
+      </svg>
+      <div class="sx-after" data-step="1" data-anim="reveal" data-duration="1300">
+        <svg viewBox="0 0 1664 640" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Luz difusa: fonte grande, sombra suave com penumbra">
+          <defs>
+            <radialGradient id="ballSoft" cx="38%" cy="32%" r="80%"><stop offset="0" stop-color="#ffe3c4"/><stop offset="0.5" stop-color="#d98f5a"/><stop offset="1" stop-color="#5a2a14"/></radialGradient>
+            <filter id="soft" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="36"/></filter>
+            <linearGradient id="window" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0.15"/></linearGradient>
+          </defs>
+          <rect width="1664" height="640" fill="#1d1c22"/>
+          <rect y="420" width="1664" height="220" fill="#2a2930"/>
+          <rect x="120" y="40" width="420" height="200" rx="14" fill="url(#window)" opacity="0.9"/>
+          <ellipse cx="930" cy="485" rx="260" ry="55" fill="#060608" opacity="0.85" filter="url(#soft)"/>
+          <circle cx="832" cy="330" r="140" fill="url(#ballSoft)"/>
+        </svg>
+      </div>
+      <span class="sx-ba-tag is-left">Luz dura · fonte pontual</span>
+      <span class="sx-ba-tag is-right" data-step="1" data-anim="fade" data-delay="600">Luz difusa · fonte grande</span>
+    </div>
+    <aside class="sx-notes">Efeitos: mosaico de pixels (data-anim="tiles") na entrada; antes/depois com cortina (sx-before-after + data-step + reveal). Inspirado no interruptor “com/sem” do reel do Web Designer do Futuro.</aside>
+  </section>
+
+  <!-- 5 · PORTAL -->
+  <section class="sx-slide">
+    <div class="sx-row" style="gap:120px">
+      <div class="face-lens" data-portal data-anim="zoom" data-duration="1200"></div>
+      <div class="sx-stack-lg">
+        <h2 class="sx-title" data-anim="rise" data-delay="200">Leonardo pintou a luz difusa</h2>
+        <p class="sx-lead" data-anim="rise" data-delay="350">Sfumato: camadas tão finas que os contornos desaparecem em fumaça.</p>
+      </div>
+    </div>
+    <aside class="sx-notes">Efeito: no próximo clique, transição "portal" — a câmera mergulha no círculo (data-portal) e o próximo slide se abre de dentro dele. Inspirado na lente do drone.</aside>
+  </section>
+
+  <!-- 6 · IMAGEM ANOTADA -->
+  <section class="sx-slide" data-transition="portal">
+    <div class="sx-row" style="gap:96px;align-items:center">
+      <figure class="sx-annotate painting" style="margin:0">
+        <img src="assets/mona-lisa.jpg" alt="Mona Lisa, de Leonardo da Vinci">
+        <div class="sx-box" style="--x:35%;--y:19.5%;--w:23%;--h:7.5%" data-step="1" data-anim="lock">
+          <span class="sx-box-label">olhos <small>sem contorno</small></span>
+        </div>
+        <div class="sx-box is-accent is-below" style="--x:37.5%;--y:28.5%;--w:14.5%;--h:5.5%" data-step="2" data-anim="lock">
+          <span class="sx-box-label">sorriso <small>sombra nos cantos</small></span>
+        </div>
+        <div class="sx-pin is-below" style="--x:9%;--y:38%" data-step="3" data-anim="pop">
+          <span class="sx-pin-label">perspectiva aérea</span>
+        </div>
+      </figure>
+      <div class="annot-copy">
+        <h2 class="sx-title" data-anim="rise">Onde está o sfumato</h2>
+        <div class="sx-callout" data-step="1"><strong>Olhos</strong>Nenhuma linha separa pálpebra e pele: só gradação de tom.</div>
+        <div class="sx-callout" data-step="2"><strong>Sorriso</strong>Os cantos da boca somem na sombra. Por isso o sorriso “muda” conforme você olha.</div>
+        <div class="sx-callout" data-step="3"><strong>Paisagem</strong>Ao fundo, o ar azula e desfoca as montanhas: a distância vira luz.</div>
+      </div>
+    </div>
+    <aside class="sx-notes">Efeitos: caixas de detecção (sx-box + data-anim="lock") e pino com pulso (sx-pin), revelados passo a passo junto com a explicação. Inspirado nas caixas sobre a Mona Lisa do reel do Renascimento. Imagem: domínio público (Wikimedia Commons).</aside>
+  </section>
+
+  <!-- 7 · ENCERRAMENTO -->
+  <section class="sx-slide sx-center sx-bg-aurora sx-grain" data-transition="zoom">
+    <h2 class="sx-display" data-anim="words" data-gap="120">Luz é informação.</h2>
+    <p class="sx-lead" data-anim="fade" data-delay="900">Na célula solar, ela vira corrente. Na pintura, vira volume.</p>
+  </section>
+
+</main>
+<script src="../../engine/slidex.js"></script>
+<script>
+  // Painel solar procedural: cinco camadas que se separam no clique (onStep).
+  Slidex.scene('painel', ({ THREE, scene, camera, onFrame, onStep, pointer }) => {
+    camera.fov = 30;
+    camera.position.set(0, 5.2, 9.5);
+    camera.lookAt(0, 0.6, 0);
+    camera.updateProjectionMatrix();
+
+    scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x101018, 1.4));
+    const key = new THREE.DirectionalLight(0xffffff, 2.4);
+    key.position.set(4, 7, 4);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0xff9a5a, 1.6);
+    rim.position.set(-6, 2, -5);
+    scene.add(rim);
+
+    // Textura das células: grade 10×6 com barramentos prateados.
+    const cv = document.createElement('canvas');
+    cv.width = 1024; cv.height = 616;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#dfe3ea';
+    g.fillRect(0, 0, cv.width, cv.height);
+    const cols = 10, rows = 6, gap = 8;
+    const cw = (cv.width - gap * (cols + 1)) / cols;
+    const ch = (cv.height - gap * (rows + 1)) / rows;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x = gap + c * (cw + gap);
+        const y = gap + r * (ch + gap);
+        const grad = g.createLinearGradient(x, y, x + cw, y + ch);
+        grad.addColorStop(0, '#0b1733');
+        grad.addColorStop(1, '#1d3b7a');
+        g.fillStyle = grad;
+        g.fillRect(x, y, cw, ch);
+        g.fillStyle = 'rgba(210,220,235,0.85)';
+        [0.25, 0.5, 0.75].forEach((k) => g.fillRect(x + cw * k - 1.5, y, 3, ch));
+        g.fillStyle = 'rgba(210,220,235,0.12)';
+        for (let f = 6; f < ch; f += 6) g.fillRect(x, y + f, cw, 1);
+      }
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+
+    const Wd = 4.2, Dp = 2.5;
+    const group = new THREE.Group();
+    scene.add(group);
+    const side = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.6 });
+    const make = (h, mat) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(Wd, h, Dp), mat);
+      group.add(mesh);
+      return mesh;
+    };
+    const eva = () => new THREE.MeshStandardMaterial({ color: 0xf4efe2, transparent: true, opacity: 0.45, roughness: 0.4 });
+    const cellsMat = [side(0x0b1733), side(0x0b1733), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.2 }), side(0x0b1733), side(0x0b1733), side(0x0b1733)];
+
+    // Moldura: quatro barras de alumínio.
+    const frame = new THREE.Group();
+    const alu = new THREE.MeshStandardMaterial({ color: 0xc9ced6, metalness: 0.85, roughness: 0.32 });
+    const bar = (w, d, x, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.16, d), alu); m.position.set(x, 0, z); frame.add(m); };
+    bar(Wd + 0.16, 0.08, 0, Dp / 2 + 0.04);
+    bar(Wd + 0.16, 0.08, 0, -Dp / 2 - 0.04);
+    bar(0.08, Dp, Wd / 2 + 0.04, 0);
+    bar(0.08, Dp, -Wd / 2 - 0.04, 0);
+    group.add(frame);
+
+    // De baixo para cima. "base" = posição montada; "spread" = posição desmontada.
+    const layers = [
+      { obj: make(0.04, new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.85 })), base: 0.0 },
+      { obj: make(0.02, eva()), base: 0.03 },
+      { obj: make(0.03, cellsMat), base: 0.055 },
+      { obj: make(0.02, eva()), base: 0.08 },
+      { obj: make(0.05, new THREE.MeshPhysicalMaterial({ color: 0xcfe3ff, transparent: true, opacity: 0.18, roughness: 0.04, clearcoat: 1 })), base: 0.115 },
+      { obj: frame, base: 0.07 },
+    ];
+    const spread = [0, 0.75, 1.5, 2.25, 3.0, 3.75];
+
+    let target = 0;
+    let e = 0;
+    onStep((s, instant) => {
+      target = s >= 1 ? 1 : 0;
+      if (instant) e = target;
+    });
+    onFrame((t) => {
+      e += (target - e) * 0.055;
+      layers.forEach((L, i) => { L.obj.position.y = L.base + e * spread[i] - e * 1.6; });
+      group.rotation.y = -0.55 + Math.sin(t * 0.3) * 0.12 + pointer.x * 0.9;
+      group.rotation.x = 0.12 + pointer.y * 0.35 - e * 0.05;
+      group.position.x = -e * 1.1;
+    });
+  });
+</script>
+</body>
+</html>

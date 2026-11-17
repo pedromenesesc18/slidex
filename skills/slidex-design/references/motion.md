@@ -27,10 +27,13 @@ O engine anima com a Web Animations API, sem dependências. Toda entrada termina
 | `wipe` | Bloco que sobe de dentro de uma máscara |
 | `tilt` | Cartão/imagem que vem deitado em 3D e se levanta |
 | `words` | Título que entra palavra por palavra (capa) |
-| `stagger` | No **pai**: os filhos entram em sequência. `data-stagger="pop"` muda a entrada dos filhos; `data-gap="120"` o intervalo |
+| `stagger` | No **pai**: os filhos entram em sequência. `data-stagger="pop"` muda a entrada dos filhos; `data-gap="120"` o primeiro intervalo; os seguintes encolhem (`data-decay`, padrão 0,82; `1` = uniforme, evite) |
 | `draw` | SVG: traços se desenham (fluxogramas, setas, gráficos de linha) |
 | `count` | Número sobe de 0 até `data-count` |
+| `roll` | Odômetro: cada dígito gira numa roda até o valor (anos, preços, medidas) |
 | `grow` | Barras de gráfico crescem (horizontal; vertical dentro de `.sx-columns` ou com `data-axis="y"`) |
+| `lock` | Retícula que "trava" no alvo — caixas de detecção (`sx-box`) |
+| `tiles` | Mosaico de blocos que se desfaz revelando o conteúdo (num contêiner, não num `<img>`). `data-cols` |
 
 Modificadores: `data-delay="300"` (ms, somado ao atraso automático da transição), `data-duration="1200"`.
 
@@ -44,6 +47,10 @@ Elementos com `data-step` ficam escondidos até o apresentador avançar. Cada cl
 - `data-step="2"` em vários elementos = aparecem juntos.
 - Filhos com `data-anim` dentro de um step animam quando o step é revelado.
 - Voltar (←) esconde o último step; voltar de outro slide mostra o slide completo.
+
+**Armadilha:** passos sem número recebem números depois do maior número explícito do slide. Se você numerou algum passo, numere todos.
+
+Passos também podem mudar o **estado** do slide (`data-state`) ou um **valor** (`data-track` + `data-values`): vista explodida, zoom de câmera, vídeo que avança até uma marca, cena 3D que se desmonta. Veja `cinematic.md`.
 
 **Quando usar:** em aulas, sempre que a explicação tem ordem (passos de um processo, partes de uma fórmula, alternativas → resposta). Em pitch, para criar suspense antes de um número. Evite em slides de leitura rápida.
 
@@ -59,6 +66,7 @@ Defina o padrão no `<main class="sx-deck" data-transition="fade">` e sobrescrev
 | `zoom` | Mergulho com desfoque | Revelar número/frase de impacto, encerramento |
 | `blur` | Troca de foco | Mudança de assunto suave |
 | `cube` | Rotação 3D de cubo | Abertura de seção (1–2× por deck) |
+| `portal` | Mergulho através de um elemento `data-portal` do slide anterior (lente, olho, janela) | Ir "para dentro" de um detalhe (1× por deck) |
 | `none` | Corte seco | Antes/depois, comparação instantânea |
 
 `data-transition-duration="1200"` ajusta a duração.
@@ -83,9 +91,22 @@ Boas práticas:
 - Não coloque o elemento morph dentro de um pai com `data-anim`.
 - Use para continuidade: um gráfico que "abre" em detalhe, um item da agenda que vira título da seção, um produto que gira para mostrar outra face.
 
+## Elenco de cada slide
+
+Antes de pôr `data-anim`, decida os papéis (detalhes em `craft.md`):
+
+| Papel | Tratamento | Exemplo |
+|---|---|---|
+| Protagonista | Entra primeiro, com o movimento maior (`rise`, `blur`, `words`, `draw`, `roll`) | Título de capa, número, diagrama |
+| Apoio | Depois e com movimento menor (`rise` curto, `fade`) | Legenda, lead, rótulos |
+| Decoração | Só `fade`, ou nada | Pílulas, divisores, fundos |
+| Estático | Sem animação | Contêineres cujo conteúdo anima |
+
 ## Fundos vivos
 
 - `sx-bg-aurora`: manchas de cor em movimento lento. Uma vez por deck, na capa ou no encerramento.
+- `sx-parallax` + `data-depth`: camadas que reagem ao mouse e derivam sozinhas (veja `cinematic.md`).
+- `sx-marquee`: faixa de texto correndo em loop.
 - `sx-diagram .sx-flow`: tracejado em movimento contínuo sobre um caminho, para mostrar fluxo (energia, dados, dinheiro).
 - `sx-mark`: marca-texto que varre a palavra ao entrar.
 

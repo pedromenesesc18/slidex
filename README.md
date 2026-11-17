@@ -56,7 +56,7 @@ Abra `index.html` no navegador.
 | `pitch` | Empreendedorismo, negócios, investidores | Editorial e quente, Bricolage Grotesque |
 | `aula` | Aulas, cursos, conteúdo denso | Calmo e muito legível, Fraunces e Atkinson Hyperlegible |
 
-Para ver o mesmo conteúdo nos três temas, abra `examples/energia-solar/index.html` e aperte **T**.
+Para ver o mesmo conteúdo nos três temas, abra `examples/energia-solar/index.html` e aperte **T**. Para ver os efeitos cinematográficos (3D, parallax, portal, imagem anotada), abra `examples/efeitos/index.html` e mexa o mouse.
 
 ## Estrutura
 
@@ -71,11 +71,14 @@ scripts/
   export-pdf.mjs       PDF 1920×1080, um slide por página
   bundle.mjs           HTML único com engine, tema e imagens embutidos
   extract_pptx.py      extrai texto, notas, gráficos e imagens de um .pptx
+  scrub-video.sh       prepara vídeos (ex.: gerados por IA) para rolar quadro a quadro
 skills/
   slidex-create/       fluxo: briefing → materiais → roteiro → deck → QA → entrega
   slidex-design/       princípios, anti-padrões e referências (componentes, motion, visuais, narrativa, temas)
 commands/              /slidex:new, /slidex:review, /slidex:export
-examples/              deck de demonstração
+examples/
+  energia-solar/       aula de demonstração (troque o tema com T)
+  efeitos/             vitrine dos efeitos cinematográficos
 ```
 
 ## Engine em 30 segundos
@@ -89,10 +92,15 @@ examples/              deck de demonstração
 </section>
 ```
 
-- Entradas: `data-anim` = fade, rise, drop, left, right, zoom, pop, blur, reveal, wipe, tilt, words, stagger, draw (SVG), count, grow.
-- Passos: `data-step`.
-- Transições: `data-transition` = fade, slide, cover, zoom, blur, cube, none.
+- Entradas: `data-anim` = fade, rise, drop, left, right, zoom, pop, blur, reveal, wipe, tilt, lock, words, stagger (orgânico), draw (SVG), count, roll (odômetro), grow, tiles (mosaico).
+- Passos: `data-step`. Um passo pode mudar o estado do slide (`data-state`) ou um valor (`data-track` + `data-values`), por exemplo um vídeo que avança até uma marca ou uma vista explodida.
+- Transições: `data-transition` = fade, slide, cover, zoom, blur, cube, portal, none.
 - Morph entre slides consecutivos: `data-morph="id"`.
+- Cinematográfico:
+  - cenas 3D com Three.js (`data-scene` + `Slidex.scene()`);
+  - parallax em camadas (`sx-parallax` + `data-depth`);
+  - vídeo que segue o mouse (`data-scrub="pointer"`);
+  - imagem anotada (`sx-box`, `sx-pin`), visor (`sx-hud`), letreiro (`sx-marquee`), palavra gigante (`sx-hero-type`), antes/depois.
 - Extras: `data-tilt` (3D seguindo o mouse), `sx-math` (KaTeX), `data-fit` (ajusta texto à caixa).
 
 Referência completa em `skills/slidex-design/references/`.
@@ -101,9 +109,23 @@ Referência completa em `skills/slidex-design/references/`.
 
 - [x] **Fase 1:** engine, 3 temas, criação a partir de materiais, QA visual, PDF e HTML único
 - [ ] **Fase 2:** reestilizar decks existentes (PPTX/PDF/Google Slides), mantendo conteúdo e reconstruindo o design
-- [ ] **Fase 3:** biblioteca de visuais (cenas 3D com Three.js, mais diagramas prontos, transições inspiradas em sites de referência)
+- [x] **Fase 3a:** efeitos cinematográficos inspirados nos sites de referência (3D, vista explodida, parallax, vídeo guiado, portal, imagem anotada, odômetro, mosaico)
+- [ ] **Fase 3b:** biblioteca de cenas 3D e diagramas prontos para aula (moléculas, órbitas, campos, sólidos)
 - [ ] **Fase 4:** modo apresentador (janela com próximo slide e cronômetro), exportação para PPTX editável, mais temas
 
 ## Créditos
 
-Os princípios de design se inspiram em [Impeccable](https://github.com/pbakaus/impeccable) (Paul Bakaus, Apache-2.0), que cataloga os anti-padrões do "visual de IA", e na skill [apple-design](https://github.com/emilkowalski/skills) (Emil Kowalski), sobre motion fluido e físico. Nenhum código desses projetos foi copiado.
+Os princípios de design (`skills/slidex-design/references/craft.md`) são destilados e adaptados para slides a partir de duas fontes:
+- [Impeccable](https://github.com/pbakaus/impeccable) (Paul Bakaus, Apache-2.0): piso de qualidade e anti-padrões do "visual de IA";
+- [skills de Emil Kowalski](https://github.com/emilkowalski/skills) (MIT), em especial `apple-design` e `choreograph`: motion físico e coreografia.
+
+Nenhum código desses projetos foi copiado. Para trabalho de interface fora dos slides, vale instalar as skills originais:
+
+```
+npx impeccable install
+npx skills add https://github.com/emilkowalski/skills --skill apple-design
+```
+
+Os efeitos cinematográficos foram inspirados em páginas de referência publicadas pelo criador tommello.edit (Instagram).
+
+A imagem da Mona Lisa em `examples/efeitos/assets` é de domínio público (Wikimedia Commons).

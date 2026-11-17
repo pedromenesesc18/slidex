@@ -153,6 +153,7 @@ Só com citação real e atribuível.
   <p class="sx-lead">Definição em uma frase, com a <span class="sx-mark">palavra-chave</span> marcada.</p>
 </div>
 ```
+O termo fica separado da definição por um filete fino (nada de barra lateral colorida).
 
 ### Destaques (aula)
 ```html
@@ -223,6 +224,10 @@ Slide de foto inteira:
 <aside class="sx-notes">Roteiro do que falar. Pode ser longo.</aside>
 ```
 Tecla **N** mostra durante a apresentação.
+
+### Componentes cinematográficos
+
+Imagem anotada (`sx-annotate`, `sx-box`, `sx-pin`), visor (`sx-hud`), letreiro (`sx-marquee`), palavra gigante (`sx-hero-type` + `sx-subject`), antes/depois (`sx-before-after`), troca de destaque (`sx-swap`), parallax (`sx-parallax` + `sx-layer`) e cena 3D (`sx-scene`) estão documentados com exemplos em `cinematic.md`.
 
 ### Inclinação 3D
 `data-tilt` (ou `data-tilt="14"` para graus máximos) em cards/imagens: inclinam seguindo o mouse, com reflexo de luz.

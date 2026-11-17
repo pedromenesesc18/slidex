@@ -4,12 +4,20 @@
  * and scaled to fit any screen.
  *
  * Authoring API (HTML attributes):
- *   <section class="sx-slide" data-transition="fade|slide|cover|zoom|blur|cube|none">
- *   data-anim="fade|rise|drop|left|right|zoom|pop|blur|reveal|wipe|tilt|draw|count|grow|words|stagger"
+ *   <section class="sx-slide" data-transition="fade|slide|cover|zoom|blur|cube|portal|none">
+ *   data-anim="fade|rise|drop|left|right|zoom|pop|blur|reveal|wipe|tilt|lock|draw|count|roll|
+ *              grow|tiles|words|stagger"
  *   data-delay="ms"  data-duration="ms"
  *   data-step[="n"]          → element appears on the next advance (same n = together)
+ *   data-state="name"        → (on a step) adds "name" to the slide's data-state when revealed
+ *   data-track="--var|attr|currentTime" data-values="a|b|c"
+ *                            → value follows the step (CSS var, attribute, video time)
  *   data-morph="id"          → element flies between consecutive slides sharing the id
+ *   data-portal              → the "portal" transition dives through this element
  *   data-count="1234"        → animated counter (data-decimals, data-prefix, data-suffix)
+ *   data-depth="0.5"         → pointer parallax layer inside .sx-parallax
+ *   video[data-scrub="pointer"] → video time follows the pointer (character tracking)
+ *   data-scene="name"        → Three.js scene registered with Slidex.scene(name, setup)
  *   data-tilt                → 3D parallax tilt following the pointer
  *   data-fit                 → shrink text until it fits its box
  *   class="sx-math"          → TeX rendered with KaTeX (loaded on demand)
@@ -51,10 +59,19 @@
       { opacity: 0, transform: 'perspective(1400px) rotateX(28deg) translateY(80px)' },
       { opacity: 1, transform: 'none' },
     ],
+    // Targeting reticle locking onto its subject.
+    lock: [
+      { opacity: 0, transform: 'scale(1.35)' },
+      { opacity: 1, transform: 'scale(0.97)', offset: 0.7 },
+      { opacity: 1, transform: 'none' },
+    ],
     grow: null, // axis-dependent, see animateIn
   };
 
-  const DEFAULT_DURATION = { pop: 700, draw: 1600, count: 1800, grow: 1100, reveal: 900, wipe: 900, blur: 1000, tilt: 1100 };
+  const DEFAULT_DURATION = {
+    pop: 700, draw: 1600, count: 1800, grow: 1100, reveal: 900, wipe: 900, blur: 1000, tilt: 1100,
+    roll: 1500, tiles: 1400, lock: 650,
+  };
 
   const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -84,11 +101,27 @@
       const childAnim = parent.dataset.stagger || 'rise';
       const gap = Number(parent.dataset.gap || 110);
       const base = Number(parent.dataset.delay || 0);
+      // Gaps shrink as the group goes on (a wave, not a metronome). data-decay="1" = uniform.
+      const decay = Number(parent.dataset.decay || 0.82);
       parent.removeAttribute('data-anim');
+      let at = base;
       Array.from(parent.children).forEach((child, i) => {
+        if (i > 0) at += gap * Math.pow(decay, i - 1);
         if (!child.dataset.anim) child.dataset.anim = childAnim;
-        if (!child.dataset.delay) child.dataset.delay = String(base + i * gap);
+        if (!child.dataset.delay) child.dataset.delay = String(Math.round(at));
         if (parent.dataset.duration && !child.dataset.duration) child.dataset.duration = parent.dataset.duration;
+      });
+    });
+    // Odometer: every character becomes a column; digits roll on a 0–9 strip.
+    $$('[data-anim="roll"]', slide).forEach(buildRoll);
+    // Marquee: duplicate the track once so it loops seamlessly.
+    $$('.sx-marquee-track', slide).forEach((track) => {
+      if (track.dataset.sxDup) return;
+      track.dataset.sxDup = '1';
+      Array.from(track.children).forEach((c) => {
+        const copy = c.cloneNode(true);
+        copy.setAttribute('aria-hidden', 'true');
+        track.appendChild(copy);
       });
     });
     $$('[data-anim="words"]', slide).forEach((el) => {
@@ -104,6 +137,44 @@
       });
     });
   });
+
+  function buildRoll(el) {
+    if (el.dataset.sxRoll) return;
+    el.dataset.sxRoll = '1';
+    const text = el.textContent.trim();
+    el.setAttribute('aria-label', text);
+    el.textContent = '';
+    el.classList.add('sx-roll');
+    Array.from(text).forEach((ch) => {
+      const col = document.createElement('span');
+      col.className = 'sx-roll-col';
+      col.setAttribute('aria-hidden', 'true');
+      if (/\d/.test(ch)) {
+        const strip = document.createElement('span');
+        strip.className = 'sx-roll-strip';
+        // two turns of the wheel: 0–9 0–9, the target lives in the second turn
+        for (let k = 0; k < 20; k++) {
+          const d = document.createElement('span');
+          d.textContent = String(k % 10);
+          strip.appendChild(d);
+        }
+        strip.dataset.digit = ch;
+        col.appendChild(strip);
+      } else {
+        col.classList.add('is-static');
+        col.textContent = ch === ' ' ? ' ' : ch;
+      }
+      el.appendChild(col);
+    });
+  }
+
+  function rollStrips(el) { return $$('.sx-roll-strip', el); }
+  function setRollFinal(el, final) {
+    rollStrips(el).forEach((s) => {
+      s.getAnimations().forEach((a) => a.cancel());
+      s.style.transform = final ? `translateY(-${(10 + Number(s.dataset.digit)) * 5}%)` : 'translateY(0)';
+    });
+  }
 
   function splitWords(el) {
     const out = [];
@@ -156,7 +227,23 @@
     const groups = Array.from({ length: stepNumbers.length + 1 }, () => []);
     const animated = $$('[data-anim], [data-step], [data-count]', slide);
     animated.forEach((el) => groups[groupOf(el)].push(el));
-    return { slide, index, groups, steps: stepNumbers.length, notes: slide.querySelector('.sx-notes') };
+    // Step states: a revealed step with data-state="name" adds "name" to the slide's data-state.
+    const states = Array.from({ length: stepNumbers.length + 1 }, () => []);
+    stepEls.forEach((el) => {
+      if (el.dataset.state) states[stepNumbers.indexOf(order.get(el)) + 1].push(...el.dataset.state.split(/\s+/));
+    });
+    const baseState = slide.dataset.state || '';
+    // Step tracks: values that change with the step (CSS vars, attributes, video time).
+    const tracks = $$('[data-track]', slide).map((el) => ({
+      el,
+      prop: el.dataset.track,
+      values: (el.dataset.values || '').split('|').map((v) => v.trim()),
+    }));
+    return {
+      slide, index, groups, states, baseState, tracks,
+      steps: stepNumbers.length,
+      notes: slide.querySelector('.sx-notes'),
+    };
   });
 
   // ---------------------------------------------------------------- state
@@ -187,12 +274,52 @@
   function showFinal(el) {
     el.classList.add('sx-in');
     if (el.dataset.count != null) el.textContent = formatCount(el, Number(el.dataset.count));
+    if (el.dataset.sxRoll) setRollFinal(el, true);
+    removeTiles(el);
   }
 
   function hide(el) {
     el.getAnimations().forEach((a) => a.cancel());
     el.classList.remove('sx-in');
     if (el.dataset.anim === 'draw') resetDraw(el, true);
+    if (el.dataset.sxRoll) setRollFinal(el, false);
+    removeTiles(el);
+  }
+
+  // Pixel-mosaic reveal: a grid of tiles covering the element flips away in random order.
+  function removeTiles(el) {
+    const t = el.querySelector(':scope > .sx-tiles');
+    if (t) t.remove();
+  }
+
+  function playTiles(el, delay, duration) {
+    removeTiles(el);
+    const cols = Number(el.dataset.cols || 14);
+    const rect = { w: el.offsetWidth || 1, h: el.offsetHeight || 1 };
+    const rows = Math.max(1, Math.round(cols * rect.h / rect.w));
+    const grid = document.createElement('div');
+    grid.className = 'sx-tiles';
+    grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+    grid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+    if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    const n = cols * rows;
+    const order = Array.from({ length: n }, (_, i) => i);
+    // Seeded shuffle so the pattern is the same on every run.
+    let seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    const cells = [];
+    for (let i = 0; i < n; i++) { const c = document.createElement('i'); grid.appendChild(c); cells.push(c); }
+    el.appendChild(grid);
+    const spread = duration * 0.75;
+    let last = null;
+    order.forEach((cellIndex, k) => {
+      last = track(cells[cellIndex].animate(
+        [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.6)' }],
+        { duration: duration * 0.3, delay: delay + (k / n) * spread, easing: EASE.out, fill: 'both' }
+      ));
+    });
+    if (last) last.finished.then(() => { if (grid.isConnected) grid.remove(); }).catch(() => {});
   }
 
   function formatCount(el, value) {
@@ -276,6 +403,28 @@
       return;
     }
 
+    if (type === 'roll') {
+      el.classList.add('sx-in');
+      const strips = rollStrips(el);
+      strips.forEach((s, i) => {
+        s.getAnimations().forEach((a) => a.cancel());
+        const target = `translateY(-${(10 + Number(s.dataset.digit)) * 5}%)`;
+        s.style.transform = target;
+        // Rightmost digits spin longest, like a mechanical counter.
+        const extra = i * 140;
+        track(s.animate([{ transform: 'translateY(0)' }, { transform: target }],
+          { duration: duration + extra, delay, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' }));
+      });
+      track(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay, fill: 'backwards' }));
+      return;
+    }
+
+    if (type === 'tiles') {
+      el.classList.add('sx-in');
+      playTiles(el, delay, duration);
+      return;
+    }
+
     if (type === 'count') {
       el.classList.add('sx-in');
       const target = Number(el.dataset.count ?? parseFloat(el.textContent.replace(/[^\d.-]/g, '')));
@@ -333,6 +482,203 @@
     if (animate) playGroup(m, upToStep, baseDelay);
   }
 
+  // ---------------------------------------------------------------- step states & tracks
+  function applyStepEffects(m, s, instant = false) {
+    const names = [m.baseState];
+    for (let g = 1; g <= s; g++) names.push(...m.states[g]);
+    const value = names.filter(Boolean).join(' ');
+    if (value) m.slide.dataset.state = value; else delete m.slide.dataset.state;
+    m.slide.dataset.step = String(s);
+    m.tracks.forEach((t) => {
+      if (!t.values.length) return;
+      const v = t.values[Math.min(s, t.values.length - 1)];
+      applyTrack(t.el, t.prop, v, instant);
+    });
+    sceneStep(m, s, instant);
+  }
+
+  function applyTrack(el, prop, value, instant) {
+    if (prop.startsWith('--')) {
+      el.style.setProperty(prop, value);
+    } else if (prop === 'currentTime' && el instanceof HTMLMediaElement) {
+      seekVideo(el, Number(value), instant);
+    } else if (prop === 'class') {
+      const prev = el.dataset.sxTrackClass;
+      if (prev) prev.split(/\s+/).filter(Boolean).forEach((c) => el.classList.remove(c));
+      value.split(/\s+/).filter(Boolean).forEach((c) => el.classList.add(c));
+      el.dataset.sxTrackClass = value;
+    } else {
+      el.setAttribute(prop, value);
+    }
+  }
+
+  // Forward: play at natural speed and stop on the mark (smooth with any encoding).
+  // Backward: scrub frame by frame (smoothest with all-intra video, see visuals.md).
+  function seekVideo(v, t, instant) {
+    if (v._sxRaf) cancelAnimationFrame(v._sxRaf);
+    v.pause();
+    const ready = () => v.readyState >= 1;
+    const go = () => {
+      const target = Math.min(t, (v.duration || t) - 0.04);
+      if (instant || REDUCED || PRINT) { v.currentTime = target; return; }
+      const from = v.currentTime;
+      if (target > from + 0.01) {
+        v.playbackRate = Number(v.dataset.rate || 1);
+        v.play().catch(() => { v.currentTime = target; });
+        const watch = () => {
+          if (v.currentTime >= target - 0.02 || v.ended) { v.pause(); v.currentTime = target; return; }
+          v._sxRaf = requestAnimationFrame(watch);
+        };
+        v._sxRaf = requestAnimationFrame(watch);
+      } else if (target < from - 0.01) {
+        const dur = Math.min(1600, Math.max(400, (from - target) * 700));
+        const start = performance.now();
+        const tick = (now) => {
+          const k = Math.min(1, (now - start) / dur);
+          const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+          v.currentTime = from + (target - from) * e;
+          if (k < 1) v._sxRaf = requestAnimationFrame(tick);
+        };
+        v._sxRaf = requestAnimationFrame(tick);
+      }
+    };
+    if (ready()) go(); else v.addEventListener('loadedmetadata', go, { once: true });
+  }
+
+  // ---------------------------------------------------------------- pointer: parallax & scrub
+  const pointer = { x: 0, y: 0, tx: 0, ty: 0, last: 0 };
+  let pointerLoop = 0;
+  function onPointerMove(e) {
+    const r = deck.getBoundingClientRect();
+    pointer.tx = Math.max(-0.5, Math.min(0.5, (e.clientX - r.left) / r.width - 0.5));
+    pointer.ty = Math.max(-0.5, Math.min(0.5, (e.clientY - r.top) / r.height - 0.5));
+    pointer.last = performance.now();
+  }
+  function pointerTick(now) {
+    pointerLoop = requestAnimationFrame(pointerTick);
+    const slide = slides[current];
+    if (!slide) return;
+    const layers = slide._sxDepth || (slide._sxDepth = $$('[data-depth]', slide));
+    const scrubs = slide._sxScrub || (slide._sxScrub = $$('video[data-scrub="pointer"]', slide));
+    if (!layers.length && !scrubs.length) return;
+    // Idle: a slow drift so the scene keeps breathing when nobody touches the mouse.
+    if (now - pointer.last > 2500) {
+      pointer.tx = Math.sin(now / 3200) * 0.18;
+      pointer.ty = Math.cos(now / 4100) * 0.1;
+    }
+    pointer.x += (pointer.tx - pointer.x) * 0.06;
+    pointer.y += (pointer.ty - pointer.y) * 0.06;
+    layers.forEach((el) => {
+      const d = Number(el.dataset.depth);
+      const range = Number(el.dataset.range || 60);
+      el.style.transform = `translate3d(${(-pointer.x * d * range).toFixed(2)}px, ${(-pointer.y * d * range).toFixed(2)}px, 0) scale(${1 + Math.abs(d) * 0.06})`;
+    });
+    scrubs.forEach((v) => {
+      if (!v.duration) return;
+      const axis = v.dataset.axis === 'y' ? pointer.y : pointer.x;
+      const target = (axis + 0.5) * (v.duration - 0.05);
+      if (Math.abs(v.currentTime - target) > 0.03 && !v.seeking) v.currentTime = target;
+    });
+  }
+
+  // ---------------------------------------------------------------- 3D scenes (Three.js, on demand)
+  const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+  const sceneDefs = new Map();
+  const sceneInstances = [];
+  let threeModule = null;
+  let threeLoading = null;
+  let sceneLoop = 0;
+
+  function loadThree() {
+    if (threeModule) return Promise.resolve(threeModule);
+    if (!threeLoading) {
+      threeLoading = import(THREE_URL).then((m) => { threeModule = m; return m; }).catch((err) => {
+        console.warn('[slidex] Three.js não carregou:', err);
+        return null;
+      });
+    }
+    return threeLoading;
+  }
+
+  function registerScene(name, setup) {
+    sceneDefs.set(name, setup);
+    if (threeModule) initScenes();
+    else if ($$(`[data-scene="${name}"]`).length) loadThree().then(initScenes);
+  }
+
+  function initScenes() {
+    if (!threeModule) return;
+    const THREE = threeModule;
+    $$('[data-scene]').forEach((host) => {
+      if (host._sxScene || !sceneDefs.has(host.dataset.scene)) return;
+      const slide = host.closest('.sx-slide');
+      const canvas = host.tagName === 'CANVAS' ? host : host.appendChild(document.createElement('canvas'));
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: PRINT });
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.1, 200);
+      const inst = {
+        host, slide, renderer, scene, camera, THREE,
+        frames: [], steps: [], step: 0, t0: performance.now(), visible: false,
+        css: (name) => getComputedStyle(slide).getPropertyValue(name).trim(),
+      };
+      const api = {
+        THREE, scene, camera, renderer, canvas, host,
+        pointer, // smoothed pointer, -0.5..0.5
+        css: inst.css,
+        color: (name) => new THREE.Color(inst.css(name) || '#888'),
+        onFrame: (fn) => inst.frames.push(fn),
+        onStep: (fn) => inst.steps.push(fn),
+        get step() { return inst.step; },
+        get print() { return PRINT; },
+      };
+      host._sxScene = inst;
+      sizeScene(inst);
+      try { sceneDefs.get(host.dataset.scene)(api); } catch (err) { console.error('[slidex] cena', host.dataset.scene, err); }
+      sceneInstances.push(inst);
+      const m = model[slides.indexOf(slide)];
+      const s = PRINT ? m.steps : (slides.indexOf(slide) === current ? step : 0);
+      inst.step = s;
+      inst.steps.forEach((fn) => fn(s, true));
+      renderScene(inst, performance.now());
+    });
+    if (!sceneLoop && !PRINT) sceneLoop = requestAnimationFrame(sceneTick);
+  }
+
+  function sizeScene(inst) {
+    const w = inst.host.clientWidth || 800;
+    const h = inst.host.clientHeight || 450;
+    const dpr = Math.min(2, (window.devicePixelRatio || 1) * (PRINT ? 1 : Math.max(scale, 0.5)));
+    inst.renderer.setPixelRatio(dpr);
+    inst.renderer.setSize(w, h, false);
+    inst.camera.aspect = w / h;
+    inst.camera.updateProjectionMatrix();
+  }
+
+  function renderScene(inst, now) {
+    const t = (now - inst.t0) / 1000;
+    inst.frames.forEach((fn) => fn(t, now));
+    inst.renderer.render(inst.scene, inst.camera);
+  }
+
+  function sceneTick(now) {
+    sceneLoop = requestAnimationFrame(sceneTick);
+    sceneInstances.forEach((inst) => {
+      const live = inst.slide.classList.contains('sx-active') || inst.slide.classList.contains('sx-leaving');
+      if (live) renderScene(inst, now);
+    });
+  }
+
+  function sceneStep(m, s, instant) {
+    sceneInstances.forEach((inst) => {
+      if (inst.slide !== m.slide || inst.step === s) return;
+      inst.step = s;
+      inst.steps.forEach((fn) => fn(s, instant));
+    });
+  }
+
+  window.addEventListener('resize', () => sceneInstances.forEach(sizeScene));
+
   // ---------------------------------------------------------------- transitions
   function slideTransition(from, to, dir) {
     const kind = to.dataset.transition || deck.dataset.transition || 'fade';
@@ -374,6 +720,49 @@
         opts.duration = d * 1.2;
         break;
       }
+      case 'portal': {
+        // Dive through an element of the current slide (data-portal) — a lens, a window,
+        // a circle — and the next slide opens out of it.
+        const deckRect = deck.getBoundingClientRect();
+        const portal = (fwd ? from : to).querySelector('[data-portal]');
+        let cx = W / 2;
+        let cy = H / 2;
+        let r0 = 0;
+        if (portal) {
+          const pr = portal.getBoundingClientRect();
+          cx = (pr.left + pr.width / 2 - deckRect.left) / scale;
+          cy = (pr.top + pr.height / 2 - deckRect.top) / scale;
+          r0 = Math.min(pr.width, pr.height) / 2 / scale;
+        }
+        const r1 = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) + 40;
+        const at = `${cx.toFixed(1)}px ${cy.toFixed(1)}px`;
+        const zoom = Math.max(2, r1 / Math.max(r0, 60));
+        opts.duration = d * 1.4;
+        opts.easing = 'cubic-bezier(0.7, 0, 0.2, 1)';
+        if (fwd) {
+          outF = [
+            { transformOrigin: at, transform: 'scale(1)', filter: 'blur(0)' },
+            { transformOrigin: at, transform: `scale(${zoom.toFixed(2)})`, filter: 'blur(6px)' },
+          ];
+          inF = [
+            { clipPath: `circle(${r0.toFixed(1)}px at ${at})`, transformOrigin: at, transform: 'scale(0.6)' },
+            { clipPath: `circle(${r1.toFixed(1)}px at ${at})`, transformOrigin: at, transform: 'scale(1)' },
+          ];
+          to.style.zIndex = '2';
+        } else {
+          // Going back: the current slide shrinks into the portal of the previous one.
+          outF = [
+            { clipPath: `circle(${r1.toFixed(1)}px at ${at})`, transformOrigin: at, transform: 'scale(1)' },
+            { clipPath: `circle(${r0.toFixed(1)}px at ${at})`, transformOrigin: at, transform: 'scale(0.6)' },
+          ];
+          inF = [
+            { transformOrigin: at, transform: `scale(${zoom.toFixed(2)})`, filter: 'blur(6px)' },
+            { transformOrigin: at, transform: 'scale(1)', filter: 'blur(0)' },
+          ];
+          from.style.zIndex = '2';
+        }
+        break;
+      }
       case 'fade':
       default:
         outF = [{ opacity: 1 }, { opacity: 0 }];
@@ -412,6 +801,7 @@
       anims.forEach((a) => a.cancel());
       from.classList.remove('sx-leaving', 'sx-active');
       from.style.zIndex = '';
+      to.style.zIndex = '';
       pairs.forEach(([src, dst]) => {
         src.style.opacity = '';
         delete dst.dataset.morphActive;
@@ -473,6 +863,7 @@
     if (index === current) {
       step = Math.min(stepTo, model[index].steps);
       setSlideState(model[index], step, false);
+      applyStepEffects(model[index], step, true);
       updateUI();
       return;
     }
@@ -482,6 +873,8 @@
     step = Math.min(stepTo, model[index].steps);
 
     const m = model[index];
+    if (prev >= 0) $$('video', slides[prev]).forEach((v) => { cancelAnimationFrame(v._sxRaf); v.pause(); });
+    applyStepEffects(m, step, true);
     let delay = 0;
     if (prev >= 0 && !instant) {
       // Hide everything that will animate before the slide becomes visible.
@@ -505,6 +898,7 @@
       finishTransition();
       step += 1;
       playGroup(m, step, 0);
+      applyStepEffects(m, step, false);
       updateUI();
       document.dispatchEvent(new CustomEvent('slidex:step', { detail: { index: current, step } }));
     } else if (current < slides.length - 1) {
@@ -517,6 +911,7 @@
     if (step > 0) {
       (m.groups[step] || []).forEach(hide);
       step -= 1;
+      applyStepEffects(m, step, false);
       updateUI();
     } else if (current > 0) {
       goto(current - 1, { stepTo: model[current - 1].steps });
@@ -622,6 +1017,8 @@
         toggleMarkers(e, true);
       });
       $$('[data-count]', clone).forEach((e) => { e.textContent = formatCount(e, Number(e.dataset.count)); });
+      $$('[data-sx-roll]', clone).forEach((e) => setRollFinal(e, true));
+      $$('.sx-tiles', clone).forEach((e) => e.remove());
       inner.appendChild(clone);
       cell.appendChild(inner);
       const label = document.createElement('span');
@@ -758,6 +1155,7 @@
     slides.forEach((s) => s.classList.add('sx-active', 'sx-static'));
     model.forEach((m) => {
       m.groups.forEach((els) => els.forEach((el) => { showFinal(el); }));
+      applyStepEffects(m, m.steps, true);
       onEnterSlide(m);
     });
     current = 0;
@@ -771,9 +1169,17 @@
       root.classList.add('sx-ready');
       if (current === start && step === 0) playGroup(model[current], 0, 150);
     });
+    stage.addEventListener('pointermove', onPointerMove);
+    pointerLoop = requestAnimationFrame(pointerTick);
   }
 
-  Promise.all([mathReady, document.fonts ? document.fonts.ready : null]).then(() => {
+  // Scenes: Three.js loads only when the deck has a [data-scene]. Inline deck scripts
+  // register their scenes (Slidex.scene) before the async import resolves.
+  const scenesReady = $$('[data-scene]').length
+    ? loadThree().then(() => new Promise((r) => setTimeout(r, 30))).then(() => { initScenes(); })
+    : Promise.resolve();
+
+  Promise.all([mathReady, scenesReady, document.fonts ? document.fonts.ready : null]).then(() => {
     root.classList.add('sx-loaded');
   });
 
@@ -786,6 +1192,7 @@
     next,
     prev,
     overview: toggleOverview,
-    ready: () => Promise.all([mathReady, document.fonts ? document.fonts.ready : null]),
+    ready: () => Promise.all([mathReady, scenesReady, document.fonts ? document.fonts.ready : null]),
+    scene: registerScene,
   };
 })();

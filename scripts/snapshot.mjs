@@ -81,7 +81,7 @@ const report = await page.evaluate(() => {
     for (const el of all) {
       const cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
-      if (el.closest('[data-bleed]')) continue;
+      if (el.closest('[data-bleed], [data-depth], .sx-tiles')) continue;
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) continue;
 
@@ -104,7 +104,9 @@ const report = await page.evaluate(() => {
       }
 
       // 2. Text clipped by its own box.
-      if (cs.overflow !== 'visible' && el.matches(':not(svg *, img, video, canvas, .sx-bar-track, .sx-split-visual, .sx-media)')) {
+      // Components that clip on purpose (odometer wheels, tickers, framed media) are skipped.
+      const INTENTIONAL_CLIP = 'svg *, img, video, canvas, .sx-bar-track, .sx-split-visual, .sx-media, .sx-roll-col, .sx-marquee, .sx-annotate, .sx-before-after, .sx-parallax, .sx-scene, [data-clip-ok]';
+      if (cs.overflow !== 'visible' && !el.matches(INTENTIONAL_CLIP)) {
         if (el.scrollHeight > el.clientHeight + 3 || el.scrollWidth > el.clientWidth + 3) {
           const hasText = Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim()) || el.innerText.trim().length > 0;
           if (hasText && !el.classList.contains('sx-slide')) issues.push({ level: 'error', type: 'clipped', msg: `texto cortado: ${label(el)}` });
@@ -136,8 +138,14 @@ const report = await page.evaluate(() => {
     });
 
     // 5. Density.
-    const clone = slide.cloneNode(true);
-    clone.querySelectorAll('.sx-notes, .katex-mathml, svg').forEach((n) => n.remove());
+    // Read text the way the audience does: odometers by their label, no duplicated ticker copies.
+    const readable = (node) => {
+      const c = node.cloneNode(true);
+      c.querySelectorAll('.sx-roll').forEach((r) => { r.textContent = r.getAttribute('aria-label') || ''; });
+      c.querySelectorAll('.sx-notes, .katex-mathml, svg, [aria-hidden="true"]').forEach((n) => n.remove());
+      return c;
+    };
+    const clone = readable(slide);
     const words = (clone.textContent || '').trim().split(/\s+/).filter(Boolean).length;
     if (words > 120) issues.push({ level: 'warn', type: 'dense', msg: `${words} palavras — divida em mais slides ou mova para as notas` });
     else if (words > 80) issues.push({ level: 'info', type: 'dense', msg: `${words} palavras — confira se está denso demais` });
@@ -148,7 +156,7 @@ const report = await page.evaluate(() => {
     const title = slide.querySelector('.sx-display, .sx-title, h1, h2, .sx-quote, .sx-term, .sx-stat');
     return {
       index: i + 1,
-      title: title ? title.textContent.trim().replace(/\s+/g, ' ').slice(0, 80) : '',
+      title: title ? readable(title).textContent.trim().replace(/\s+/g, ' ').slice(0, 80) : '',
       layout: slide.className.replace(/\bsx-(slide|active|static)\b/g, '').trim(),
       words,
       hasNotes: !!slide.querySelector('.sx-notes'),

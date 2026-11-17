@@ -16,6 +16,8 @@ Regra de ouro: **o visual precisa mostrar o mecanismo real**, não ser ilustraç
 | Proporção única | `sx-stat` com número grande |
 | Fórmula | `sx-formula` + `sx-legend` |
 | Produto / tela | Screenshot em `sx-media` com `data-tilt` ou moldura |
+| Objeto físico com partes internas | Cena 3D com vista explodida por passo, ou camadas PNG com `data-state` (`cinematic.md`) |
+| Detalhes de uma imagem (obra, anatomia, mapa) | Imagem anotada com `sx-box` / `sx-pin` por passo (`cinematic.md`) |
 
 ## Diagramas SVG — regras
 
@@ -84,6 +86,7 @@ Desenhe ícones simples em SVG inline (traço 3 px, `stroke="currentColor"`, can
 - Prefira imagens que o usuário forneceu; copie para `assets/` e referencie por caminho relativo.
 - Para conceitos, prefira **diagramas desenhados em SVG** a fotos genéricas.
 - Fotos de banco de imagens só se o usuário pedir, com licença compatível e crédito em `sx-caption`. Nunca faça hotlink de imagens aleatórias.
-- Imagens geradas por IA (fotografia/ilustração realista) exigem uma API externa: se o usuário quiser, combine o fluxo com ele e salve o arquivo em `assets/`.
+- Imagens e vídeos gerados por IA (fotografia realista, personagem, produto girando) vêm de ferramentas externas (ex.: Midjourney, Kling, Runway, Veo). Você não gera esses arquivos; você **escreve o prompt** para o usuário gerar e depois integra o resultado. Peça: fundo liso na cor do tema, câmera parada, 3–8 s, sem texto na imagem. Vídeos passam por `scripts/scrub-video.sh` antes de entrar no deck (veja `cinematic.md`).
+- Objetos e conceitos 3D que dá para modelar com formas simples (painel, molécula, órbita, sólido geométrico, peças empilhadas) ficam melhores como **cena Three.js procedural**: nítidos, interativos e animáveis por passo, sem depender de arquivo externo.
 - Texto sobre foto: sempre com overlay (`sx-full-bleed` já aplica um degradê).
 - Screenshot de produto: `sx-media` com `data-tilt` e sombra do tema; recorte para mostrar só a parte relevante.

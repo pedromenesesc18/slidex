@@ -7,7 +7,7 @@ description: Cria do zero uma apresentação Slidex (HTML com motion, transiçõ
 
 `SLIDEX` = raiz do plugin (dois níveis acima desta skill: `../../`). Scripts em `SLIDEX/scripts/`, exigem Node 18+ e, para QA/PDF, Playwright.
 
-**Antes de escrever qualquer slide, leia `SLIDEX/skills/slidex-design/SKILL.md`** e, conforme a necessidade, as referências dela (`components.md` é obrigatória na primeira vez).
+**Antes de escrever qualquer slide, leia `SLIDEX/skills/slidex-design/SKILL.md`** e, conforme a necessidade, as referências dela (`components.md` e `craft.md` são obrigatórias na primeira vez; `cinematic.md` quando o deck pedir momentos de impacto).
 
 ## Fluxo
 
@@ -65,6 +65,8 @@ Ao escrever:
 - Use **só** classes e atributos documentados em `components.md` e `motion.md`. CSS próprio vai no `<style>` do deck, usando as variáveis `--sx-*`.
 - Cada slide com `<aside class="sx-notes">` contendo o roteiro de fala (o conteúdo detalhado que saiu do slide vai aqui).
 - Diagramas em SVG inline seguindo `visuals.md` — calcule as coordenadas.
+- Momentos cinematográficos (3D, vista explodida, portal, imagem anotada, parallax, odômetro): escolha **um por seção** no roteiro, onde a virada da narrativa pede, seguindo `cinematic.md`.
+- Se o deck ganharia com vídeo ou imagem que só uma IA de imagem/vídeo produz, entregue o slide funcionando com um visual provisório (SVG ou cena 3D) e escreva o prompt para o usuário gerar o arquivo. Quando ele trouxer, rode `bash SLIDEX/scripts/scrub-video.sh` nos vídeos e troque o provisório.
 - Para decks grandes (> 15 slides), escreva em blocos (seção por seção) editando o arquivo, para manter cada passo verificável.
 - Dados: só o que está nos materiais ou é fato bem estabelecido. Na dúvida, `[confirmar]` + avise o usuário.
 
@@ -85,7 +87,7 @@ Depois **olhe as imagens** (Read no `contact-sheet.png` e nos slides com problem
 - Diagramas legíveis, setas conectando nos lugares certos?
 - Anti-padrões da `slidex-design`?
 
-Corrija e rode o QA de novo. Repita até zerar erros e não haver problema visual óbvio (normalmente 2–3 rodadas). O snapshot mostra o **estado final** de cada slide; para checar uma animação específica, abra com Playwright sem `?print`, use `Slidex.goto(n)` e capture quadros durante a animação.
+Corrija e rode o QA de novo. Repita até zerar erros e não haver problema visual óbvio (normalmente 2–3 rodadas). O snapshot mostra o **estado final** de cada slide; para checar uma animação específica, abra com Playwright sem `?print`, use `Slidex.goto(n)`, avance com `page.keyboard.press('ArrowRight')` e capture quadros durante a animação (`page.screenshot` após 300–800 ms). Faça isso sempre em slides com 3D, portal, morph ou vídeo guiado.
 
 ### 6. Entregar
 

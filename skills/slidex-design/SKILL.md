@@ -12,7 +12,9 @@ Arquivos de referência (leia sob demanda, não todos de uma vez):
 | Arquivo | Quando ler |
 |---|---|
 | `references/components.md` | Antes de escrever HTML de slides — catálogo completo de layouts e componentes com snippets prontos |
+| `references/craft.md` | Antes de escrever ou revisar — piso de qualidade, o que recusar, coreografia (Impeccable + Emil Kowalski) |
 | `references/motion.md` | Ao coreografar animações, builds (passos) e transições, incluindo morph |
+| `references/cinematic.md` | Para momentos "uau": 3D, vista explodida, parallax, vídeo guiado pelo mouse, portal, imagem anotada, odômetro, mosaico |
 | `references/visuals.md` | Ao criar fluxogramas, diagramas, gráficos, fórmulas, ícones ou imagens |
 | `references/narrative.md` | Ao estruturar o roteiro: pitch, lançamento de produto, aula densa |
 | `references/themes.md` | Ao escolher tema ou adaptar cores/fontes de uma marca |
@@ -27,19 +29,24 @@ O engine fica em `../../engine/` (relativo a esta skill) e os temas em `../../th
 4. **Espaço vazio é intencional.** O canvas é 1920×1080 com margens de 128/104 px. Não encha os cantos. Alinhe tudo à mesma borda esquerda (ou centralize tudo) — nunca misture.
 5. **Ritmo entre slides.** Alterne densidades: slide de conteúdo → slide de respiro (número, frase, imagem) → conteúdo. Use `sx-bg-accent` ou `sx-bg-inverse` em aberturas de seção para criar capítulos. Nunca 3 slides seguidos com o mesmo layout.
 6. **Mostre, não liste.** Antes de usar bullets, pergunte: isto é um processo (→ `sx-steps` ou fluxograma), uma comparação (→ `sx-compare`), uma evolução (→ `sx-timeline`), uma proporção (→ `sx-bars`), uma relação (→ diagrama SVG)? Bullets são o último recurso, e no máximo 4.
-7. **Motion com propósito.** Animação revela ordem e causalidade — nunca enfeita. Entradas rápidas (≤ 900 ms), easing de desaceleração, escalonamento curto. Um efeito "uau" por seção, não por slide. Veja `references/motion.md`.
-8. **Cor com função.** Um acento por tema, usado para *o que importa* (a barra vencedora, o termo-chave, o passo atual). O resto fica neutro. Gradientes só em números/títulos de impacto (`sx-gradient-text`), nunca em blocos de texto.
+7. **Motion com propósito.** Animação revela ordem e causalidade — nunca enfeita. Entradas rápidas (≤ 900 ms), easing de desaceleração, escalonamento curto e não uniforme. Defina o protagonista de cada slide; o resto apoia ou fica parado. Um efeito "uau" por seção, não por slide. Veja `references/motion.md` e `references/craft.md`.
+8. **Cor com função.** Um acento por tema, usado para *o que importa* (a barra vencedora, o termo-chave, o passo atual). O resto fica neutro. Ênfase por peso, tamanho e cor sólida; texto em gradiente é exceção rara (um número de impacto num deck `keynote`).
 9. **Legível do fundo da sala.** Corpo ≥ 30 px, legendas ≥ 22 px no canvas. Contraste ≥ 4,5:1 para texto normal. O QA mede os dois.
 10. **Dados são sagrados.** Nunca invente números, datas, citações ou fontes. Se o material do usuário não traz o dado, use texto qualitativo ou marque `[confirmar]` e avise.
 
 ## Anti-padrões (o "visual de IA" que devemos evitar)
 
 - Título genérico em todo slide + 5 bullets embaixo. É o pecado nº 1.
-- Ícone em quadradinho arredondado em cima de cada card, em todo slide.
+- Kicker (rótulo em caixa alta) acima de todo título. Só use quando orienta (parte da aula, seção do pitch).
+- Grade de cards iguais (ícone + título + texto) como estrutura padrão; ícone em quadradinho arredondado em cada card.
 - Cards dentro de cards; bordas + sombra + fundo, tudo junto no mesmo elemento.
-- Gradiente roxo→azul, glassmorphism sem motivo, brilho em tudo.
+- Borda colorida grossa na lateral de destaques e citações.
+- Gradiente roxo→azul, texto em gradiente, glassmorphism sem motivo, brilho em tudo.
+- O "visual padrão de IA": fundo creme + título em serifa fina + destaque em itálico + botões-pílula.
 - Texto cinza claro sobre fundo colorido; texto sobre foto sem overlay.
-- Todos os elementos animando ao mesmo tempo, ou cada palavra voando de um lado diferente.
+- Todos os elementos animando ao mesmo tempo, escalonamento de metrônomo (intervalos iguais), ou cada palavra voando de um lado diferente.
+- Pai e filhos animando a entrada juntos (duas camadas de entrada).
+- Efeito cinematográfico em todo slide. 3D, portal e parallax são para viradas, não para rotina.
 - Emojis como ícones; clip-art; fotos de banco de imagem genéricas ("pessoas apertando as mãos").
 - Centralizar parágrafos longos. Texto centralizado só para frases curtas de impacto.
 - Fontes de sistema/Inter por padrão quando há um tema definido — use as fontes do tema.
@@ -61,6 +68,7 @@ Se o usuário tem marca (cores/fonte), mantenha o tema mais próximo e sobrescre
 - [ ] Nenhum slide com mais de um elemento dominante.
 - [ ] Pelo menos 1 diagrama/visual a cada 4 slides de conteúdo.
 - [ ] Aberturas de seção visualmente distintas (fundo de acento/inverso).
-- [ ] Builds (`data-step`) onde a ordem da explicação importa — especialmente em aulas.
+- [ ] Builds (`data-step`) onde a ordem da explicação importa — especialmente em aulas. Em slides que sincronizam vários elementos por passo, todos os passos numerados explicitamente.
+- [ ] 1 momento cinematográfico por seção, no máximo (`cinematic.md`), e o estado final dele legível no PDF.
 - [ ] Notas do apresentador em todo slide de conteúdo.
 - [ ] `node scripts/snapshot.mjs` sem erros; contact sheet revisado visualmente.
