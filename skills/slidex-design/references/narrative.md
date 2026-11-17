@@ -12,7 +12,7 @@ Antes de abrir o HTML, escreva o roteiro. Cada slide = **uma frase-mensagem** (q
 
 ## Pitch / empreendedorismo (10–14 slides)
 
-1. **Capa** — nome + promessa em uma linha (`sx-display`, `sx-bg-glow`).
+1. **Capa** — nome + promessa em uma linha (`sx-display`; fundo sólido ou imagem de verdade).
 2. **Problema** — dor concreta, de preferência com um número ou uma história (`sx-stat` ou citação real).
 3. **Por que agora** — mudança no mundo que abre a janela.
 4. **Solução** — o produto em uma frase + visual (screenshot com `data-tilt` ou diagrama).
@@ -29,7 +29,7 @@ Tema sugerido: `pitch`. Motion: contido; um `zoom` no número de tração, `cube
 
 ## Lançamento de produto / apresentação de projeto (10–20 slides)
 
-1. **Abertura cinematográfica** — 1 palavra ou o produto sozinho no palco (`keynote`, `sx-bg-aurora`, `blur`).
+1. **Abertura cinematográfica** — 1 palavra ou o produto sozinho no palco (`keynote`, `blur`, cena 3D ou parallax — veja `cinematic.md`).
 2. **O contexto** — o mundo antes (uma frase, `sx-center`).
 3. **A revelação** — produto em destaque, entrada `zoom`/`tilt`, morph do logo.
 4. **3 pilares** — o que muda (um slide por pilar, não 3 bullets): título-benefício + visual.

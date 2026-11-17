@@ -20,7 +20,7 @@ Cada tema é um arquivo CSS em `themes/` que define variáveis dentro de `[data-
 | `--sx-inverse-bg`, `--sx-inverse-text`, `--sx-inverse-accent` | Slides `sx-bg-inverse` |
 | `--sx-font-display`, `--sx-font-body`, `--sx-font-mono` | Famílias tipográficas |
 | `--sx-display-weight`, `--sx-title-weight`, `--sx-display-tracking`, `--sx-title-tracking`, `--sx-display-leading` | Personalidade dos títulos |
-| `--sx-size-*` | Escala: display 164, title 92, h3 48, lead 42, body 34, small 25, kicker 24 |
+| `--sx-size-*` | Escala: display 164, title 92, h3 48, lead 42, body 34, small 25, capítulo 22 |
 | `--sx-radius`, `--sx-radius-sm`, `--sx-shadow` | Forma e profundidade |
 | `--sx-gradient`, `--sx-glow` | Gradiente de texto de impacto; brilho de fundo |
 
@@ -48,4 +48,4 @@ Regras:
 
 ## Criando um tema novo
 
-Copie o tema mais próximo para `themes/novo.css`, troque o seletor para `[data-theme="novo"]` e ajuste os tokens. Defina uma "assinatura" do tema em 2–4 regras específicas no fim do arquivo (ex.: o keynote tem cards com luz interna; a aula tem kicker monoespaçado). Evite o visual-padrão de IA: fundo creme + serifa fina + itálico + gradiente roxo.
+Copie o tema mais próximo para `themes/novo.css`, troque o seletor para `[data-theme="novo"]` e ajuste os tokens. Defina uma "assinatura" do tema em 2–4 regras específicas no fim do arquivo (ex.: o keynote tem cards com luz interna; a aula pinta o capítulo no acento). Evite o visual-padrão de IA: fundo creme, serifa fina em itálico, gradiente roxo/ciano e as fontes batidas (Inter, Roboto, Fraunces, Geist, Plus Jakarta Sans, Space Grotesk). O QA marca todos com `[IA]`.

@@ -40,7 +40,16 @@ Se uma ferramenta não existir no ambiente, tente a alternativa (ex.: `python3 -
 
 Leia **tudo** antes de roteirizar. Anote: conceitos, dados (com fonte), exemplos, imagens aproveitáveis, termos técnicos.
 
-### 3. Roteiro (`outline.md`)
+### 3. Direção visual (`DIRECAO.md`)
+
+Antes do roteiro, decida o mundo visual seguindo `SLIDEX/skills/slidex-design/references/direction.md`:
+- público, cena de uso (sala clara com projetor? palco escuro? tela de notebook?), registro;
+- tema de partida, ajustes de tokens, fontes, tipo de imagem, registro de motion;
+- 3 coisas que este deck **não** vai fazer.
+
+Escreva isso em `DIRECAO.md` na pasta do deck (curto: 10–20 linhas). Se o usuário trouxe referências que ama (sites, vídeos, decks), use `SLIDEX/skills/slidex-refine/references/learn-taste.md` para extrair a direção delas. Em decks rápidos, a direção pode ser 3 linhas, mas precisa existir: "tema aula sem mudanças" também é uma decisão.
+
+### 4. Roteiro (`outline.md`)
 
 Na pasta do deck, escreva `outline.md` com uma linha por slide:
 
@@ -53,7 +62,7 @@ Aplique a estrutura de `references/narrative.md` do tipo escolhido e o teste da 
 - Deck com mais de ~10 slides, ou material extenso: **mostre o roteiro ao usuário** (títulos numerados + 1 linha sobre o visual) e peça ok antes de construir — é barato mudar agora.
 - Deck curto ou usuário pediu para ir direto: siga e mostre o roteiro no final.
 
-### 4. Criar o deck
+### 5. Criar o deck
 
 ```bash
 node SLIDEX/scripts/new-deck.mjs <pasta-do-deck> --theme <keynote|pitch|aula> --title "Título"
@@ -64,13 +73,14 @@ Isso cria `index.html` (com capa e encerramento de exemplo), `slidex/` (engine +
 Ao escrever:
 - Use **só** classes e atributos documentados em `components.md` e `motion.md`. CSS próprio vai no `<style>` do deck, usando as variáveis `--sx-*`.
 - Cada slide com `<aside class="sx-notes">` contendo o roteiro de fala (o conteúdo detalhado que saiu do slide vai aqui).
+- Seções: `data-chapter="Nome"` no slide que abre cada seção (o engine mostra o nome no canto). Nada de rótulo em caixa alta acima do título.
 - Diagramas em SVG inline seguindo `visuals.md` — calcule as coordenadas.
 - Momentos cinematográficos (3D, vista explodida, portal, imagem anotada, parallax, odômetro): escolha **um por seção** no roteiro, onde a virada da narrativa pede, seguindo `cinematic.md`.
 - Se o deck ganharia com vídeo ou imagem que só uma IA de imagem/vídeo produz, entregue o slide funcionando com um visual provisório (SVG ou cena 3D) e escreva o prompt para o usuário gerar o arquivo. Quando ele trouxer, rode `bash SLIDEX/scripts/scrub-video.sh` nos vídeos e troque o provisório.
 - Para decks grandes (> 15 slides), escreva em blocos (seção por seção) editando o arquivo, para manter cada passo verificável.
 - Dados: só o que está nos materiais ou é fato bem estabelecido. Na dúvida, `[confirmar]` + avise o usuário.
 
-### 5. QA visual (obrigatório)
+### 6. QA visual (obrigatório)
 
 ```bash
 node SLIDEX/scripts/snapshot.mjs <pasta-do-deck>
@@ -78,7 +88,8 @@ node SLIDEX/scripts/snapshot.mjs <pasta-do-deck>
 
 Gera `<pasta>/.slidex/snapshots/` com um PNG por slide, `contact-sheet.png` e `report.json`, e lista problemas:
 - **error** (estouro do canvas, texto cortado, imagem quebrada, slide vazio, erro de JS): corrija sempre.
-- **warn** (contraste, fonte pequena, excesso de palavras): corrija salvo motivo explícito.
+- **warn** (contraste, fonte pequena, excesso de palavras, entrelinha, linha longa…): corrija salvo motivo explícito.
+- **`[IA]`** (sinais do "visual de IA", regras do Impeccable: rótulo acima do título, texto em gradiente, borda lateral grossa, cards aninhados, ícone em quadradinho, fonte batida, fundo creme, gradiente roxo, jargão de marketing, excesso de travessões…): corrija. Se for intencional, declare com `data-lint-ignore="regra"` no slide e um comentário explicando o motivo.
 
 Depois **olhe as imagens** (Read no `contact-sheet.png` e nos slides com problema ou mais complexos) e critique como diretor de arte:
 - Hierarquia: o elemento dominante é óbvio? Há espaço vazio sobrando ou faltando?
@@ -89,12 +100,14 @@ Depois **olhe as imagens** (Read no `contact-sheet.png` e nos slides com problem
 
 Corrija e rode o QA de novo. Repita até zerar erros e não haver problema visual óbvio (normalmente 2–3 rodadas). O snapshot mostra o **estado final** de cada slide; para checar uma animação específica, abra com Playwright sem `?print`, use `Slidex.goto(n)`, avance com `page.keyboard.press('ArrowRight')` e capture quadros durante a animação (`page.screenshot` após 300–800 ms). Faça isso sempre em slides com 3D, portal, morph ou vídeo guiado.
 
-### 6. Entregar
+### 7. Entregar
 
 - Gere o PDF (útil para enviar/imprimir): `node SLIDEX/scripts/export-pdf.mjs <pasta-do-deck>`
 - Se o usuário vai compartilhar o HTML: `node SLIDEX/scripts/bundle.mjs <pasta-do-deck>` gera um único `.bundle.html` com tudo embutido.
-- Resuma para o usuário: caminho do deck, como abrir (abrir `index.html` no navegador), atalhos (→/Espaço avança, ← volta, **O** visão geral, **N** notas, **F** tela cheia), roteiro final em 1 linha por slide, padrões que você assumiu e qualquer dado marcado `[confirmar]`.
+- Resuma para o usuário: caminho do deck, como abrir (abrir `index.html` no navegador), atalhos (→/Espaço avança, ← volta, **O** visão geral, **N** notas, **F** tela cheia), roteiro final em 1 linha por slide, padrões que você assumiu, qualquer dado marcado `[confirmar]` e o próximo passo sugerido (normalmente `/slidex:critique`).
 
 ## Editar um deck Slidex existente
 
-Leia o `index.html`, aplique a mudança pedida preservando o estilo, rode o QA e mostre o resultado. Para "deixar mais impactante", releia os princípios da `slidex-design` e aplique: títulos-afirmação, um dominante por slide, visual em vez de lista, ritmo entre seções.
+Mudança pontual (trocar um dado, um slide, uma cor): leia o `index.html`, aplique preservando o estilo, rode o QA e mostre o resultado.
+
+Melhorar o deck ("mais impactante", "mais limpo", "mais didático", "anime melhor"): use a skill `slidex-refine` e o verbo correspondente (`bolder`, `quieter`, `distill`, `animate`, `clarify`…). Sem verbo claro, comece por `critique`.

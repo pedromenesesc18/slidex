@@ -22,7 +22,7 @@ Cada item é uma checagem no snapshot, não uma intenção. Faça todas na mesma
 Os itens abaixo só voltam se o briefing pedir explicitamente:
 
 - **Grade de cards iguais (ícone + título + texto) como estrutura do slide.** Cards são o contêiner preguiçoso; card dentro de card é sempre errado.
-- **Kicker/rótulo acima de todo título.** O título se sustenta sozinho. Em slides, o kicker só entra quando dá *orientação real* (parte da aula, seção do pitch), nunca como decoração.
+- **Kicker/rótulo acima do título** (proibido, sem exceção). O título se sustenta sozinho. Orientação em decks longos vem de `data-chapter`, que põe o nome da seção no canto do slide, longe do título.
 - **Numeração 01/02/03** quando a sequência não carrega informação.
 - **Texto em gradiente.** A ênfase vem de peso, tamanho ou cor sólida. Exceção rara: um único número de impacto num deck `keynote`.
 - **Vidro e desfoque decorativos.**

@@ -122,6 +122,20 @@ html:not(.sx-print) .sx-slide:not(.sx-static) :is([data-anim], [data-step], [dat
 /* ------------------------------------------------------------------ typography */
 .sx-slide :is(h1, h2, h3, h4, p, ul, ol, figure, blockquote) { margin: 0; }
 
+/* Section mark in the corner (auto-inserted from data-chapter). Wayfinding, not decoration. */
+.sx-chapter {
+  position: absolute !important;
+  left: var(--sx-pad-x); top: 52px;
+  display: flex; align-items: center; gap: 14px;
+  font-family: var(--sx-font-body);
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--sx-text-subtle);
+  pointer-events: none;
+}
+.sx-chapter::before { content: ""; width: 28px; height: 2px; background: currentColor; opacity: 0.6; }
+
+/* Deprecated: a label glued above the heading is an AI tell. Prefer data-chapter. */
 .sx-kicker {
   font-family: var(--sx-font-body);
   font-size: var(--sx-size-kicker);
@@ -402,6 +416,7 @@ html:not(.sx-print) .sx-slide:not(.sx-static) :is([data-anim], [data-step], [dat
   background: color-mix(in oklab, var(--sx-accent) 10%, var(--sx-surface));
   border: 1px solid color-mix(in oklab, var(--sx-accent) 30%, transparent);
   font-size: 31px;
+  max-width: 58ch;
   line-height: 1.45;
 }
 .sx-callout strong:first-child {
@@ -601,7 +616,8 @@ html:not(.sx-print) .sx-slide:not(.sx-static) :is([data-anim], [data-step], [dat
   background: var(--sx-accent);
   box-shadow: 0 0 0 6px color-mix(in oklab, var(--sx-accent) 35%, transparent);
 }
-.sx-active .sx-pin.sx-in::after, .sx-active .sx-pin:not([data-anim]):not([data-step])::after {
+/* Pulse only for data that is genuinely live (class is-live); a static marker stays still. */
+.sx-active .sx-pin.is-live.sx-in::after, .sx-active .sx-pin.is-live:not([data-anim]):not([data-step])::after {
   content: ""; position: absolute; inset: -6px; border-radius: 50%;
   border: 2px solid var(--sx-accent);
   animation: sx-ping 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;

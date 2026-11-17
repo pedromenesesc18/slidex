@@ -36,9 +36,9 @@ Para permitir trocar de tema ao vivo com a tecla **T**: carregue os vários CSS 
 | `sx-full-bleed` | Mídia de fundo `.sx-bg-media` + `.sx-overlay` com texto embaixo |
 | `sx-bg-accent` | Fundo na cor de acento, texto em `on-accent` — abertura de seção, encerramento |
 | `sx-bg-inverse` | Inverte claro/escuro do tema — números de impacto, citações |
-| `sx-bg-glow` | Brilho radial suave nas cores do tema — capa, resumo |
-| `sx-bg-grid` | Grade sutil com máscara radial — slides técnicos |
-| `sx-bg-aurora` | Manchas de cor animadas lentamente — capa de keynote (use 1×) |
+| `sx-bg-glow` | Brilho radial nas cores do tema. **Só com motivo** (uma fonte de luz real na cena); o QA marca `[IA] radial-halo` |
+| `sx-bg-grid` | Grade com máscara radial. **Só** em superfícies de medida, planta ou mapa; o QA marca `[IA] codex-grid-background` |
+| `sx-bg-aurora` | Manchas de cor animadas. **Só com motivo**, no máximo 1× por deck; o QA marca `[IA] radial-halo` |
 | `sx-grain` | Textura de grão por cima — dá materialidade a fundos chapados |
 
 Elementos posicionados livremente (ex.: uma esfera decorativa) usam `position:absolute` no `<style>` do deck. Se sangram de propósito para fora do slide, marque com `data-bleed` para o QA não acusar.
@@ -46,7 +46,6 @@ Elementos posicionados livremente (ex.: uma esfera decorativa) usam `position:ab
 ## Tipografia
 
 ```html
-<p class="sx-kicker">Contexto curto em caixa alta</p>
 <h1 class="sx-display">Título gigante (capa, seção)</h1>
 <h2 class="sx-title">Título de slide em forma de afirmação</h2>
 <h3 class="sx-h3">Subtítulo / título de card</h3>
@@ -54,15 +53,35 @@ Elementos posicionados livremente (ex.: uma esfera decorativa) usam `position:ab
 <p class="sx-body">Parágrafo corrido (evite).</p>
 ```
 
-Modificadores: `sx-muted`, `sx-subtle`, `sx-accent-text`, `sx-gradient-text` (só em palavras-chave/números grandes), `sx-mark` (marca-texto que varre a palavra ao entrar), `sx-small`, `sx-mono`, `sx-nowrap`.
+Modificadores: `sx-muted`, `sx-subtle`, `sx-accent-text`, `sx-mark` (marca-texto que varre a palavra ao entrar), `sx-small`, `sx-mono` (só para código, dados e medidas), `sx-nowrap`. `sx-gradient-text` existe, mas o QA marca `[IA] gradient-text`: no máximo um número de impacto num deck `keynote`, com `data-lint-ignore`.
 
-Cabeçalho padrão de slide de conteúdo:
+Cabeçalho padrão de slide de conteúdo: só o título. Contexto vai no título, no lead ou no capítulo.
 
 ```html
 <div class="sx-head">
-  <p class="sx-kicker" data-anim="fade">Parte 02 · Mecanismo</p>
   <h2 class="sx-title" data-anim="rise">A junção p-n separa as cargas</h2>
+  <p class="sx-lead" data-anim="fade" data-delay="200">Frase de apoio, se for necessária.</p>
 </div>
+```
+
+### Capítulos (orientação)
+
+```html
+<section class="sx-slide sx-bg-accent" data-chapter="Dentro da célula">…abertura da seção…</section>
+<section class="sx-slide">…ganha automaticamente a marca “— Dentro da célula” no canto…</section>
+<section class="sx-slide" data-no-chapter>…sem a marca neste slide…</section>
+<section class="sx-slide" data-chapter="">…encerra as seções (resumo, perguntas)…</section>
+```
+
+A abertura com `sx-bg-accent` não repete o próprio nome; uma abertura comum (sem fundo de acento) já mostra a marca.
+
+### Exceções declaradas ao QA
+
+Quando um sinal `[IA]` for intencional, declare no slide (ou no `<html>` para o deck todo) e explique num comentário:
+
+```html
+<!-- O halo é o próprio sol da paisagem. -->
+<section class="sx-slide" data-lint-ignore="radial-halo dark-glow">…</section>
 ```
 
 ## Grades e colunas
@@ -104,9 +123,8 @@ Máximo 4 itens, uma linha cada.
 ### Número de impacto
 ```html
 <section class="sx-slide sx-center sx-bg-inverse">
-  <p class="sx-kicker">O que o número mede</p>
-  <div class="sx-stat"><span class="sx-gradient-text" data-anim="count" data-count="173000">173.000</span></div>
-  <p class="sx-stat-label">Uma frase que dá escala ao número.</p>
+  <div class="sx-stat"><span class="sx-accent-text" data-anim="count" data-count="173000">173.000</span></div>
+  <p class="sx-stat-label">O que o número mede, numa frase que dá escala a ele.</p>
 </section>
 ```
 Tamanhos: `sx-stat` (260 px), `sx-stat-md`, `sx-stat-sm`. Contador: `data-count`, `data-decimals`, `data-prefix="R$ "`, `data-suffix="%"`. Escreva o valor final no HTML também (aparece no PDF).
@@ -171,7 +189,6 @@ O termo fica separado da definição por um filete fino (nada de barra lateral c
 ### Pergunta de verificação (aula)
 ```html
 <div class="sx-question">
-  <p class="sx-kicker">Verificação rápida</p>
   <h2 class="sx-title">Pergunta?</h2>
   <div class="sx-options" data-anim="stagger">
     <div class="sx-option"><b>A</b>Alternativa</div>

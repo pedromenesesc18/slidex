@@ -13,6 +13,10 @@ Arquivos de referência (leia sob demanda, não todos de uma vez):
 |---|---|
 | `references/components.md` | Antes de escrever HTML de slides — catálogo completo de layouts e componentes com snippets prontos |
 | `references/craft.md` | Antes de escrever ou revisar — piso de qualidade, o que recusar, coreografia (Impeccable + Emil Kowalski) |
+| `references/direction.md` | Ao começar um deck: escolher um mundo visual deliberado, não o padrão da categoria |
+| `references/taste.md` | Gosto de design-engenharia: os detalhes que separam "feito à mão" de "montado" |
+| `references/physical-motion.md` | Movimento físico (molas, interrupção, profundidade) — cenas 3D, parallax, morph |
+| `references/motion-vocabulary.md` | Glossário de animação em pt-BR com o jeito Slidex de fazer cada coisa |
 | `references/motion.md` | Ao coreografar animações, builds (passos) e transições, incluindo morph |
 | `references/cinematic.md` | Para momentos "uau": 3D, vista explodida, parallax, vídeo guiado pelo mouse, portal, imagem anotada, odômetro, mosaico |
 | `references/visuals.md` | Ao criar fluxogramas, diagramas, gráficos, fórmulas, ícones ou imagens |
@@ -56,9 +60,13 @@ O engine fica em `../../engine/` (relativo a esta skill) e os temas em `../../th
 
 | Contexto | Tema | Personalidade |
 |---|---|---|
-| Lançamento de produto, demo, keynote, tech | `keynote` | Palco escuro, cinematográfico, Geist, acento azul + laranja |
-| Pitch para investidor, empreendedorismo, negócios, vendas | `pitch` | Editorial, quente, Bricolage Grotesque pesada, acento laranja-vermelho |
-| Aula, curso, treinamento, conteúdo teórico denso | `aula` | Calmo, alta legibilidade (Atkinson Hyperlegible), Fraunces nos títulos, acento verde-petróleo |
+| Lançamento de produto, demo, keynote, tech | `keynote` | Palco escuro, cinematográfico, Funnel Display + Funnel Sans, acento azul + laranja |
+| Pitch para investidor, empreendedorismo, negócios, vendas | `pitch` | Editorial sobre branco, Bricolage Grotesque pesada + DM Sans, acento laranja-vermelho |
+| Aula, curso, treinamento, conteúdo teórico denso | `aula` | Calmo, alta legibilidade: Literata (romana) nos títulos + Atkinson Hyperlegible Next, acento verde-petróleo |
+
+Antes de escolher, leia `references/direction.md`: o tema é um ponto de partida, não um mundo visual. Decks importantes merecem uma direção própria (registrada em `DIRECAO.md` na pasta do deck).
+
+**Orientação em decks longos:** marque o slide que abre cada seção com `data-chapter="Nome da seção"`. O engine mostra o nome discreto no canto dos slides da seção (`sx-chapter`). Nunca use rótulo em caixa alta acima do título (`sx-kicker` está obsoleto).
 
 Se o usuário tem marca (cores/fonte), mantenha o tema mais próximo e sobrescreva tokens no `<style>` do deck — veja `references/themes.md`.
 
@@ -71,4 +79,5 @@ Se o usuário tem marca (cores/fonte), mantenha o tema mais próximo e sobrescre
 - [ ] Builds (`data-step`) onde a ordem da explicação importa — especialmente em aulas. Em slides que sincronizam vários elementos por passo, todos os passos numerados explicitamente.
 - [ ] 1 momento cinematográfico por seção, no máximo (`cinematic.md`), e o estado final dele legível no PDF.
 - [ ] Notas do apresentador em todo slide de conteúdo.
-- [ ] `node scripts/snapshot.mjs` sem erros; contact sheet revisado visualmente.
+- [ ] `node scripts/snapshot.mjs` sem erros e sem sinais `[IA]` não declarados; contact sheet revisado visualmente.
+- [ ] Para refinar depois: skill `slidex-refine` (verbos `critique`, `polish`, `bolder`, `quieter`, `distill`, `typeset`, `colorize`, `layout`, `animate`, `clarify`, `delight`, `overdrive`, `harden`, `audit`).

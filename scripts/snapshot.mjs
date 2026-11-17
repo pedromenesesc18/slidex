@@ -9,6 +9,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { loadPlaywright, launchBrowser, resolveDeck, parseArgs, openDeck } from './lib.mjs';
+import { lintDeck } from './lint-rules.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const file = resolveDeck(args._[0]);
@@ -165,6 +166,11 @@ const report = await page.evaluate(() => {
   });
 });
 
+// Design lint (Impeccable-style anti-patterns + typographic quality), on the rendered deck.
+const lint = await page.evaluate(lintDeck);
+report.forEach((r, i) => { r.issues.push(...(lint.slides[i] || [])); });
+const deckIssues = lint.deck;
+
 const only = parseRange(args.slides, report.length);
 const slidesLoc = page.locator('.sx-slide');
 const pad = (n) => String(n).padStart(2, '0');
@@ -197,24 +203,37 @@ if (!args['no-sheet'] && shots.length > 1) {
 
 await browser.close();
 
-const result = { deck: file, slides: report, consoleErrors };
+const result = { deck: file, slides: report, deckIssues, consoleErrors };
 writeFileSync(path.join(outDir, 'report.json'), JSON.stringify(result, null, 2));
 
 let errors = 0;
 let warns = 0;
+let slop = 0;
+const tag = (x) => (x.category === 'slop' ? '[IA] ' : '');
 console.log(`\nSlidex QA — ${report.length} slides — ${path.relative(process.cwd(), file) || file}`);
 for (const r of report) {
   const e = r.issues.filter((x) => x.level === 'error').length;
   const w = r.issues.filter((x) => x.level === 'warn').length;
   errors += e;
   warns += w;
+  slop += r.issues.filter((x) => x.category === 'slop').length;
   const mark = e ? '✗' : w ? '!' : '✓';
   console.log(`${mark} ${pad(r.index)}  ${r.title || '(sem título)'}  · ${r.words} palavras${r.hasNotes ? '' : ' · sem notas'}`);
-  r.issues.forEach((x) => console.log(`     ${x.level.padEnd(5)} ${x.msg}`));
+  r.issues.forEach((x) => console.log(`     ${x.level.padEnd(5)} ${tag(x)}${x.msg}${x.rule ? `  (${x.rule})` : ''}`));
+}
+if (deckIssues.length) {
+  console.log('\nDeck inteiro:');
+  deckIssues.forEach((x) => {
+    if (x.level === 'warn') warns++;
+    if (x.category === 'slop') slop++;
+    console.log(`     ${x.level.padEnd(5)} ${tag(x)}${x.msg}  (${x.rule})`);
+  });
 }
 if (consoleErrors.length) {
   console.log('\nErros de JavaScript na página:');
   consoleErrors.forEach((m) => console.log(`  ${m}`));
 }
-console.log(`\n${errors} erro(s), ${warns} aviso(s). Imagens em ${outDir}`);
-process.exit(errors || consoleErrors.length ? 1 : 0);
+console.log(`\n${errors} erro(s), ${warns} aviso(s), ${slop} sinal(is) de visual de IA [IA]. Imagens em ${outDir}`);
+if (slop) console.log('Exceção intencional? Declare no deck: <html data-lint-ignore="regra"> ou no slide, e explique no comentário.');
+const strictFail = args.strict && warns > 0;
+process.exit(errors || consoleErrors.length || strictFail ? 1 : 0);

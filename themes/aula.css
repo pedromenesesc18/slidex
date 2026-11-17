@@ -1,5 +1,5 @@
 /* Slidex theme: aula — calm, highly legible classroom theme for dense, theoretical content. */
-@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400..800&family=Atkinson+Hyperlegible+Next:ital,wght@0,400..700;1,400&family=JetBrains+Mono:wght@400;600&display=swap");
 
 [data-theme="aula"] {
   --sx-stage-bg: #dfe4ea;
@@ -20,8 +20,8 @@
   --sx-inverse-text: #eef3f7;
   --sx-inverse-accent: #6fd6c9;
 
-  --sx-font-display: "Fraunces", Georgia, serif;
-  --sx-font-body: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --sx-font-display: "Literata", Georgia, serif;
+  --sx-font-body: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif;
   --sx-font-mono: "JetBrains Mono", ui-monospace, monospace;
   --sx-display-weight: 700;
   --sx-title-weight: 650;
@@ -38,7 +38,7 @@
   --sx-glow: radial-gradient(55% 60% at 90% 0%, rgba(15, 110, 102, 0.12), transparent 70%);
 }
 
-/* Aula signatures: generous line-height, mono kicker like a lab notebook */
+/* Aula signatures: generous line-height, chapter mark in the accent for wayfinding */
 [data-theme="aula"] .sx-slide { line-height: 1.5; }
-[data-theme="aula"] .sx-kicker { font-family: var(--sx-font-mono); font-size: 21px; letter-spacing: 0.1em; }
+[data-theme="aula"] .sx-chapter { color: var(--sx-accent-ink, var(--sx-accent)); }
 [data-theme="aula"] .sx-card { box-shadow: var(--sx-shadow); border-color: transparent; }

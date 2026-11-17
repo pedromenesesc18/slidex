@@ -1,24 +1,24 @@
-/* Slidex theme: pitch — bold, warm editorial look for founders & business stories. */
+/* Slidex theme: pitch — bold editorial look on white for founders & business stories. */
 @import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Sans:opsz,wght@9..40,400..700&family=DM+Mono:wght@400;500&display=swap");
 
 [data-theme="pitch"] {
-  --sx-stage-bg: #e9e5dc;
-  --sx-bg: #f4f1ea;
-  --sx-surface: #ffffff;
-  --sx-surface-2: #e8e3d8;
+  --sx-stage-bg: #e6e6e3;
+  --sx-bg: #ffffff;
+  --sx-surface: #f3f3f1;
+  --sx-surface-2: #e6e6e2;
   --sx-text: #14120f;
-  --sx-text-muted: #57524a;
-  --sx-text-subtle: #736c61;
+  --sx-text-muted: #4f4c47;
+  --sx-text-subtle: #6b6863;
   --sx-border: rgba(20, 18, 15, 0.12);
   --sx-accent: #ff4f1f;
   --sx-accent-2: #2a3cff;
-  --sx-accent-ink: #c2370a;
+  --sx-accent-ink: #b03005;
   --sx-accent-bg: #cc3a0c;
   --sx-accent-3: #0f9d58;
   --sx-on-accent: #ffffff;
   --sx-highlight: rgba(255, 79, 31, 0.22);
   --sx-inverse-bg: #14120f;
-  --sx-inverse-text: #f4f1ea;
+  --sx-inverse-text: #f5f5f3;
   --sx-inverse-accent: #ff6a3d;
 
   --sx-font-display: "Bricolage Grotesque", system-ui, sans-serif;

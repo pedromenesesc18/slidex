@@ -19,7 +19,6 @@
     .panel-copy { position: absolute; left: var(--sx-pad-x); top: var(--sx-pad-y); z-index: 2; max-width: 620px; display: flex; flex-direction: column; gap: 24px; }
     .panel .sx-hero-type { top: 46%; font-size: 420px; color: color-mix(in oklab, var(--sx-text) 7%, transparent); }
     .panel[data-state~="exploded"] .sx-hero-type { opacity: 0; transform: translate(-50%, -40%) scale(1.06); }
-    .panel .sx-marquee { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; width: 100%; z-index: 2; }
     .layers { position: absolute; right: var(--sx-pad-x); top: 50%; transform: translateY(-50%); z-index: 2;
       list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
     .layers li { display: grid; grid-template-columns: 22px auto; gap: 4px 20px; align-items: center; font-size: 30px; font-weight: 600; }
@@ -44,7 +43,8 @@
 <main class="sx-deck" data-transition="fade">
 
   <!-- 1 · PARALLAX: camadas que reagem ao mouse e "respiram" sozinhas -->
-  <section class="sx-slide opening sx-parallax sx-bottom">
+  <!-- O halo é o próprio sol da paisagem: intencional. -->
+  <section class="sx-slide opening sx-parallax sx-bottom" data-lint-ignore="radial-halo">
     <div class="dusk sx-layer" data-depth="0.15"></div>
     <div class="dusk-sun" data-depth="0.25" data-range="90"></div>
     <div class="sx-layer" data-depth="0.4">
@@ -83,12 +83,7 @@
       <li><i style="background:#e9e4d8"></i>EVA<small>encapsulante, sela as células</small></li>
       <li><i style="background:#f4f4f2"></i>Backsheet<small>isola e protege a traseira</small></li>
     </ol>
-    <div class="sx-marquee is-band" data-anim="fade" data-delay="500">
-      <div class="sx-marquee-track">
-        <span>Vidro temperado</span><span>Células de silício</span><span>EVA</span><span>Backsheet</span><span>Moldura de alumínio</span>
-      </div>
-    </div>
-    <aside class="sx-notes">Efeitos: cena 3D (Three.js) que segue o mouse; palavra gigante atrás do objeto; faixa de letreiro (marquee). No clique, data-state="exploded" desmonta o painel em camadas e revela a legenda. Inspirado nos reels do painel solar, do drone e do relógio.</aside>
+    <aside class="sx-notes">Efeitos: cena 3D (Three.js) que segue o mouse; palavra gigante atrás do objeto. No clique, data-state="exploded" desmonta o painel em camadas e revela a legenda. Inspirado nos reels do painel solar, do drone e do relógio.</aside>
   </section>
 
   <!-- 4 · ANTES / DEPOIS + MOSAICO -->
@@ -163,7 +158,7 @@
   </section>
 
   <!-- 7 · ENCERRAMENTO -->
-  <section class="sx-slide sx-center sx-bg-aurora sx-grain" data-transition="zoom">
+  <section class="sx-slide sx-center sx-bg-inverse" data-transition="zoom">
     <h2 class="sx-display" data-anim="words" data-gap="120">Luz é informação.</h2>
     <p class="sx-lead" data-anim="fade" data-delay="900">Na célula solar, ela vira corrente. Na pintura, vira volume.</p>
   </section>

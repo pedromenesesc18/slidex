@@ -40,7 +40,6 @@
   const EASE = {
     out: 'cubic-bezier(0.16, 1, 0.3, 1)',
     inOut: 'cubic-bezier(0.65, 0, 0.35, 1)',
-    spring: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
   };
 
   // Entrance keyframes. Every entrance ends at the element's natural state.
@@ -51,7 +50,7 @@
     left: [{ opacity: 0, transform: 'translateX(-72px)' }, { opacity: 1, transform: 'none' }],
     right: [{ opacity: 0, transform: 'translateX(72px)' }, { opacity: 1, transform: 'none' }],
     zoom: [{ opacity: 0, transform: 'scale(0.9)' }, { opacity: 1, transform: 'none' }],
-    pop: [{ opacity: 0, transform: 'scale(0.5)' }, { opacity: 1, transform: 'none' }],
+    pop: [{ opacity: 0, transform: 'scale(0.6)' }, { opacity: 1, transform: 'none' }],
     blur: [{ opacity: 0, filter: 'blur(24px)', transform: 'scale(1.04)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }],
     reveal: [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }],
     wipe: [{ clipPath: 'inset(100% 0 0 0)', transform: 'translateY(24px)' }, { clipPath: 'inset(0% 0 0 0)', transform: 'none' }],
@@ -60,11 +59,7 @@
       { opacity: 1, transform: 'none' },
     ],
     // Targeting reticle locking onto its subject.
-    lock: [
-      { opacity: 0, transform: 'scale(1.35)' },
-      { opacity: 1, transform: 'scale(0.97)', offset: 0.7 },
-      { opacity: 1, transform: 'none' },
-    ],
+    lock: [{ opacity: 0, transform: 'scale(1.35)' }, { opacity: 1, transform: 'none' }],
     grow: null, // axis-dependent, see animateIn
   };
 
@@ -94,6 +89,25 @@
     deck.parentNode.insertBefore(stage, deck);
     stage.appendChild(deck);
   }
+
+  // Chapters: a slide with data-chapter="Nome" opens a section; it and the following slides get a
+  // quiet corner mark with the section name (wayfinding without a kicker above every title).
+  // Colored section openers (sx-bg-accent) don't repeat their own name. data-chapter="" ends the
+  // section; data-no-chapter skips the mark on one slide.
+  (() => {
+    let chapter = '';
+    slides.forEach((slide) => {
+      if (slide.hasAttribute('data-chapter')) {
+        chapter = slide.dataset.chapter;
+        if (slide.classList.contains('sx-bg-accent')) return;
+      }
+      if (!chapter || slide.hasAttribute('data-no-chapter') || slide.querySelector(':scope > .sx-chapter')) return;
+      const mark = document.createElement('div');
+      mark.className = 'sx-chapter';
+      mark.textContent = chapter;
+      slide.prepend(mark);
+    });
+  })();
 
   // Normalize composite animations into elementary ones before indexing.
   slides.forEach((slide) => {
@@ -454,8 +468,9 @@
     if (!frames) frames = ENTRANCES.fade;
 
     el.classList.add('sx-in');
-    const easing = type === 'pop' ? EASE.spring : EASE.out;
-    track(el.animate(frames, { duration, delay, easing, fill: 'backwards' }));
+    // No bounce: everything decelerates (exponential ease-out). Overshoot only belongs to
+    // motion that carries real momentum, which slide entrances don't.
+    track(el.animate(frames, { duration, delay, easing: EASE.out, fill: 'backwards' }));
   }
 
   function playGroup(m, g, baseDelay) {

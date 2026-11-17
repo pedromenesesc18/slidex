@@ -9,7 +9,7 @@ O engine anima com a Web Animations API, sem dependências. Toda entrada termina
 3. **Curto.** Entradas de 600 a 900 ms. Escalonamento (`data-gap`) de 70 a 180 ms. O slide inteiro deve estar "pronto" em até ~1,5 s, exceto diagramas desenhando.
 4. **Um protagonista.** Num slide, só um elemento faz a entrada "grande" (`words`, `blur`, `pop`, `draw`). O resto usa `fade`/`rise`.
 5. **Mesma direção.** Elementos relacionados entram do mesmo lado. Comparações podem usar `left` e `right` espelhados.
-6. **Um "uau" por seção.** Reserve `cube`, morph e `aurora` para momentos de virada (abertura, revelação, encerramento).
+6. **Um "uau" por seção.** Reserve `cube`, `portal` e morph para momentos de virada (abertura, revelação, encerramento).
 7. **Acessibilidade.** Com `prefers-reduced-motion`, o engine mostra tudo instantaneamente. Não dependa de animação para transmitir informação.
 
 ## Entradas — `data-anim`
@@ -37,7 +37,7 @@ O engine anima com a Web Animations API, sem dependências. Toda entrada termina
 
 Modificadores: `data-delay="300"` (ms, somado ao atraso automático da transição), `data-duration="1200"`.
 
-Sem `data-delay`, todos os elementos da entrada começam juntos logo após a transição. Encadeie explicitamente: kicker 0 → título 0–100 → corpo 300–500 → visual 500–900.
+Sem `data-delay`, todos os elementos da entrada começam juntos logo após a transição. Encadeie explicitamente: título 0 → apoio 200–350 → visual 400–700.
 
 ## Builds (passos por clique) — `data-step`
 
@@ -104,9 +104,9 @@ Antes de pôr `data-anim`, decida os papéis (detalhes em `craft.md`):
 
 ## Fundos vivos
 
-- `sx-bg-aurora`: manchas de cor em movimento lento. Uma vez por deck, na capa ou no encerramento.
+- `sx-bg-aurora`: manchas de cor em movimento lento. Só com motivo e no máximo uma vez por deck (o QA marca `[IA] radial-halo`).
 - `sx-parallax` + `data-depth`: camadas que reagem ao mouse e derivam sozinhas (veja `cinematic.md`).
-- `sx-marquee`: faixa de texto correndo em loop.
+- `sx-marquee`: faixa de texto correndo em loop. Esconde metade do conteúdo a cada instante: só para faixa de especificações num lançamento (o QA marca `[IA] marquee`).
 - `sx-diagram .sx-flow`: tracejado em movimento contínuo sobre um caminho, para mostrar fluxo (energia, dados, dinheiro).
 - `sx-mark`: marca-texto que varre a palavra ao entrar.
 
@@ -114,7 +114,6 @@ Antes de pôr `data-anim`, decida os papéis (detalhes em `craft.md`):
 
 **Capa**
 ```html
-<p class="sx-kicker" data-anim="fade">Contexto</p>
 <h1 class="sx-display" data-anim="words">Título em palavras</h1>
 <p class="sx-lead" data-anim="rise" data-delay="700">Promessa em uma frase.</p>
 ```

@@ -21,7 +21,7 @@ Exemplo vivo de cada uma: `examples/efeitos/index.html`.
 | Número que gira como contador mecânico | `data-anim="roll"` |
 | Imagem que surge em mosaico de pixels | `data-anim="tiles"` no contêiner |
 | Palavra gigante atrás do produto | `.sx-hero-type` + `.sx-subject` |
-| Faixa de especificações correndo | `.sx-marquee` (`is-band` para faixa sólida) |
+| Faixa de especificações correndo | `.sx-marquee` (`is-band` para faixa sólida). Raro: o QA marca `[IA] marquee` |
 | Antes/depois com cortina | `.sx-before-after` + `.sx-after[data-step][data-anim="reveal"]` |
 | Trocar o objeto em destaque mantendo o título (guitarra → harpa → violino) | `.sx-swap` + filhos com `data-step` |
 
@@ -153,7 +153,7 @@ O slide atual amplia em direção ao elemento `data-portal` e o próximo se abre
 - Coordenadas em % da imagem. Mantenha o `aspect-ratio` do contêiner igual ao da imagem para as % baterem.
 - Para achar as coordenadas: abra a imagem (Read), estime em pixels e divida pelas dimensões. Confira no snapshot.
 - `lock` = retícula que "trava" no alvo. Rótulos curtos (1–3 palavras); a explicação vai num `sx-callout` com o mesmo número de passo.
-- Variações de rótulo do pino: `is-left`, `is-below`, `is-above`.
+- Variações de rótulo do pino: `is-left`, `is-below`, `is-above`. O pino é estático; `is-live` liga um pulso, só para dado realmente ao vivo.
 - Serve para: obras de arte, anatomia, mapas, circuitos, telas de produto, fotos de campo.
 
 ## HUD (visor)
@@ -196,6 +196,8 @@ O slide atual amplia em direção ao elemento `data-portal` e o próximo se abre
 ```
 
 O engine duplica o conteúdo para o loop ficar contínuo. `--sx-marquee-speed: 20s` acelera. No PDF fica parado.
+
+Use com parcimônia: conteúdo que corre sozinho exige uma atenção que não conquistou e esconde metade do texto a cada instante. Serve para uma faixa de especificações num lançamento, nunca para conteúdo que a plateia precisa ler. Declare a exceção com `data-lint-ignore="marquee"`.
 
 ## Antes / depois
 

@@ -1,0 +1,290 @@
+// Slidex design lint: "AI-slop" tells and typographic quality checks on the RENDERED deck.
+//
+// Rule ids and intent follow the anti-pattern catalogue of Impeccable
+// (https://github.com/pbakaus/impeccable, Apache-2.0, © Paul Bakaus), adapted to slides
+// and re-implemented here from scratch against the live DOM. See THIRD_PARTY_NOTICES.md.
+//
+// lintDeck() runs inside the page (Playwright page.evaluate) on a deck opened with ?print.
+// It must stay self-contained: no imports, no closures over module scope.
+
+export function lintDeck() {
+  const slides = Array.from(document.querySelectorAll('.sx-slide'));
+  const out = slides.map(() => []);
+  const deck = [];
+
+  // ---------------------------------------------------------------- helpers
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const rgba = (c) => {
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = '#000';
+    ctx.fillStyle = c;
+    ctx.fillRect(0, 0, 1, 1);
+    const d = ctx.getImageData(0, 0, 1, 1).data;
+    return [d[0], d[1], d[2], d[3] / 255];
+  };
+  const hsl = ([r, g, b]) => {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+    let h = 0;
+    let s = 0;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+      else if (max === g) h = ((b - r) / d + 2) * 60;
+      else h = ((r - g) / d + 4) * 60;
+    }
+    return [h, s, l];
+  };
+  const colorsIn = (s) => (s.match(/(rgba?|hsla?|oklab|oklch|lab|lch|color)\([^()]*(\([^()]*\)[^()]*)*\)|#[0-9a-f]{3,8}\b/gi) || []);
+  const visible = (el, cs) => cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05;
+  const ownText = (el) => Array.from(el.childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ').trim();
+  const words = (t) => (t.match(/[\p{L}\p{N}][\p{L}\p{N}'’.-]*/gu) || []).length;
+  const label = (el) => {
+    const cls = typeof el.className === 'string' ? el.className.split(/\s+/).filter((c) => c && c !== 'sx-in').slice(0, 2).join('.') : '';
+    const t = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 44);
+    return `<${el.tagName.toLowerCase()}${cls ? '.' + cls : ''}>${t ? ` “${t}”` : ''}`;
+  };
+  // Intentional exceptions: <html data-lint-ignore="marquee radial-halo"> or on a slide.
+  const ignoreList = (el) => new Set(((el && el.dataset.lintIgnore) || '').split(/\s+/).filter(Boolean));
+  const deckIgnore = ignoreList(document.documentElement);
+  const add = (i, rule, category, level, msg) => {
+    if (deckIgnore.has(rule) || ignoreList(slides[i]).has(rule)) return;
+    if (!out[i].some((x) => x.rule === rule && x.msg === msg)) out[i].push({ level, rule, category, type: rule, msg });
+  };
+  const isHeading = (el, cs) => el.matches('h1, h2, h3, .sx-display, .sx-title, .sx-h3, .sx-term, .sx-quote') || parseFloat(cs.fontSize) >= 60;
+  const lines = (el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const rects = Array.from(range.getClientRects()).filter((r) => r.width > 1);
+    const rows = [];
+    rects.forEach((r) => {
+      const row = rows.find((x) => Math.abs(x.top - r.top) < r.height * 0.5);
+      if (row) { row.left = Math.min(row.left, r.left); row.right = Math.max(row.right, r.right); } else rows.push({ top: r.top, left: r.left, right: r.right });
+    });
+    return rows.sort((a, b) => a.top - b.top).map((r) => r.right - r.left);
+  };
+
+  const OVERUSED = ['inter', 'roboto', 'fraunces', 'geist', 'plus jakarta sans', 'space grotesk'];
+  const SERIF_DISPLAY = /fraunces|recoleta|playfair|newsreader|dm serif|instrument serif|cormorant|libre caslon/i;
+  const BUZZ = /\b(revolucion[áa]ri[oa]s?|disruptiv[oa]s?|inovador(es|as)?|de ponta|state[- ]of[- ]the[- ]art|next[- ]generation|world[- ]class|cutting[- ]edge|game[- ]changer|enterprise[- ]grade|best[- ]in[- ]class|industry[- ]leading|mission[- ]critical|future[- ]proof|potencializ\w+|alavanc\w+|sinergia|turbin\w+|empoder\w+|supercharge|streamline|empower|seamless(ly)?|solu[çc][ãa]o completa|l[íi]der de mercado|sem precedentes)\b/gi;
+  const fontsSeen = new Map();
+  let emDashes = 0;
+  let aphorisms = 0;
+
+  slides.forEach((slide, i) => {
+    slide.scrollIntoView({ block: 'start' });
+    const sr = slide.getBoundingClientRect();
+    const scs = getComputedStyle(slide);
+    const els = Array.from(slide.querySelectorAll('*')).filter((el) => !el.closest('.sx-notes, svg, .katex, [aria-hidden="true"]'));
+    let maxHeading = 0;
+    let bodySize = 0;
+    const cards = [];
+
+    els.forEach((el) => {
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none') return;
+      // content left hidden at rest (PDF/final state should show everything)
+      if (Number(cs.opacity) < 0.05 && cs.visibility !== 'hidden' && words(ownText(el)) >= 2 && !el.closest('.sx-tiles')) {
+        add(i, 'content-hidden-at-rest', 'quality', 'warn', `texto invisível no estado final: ${label(el)}`);
+      }
+      if (!visible(el, cs)) return;
+      const text = ownText(el);
+      const size = parseFloat(cs.fontSize);
+
+      // fonts actually used for visible text
+      if (text) {
+        const fam = cs.fontFamily.split(',')[0].replace(/["']/g, '').trim();
+        fontsSeen.set(fam.toLowerCase(), fam);
+        if (isHeading(el, cs)) maxHeading = Math.max(maxHeading, size);
+        else if (words(text) >= 6) bodySize = Math.max(bodySize, size);
+        emDashes += (text.match(/—/g) || []).length;
+        const buzz = text.match(BUZZ);
+        if (buzz) add(i, 'marketing-buzzword', 'slop', 'warn', `jargão genérico (“${buzz[0]}”): diga o que a coisa faz, com número ou exemplo`);
+      }
+
+      // gradient-text
+      if ((cs.backgroundClip === 'text' || cs.webkitBackgroundClip === 'text') && rgba(cs.color)[3] < 0.1) {
+        add(i, 'gradient-text', 'slop', 'warn', `texto em gradiente: ${label(el)} — use cor sólida; ênfase vem de peso e tamanho`);
+      }
+
+      // side-tab / border-accent: thick colored border on one side only
+      const bw = ['Left', 'Right', 'Top', 'Bottom'].map((s) => parseFloat(cs[`border${s}Width`]) || 0);
+      const sideIdx = [0, 1].find((k) => bw[k] >= 3 && bw[1 - k] < 1 && bw[2] < 1 && bw[3] < 1);
+      if (sideIdx !== undefined) {
+        const c = rgba(cs[`border${sideIdx === 0 ? 'Left' : 'Right'}Color`]);
+        if (c[3] > 0.3 && hsl(c)[1] > 0.25) add(i, 'side-tab', 'slop', 'warn', `borda lateral colorida grossa: ${label(el)} — remova ou use um filete de 1px`);
+      }
+
+      // dark-glow: zero-offset colored shadow halo
+      if (cs.boxShadow && cs.boxShadow !== 'none') {
+        cs.boxShadow.split(/,(?![^(]*\))/).forEach((sh) => {
+          const nums = (sh.replace(/(rgba?|oklab|oklch|color)\([^)]*\)/g, '').match(/-?\d+(\.\d+)?px/g) || []).map(parseFloat);
+          const col = colorsIn(sh)[0];
+          if (!col || sh.includes('inset')) return;
+          const c = rgba(col);
+          const [x = 0, y = 0, blur = 0] = nums;
+          if (Math.abs(x) < 1 && Math.abs(y) < 1 && blur >= 12 && c[3] > 0.15 && hsl(c)[1] > 0.4) {
+            add(i, 'dark-glow', 'slop', 'warn', `brilho colorido sem deslocamento: ${label(el)} — sombra precisa de direção, ou tire`);
+          }
+        });
+      }
+
+      // purple/violet gradients and radial halos
+      const bg = cs.backgroundImage;
+      if (bg && bg !== 'none' && bg.includes('gradient') && !el.matches('.sx-bar, .sx-col, .sx-mark')) {
+        const hues = colorsIn(bg).map(rgba).filter((c) => c[3] > 0.2).map(hsl).filter(([, s]) => s > 0.35);
+        if (hues.some(([h]) => h >= 255 && h <= 300) && /linear|radial|conic/.test(bg)) {
+          add(i, 'ai-color-palette', 'slop', 'warn', `gradiente roxo/violeta: ${label(el)} — a paleta-padrão de IA; escolha cores do tema`);
+        }
+        if (/radial-gradient/.test(bg) && /transparent|rgba\([^)]*,\s*0\)/.test(bg) && hues.length && hsl(rgba(scs.backgroundColor))[2] < 0.25) {
+          add(i, 'radial-halo', 'slop', 'info', `halo radial colorido em fundo escuro: ${label(el)} — use só com motivo (ex.: fonte de luz real na cena)`);
+        }
+      }
+
+      // pulsing / infinite decorative motion on tiny elements
+      el.getAnimations().forEach((a) => {
+        const t = a.effect && a.effect.getTiming ? a.effect.getTiming() : {};
+        if (t.iterations === Infinity) {
+          const r = el.getBoundingClientRect();
+          if (r.width <= 60 && r.height <= 60) add(i, 'pulsing-dot', 'slop', 'info', `pulso infinito em elemento pequeno: ${label(el)} — reserve para dado realmente ao vivo (sx-pin.is-live)`);
+        }
+      });
+
+      if (!text) return;
+      const ls = parseFloat(cs.letterSpacing) || 0;
+      const w = words(text);
+
+      // kicker-above-heading
+      const next = el.nextElementSibling;
+      if (next && w <= 8 && (cs.textTransform === 'uppercase' || ls / size >= 0.08)) {
+        const ncs = getComputedStyle(next);
+        if (visible(next, ncs) && isHeading(next, ncs) && parseFloat(ncs.fontSize) >= size * 2) {
+          add(i, 'kicker-above-heading', 'slop', 'warn', `rótulo acima do título: ${label(el)} — apague e deixe o título falar; para orientação use data-chapter`);
+        }
+      }
+
+      // italic serif display
+      if (size >= 100 && cs.fontStyle === 'italic' && (SERIF_DISPLAY.test(cs.fontFamily) || /serif/i.test(cs.fontFamily) && !/sans/i.test(cs.fontFamily))) {
+        add(i, 'italic-serif-display', 'slop', 'warn', `título display em serifa itálica: ${label(el)} — use romano`);
+      }
+
+      // tracking
+      if (ls / size < -0.05) add(i, 'extreme-negative-tracking', 'quality', 'warn', `tracking ${(ls / size).toFixed(3)}em aperta demais: ${label(el)} (piso −0,045em)`);
+      if (ls / size > 0.05 && w > 6) add(i, 'wide-tracking', 'quality', 'warn', `tracking largo em texto corrido: ${label(el)}`);
+      if (cs.textTransform === 'uppercase' && w > 8) add(i, 'all-caps-body', 'quality', 'warn', `texto longo em caixa alta: ${label(el)}`);
+
+      // leading & measure for body text
+      const lh = cs.lineHeight === 'normal' ? size * 1.2 : parseFloat(cs.lineHeight);
+      const r = el.getBoundingClientRect();
+      const rows = lines(el);
+      if (size < 48 && rows.length >= 2 && lh / size < 1.25) add(i, 'tight-leading', 'quality', 'warn', `entrelinha ${(lh / size).toFixed(2)} apertada: ${label(el)} (use ≥ 1,35)`);
+      if (size < 48 && rows.length >= 2 && r.width / (size * 0.5) > 85) add(i, 'line-length', 'quality', 'info', `linha com ~${Math.round(r.width / (size * 0.5))} caracteres: ${label(el)} — limite a ~60–75`);
+      if (cs.textAlign === 'justify' && rows.length >= 2) add(i, 'justified-text', 'quality', 'warn', `texto justificado: ${label(el)} — alinhe à esquerda`);
+
+      // heading balance / stragglers
+      if (rows.length >= 2) {
+        const last = rows[rows.length - 1];
+        const prev = rows[rows.length - 2];
+        if (isHeading(el, cs) && last < prev * 0.4) add(i, 'unbalanced-heading', 'quality', 'info', `título com última linha curta: ${label(el)} — reescreva ou quebre de propósito`);
+        else if (!isHeading(el, cs) && w > 8 && last < size * 3 && words(text.split(/\s+/).slice(-1)[0]) === 1 && last < prev * 0.2) {
+          add(i, 'straggler', 'quality', 'info', `palavra sozinha na última linha: ${label(el)}`);
+        }
+      }
+
+      // oversized display headline
+      if (size >= 120 && w > 6 && rows.length >= 3) add(i, 'oversized-h1', 'slop', 'warn', `frase longa em tamanho display (${rows.length} linhas): ${label(el)} — encurte ou reduza para sx-title`);
+
+      // gray text on a saturated surface
+      const fg = rgba(cs.color);
+      let node = el;
+      let surface = null;
+      while (node && node !== document.documentElement) {
+        const ncs = getComputedStyle(node);
+        const c = rgba(ncs.backgroundColor);
+        if (c[3] > 0.85) { surface = c; break; }
+        node = node.parentElement;
+      }
+      if (surface && hsl(surface)[1] > 0.35 && hsl(surface)[2] > 0.15 && hsl(surface)[2] < 0.85) {
+        const [, s, l] = hsl(fg);
+        if (s < 0.08 && l > 0.25 && l < 0.75) add(i, 'gray-on-color', 'quality', 'warn', `texto cinza sobre cor: ${label(el)} — derive o tom da superfície ou use quase branco`);
+      }
+
+      // cramped padding inside a filled/bordered box
+      if (el.matches('.sx-card, .sx-callout, .sx-option, .sx-pill, .sx-box-label, .sx-pin-label, .sx-ba-tag')) {
+        const pad = Math.min(parseFloat(cs.paddingLeft), parseFloat(cs.paddingTop));
+        if (pad < Math.max(8, size * 0.35)) add(i, 'cramped-padding', 'quality', 'warn', `texto encostado na borda: ${label(el)}`);
+      }
+
+      // text painted under something opaque
+      const cx = r.left + Math.min(r.width / 2, 40);
+      const cy = r.top + r.height / 2;
+      if (r.width > 4 && r.height > 4 && cy > 0 && cy < window.innerHeight && !el.closest('.sx-hero-type')) {
+        const top = document.elementFromPoint(cx, cy);
+        if (top && top !== el && !el.contains(top) && !top.contains(el)) {
+          const tcs = getComputedStyle(top);
+          const opaque = rgba(tcs.backgroundColor)[3] > 0.9 || top.matches('img, video, canvas');
+          if (opaque && slide.contains(top) && !top.closest('.sx-tiles')) add(i, 'text-occlusion', 'quality', 'warn', `texto coberto por ${label(top)}: ${label(el)}`);
+        }
+      }
+    });
+
+    // nested cards
+    slide.querySelectorAll('.sx-card .sx-card, .sx-callout .sx-card, .sx-card .sx-callout').forEach((el) => {
+      add(i, 'nested-cards', 'slop', 'warn', `card dentro de card: ${label(el)} — achate com espaço e tipografia`);
+    });
+
+    // icon tile above heading, repeated
+    const tiles = Array.from(slide.querySelectorAll('.sx-icon')).filter((ic) => {
+      const nx = ic.nextElementSibling;
+      return nx && isHeading(nx, getComputedStyle(nx));
+    });
+    if (tiles.length >= 3) add(i, 'icon-tile-stack', 'slop', 'warn', `${tiles.length} cards com ícone em quadradinho acima do título — o template de IA; tente ícone ao lado, número ou sem ícone`);
+
+    // repeated identical cards as page structure
+    const grid = slide.querySelector('.sx-grid-3, .sx-grid-4');
+    if (grid && grid.querySelectorAll(':scope > .sx-card').length >= 3 && tiles.length >= 3) {
+      add(i, 'card-grid', 'slop', 'info', 'grade de cards iguais como estrutura do slide — considere passos, comparação ou diagrama');
+    }
+
+    // numbered labels
+    const nums = els.filter((el) => /^0\d$/.test(ownText(el)) && parseFloat(getComputedStyle(el).fontSize) < 40);
+    if (nums.length >= 3) add(i, 'numbered-section-labels', 'slop', 'info', `${nums.length} rótulos 01/02/03 — só mantenha se a sequência informa algo`);
+
+    // decorative backgrounds
+    if (slide.classList.contains('sx-bg-grid')) add(i, 'codex-grid-background', 'slop', 'info', 'grade decorativa de fundo — use só em superfície de medida, mapa ou planta');
+    if (slide.classList.contains('sx-bg-aurora') || slide.classList.contains('sx-bg-glow')) add(i, 'radial-halo', 'slop', 'info', 'fundo de brilho/aurora — justifique (abertura/encerramento) ou use fundo sólido');
+    if (slide.querySelector('.sx-marquee')) add(i, 'marquee', 'slop', 'info', 'letreiro correndo — esconde metade do conteúdo; use só para dado que muda ou faixa de especificações');
+
+    // flat hierarchy
+    if (maxHeading && bodySize && maxHeading / bodySize < 1.25) {
+      add(i, 'flat-type-hierarchy', 'slop', 'warn', `hierarquia plana: título ${Math.round(maxHeading)}px vs corpo ${Math.round(bodySize)}px (< 1,25×)`);
+    }
+
+    // aphoristic cadence: "Não é X. É Y." / "X. Sem Y."
+    const lead = slide.querySelector('.sx-display, .sx-title, .sx-lead');
+    if (lead && /(^|\.\s)(Não|Nem|Sem|Nada de|Not|No)\b[^.]{0,40}\.\s+[^.]{1,40}\.$/i.test(lead.textContent.trim())) aphorisms++;
+  });
+
+  // deck-level
+  const used = Array.from(fontsSeen.keys());
+  const bad = used.filter((f) => OVERUSED.includes(f));
+  const pushDeck = (x) => { if (!deckIgnore.has(x.rule)) deck.push(x); };
+  if (bad.length) pushDeck({ level: 'warn', rule: 'overused-font', category: 'slop', msg: `fonte batida: ${bad.map((f) => fontsSeen.get(f)).join(', ')} — escolha uma face com personalidade` });
+  const families = used.filter((f) => !/mono|math|katex|ui-|system/.test(f));
+  if (families.length > 3) pushDeck({ level: 'warn', rule: 'too-many-families', category: 'quality', msg: `${families.length} famílias tipográficas (${families.join(', ')}) — use no máximo 2 + mono` });
+  const bgs = slides.map((s) => hsl(rgba(getComputedStyle(s).backgroundColor)));
+  const cream = bgs.filter(([h, s, l]) => h >= 28 && h <= 60 && s >= 0.15 && l >= 0.86 && l <= 0.97).length;
+  if (cream >= Math.max(2, slides.length / 3)) pushDeck({ level: 'warn', rule: 'cream-palette', category: 'slop', msg: `${cream} slides com fundo creme/bege — o “tom de bom gosto” padrão de IA` });
+  if (emDashes >= 8) pushDeck({ level: 'info', rule: 'em-dash-overuse', category: 'slop', msg: `${emDashes} travessões (—) no texto visível — cadência de IA; troque por ponto, vírgula ou dois-pontos` });
+  if (aphorisms >= 3) pushDeck({ level: 'info', rule: 'aphoristic-cadence', category: 'slop', msg: `${aphorisms} títulos no molde “Não é X. É Y.” — varie a construção` });
+  const chapterless = slides.length >= 12 && !document.querySelector('[data-chapter]');
+  if (chapterless) pushDeck({ level: 'info', rule: 'wayfinding', category: 'quality', msg: `${slides.length} slides sem capítulos — marque aberturas de seção com data-chapter` });
+
+  window.scrollTo(0, 0);
+  return { slides: out, deck };
+}

@@ -27,10 +27,38 @@ Requisitos: Node 18+. Para o QA visual e a exportação em PDF, Playwright (`npm
 /slidex:new aula de 50 min sobre fotossíntese para o 1º ano do ensino médio
 /slidex:new ./materiais/relatorio.pdf --theme pitch
 /slidex:review ./minha-aula
+/slidex:critique ./minha-aula
+/slidex:refine bolder ./meu-pitch
+/slidex:refine distill ./minha-aula "slides 4 a 9"
+/slidex:polish ./minha-aula
 /slidex:export ./minha-aula pdf
 ```
 
-Ou simplesmente peça: *"crie um pitch de 10 slides a partir deste documento"*. As skills `slidex-create` e `slidex-design` são ativadas automaticamente.
+Ou simplesmente peça: *"crie um pitch de 10 slides a partir deste documento"*, *"deixe essa aula menos poluída"*, *"critique meu deck"*. As skills `slidex-create`, `slidex-design` e `slidex-refine` são ativadas automaticamente.
+
+### Refinar (verbos no estilo Impeccable)
+
+| Verbo | Faz |
+|---|---|
+| `critique` | Crítica pontuada do deck, prioridades P0–P3 e próximos verbos |
+| `audit` | Auditoria técnica e de acessibilidade |
+| `polish` | Acabamento final antes de apresentar |
+| `bolder` / `quieter` | Mais impacto / menos barulho |
+| `distill` | Corta ao essencial |
+| `typeset` / `colorize` / `layout` | Tipografia / cor estratégica / espaço e ritmo |
+| `animate` | Adiciona ou afina motion, passos e transições |
+| `clarify` | Títulos e rótulos mais claros |
+| `delight` / `overdrive` | Personalidade / um momento tecnicamente extraordinário |
+| `harden` | Testa o design contra conteúdo real e extremos |
+| `learn-taste` | Aprende o seu gosto a partir de referências e vira direção visual |
+
+### Detector de "visual de IA"
+
+O QA (`snapshot.mjs`) roda cerca de 30 regras sobre os slides renderizados, adaptadas do detector do Impeccable:
+- **sinais `[IA]`:** rótulo acima do título, texto em gradiente, borda lateral grossa, card dentro de card, ícone em quadradinho, fonte batida, fundo creme, gradiente roxo, brilho sem direção, jargão de marketing, excesso de travessões;
+- **qualidade tipográfica:** entrelinha, comprimento de linha, caixa alta, tracking, hierarquia plana, texto encoberto.
+
+Exceções intencionais são declaradas no HTML com `data-lint-ignore="regra"`.
 
 ### Apresentando
 
@@ -52,9 +80,9 @@ Abra `index.html` no navegador.
 
 | Tema | Para | Personalidade |
 |---|---|---|
-| `keynote` | Lançamento de produto, tech, demos | Palco escuro e cinematográfico, Geist |
-| `pitch` | Empreendedorismo, negócios, investidores | Editorial e quente, Bricolage Grotesque |
-| `aula` | Aulas, cursos, conteúdo denso | Calmo e muito legível, Fraunces e Atkinson Hyperlegible |
+| `keynote` | Lançamento de produto, tech, demos | Palco escuro e cinematográfico, Funnel Display + Funnel Sans |
+| `pitch` | Empreendedorismo, negócios, investidores | Editorial sobre branco, Bricolage Grotesque + DM Sans |
+| `aula` | Aulas, cursos, conteúdo denso | Calmo e muito legível, Literata + Atkinson Hyperlegible Next |
 
 Para ver o mesmo conteúdo nos três temas, abra `examples/energia-solar/index.html` e aperte **T**. Para ver os efeitos cinematográficos (3D, parallax, portal, imagem anotada), abra `examples/efeitos/index.html` e mexa o mouse.
 
@@ -68,14 +96,17 @@ templates/deck.html    esqueleto de um deck novo
 scripts/
   new-deck.mjs         cria a pasta do deck (com cópia do engine, portátil)
   snapshot.mjs         QA: PNG por slide, contact sheet, lint de layout/contraste/densidade
+  lint-rules.mjs       detector de "visual de IA" e qualidade tipográfica (regras do Impeccable)
   export-pdf.mjs       PDF 1920×1080, um slide por página
   bundle.mjs           HTML único com engine, tema e imagens embutidos
   extract_pptx.py      extrai texto, notas, gráficos e imagens de um .pptx
   scrub-video.sh       prepara vídeos (ex.: gerados por IA) para rolar quadro a quadro
 skills/
   slidex-create/       fluxo: briefing → materiais → roteiro → deck → QA → entrega
-  slidex-design/       princípios, anti-padrões e referências (componentes, motion, visuais, narrativa, temas)
-commands/              /slidex:new, /slidex:review, /slidex:export
+  slidex-design/       princípios, direção visual, gosto, ofício, motion, componentes, visuais, narrativa, temas
+  slidex-refine/       verbos de refinamento (critique, polish, bolder, quieter, distill, animate…)
+commands/              /slidex:new, /slidex:critique, /slidex:refine, /slidex:polish, /slidex:review, /slidex:export
+licenses/              licenças das obras de terceiros adaptadas (ver THIRD_PARTY_NOTICES.md)
 examples/
   energia-solar/       aula de demonstração (troque o tema com T)
   efeitos/             vitrine dos efeitos cinematográficos
@@ -84,8 +115,7 @@ examples/
 ## Engine em 30 segundos
 
 ```html
-<section class="sx-slide sx-bg-glow" data-transition="zoom">
-  <p class="sx-kicker" data-anim="fade">Contexto</p>
+<section class="sx-slide" data-transition="zoom" data-chapter="Mecanismo">
   <h2 class="sx-title" data-anim="words">Uma ideia por slide</h2>
   <div class="sx-callout" data-step>Aparece no próximo clique</div>
   <aside class="sx-notes">Roteiro de fala</aside>
@@ -115,11 +145,16 @@ Referência completa em `skills/slidex-design/references/`.
 
 ## Créditos
 
-Os princípios de design (`skills/slidex-design/references/craft.md`) são destilados e adaptados para slides a partir de duas fontes:
-- [Impeccable](https://github.com/pbakaus/impeccable) (Paul Bakaus, Apache-2.0): piso de qualidade e anti-padrões do "visual de IA";
-- [skills de Emil Kowalski](https://github.com/emilkowalski/skills) (MIT), em especial `apple-design` e `choreograph`: motion físico e coreografia.
+Boa parte do sistema de design do Slidex é uma adaptação para slides de duas obras abertas:
+- [Impeccable](https://github.com/pbakaus/impeccable) (Paul Bakaus, Apache-2.0):
+  - os verbos de refinamento (`critique`, `polish`, `bolder`, `quieter`, `distill`, `typeset`, `colorize`, `layout`, `clarify`, `delight`, `overdrive`, `audit`, `harden`);
+  - a direção visual e o piso de qualidade;
+  - o catálogo de anti-padrões, que o QA reimplementa.
+- [Skills de Emil Kowalski](https://github.com/emilkowalski/skills) (MIT):
+  - animação, coreografia, revisão de motion, vocabulário;
+  - movimento físico (`apple-design`), gosto de design-engenharia (`emil-design-eng`, `learn-taste`) e testes de estresse (`break-ui`).
 
-Nenhum código desses projetos foi copiado. Para trabalho de interface fora dos slides, vale instalar as skills originais:
+O conteúdo foi traduzido e reescrito para apresentações. Os arquivos derivados citam a fonte na primeira linha, e as licenças originais estão em `licenses/` (detalhes em [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)). Para trabalho de interface fora dos slides, vale instalar as skills originais:
 
 ```
 npx impeccable install
