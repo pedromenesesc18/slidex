@@ -167,7 +167,7 @@
 <script src="../../engine/slidex.js"></script>
 <script>
   // Painel solar procedural: cinco camadas que se separam no clique (onStep).
-  Slidex.scene('painel', ({ THREE, scene, camera, onFrame, onStep, pointer }) => {
+  Slidex.scene('painel', ({ THREE, scene, camera, onFrame, onStep, pointer, damp, reduced }) => {
     camera.fov = 30;
     camera.position.set(0, 5.2, 9.5);
     camera.lookAt(0, 0.6, 0);
@@ -248,10 +248,10 @@
       target = s >= 1 ? 1 : 0;
       if (instant) e = target;
     });
-    onFrame((t) => {
-      e += (target - e) * 0.055;
+    onFrame((t, now, dt) => {
+      e = damp(e, target, 0.35, dt);
       layers.forEach((L, i) => { L.obj.position.y = L.base + e * spread[i] - e * 1.6; });
-      group.rotation.y = -0.55 + Math.sin(t * 0.3) * 0.12 + pointer.x * 0.9;
+      group.rotation.y = -0.55 + (reduced ? 0 : Math.sin(t * 0.3) * 0.12) + pointer.x * 0.9;
       group.rotation.x = 0.12 + pointer.y * 0.35 - e * 0.05;
       group.position.x = -e * 1.1;
     });

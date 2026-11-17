@@ -51,7 +51,7 @@
     right: [{ opacity: 0, transform: 'translateX(72px)' }, { opacity: 1, transform: 'none' }],
     zoom: [{ opacity: 0, transform: 'scale(0.9)' }, { opacity: 1, transform: 'none' }],
     pop: [{ opacity: 0, transform: 'scale(0.6)' }, { opacity: 1, transform: 'none' }],
-    blur: [{ opacity: 0, filter: 'blur(24px)', transform: 'scale(1.04)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }],
+    blur: [{ opacity: 0, filter: 'blur(20px)', transform: 'scale(1.04)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }],
     reveal: [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }],
     wipe: [{ clipPath: 'inset(100% 0 0 0)', transform: 'translateY(24px)' }, { clipPath: 'inset(0% 0 0 0)', transform: 'none' }],
     tilt: [
@@ -569,8 +569,11 @@
     pointer.ty = Math.max(-0.5, Math.min(0.5, (e.clientY - r.top) / r.height - 0.5));
     pointer.last = performance.now();
   }
+  let pointerPrev = 0;
   function pointerTick(now) {
     pointerLoop = requestAnimationFrame(pointerTick);
+    const dt = Math.min(0.1, pointerPrev ? (now - pointerPrev) / 1000 : 0.016);
+    pointerPrev = now;
     const slide = slides[current];
     if (!slide) return;
     const layers = slide._sxDepth || (slide._sxDepth = $$('[data-depth]', slide));
@@ -581,8 +584,10 @@
       pointer.tx = Math.sin(now / 3200) * 0.18;
       pointer.ty = Math.cos(now / 4100) * 0.1;
     }
-    pointer.x += (pointer.tx - pointer.x) * 0.06;
-    pointer.y += (pointer.ty - pointer.y) * 0.06;
+    // Frame-rate independent smoothing (same feel at 60 and 120 Hz), time constant ~0.27 s.
+    const k = 1 - Math.exp(-dt / 0.27);
+    pointer.x += (pointer.tx - pointer.x) * k;
+    pointer.y += (pointer.ty - pointer.y) * k;
     layers.forEach((el) => {
       const d = Number(el.dataset.depth);
       const range = Number(el.dataset.range || 60);
@@ -642,7 +647,10 @@
         pointer, // smoothed pointer, -0.5..0.5
         css: inst.css,
         color: (name) => new THREE.Color(inst.css(name) || '#888'),
-        onFrame: (fn) => inst.frames.push(fn),
+        onFrame: (fn) => inst.frames.push(fn), // fn(t seconds, now ms, dt seconds)
+        // Frame-rate independent approach to a target: x = damp(x, target, 0.3, dt).
+        damp: (x, target, tau, dt) => target + (x - target) * Math.exp(-dt / Math.max(tau, 1e-4)),
+        reduced: REDUCED,
         onStep: (fn) => inst.steps.push(fn),
         get step() { return inst.step; },
         get print() { return PRINT; },
@@ -672,7 +680,9 @@
 
   function renderScene(inst, now) {
     const t = (now - inst.t0) / 1000;
-    inst.frames.forEach((fn) => fn(t, now));
+    const dt = Math.min(0.1, inst.last ? (now - inst.last) / 1000 : 1 / 60);
+    inst.last = now;
+    inst.frames.forEach((fn) => fn(t, now, dt));
     inst.renderer.render(inst.scene, inst.camera);
   }
 
@@ -696,8 +706,9 @@
 
   // ---------------------------------------------------------------- transitions
   function slideTransition(from, to, dir) {
-    const kind = to.dataset.transition || deck.dataset.transition || 'fade';
-    const d = REDUCED ? 0 : Number(to.dataset.transitionDuration || deck.dataset.transitionDuration || 900);
+    // Reduced motion is not zero motion: a short crossfade instead of moving the slide.
+    const kind = REDUCED ? 'fade' : (to.dataset.transition || deck.dataset.transition || 'fade');
+    const d = REDUCED ? 250 : Number(to.dataset.transitionDuration || deck.dataset.transitionDuration || 900);
     const fwd = dir >= 0;
     const opts = { duration: d, easing: EASE.inOut, fill: 'both' };
     let outF;
@@ -1184,8 +1195,11 @@
       root.classList.add('sx-ready');
       if (current === start && step === 0) playGroup(model[current], 0, 150);
     });
-    stage.addEventListener('pointermove', onPointerMove);
-    pointerLoop = requestAnimationFrame(pointerTick);
+    // Parallax, idle drift and pointer scrub are continuous motion: off under reduced motion.
+    if (!REDUCED) {
+      stage.addEventListener('pointermove', onPointerMove);
+      pointerLoop = requestAnimationFrame(pointerTick);
+    }
   }
 
   // Scenes: Three.js loads only when the deck has a [data-scene]. Inline deck scripts

@@ -50,7 +50,7 @@ O engine só carrega o Three.js (CDN) se houver `[data-scene]`. Você escreve a 
 …
 <script src="slidex/slidex.js"></script>
 <script>
-Slidex.scene('produto', ({ THREE, scene, camera, renderer, onFrame, onStep, pointer, color }) => {
+Slidex.scene('produto', ({ THREE, scene, camera, renderer, onFrame, onStep, pointer, color, damp }) => {
   camera.position.set(0, 2, 8); camera.lookAt(0, 0, 0);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x222233, 1.2));
   const mesh = new THREE.Mesh(new THREE.TorusKnotGeometry(1, 0.32, 200, 32),
@@ -58,8 +58,8 @@ Slidex.scene('produto', ({ THREE, scene, camera, renderer, onFrame, onStep, poin
   scene.add(mesh);
   let target = 0, e = 0;
   onStep((step, instant) => { target = step; if (instant) e = target; });  // passo atual do slide
-  onFrame((t) => {                                                       // t em segundos
-    e += (target - e) * 0.06;                                            // aproximação suave, sem salto
+  onFrame((t, now, dt) => {                                              // t e dt em segundos
+    e = damp(e, target, 0.35, dt);                                       // aproximação suave, independe da taxa de quadros
     mesh.rotation.y = t * 0.3 + pointer.x * 0.8;                         // pointer: -0.5..0.5, suavizado
     mesh.position.y = e * 0.5;
   });
@@ -67,7 +67,7 @@ Slidex.scene('produto', ({ THREE, scene, camera, renderer, onFrame, onStep, poin
 </script>
 ```
 
-- API: `THREE`, `scene`, `camera` (perspectiva), `renderer` (fundo transparente), `canvas`, `host`, `pointer`, `css('--var')`, `color('--var')` (cor do tema como `THREE.Color`), `onFrame(fn)`, `onStep(fn)`, `step`, `print`.
+- API: `THREE`, `scene`, `camera` (perspectiva), `renderer` (fundo transparente), `canvas`, `host`, `pointer`, `css('--var')`, `color('--var')` (cor do tema como `THREE.Color`), `onFrame(fn(t, now, dt))`, `onStep(fn(step, instant))`, `damp(x, alvo, tau, dt)`, `step`, `print`, `reduced` (com movimento reduzido, pare rotações automáticas).
 - A cena só renderiza enquanto o slide está visível. No PDF/QA, recebe o último passo com `instant = true`: faça o estado final ser bonito.
 - Modelos GLB: `const { GLTFLoader } = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js')` dentro do setup (a função pode ser `async`). Para o QA/PDF, avise que a cena carrega de forma assíncrona.
 - Desempenho: 1 cena por slide, geometrias simples, `MeshStandardMaterial`. Evite sombras em tempo real e transmissão.

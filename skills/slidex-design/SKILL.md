@@ -29,13 +29,13 @@ O engine fica em `../../engine/` (relativo a esta skill) e os temas em `../../th
 
 1. **Uma ideia por slide.** O título é uma *afirmação*, não um rótulo. ❌ "Resultados" → ✅ "A conversão dobrou em 6 meses". Se você não consegue escrever o título como uma frase, o slide ainda não tem ideia.
 2. **Hierarquia brutal.** Cada slide tem exatamente um elemento dominante (título, número, diagrama ou imagem). Todo o resto é visivelmente secundário — use tamanho, peso e cor (`sx-muted`) para criar distância.
-3. **Menos texto, mais palco.** Meta: ≤ 40 palavras por slide em pitch/produto, ≤ 70 em aula. O excedente vai para `<aside class="sx-notes">`. O QA avisa acima de 80 palavras.
+3. **Menos texto, mais palco.** Meta: ≤ 40 palavras por slide em pitch/produto, ≤ 70 em aula. O excedente vai para `<aside class="sx-notes">`. O QA informa acima de 80 palavras e avisa acima de 120.
 4. **Espaço vazio é intencional.** O canvas é 1920×1080 com margens de 128/104 px. Não encha os cantos. Alinhe tudo à mesma borda esquerda (ou centralize tudo) — nunca misture.
 5. **Ritmo entre slides.** Alterne densidades: slide de conteúdo → slide de respiro (número, frase, imagem) → conteúdo. Use `sx-bg-accent` ou `sx-bg-inverse` em aberturas de seção para criar capítulos. Nunca 3 slides seguidos com o mesmo layout.
 6. **Mostre, não liste.** Antes de usar bullets, pergunte: isto é um processo (→ `sx-steps` ou fluxograma), uma comparação (→ `sx-compare`), uma evolução (→ `sx-timeline`), uma proporção (→ `sx-bars`), uma relação (→ diagrama SVG)? Bullets são o último recurso, e no máximo 4.
 7. **Motion com propósito.** Animação revela ordem e causalidade — nunca enfeita. Entradas rápidas (≤ 900 ms), easing de desaceleração, escalonamento curto e não uniforme. Defina o protagonista de cada slide; o resto apoia ou fica parado. Um efeito "uau" por seção, não por slide. Veja `references/motion.md` e `references/craft.md`.
 8. **Cor com função.** Um acento por tema, usado para *o que importa* (a barra vencedora, o termo-chave, o passo atual). O resto fica neutro. Ênfase por peso, tamanho e cor sólida; texto em gradiente é exceção rara (um número de impacto num deck `keynote`).
-9. **Legível do fundo da sala.** Corpo ≥ 30 px, legendas ≥ 22 px no canvas. Contraste ≥ 4,5:1 para texto normal. O QA mede os dois.
+9. **Legível do fundo da sala.** Corpo ≥ 30 px, legendas ≥ 22 px, rótulos curtos sobre imagem ≥ 20 px no canvas. Contraste ≥ 4,5:1 para texto normal. O QA mede os dois.
 10. **Dados são sagrados.** Nunca invente números, datas, citações ou fontes. Se o material do usuário não traz o dado, use texto qualitativo ou marque `[confirmar]` e avise.
 
 ## Anti-padrões (o "visual de IA" que devemos evitar)

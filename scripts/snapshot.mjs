@@ -118,7 +118,7 @@ const report = await page.evaluate(() => {
       const ownText = Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim());
       if (ownText && !el.closest('svg, .katex')) {
         const size = parseFloat(cs.fontSize);
-        if (size < 18) issues.push({ level: 'warn', type: 'tiny-text', msg: `fonte ${size}px ilegível de longe: ${label(el)}` });
+        if (size < 20) issues.push({ level: 'warn', type: 'tiny-text', msg: `fonte ${size}px pequena para projeção (mín. 20px em rótulos, 22px em legendas): ${label(el)}` });
         const fg = rgba(cs.color);
         if (fg[3] > 0.5 && !el.closest('.sx-gradient-text')) {
           const bg = effectiveBg(el);

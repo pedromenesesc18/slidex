@@ -325,7 +325,7 @@ html:not(.sx-print) .sx-slide:not(.sx-static) :is([data-anim], [data-step], [dat
   font-family: var(--sx-font-display);
   font-size: 260px;
   font-weight: var(--sx-display-weight);
-  letter-spacing: -0.05em;
+  letter-spacing: -0.045em;
   line-height: 0.9;
   font-variant-numeric: tabular-nums;
 }
@@ -421,8 +421,8 @@ html:not(.sx-print) .sx-slide:not(.sx-static) :is([data-anim], [data-step], [dat
 }
 .sx-callout strong:first-child {
   display: block;
-  font-size: 20px; letter-spacing: 0.14em; text-transform: uppercase;
-  color: var(--sx-accent-ink, var(--sx-accent)); margin-bottom: 8px;
+  font-size: 27px; font-weight: 700; letter-spacing: 0;
+  color: var(--sx-accent-ink, var(--sx-accent)); margin-bottom: 6px;
 }
 .sx-callout.is-warn {
   background: color-mix(in oklab, var(--sx-accent-2) 10%, var(--sx-surface));
@@ -607,7 +607,7 @@ html:not(.sx-print) .sx-slide:not(.sx-static) :is([data-anim], [data-step], [dat
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
-.sx-box-label small { font-size: 18px; opacity: 0.65; font-weight: 500; }
+.sx-box-label small { font-size: 20px; opacity: 0.7; font-weight: 500; }
 .sx-box.is-below .sx-box-label { bottom: auto; top: calc(100% + 10px); }
 .sx-pin {
   position: absolute; left: var(--x); top: var(--y);
@@ -686,7 +686,7 @@ html:not(.sx-print) .sx-slide:not(.sx-static) :is([data-anim], [data-step], [dat
   font-weight: var(--sx-display-weight);
   font-size: var(--sx-hero-size, 380px);
   line-height: 0.8;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.045em;
   white-space: nowrap;
   color: var(--sx-text);
   pointer-events: none;

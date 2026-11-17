@@ -35,7 +35,7 @@ Tema sugerido: `pitch`. Motion: contido; um `zoom` no número de tração, `cube
 4. **3 pilares** — o que muda (um slide por pilar, não 3 bullets): título-benefício + visual.
 5. **Demo / como funciona** — sequência de screenshots com `slide`, ou fluxograma.
 6. **Números** — desempenho, comparativo com a versão anterior (`sx-bars` com a nova barra em acento).
-7. **Para quem** — casos de uso (grid de 3 cards curtos).
+7. **Para quem** — casos de uso: um slide por caso, ou uma comparação; evite a grade de 3 cards iguais.
 8. **Disponibilidade / próximos passos** — data, preço, como começar.
 9. **Encerramento** — o produto de novo, com o slogan.
 

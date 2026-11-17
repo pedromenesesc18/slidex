@@ -53,11 +53,11 @@ Os itens abaixo só voltam se o briefing pedir explicitamente:
 ## Movimento físico (Apple, via Emil Kowalski)
 
 - **Resposta imediata.** Um clique do apresentador reage no mesmo quadro: nada de atrasos artificiais antes do passo.
-- **Desaceleração exponencial** (`ease-out`) nas entradas. Molas só com motivo: `pop` tem um leve overshoot e serve para objetos pequenos que "chegam".
-- **Comece do valor atual.** Animações que podem ser interrompidas (trilhas de vídeo, cenas 3D) partem de onde o objeto *está*, não de onde deveria estar. Nas cenas 3D, use aproximação suave (`e += (alvo - e) * 0.06`) em vez de animações com duração fixa.
+- **Desaceleração exponencial** (`ease-out`) em todas as entradas, sem quique. Overshoot só quando o movimento carrega impulso real (arrastar e soltar numa cena 3D), nunca numa entrada de slide.
+- **Comece do valor atual.** Animações que podem ser interrompidas (trilhas de vídeo, cenas 3D) partem de onde o objeto *está*, não de onde deveria estar. Nas cenas 3D, use `x = damp(x, alvo, 0.3, dt)` (independente da taxa de quadros) ou uma mola criticamente amortecida (`physical-motion.md`), nunca animações com duração fixa.
 - **Materializar = desfoque + escala juntos,** não só opacidade (`blur`, `zoom`).
 - **Objetos grandes em movimento ficam semitransparentes no trajeto** e firmes ao assentar (o morph já cruza as opacidades).
-- **Movimento reduzido:** com `prefers-reduced-motion`, o engine mostra os estados finais e corta derivas e loops. Se a sequência *é* a explicação, ela continua existindo como passos, só que sem animar entre eles.
+- **Movimento reduzido não é movimento zero:** com `prefers-reduced-motion`, o engine troca as transições por um crossfade de ~200 ms, mostra as entradas no estado final e desliga parallax, deriva ociosa e vídeo guiado pelo mouse. Se a sequência *é* a explicação, ela continua existindo como passos.
 - **Evite** fundos de tela cheia em loop lento (~0,2 Hz) por muito tempo. `sx-bg-aurora` e o parallax ocioso são para slides de abertura e encerramento, não para slides em que a turma vai ler por minutos.
 
 ## Ambição na medida (modo *overdrive*)

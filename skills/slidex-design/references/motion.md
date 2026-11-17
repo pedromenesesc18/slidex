@@ -16,12 +16,12 @@ O engine anima com a Web Animations API, sem dependências. Toda entrada termina
 
 | Valor | Uso recomendado |
 |---|---|
-| `fade` | Kickers, legendas, elementos de apoio |
+| `fade` | Legendas, decoração, elementos de apoio |
 | `rise` | Padrão para títulos e blocos (sobe 48 px) |
 | `drop` | Raro; elementos que "caem" no lugar |
 | `left` / `right` | Colunas de comparação, entrada lateral |
 | `zoom` | Imagens, fórmulas, cards únicos |
-| `pop` | Elementos pequenos com mola (selos, "vs", respostas, nós de diagrama) |
+| `pop` | Elementos pequenos que "chegam" (selos, "vs", respostas, nós de diagrama). Sem quique |
 | `blur` | Títulos de impacto em capa/encerramento — foco cinematográfico |
 | `reveal` | Título que é "desvelado" da esquerda para a direita (abertura de seção) |
 | `wipe` | Bloco que sobe de dentro de uma máscara |

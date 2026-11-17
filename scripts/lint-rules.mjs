@@ -174,7 +174,7 @@ export function lintDeck() {
       }
 
       // tracking
-      if (ls / size < -0.05) add(i, 'extreme-negative-tracking', 'quality', 'warn', `tracking ${(ls / size).toFixed(3)}em aperta demais: ${label(el)} (piso −0,045em)`);
+      if (ls / size < -0.046) add(i, 'extreme-negative-tracking', 'quality', 'warn', `tracking ${(ls / size).toFixed(3)}em aperta demais: ${label(el)} (piso −0,045em)`);
       if (ls / size > 0.05 && w > 6) add(i, 'wide-tracking', 'quality', 'warn', `tracking largo em texto corrido: ${label(el)}`);
       if (cs.textTransform === 'uppercase' && w > 8) add(i, 'all-caps-body', 'quality', 'warn', `texto longo em caixa alta: ${label(el)}`);
 
