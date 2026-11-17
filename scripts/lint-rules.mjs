@@ -147,7 +147,8 @@ export function lintDeck() {
       }
 
       // pulsing / infinite decorative motion on tiny elements
-      el.getAnimations().forEach((a) => {
+      // subtree:true also returns ::before/::after animations; keep only this element's own.
+      el.getAnimations({ subtree: true }).filter((a) => a.effect && a.effect.target === el).forEach((a) => {
         const t = a.effect && a.effect.getTiming ? a.effect.getTiming() : {};
         if (t.iterations === Infinity) {
           const r = el.getBoundingClientRect();

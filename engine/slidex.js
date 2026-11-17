@@ -977,7 +977,7 @@
     let size = Number(el.dataset.fitBase);
     el.style.fontSize = `${size}px`;
     let guard = 60;
-    while (guard-- > 0 && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) && size > 12) {
+    while (guard-- > 0 && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) && size > Number(el.dataset.fitMin || 22)) {
       size *= 0.94;
       el.style.fontSize = `${size}px`;
     }
