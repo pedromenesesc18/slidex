@@ -1,0 +1,102 @@
+#!/usr/bin/env node
+// Slidex motion review: frozen frames + inventory of one slide entrance or one step.
+//
+//   node scripts/motion-frames.mjs <deck> <slide> [passo] [--reduced] [--times 0,150,400,800] [--out dir]
+//
+// passo 0 (padrão) = entrada do slide vindo do anterior; passo k = o k-ésimo clique dentro do slide.
+// Saída: <deck>/.slidex/motion/s<N>-p<k>/ com PNGs por instante e inventory.json com avisos.
+import path from 'node:path';
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+import { loadPlaywright, launchBrowser, resolveDeck, openDeck, parseArgs } from './lib.mjs';
+
+const args = parseArgs(process.argv.slice(2));
+const file = resolveDeck(args._[0]);
+const n = Number(args._[1] || 1);
+const k = Number(args._[2] || 0);
+const reduced = Boolean(args.reduced);
+const times = String(args.times || '0,150,400,800').split(',').map(Number);
+const out = path.resolve(args.out || path.join(path.dirname(file), '.slidex', 'motion',
+  `s${n}-p${k}${reduced ? '-reduced' : ''}`));
+mkdirSync(out, { recursive: true });
+
+const { chromium } = loadPlaywright();
+const browser = await launchBrowser(chromium);
+const page = await browser.newPage({
+  viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 0.5,
+  reducedMotion: reduced ? 'reduce' : 'no-preference',
+});
+await openDeck(page, file, '');
+
+// 1. Estado imediatamente anterior ao clique (sem animações pendentes da abertura).
+await page.evaluate(([n, k]) => {
+  document.getAnimations().forEach((a) => { if (a.effect.getTiming().iterations !== Infinity) a.finish(); });
+  if (k > 0) Slidex.goto(n - 1, { stepTo: k - 1, instant: true });
+  else if (n === 1) Slidex.goto(1, { instant: true });              // o slide 1 entra voltando do 2
+  else Slidex.goto(n - 2, { stepTo: 999, instant: true });           // slide anterior completo
+}, [n, k]);
+await page.waitForTimeout(300);
+
+// 2. O clique.
+if (k === 0 && n === 1) await page.evaluate(() => Slidex.goto(0));
+else await page.keyboard.press('ArrowRight');
+
+// 3. Congela tudo o que é WAAPI/CSS e inventaria.
+const inventory = await page.evaluate((n) => {
+  const anims = document.getAnimations();
+  anims.forEach((a) => a.pause());
+  window.__sxFrozen = anims;
+  return anims.map((a) => {
+    const el = a.effect.target;
+    const slide = el && el.closest ? el.closest('.sx-slide') : null;
+    const t = a.effect.getTiming();
+    const kf = a.effect.getKeyframes();
+    const props = [...new Set(kf.flatMap((f) => Object.keys(f)
+      .filter((p) => !['offset', 'computedOffset', 'easing', 'composite'].includes(p))))];
+    const cls = el && typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).join('.') : '';
+    return {
+      slide: slide ? Slidex.slides.indexOf(slide) + 1 : 0,
+      el: el ? `${el.tagName.toLowerCase()}${cls}${el.dataset && el.dataset.anim ? `[${el.dataset.anim}]` : ''}` : '?',
+      kind: a.constructor.name,                 // Animation = engine/WAAPI; CSSAnimation; CSSTransition
+      delay: t.delay, duration: Number(t.duration) || 0,
+      loop: t.iterations === Infinity,
+      easing: t.easing !== 'linear' ? t.easing : (kf[0] && kf[0].easing) || 'linear',
+      props,
+      blur: kf.map((f) => /blur\((\d+)/.exec(f.filter || '')).filter(Boolean).map((m) => Number(m[1])),
+    };
+  }).filter((a) => a.slide > 0 && Math.abs(a.slide - n) <= 1);   // ignora a UI do engine e slides distantes
+}, n);
+writeFileSync(path.join(out, 'inventory.json'), JSON.stringify(inventory, null, 2));
+
+// 4. Avisos mecânicos (o julgamento de sensação continua sendo seu, nos PNGs).
+const warn = [];
+const finite = inventory.filter((a) => !a.loop);
+const settled = Math.max(0, ...finite.map((a) => a.delay + a.duration));
+const mine = finite.filter((a) => a.slide === n && a.kind === 'Animation');
+const firstStart = Math.min(...mine.map((a) => a.delay));
+if (k > 0 && firstStart > 150) warn.push(`passo começa em ${firstStart} ms (resposta ao clique deve ser imediata)`);
+if (settled > 1500) warn.push(`assenta em ${Math.round(settled)} ms (rotina ≤ 1500; abertura ≤ 2500)`);
+const starts = [...new Set(mine.map((a) => a.delay))].sort((a, b) => a - b);
+const gaps = starts.slice(1).map((d, i) => d - starts[i]);
+for (let i = 2; i < gaps.length; i++) {
+  if (gaps[i] === gaps[i - 1] && gaps[i] === gaps[i - 2]) { warn.push(`escalonamento uniforme: intervalos de ${gaps[i]} ms`); break; }
+}
+inventory.forEach((a) => {
+  if (a.loop && a.slide === n) warn.push(`loop infinito em ${a.el} (precisa de motivo)`);
+  if (a.blur.some((b) => b >= 20)) warn.push(`blur animado de ${Math.max(...a.blur)} px em ${a.el} (teto: < 20 px)`);
+  if (a.props.some((p) => /^(width|height|top|left|right|bottom|margin|padding)/.test(p))) warn.push(`propriedade de layout animada em ${a.el}: ${a.props.join(', ')}`);
+  if (/ease-in\b|cubic-bezier\(0\.[4-9]\d*, 0(\.0\d*)?, 1, 1\)/.test(a.easing)) warn.push(`curva que começa devagar em ${a.el}: ${a.easing}`);
+});
+
+// 5. Quadros: tempos pedidos + assentado.
+for (const t of [...times, Math.ceil(settled) + 50]) {
+  await page.evaluate((t) => window.__sxFrozen.forEach((a) => { a.currentTime = t; }), t);
+  await page.waitForTimeout(60);
+  await page.screenshot({ path: path.join(out, `t${String(t).padStart(4, '0')}.png`) });
+}
+await browser.close();
+
+console.log(`slide ${n}, passo ${k}${reduced ? ' (reduzido)' : ''}: ${inventory.length} animações, assenta em ~${Math.round(settled)} ms`);
+inventory.forEach((a) => console.log(`  s${a.slide} ${a.el.slice(0, 48).padEnd(48)} ${String(a.delay).padStart(5)} +${String(a.duration).padStart(5)}${a.loop ? ' ∞' : ''}  ${a.props.join(',')}  ${a.easing}`));
+warn.forEach((w) => console.log(`  ! ${w}`));
+console.log(`→ ${out}`);

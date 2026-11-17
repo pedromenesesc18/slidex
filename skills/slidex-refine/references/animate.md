@@ -386,7 +386,7 @@ O que o engine faz hoje com `prefers-reduced-motion: reduce`:
 | Item | Hoje |
 |---|---|
 | Entradas `data-anim` | Estado final instantâneo (sem fade) |
-| Transições de slide | Qualquer tipo vira crossfade (`fade`) de 250 ms |
+| Transições de slide | Qualquer tipo vira crossfade (`fade`) de 200 ms (250 × 0,8) |
 | Morph | Desligado (os slides só cruzam) |
 | Animações CSS dentro dos slides (marquee, `sx-flow`, aurora, `sx-mark`, pulso) | `animation: none` |
 | `.sx-reacts` | Sem transição (salta) |
@@ -559,7 +559,7 @@ Fonte: quando dois estados se sobrepõem visivelmente no crossfade, `filter: blu
 </div>
 ```
 
-O `blur` do engine parte de 24 px (acima do teto). Em imagens recortadas de tamanho médio, aceitável; em imagem de tela cheia, use `data-anim="zoom"` ou `fade` com `data-duration="600"`.
+O `blur` do engine parte de 20 px, no limite do teto. Em imagens recortadas de tamanho médio, aceitável; em imagem de tela cheia, use `data-anim="zoom"` ou `fade` com `data-duration="600"`.
 
 ### 9. Carregar pelo pai (câmera)
 
@@ -661,12 +661,12 @@ Não transforme isso num relatório: o deck é a entrega.
 
 Necessidades que hoje só se resolvem com CSS própria ou script, em ordem de impacto:
 
-1. **Movimento reduzido "mais suave, não zero".** Com `REDUCED`: entradas viram `opacity` 0 → 1 em 200 ms `ease`, sem `data-delay` nem `stagger` (o grupo aparece junto); transições viram crossfade de 200 ms (resolve o salto de brilho escuro ↔ claro); `.sx-reacts` mantém só `opacity` 200 ms. E desligar o que hoje continua rodando: deriva ociosa e parallax (`pointerTick`), `data-scrub="pointer"`, e expor `reduced` na API das cenas (`api.reduced`).
+1. **Entradas suaves com movimento reduzido.** As transições já viram crossfade de 200 ms, mas as entradas `data-anim` ainda aparecem no estado final de uma vez. Proposta: com `REDUCED`, toda entrada vira `opacity` 0 → 1 em 200 ms `ease`, sem `data-delay` nem `stagger` (o grupo aparece junto, como pede o `choreograph`), e `.sx-reacts` mantém só `transition: opacity 200ms ease`.
 2. **Curva por elemento:** `data-ease="out|in-out|drawer|linear"` mapeando para tokens, e os mesmos tokens em CSS no `:root` do `slidex.css` (`--sx-ease-out: cubic-bezier(0.16, 1, 0.3, 1)`, `--sx-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1)`, `--sx-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1)`) para a CSS do deck reutilizar em vez de copiar números.
 3. **Distância por elemento:** `data-distance="16"` para `rise`/`drop`/`left`/`right` (hoje fixos em 48/72 px), para o apoio andar menos que o protagonista sem trocar de efeito.
 4. **`words` com decaimento:** aplicar `data-decay` (padrão 0,82) também às palavras, hoje uniformes a 70 ms; e o mesmo para os traços do `draw` (hoje `min(220, duração/n)` fixo).
-5. **API de mola nas cenas:** `onFrame((t, dt) => …)` com `dt` e um auxiliar `api.spring({ response: 0.4, damping: 1 })` com `target`, `value`, `velocity` e `jump()`; e tornar a suavização do ponteiro do engine independente de taxa (`1 − exp(−dt / 0.27)` em vez de 0,06 por quadro).
+5. **Mola pronta na API das cenas:** `api.spring({ response, damping })` com `target`, `value`, `velocity`, `step(dt)` e `snap()`, para ninguém colar o auxiliar de `physical-motion.md` em cada deck (`dt`, `damp` e `reduced` já existem).
 6. **Saída de elemento por passo:** `data-out="3"` (com `data-out-anim="fade"`) esconde o elemento quando o passo 3 é revelado, com saída de 300 ms (mais curta que a entrada) e volta ao recuar. Hoje exige `data-state` + CSS.
-7. **Transições assimétricas e blur com teto:** o slide que sai dura ~0,6–0,75 do que entra; `blur` de transição de 30 px → 16 px; entrada `blur` de 24 px → 16 px.
+7. **Transições assimétricas e blur com teto:** o slide que sai dura ~0,6–0,75 do que entra (Impeccable: "saia mais rápido do que entra"); `blur` de transição de 30 px → 16 px; entrada `blur` de 20 px → 16 px (a fonte pede *abaixo* de 20).
 8. **Morph com duração pela distância:** sem `data-transition-duration` explícito, `duração = clamp(600, 400 + distância_px × 0.5, 1200)` pelo maior deslocamento entre os pares.
 9. **Mola como curva CSS:** gerar uma curva `linear(…)` de mola criticamente amortecida (resposta 0,4 s) para o morph e para `.sx-reacts`, que hoje usam `EASE.inOut` de duração fixa.

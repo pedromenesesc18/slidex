@@ -109,6 +109,16 @@ html:not(.sx-print) .sx-slide:not(.sx-static) :is([data-anim], [data-step], [dat
 .sx-reduced .sx-slide *, .sx-reduced .sx-slide *::before, .sx-reduced .sx-slide *::after {
   animation: none !important;
 }
+@media (prefers-reduced-transparency: reduce) {
+  .sx-pin-label, .sx-box-label, .sx-ba-tag, .sx-notes-panel, .sx-overview { background: var(--sx-bg) !important; backdrop-filter: none !important; }
+}
+@media (prefers-contrast: more) {
+  .sx-slide { --sx-border: color-mix(in oklab, var(--sx-text) 45%, transparent); --sx-text-muted: color-mix(in oklab, var(--sx-text) 88%, var(--sx-bg)); --sx-text-subtle: color-mix(in oklab, var(--sx-text) 75%, var(--sx-bg)); }
+}
+/* Loops (flow lines, marquee, aurora, pulses) only run on the slide being shown. */
+.sx-slide:not(.sx-active):not(.sx-leaving) *,
+.sx-slide:not(.sx-active):not(.sx-leaving) *::before,
+.sx-slide:not(.sx-active):not(.sx-leaving) *::after { animation-play-state: paused !important; }
 
 .sx-notes { display: none !important; }
 .sx-slide ::selection { background: var(--sx-highlight); color: inherit; }
@@ -620,9 +630,9 @@ html:not(.sx-print) .sx-slide:not(.sx-static) :is([data-anim], [data-step], [dat
 .sx-active .sx-pin.is-live.sx-in::after, .sx-active .sx-pin.is-live:not([data-anim]):not([data-step])::after {
   content: ""; position: absolute; inset: -6px; border-radius: 50%;
   border: 2px solid var(--sx-accent);
-  animation: sx-ping 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  animation: sx-ping 6s cubic-bezier(0.16, 1, 0.3, 1) 2.5s infinite both;
 }
-@keyframes sx-ping { from { transform: scale(1); opacity: 0.9; } to { transform: scale(3.2); opacity: 0; } }
+@keyframes sx-ping { 0% { transform: scale(1); opacity: 0.9; } 35%, 100% { transform: scale(3.2); opacity: 0; } }
 .sx-pin-label {
   position: absolute; left: 34px; top: 50%; transform: translateY(-50%);
   white-space: nowrap;

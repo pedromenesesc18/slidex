@@ -64,7 +64,7 @@ Retorno de A: veredito de especificidade, notas das heurísticas, carga cognitiv
 
 ## Avaliação B — evidência automática
 
-1. Leia `report.json`: por slide, `issues` (`error`, `warn`, `info`), `words`, `hasNotes`, `title`, `layout`; e `consoleErrors`.
+1. Leia `report.json`: por slide, `issues` (`error`, `warn`, `info`; os do lint trazem `rule` e `category`), `words`, `hasNotes`, `title`, `layout`; no topo, `deckIssues` (regras de deck inteiro: fonte, paleta, travessões, capítulos) e `consoleErrors`.
 2. Conte os sinais do lint (as regras de `lint-rules.md`, marcados `[IA]` quando são sinais de visual de IA), por regra e por slide.
 3. Liste os erros de JavaScript: um erro no carregamento pode matar as entradas e deixar slides vazios na apresentação ao vivo, mesmo com o PDF bonito.
 4. Rode os testes rápidos que não dependem de julgamento:
@@ -252,12 +252,12 @@ Animação revela ordem, causa ou foco; o apresentador nunca fica refém dela.
 A última fila lê tudo que é essencial.
 
 **Verifique:**
-- corpo ≥ 30 px e legendas ≥ 22 px no canvas, inclusive texto dentro de SVG (`sx-label` 30 px, `sx-label-sm` 22 px);
+- corpo ≥ 30 px, legendas ≥ 22 px e rótulos curtos sobre imagem ≥ 20 px no canvas, inclusive texto dentro de SVG (`sx-label` 30 px, `sx-label-sm` 22 px);
 - contraste ≥ 4,5:1 (texto normal) e ≥ 3:1 (texto grande); texto secundário sobre cor deriva da cor da superfície, não de um cinza neutro;
 - texto sobre foto ou vídeo com overlay (`sx-full-bleed` já aplica);
 - linhas curtas (`sx-lead` até ~40 caracteres, `sx-body` até 52ch);
 - títulos que quebram bem (sem palavra órfã), tracking não mais apertado que −0,045em;
-- `sx-text-subtle` e `sx-muted` só em texto não essencial (projetores lavam contraste baixo).
+- `sx-subtle` (`--sx-text-subtle`) e `sx-muted` só em texto não essencial (projetores lavam contraste baixo).
 
 | Nota | Critério |
 |---|---|

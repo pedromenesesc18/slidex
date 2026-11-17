@@ -113,7 +113,7 @@
   slides.forEach((slide) => {
     $$('[data-anim="stagger"]', slide).forEach((parent) => {
       const childAnim = parent.dataset.stagger || 'rise';
-      const gap = Number(parent.dataset.gap || 110);
+      const gap = Number(parent.dataset.gap || 90);
       const base = Number(parent.dataset.delay || 0);
       // Gaps shrink as the group goes on (a wave, not a metronome). data-decay="1" = uniform.
       const decay = Number(parent.dataset.decay || 0.82);
@@ -144,9 +144,12 @@
       const wordAnim = el.dataset.stagger || 'rise';
       el.removeAttribute('data-anim');
       el.classList.add('sx-words');
+      const decay = Number(el.dataset.decay || 0.9);
+      let at = base;
       splitWords(el).forEach((span, i) => {
+        if (i > 0) at += gap * Math.pow(decay, i - 1);
         span.dataset.anim = wordAnim;
-        span.dataset.delay = String(base + i * gap);
+        span.dataset.delay = String(Math.round(at));
         if (el.dataset.duration) span.dataset.duration = el.dataset.duration;
       });
     });
@@ -388,8 +391,10 @@
     el.getAnimations().forEach((a) => a.cancel());
 
     if (REDUCED) {
+      // Reduced motion is less and softer, not zero: a short opacity fade, no delay, no travel.
       showFinal(el);
       if (type === 'draw') resetDraw(el, false);
+      track(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease' }));
       return;
     }
 
@@ -404,7 +409,7 @@
         toggleMarkers(s, false);
         track(s.animate(
           [{ strokeDashoffset: len + 16 }, { strokeDashoffset: 0 }],
-          { duration, delay: delay + i * per, easing: EASE.inOut, fill: 'both' }
+          { duration, delay: Math.round(delay + per * (1 - Math.pow(0.85, i)) / 0.15), easing: EASE.inOut, fill: 'both' }
         )).finished.then(() => {
           s.style.strokeDasharray = '';
           s.style.strokeDashoffset = '';
@@ -413,7 +418,7 @@
         }).catch(() => {});
       });
       // Fills, text and markers fade in alongside the strokes.
-      track(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay, fill: 'backwards' }));
+      track(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay, easing: EASE.out, fill: 'backwards' }));
       return;
     }
 
@@ -429,7 +434,7 @@
         track(s.animate([{ transform: 'translateY(0)' }, { transform: target }],
           { duration: duration + extra, delay, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' }));
       });
-      track(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay, fill: 'backwards' }));
+      track(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay, easing: EASE.out, fill: 'backwards' }));
       return;
     }
 
@@ -705,10 +710,14 @@
   window.addEventListener('resize', () => sceneInstances.forEach(sizeScene));
 
   // ---------------------------------------------------------------- transitions
+  // Reduced motion is not zero motion: a short crossfade instead of moving the slide.
+  function kindOf(to) {
+    return REDUCED ? 'fade' : (to.dataset.transition || deck.dataset.transition || 'fade');
+  }
+
   function slideTransition(from, to, dir) {
-    // Reduced motion is not zero motion: a short crossfade instead of moving the slide.
-    const kind = REDUCED ? 'fade' : (to.dataset.transition || deck.dataset.transition || 'fade');
-    const d = REDUCED ? 250 : Number(to.dataset.transitionDuration || deck.dataset.transitionDuration || 900);
+    const kind = kindOf(to);
+    const d = REDUCED ? 250 : Number(to.dataset.transitionDuration || deck.dataset.transitionDuration || 750);
     const fwd = dir >= 0;
     const opts = { duration: d, easing: EASE.inOut, fill: 'both' };
     let outF;
@@ -729,8 +738,8 @@
         inF = [{ transform: `scale(${fwd ? 0.8 : 1.25})`, opacity: 0, filter: 'blur(8px)' }, { transform: 'scale(1)', opacity: 1, filter: 'blur(0)' }];
         break;
       case 'blur':
-        outF = [{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(30px)' }];
-        inF = [{ opacity: 0, filter: 'blur(30px)' }, { opacity: 1, filter: 'blur(0)' }];
+        outF = [{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(16px)' }];
+        inF = [{ opacity: 0, filter: 'blur(16px)' }, { opacity: 1, filter: 'blur(0)' }];
         break;
       case 'cube': {
         const z = W / 2;
@@ -870,7 +879,9 @@
       const [outF, inF, opts] = slideTransition(from, to, dir);
       if (outF) {
         total = opts.duration;
-        anims.push(from.animate(outF, opts));
+        // Exits are shorter than entrances for crossfade-like transitions.
+        const outDur = /^(fade|blur|zoom)$/.test(kindOf(to)) ? opts.duration * 0.75 : opts.duration;
+        anims.push(from.animate(outF, { ...opts, duration: outDur }));
         anims.push(to.animate(inF, opts));
       }
     }

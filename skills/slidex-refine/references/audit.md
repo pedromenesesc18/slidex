@@ -117,7 +117,7 @@ Cada linha diz como verificar: **S** = relatório do snapshot (`report.json` / c
 | A2 | Contraste de texto sobre imagem, vídeo, gradiente ou `sx-bg-glow` | Mesmo limiar, contra o pior pixel do fundo | **P**: amostragem de pixels (A2 abaixo). Hoje o snapshot **pula** esses casos (`effectiveBg` devolve `null`) | P1 |
 | A3 | Contraste para projeção | Corpo ≥ 7:1 recomendado (WCAG 1.4.6, AAA); projetores lavam contraste | **S** + cálculo com os tokens; **P**: visão `reducedContrast` | P2 se < 7:1 em sala clara |
 | A4 | Contraste de elementos gráficos | Barras, linhas, setas, nós ≥ 3:1 contra o fundo e entre vizinhos que precisam ser distinguidos (WCAG 1.4.11) | **H**: tokens `--sx-accent`, `--sx-border` vs `--sx-bg`; **P**: amostragem | P1 se o dado depende disso |
-| A5 | Tamanho a distância | Qualquer texto ≥ 22 px; prosa (corpo, itens de lista, texto de card) ≥ 30 px | **S**: `tiny-text` hoje só avisa abaixo de 18 px; **P**: varredura de tamanhos (A5 abaixo), incluindo texto de SVG | P1 abaixo de 22; P2 prosa entre 22 e 30 |
+| A5 | Tamanho a distância | Legendas e rótulos ≥ 22 px; rótulos curtos sobre imagem (`sx-box-label`, `sx-pin-label`, `sx-hud-data`, `sx-ba-tag`) ≥ 20 px; prosa (corpo, itens de lista, texto de card) ≥ 30 px | **S**: `tiny-text` hoje avisa abaixo de 20 px, sem distinguir papéis e sem olhar SVG; **P**: varredura de tamanhos (A5 abaixo), incluindo texto de SVG | P1 abaixo do piso do papel em texto essencial; P2 prosa entre 22 e 30 |
 | A6 | Texto encolhido por `data-fit` | Tamanho final ≥ piso do papel (o engine encolhe até 12 px) | **P**: `style.fontSize` final dos `[data-fit]` | P1 |
 | A7 | Daltonismo em gráficos | Nenhuma série distinguível **só** por matiz; vermelho×verde nunca como único par (WCAG 1.4.1) | **P**: visão `deuteranopia`, `protanopia`, `achromatopsia`; **H**: legendas e rótulos diretos | P1 |
 | A8 | Movimento reduzido | Com `prefers-reduced-motion`: `sx-reduced` no `<html>`, entradas instantâneas, nenhum loop contínuo; a sequência continua existindo como passos | **P**: passada `reducedMotion: 'reduce'` + dois prints com 1,5 s de diferença devem ser idênticos | P1 em slide de leitura longa; P2 em capa |
@@ -162,7 +162,7 @@ await cdp.send('Emulation.setEmulatedVisionDeficiency', { type: 'none' });
 ```
 Olhe os PNGs de cada gráfico: as séries continuam distinguíveis e identificáveis sem a legenda de cor? Confira se o PNG saiu de fato filtrado; se não saiu, use `html { filter: grayscale(1) }` via `page.addStyleTag` como teste mínimo (acromatopsia). `blurredVision` aproxima a última fila; `reducedContrast` aproxima o projetor lavado.
 
-**A8 — movimento reduzido:** contexto com `reducedMotion: 'reduce'`. Para cada slide com `sx-bg-aurora`, `sx-parallax`, `sx-marquee`, `sx-flow`, `sx-pin.is-live`, `data-scene` ou `video`: dois prints com 1,5 s de intervalo; `Buffer.compare(a, b) === 0` esperado. Atenção, lacunas conhecidas do engine hoje: a deriva ociosa do parallax (`data-depth`) e o laço `onFrame` das cenas 3D não consultam `prefers-reduced-motion`. Reporte o slide e não culpe o deck.
+**A8 — movimento reduzido:** contexto com `reducedMotion: 'reduce'`. Para cada slide com `sx-bg-aurora`, `sx-parallax`, `sx-marquee`, `sx-flow`, `sx-pin.is-live`, `data-scene` ou `video`: dois prints com 1,5 s de intervalo; `Buffer.compare(a, b) === 0` esperado. O engine já desliga parallax, deriva ociosa e vídeo guiado pelo ponteiro, e troca as transições por um crossfade curto. Cenas 3D recebem `reduced` na API de `Slidex.scene`, mas quem para a rotação automática é o script da cena: se os prints diferem num slide com `data-scene`, o defeito está no script do deck (`cinematic.md`: "com movimento reduzido, pare rotações automáticas").
 
 **A10 — piscar em vídeo:**
 ```bash
@@ -392,9 +392,9 @@ Salve uma cópia do relatório em `<deck>/.slidex/audit/AAAA-MM-DD-HHMM.md`. Sal
 ## Ideias para o engine/QA
 
 - **Contraste sobre mídia no `snapshot.mjs`:** implementar A2 (amostragem de pixels sob o texto) em vez de pular quando `effectiveBg` devolve `null`; hoje texto sobre `sx-full-bleed`, `sx-bg-glow`, gradientes e vídeo nunca é medido.
-- **Pisos de tamanho por papel:** `tiny-text` hoje dispara abaixo de 18 px; alinhar ao princípio 9 da `slidex-design` (erro < 18, aviso < 22, aviso para prosa < 30) e medir texto dentro de SVG com `getScreenCTM()` (hoje `svg` é pulado).
+- **Pisos de tamanho por papel:** `tiny-text` hoje dispara abaixo de 20 px para qualquer texto; alinhar ao princípio 9 da `slidex-design` (aviso < 22 em legendas e rótulos, < 20 em rótulos curtos sobre imagem, < 30 em prosa) e medir texto dentro de SVG com `getScreenCTM()` (hoje `svg` é pulado).
 - **Piso no `data-fit`:** `fitText` encolhe até 12 px; parar no piso do papel (ex.: `data-fit-min`, padrão 30 para prosa e 22 para legendas) e avisar.
-- **Movimento reduzido completo:** a deriva ociosa de `pointerTick` (parallax) não consulta `REDUCED`; a API de cena expõe `print`, mas não `reduced`, então `onFrame` continua girando. Expor `reduced` na API de cena e parar a deriva.
+- **Cena que ignora `reduced`:** avisar no QA quando o script de um `Slidex.scene` não usa `reduced` e a cena muda entre dois quadros com movimento reduzido.
 - **`--offline` no `snapshot.mjs`:** contexto Playwright com `offline: true`, para pegar `overflow` causado por fonte de fallback e TeX bruto.
 - **`--vision` no `snapshot.mjs`:** gerar contact sheets com `deuteranopia`, `achromatopsia`, `blurredVision` e `reducedContrast` via `Emulation.setEmulatedVisionDeficiency`.
 - **Passada interativa no QA:** checar conteúdo invisível ao vivo (A20), interrupção (A21) e loops com movimento reduzido (A8) como parte do `snapshot.mjs --live`.

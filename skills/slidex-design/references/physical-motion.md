@@ -332,9 +332,9 @@ Movimento reduzido **não** significa zero feedback; significa um equivalente ge
 
 | Sinal | O que fazer | No Slidex hoje |
 |---|---|---|
-| `prefers-reduced-motion: reduce` | Troque deslizes, molas e parallax por **crossfades curtos** (150–200 ms) ou cortes. Sem overshoot. Mantenha mudanças de opacidade e cor que ajudam a entender | O engine mostra estados finais na hora, zera a duração das transições e corta os loops em CSS (aurora, letreiro, pulsos) e o `data-tilt`. **Atenção:** o parallax, sua deriva ociosa e o `pointer` das cenas continuam se movendo (ver "Ideias para o engine"); evite parallax em decks para público sensível. Na sua cena 3D: leia `matchMedia('(prefers-reduced-motion: reduce)').matches` e, se verdadeiro, chame `snap()` nas molas e desligue rotação ociosa |
-| `prefers-reduced-transparency: reduce` | Superfícies translúcidas ficam foscas/sólidas: fundo mais opaco, sem desfoque | Não tratado pelo engine. Se o deck usa rótulos sobre mídia, adicione no `<style>` do deck: `@media (prefers-reduced-transparency: reduce) { .sx-pin-label, .sx-box-label { background: var(--sx-bg); backdrop-filter: none; } }` |
-| `prefers-contrast: more` | Fundos quase sólidos com borda definida e contrastante | Não tratado pelo engine. Num deck que será projetado em sala clara, trate **todo** deck como se este sinal estivesse ligado: contraste bem acima de 4,5:1 |
+| `prefers-reduced-motion: reduce` | Troque deslizes, molas e parallax por **crossfades curtos** (150–200 ms) ou cortes. Sem overshoot. Mantenha mudanças de opacidade e cor que ajudam a entender | O engine troca as transições por um crossfade de ~200 ms, faz as entradas aparecerem com um fade de 200 ms (sem atraso nem deslocamento), corta os loops em CSS (aurora, letreiro, pulsos) e o `data-tilt`, e desliga parallax, deriva ociosa e vídeo guiado pelo mouse. Na sua cena 3D: use o `reduced` da API e, se verdadeiro, chame `snap()` nas molas e desligue rotação ociosa |
+| `prefers-reduced-transparency: reduce` | Superfícies translúcidas ficam foscas/sólidas: fundo mais opaco, sem desfoque | O engine deixa sólidos os rótulos sobre mídia (`sx-pin-label`, `sx-box-label`, `sx-ba-tag`, painel de notas) |
+| `prefers-contrast: more` | Fundos quase sólidos com borda definida e contrastante | O engine reforça bordas e texto atenuado. Num deck que será projetado em sala clara, trate **todo** deck como se este sinal estivesse ligado: contraste bem acima de 4,5:1 |
 
 Também do original, com efeito direto em slides:
 

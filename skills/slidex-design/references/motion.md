@@ -6,7 +6,7 @@ O engine anima com a Web Animations API, sem dependências. Toda entrada termina
 
 1. **Motion explica.** Use animação para mostrar *ordem* (primeiro isto, depois aquilo), *causa* (isto gera aquilo) e *foco* (olhe aqui). Se a animação não responde a uma dessas perguntas, tire.
 2. **Desaceleração.** As curvas do engine já são `ease-out` (rápido no início, assentando suave). Nada de `linear` em entradas.
-3. **Curto.** Entradas de 600 a 900 ms. Escalonamento (`data-gap`) de 70 a 180 ms. O slide inteiro deve estar "pronto" em até ~1,5 s, exceto diagramas desenhando.
+3. **Curto.** Entradas de 600 a 900 ms. Escalonamento (`data-gap`) de 60 a 150 ms (padrão 90). O slide inteiro deve estar "pronto" em até ~1,5 s, exceto diagramas desenhando.
 4. **Um protagonista.** Num slide, só um elemento faz a entrada "grande" (`words`, `blur`, `pop`, `draw`). O resto usa `fade`/`rise`.
 5. **Mesma direção.** Elementos relacionados entram do mesmo lado. Comparações podem usar `left` e `right` espelhados.
 6. **Um "uau" por seção.** Reserve `cube`, `portal` e morph para momentos de virada (abertura, revelação, encerramento).
