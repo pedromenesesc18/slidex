@@ -1,0 +1,13 @@
+{
+  "name": "slidex",
+  "owner": {
+    "name": "pedromenesesc18"
+  },
+  "plugins": [
+    {
+      "name": "slidex",
+      "source": "./",
+      "description": "Apresentações impressionantes em HTML: motion, morph, 3D e diagramas animados."
+    }
+  ]
+}

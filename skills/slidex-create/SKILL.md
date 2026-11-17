@@ -1,0 +1,98 @@
+---
+name: slidex-create
+description: Cria do zero uma apresentação Slidex (HTML com motion, transições, morph e diagramas animados) a partir de um tema, briefing ou materiais do usuário (PDF, DOCX, PPTX, Markdown, anotações, links). Use quando o usuário pedir para criar/montar/gerar slides, deck, apresentação, aula, pitch ou keynote.
+---
+
+# Slidex — Criar apresentação
+
+`SLIDEX` = raiz do plugin (dois níveis acima desta skill: `../../`). Scripts em `SLIDEX/scripts/`, exigem Node 18+ e, para QA/PDF, Playwright.
+
+**Antes de escrever qualquer slide, leia `SLIDEX/skills/slidex-design/SKILL.md`** e, conforme a necessidade, as referências dela (`components.md` é obrigatória na primeira vez).
+
+## Fluxo
+
+### 1. Briefing (rápido)
+
+Descubra, do pedido e dos materiais — pergunte **só o que faltar e mudar o resultado** (no máximo 3 perguntas, numa mensagem):
+
+- **Objetivo**: o que o público deve saber/sentir/fazer ao final?
+- **Público e contexto**: investidores, clientes, alunos (nível?), equipe; presencial ou online.
+- **Tipo** → define tema e estrutura: pitch (`pitch`), produto/projeto (`keynote`), aula/treinamento (`aula`).
+- **Duração** → número de slides (ver `narrative.md`).
+- **Marca**: cores/logo/fonte, se houver.
+- **Idioma**: o mesmo dos materiais, salvo pedido contrário.
+
+Se o usuário disse "pode fazer", use padrões sensatos e declare-os no resumo final.
+
+### 2. Ingerir materiais
+
+Copie arquivos do usuário para uma pasta de trabalho e extraia o texto:
+
+| Formato | Comando |
+|---|---|
+| PDF | `pdftotext -layout arquivo.pdf -` (imagens: `pdfimages -png arquivo.pdf assets/img`) |
+| DOCX/ODT/HTML/MD | `pandoc arquivo.docx -t gfm` |
+| PPTX | `python3 SLIDEX/scripts/extract_pptx.py arquivo.pptx --assets <pasta-do-deck>/assets` — texto, tabelas, dados de gráficos, notas e imagens, slide a slide |
+| Imagens | Copie para `assets/`; olhe-as (Read) para saber o que mostram |
+| Links | Busque o conteúdo com a ferramenta de web disponível |
+
+Se uma ferramenta não existir no ambiente, tente a alternativa (ex.: `python3 -m markitdown`) ou peça o conteúdo colado.
+
+Leia **tudo** antes de roteirizar. Anote: conceitos, dados (com fonte), exemplos, imagens aproveitáveis, termos técnicos.
+
+### 3. Roteiro (`outline.md`)
+
+Na pasta do deck, escreva `outline.md` com uma linha por slide:
+
+```
+NN | tipo de slide | TÍTULO-AFIRMAÇÃO | visual / componente | animação/transição | fonte dos dados
+```
+
+Aplique a estrutura de `references/narrative.md` do tipo escolhido e o teste da manchete (ler só os títulos conta a história).
+
+- Deck com mais de ~10 slides, ou material extenso: **mostre o roteiro ao usuário** (títulos numerados + 1 linha sobre o visual) e peça ok antes de construir — é barato mudar agora.
+- Deck curto ou usuário pediu para ir direto: siga e mostre o roteiro no final.
+
+### 4. Criar o deck
+
+```bash
+node SLIDEX/scripts/new-deck.mjs <pasta-do-deck> --theme <keynote|pitch|aula> --title "Título"
+```
+
+Isso cria `index.html` (com capa e encerramento de exemplo), `slidex/` (engine + temas, para o deck ser portátil) e `assets/`. Reescreva o `index.html` inteiro com os slides do roteiro.
+
+Ao escrever:
+- Use **só** classes e atributos documentados em `components.md` e `motion.md`. CSS próprio vai no `<style>` do deck, usando as variáveis `--sx-*`.
+- Cada slide com `<aside class="sx-notes">` contendo o roteiro de fala (o conteúdo detalhado que saiu do slide vai aqui).
+- Diagramas em SVG inline seguindo `visuals.md` — calcule as coordenadas.
+- Para decks grandes (> 15 slides), escreva em blocos (seção por seção) editando o arquivo, para manter cada passo verificável.
+- Dados: só o que está nos materiais ou é fato bem estabelecido. Na dúvida, `[confirmar]` + avise o usuário.
+
+### 5. QA visual (obrigatório)
+
+```bash
+node SLIDEX/scripts/snapshot.mjs <pasta-do-deck>
+```
+
+Gera `<pasta>/.slidex/snapshots/` com um PNG por slide, `contact-sheet.png` e `report.json`, e lista problemas:
+- **error** (estouro do canvas, texto cortado, imagem quebrada, slide vazio, erro de JS): corrija sempre.
+- **warn** (contraste, fonte pequena, excesso de palavras): corrija salvo motivo explícito.
+
+Depois **olhe as imagens** (Read no `contact-sheet.png` e nos slides com problema ou mais complexos) e critique como diretor de arte:
+- Hierarquia: o elemento dominante é óbvio? Há espaço vazio sobrando ou faltando?
+- Alinhamentos consistentes? Algo encostando nas bordas?
+- Ritmo: há sequências monótonas de layouts iguais?
+- Diagramas legíveis, setas conectando nos lugares certos?
+- Anti-padrões da `slidex-design`?
+
+Corrija e rode o QA de novo. Repita até zerar erros e não haver problema visual óbvio (normalmente 2–3 rodadas). O snapshot mostra o **estado final** de cada slide; para checar uma animação específica, abra com Playwright sem `?print`, use `Slidex.goto(n)` e capture quadros durante a animação.
+
+### 6. Entregar
+
+- Gere o PDF (útil para enviar/imprimir): `node SLIDEX/scripts/export-pdf.mjs <pasta-do-deck>`
+- Se o usuário vai compartilhar o HTML: `node SLIDEX/scripts/bundle.mjs <pasta-do-deck>` gera um único `.bundle.html` com tudo embutido.
+- Resuma para o usuário: caminho do deck, como abrir (abrir `index.html` no navegador), atalhos (→/Espaço avança, ← volta, **O** visão geral, **N** notas, **F** tela cheia), roteiro final em 1 linha por slide, padrões que você assumiu e qualquer dado marcado `[confirmar]`.
+
+## Editar um deck Slidex existente
+
+Leia o `index.html`, aplique a mudança pedida preservando o estilo, rode o QA e mostre o resultado. Para "deixar mais impactante", releia os princípios da `slidex-design` e aplique: títulos-afirmação, um dominante por slide, visual em vez de lista, ritmo entre seções.

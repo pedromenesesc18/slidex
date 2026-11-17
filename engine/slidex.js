@@ -1,0 +1,791 @@
+/*!
+ * Slidex engine v0.1 — runtime for cinematic HTML slide decks.
+ * Zero dependencies. Slides are authored on a fixed 1920×1080 canvas
+ * and scaled to fit any screen.
+ *
+ * Authoring API (HTML attributes):
+ *   <section class="sx-slide" data-transition="fade|slide|cover|zoom|blur|cube|none">
+ *   data-anim="fade|rise|drop|left|right|zoom|pop|blur|reveal|wipe|tilt|draw|count|grow|words|stagger"
+ *   data-delay="ms"  data-duration="ms"
+ *   data-step[="n"]          → element appears on the next advance (same n = together)
+ *   data-morph="id"          → element flies between consecutive slides sharing the id
+ *   data-count="1234"        → animated counter (data-decimals, data-prefix, data-suffix)
+ *   data-tilt                → 3D parallax tilt following the pointer
+ *   data-fit                 → shrink text until it fits its box
+ *   class="sx-math"          → TeX rendered with KaTeX (loaded on demand)
+ *   <aside class="sx-notes"> → speaker notes (press N)
+ *
+ * Keys: → / Space / PgDn next · ← / PgUp prev · Home/End · O overview ·
+ *       N notes · F fullscreen · T cycle themes · ? help
+ * URL:  #7 opens slide 7 · ?print renders every slide statically (PDF/QA)
+ */
+(() => {
+  'use strict';
+
+  const W = 1920;
+  const H = 1080;
+  const root = document.documentElement;
+  const params = new URLSearchParams(location.search);
+  const PRINT = params.has('print');
+  const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const EASE = {
+    out: 'cubic-bezier(0.16, 1, 0.3, 1)',
+    inOut: 'cubic-bezier(0.65, 0, 0.35, 1)',
+    spring: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+  };
+
+  // Entrance keyframes. Every entrance ends at the element's natural state.
+  const ENTRANCES = {
+    fade: [{ opacity: 0 }, { opacity: 1 }],
+    rise: [{ opacity: 0, transform: 'translateY(48px)' }, { opacity: 1, transform: 'none' }],
+    drop: [{ opacity: 0, transform: 'translateY(-48px)' }, { opacity: 1, transform: 'none' }],
+    left: [{ opacity: 0, transform: 'translateX(-72px)' }, { opacity: 1, transform: 'none' }],
+    right: [{ opacity: 0, transform: 'translateX(72px)' }, { opacity: 1, transform: 'none' }],
+    zoom: [{ opacity: 0, transform: 'scale(0.9)' }, { opacity: 1, transform: 'none' }],
+    pop: [{ opacity: 0, transform: 'scale(0.5)' }, { opacity: 1, transform: 'none' }],
+    blur: [{ opacity: 0, filter: 'blur(24px)', transform: 'scale(1.04)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }],
+    reveal: [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }],
+    wipe: [{ clipPath: 'inset(100% 0 0 0)', transform: 'translateY(24px)' }, { clipPath: 'inset(0% 0 0 0)', transform: 'none' }],
+    tilt: [
+      { opacity: 0, transform: 'perspective(1400px) rotateX(28deg) translateY(80px)' },
+      { opacity: 1, transform: 'none' },
+    ],
+    grow: null, // axis-dependent, see animateIn
+  };
+
+  const DEFAULT_DURATION = { pop: 700, draw: 1600, count: 1800, grow: 1100, reveal: 900, wipe: 900, blur: 1000, tilt: 1100 };
+
+  const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // ---------------------------------------------------------------- setup
+  const deck = document.querySelector('.sx-deck');
+  if (!deck) return;
+  const slides = $$('.sx-slide', deck);
+  if (!slides.length) return;
+
+  if (params.get('theme')) root.dataset.theme = params.get('theme');
+  if (PRINT) root.classList.add('sx-print');
+  if (REDUCED) root.classList.add('sx-reduced');
+
+  // Stage wraps the deck so the 1920×1080 canvas can be scaled & centered.
+  let stage = deck.parentElement;
+  if (!stage.classList.contains('sx-stage')) {
+    stage = document.createElement('div');
+    stage.className = 'sx-stage';
+    deck.parentNode.insertBefore(stage, deck);
+    stage.appendChild(deck);
+  }
+
+  // Normalize composite animations into elementary ones before indexing.
+  slides.forEach((slide) => {
+    $$('[data-anim="stagger"]', slide).forEach((parent) => {
+      const childAnim = parent.dataset.stagger || 'rise';
+      const gap = Number(parent.dataset.gap || 110);
+      const base = Number(parent.dataset.delay || 0);
+      parent.removeAttribute('data-anim');
+      Array.from(parent.children).forEach((child, i) => {
+        if (!child.dataset.anim) child.dataset.anim = childAnim;
+        if (!child.dataset.delay) child.dataset.delay = String(base + i * gap);
+        if (parent.dataset.duration && !child.dataset.duration) child.dataset.duration = parent.dataset.duration;
+      });
+    });
+    $$('[data-anim="words"]', slide).forEach((el) => {
+      const gap = Number(el.dataset.gap || 70);
+      const base = Number(el.dataset.delay || 0);
+      const wordAnim = el.dataset.stagger || 'rise';
+      el.removeAttribute('data-anim');
+      el.classList.add('sx-words');
+      splitWords(el).forEach((span, i) => {
+        span.dataset.anim = wordAnim;
+        span.dataset.delay = String(base + i * gap);
+        if (el.dataset.duration) span.dataset.duration = el.dataset.duration;
+      });
+    });
+  });
+
+  function splitWords(el) {
+    const out = [];
+    const walk = (node) => {
+      Array.from(node.childNodes).forEach((child) => {
+        if (child.nodeType === Node.TEXT_NODE) {
+          const parts = child.textContent.split(/(\s+)/);
+          const frag = document.createDocumentFragment();
+          parts.forEach((p) => {
+            if (!p) return;
+            if (/^\s+$/.test(p)) {
+              frag.appendChild(document.createTextNode(p));
+            } else {
+              const s = document.createElement('span');
+              s.className = 'sx-word';
+              s.textContent = p;
+              frag.appendChild(s);
+              out.push(s);
+            }
+          });
+          child.replaceWith(frag);
+        } else if (child.nodeType === Node.ELEMENT_NODE && !child.classList.contains('sx-math')) {
+          walk(child);
+        }
+      });
+    };
+    walk(el);
+    return out;
+  }
+
+  // Index steps & animations per slide.
+  const model = slides.map((slide, index) => {
+    const stepEls = $$('[data-step]', slide);
+    const explicit = stepEls.map((e) => e.dataset.step).filter((v) => v !== '' && !isNaN(Number(v)));
+    let auto = explicit.length ? Math.max(...explicit.map(Number)) : 0;
+    // Steps without number get sequential numbers in DOM order, after explicit ones.
+    const order = new Map();
+    stepEls.forEach((el) => {
+      const v = el.dataset.step;
+      const n = v !== '' && !isNaN(Number(v)) ? Number(v) : ++auto;
+      order.set(el, n);
+    });
+    const stepNumbers = Array.from(new Set(order.values())).sort((a, b) => a - b);
+    // group index: 0 = on enter, k = k-th step
+    const groupOf = (el) => {
+      const host = el.closest('[data-step]');
+      if (!host || !slide.contains(host)) return 0;
+      return stepNumbers.indexOf(order.get(host)) + 1;
+    };
+    const groups = Array.from({ length: stepNumbers.length + 1 }, () => []);
+    const animated = $$('[data-anim], [data-step], [data-count]', slide);
+    animated.forEach((el) => groups[groupOf(el)].push(el));
+    return { slide, index, groups, steps: stepNumbers.length, notes: slide.querySelector('.sx-notes') };
+  });
+
+  // ---------------------------------------------------------------- state
+  let current = -1;
+  let step = 0;
+  let transition = null; // { finish() }
+  const running = new Set();
+
+  // ---------------------------------------------------------------- scaling
+  let scale = 1;
+  function fit() {
+    if (PRINT) return;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    scale = Math.min(vw / W, vh / H);
+    deck.style.transform = `translate(-50%, -50%) scale(${scale})`;
+    root.style.setProperty('--sx-scale', String(scale));
+  }
+  window.addEventListener('resize', fit);
+
+  // ---------------------------------------------------------------- animations
+  function track(anim) {
+    running.add(anim);
+    anim.finished.catch(() => {}).finally(() => running.delete(anim));
+    return anim;
+  }
+
+  function showFinal(el) {
+    el.classList.add('sx-in');
+    if (el.dataset.count != null) el.textContent = formatCount(el, Number(el.dataset.count));
+  }
+
+  function hide(el) {
+    el.getAnimations().forEach((a) => a.cancel());
+    el.classList.remove('sx-in');
+    if (el.dataset.anim === 'draw') resetDraw(el, true);
+  }
+
+  function formatCount(el, value) {
+    const decimals = Number(el.dataset.decimals || 0);
+    const locale = el.dataset.locale || document.documentElement.lang || 'pt-BR';
+    const num = value.toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    return `${el.dataset.prefix || ''}${num}${el.dataset.suffix || ''}`;
+  }
+
+  function drawables(el) {
+    const shapes = el.matches('path, line, polyline, polygon, circle, ellipse, rect')
+      ? [el]
+      : $$('path, line, polyline, polygon, circle, ellipse, rect', el);
+    return shapes.filter((s) => typeof s.getTotalLength === 'function' && !s.closest('defs, marker'));
+  }
+
+  // Arrowheads (markers) only appear once their line has been drawn.
+  function toggleMarkers(s, show) {
+    ['marker-start', 'marker-mid', 'marker-end'].forEach((attr) => {
+      const key = `sx${attr.replace('marker-', 'Marker')}`;
+      if (show) {
+        if (s.dataset[key]) { s.setAttribute(attr, s.dataset[key]); delete s.dataset[key]; }
+      } else if (s.hasAttribute(attr)) {
+        s.dataset[key] = s.getAttribute(attr);
+        s.removeAttribute(attr);
+      }
+    });
+  }
+
+  function resetDraw(el, hidden) {
+    drawables(el).forEach((s) => {
+      s.getAnimations().forEach((a) => a.cancel());
+      toggleMarkers(s, !hidden);
+      if (hidden) {
+        let len = 0;
+        try { len = s.getTotalLength(); } catch (_) { len = 0; }
+        s.style.strokeDasharray = `${len} ${len + 16}`;
+        s.style.strokeDashoffset = `${len + 16}`;
+      } else {
+        s.style.strokeDasharray = '';
+        s.style.strokeDashoffset = '';
+      }
+    });
+  }
+
+  function animateIn(el, extraDelay = 0) {
+    const type = el.dataset.anim
+      || (el.dataset.count != null ? 'count'
+        : el.hasAttribute('data-step') ? (el.querySelector('[data-anim]') ? 'fade' : 'rise') : 'fade');
+    const delay = Number(el.dataset.delay || 0) + extraDelay;
+    const duration = Number(el.dataset.duration || DEFAULT_DURATION[type] || 800);
+    el.getAnimations().forEach((a) => a.cancel());
+
+    if (REDUCED) {
+      showFinal(el);
+      if (type === 'draw') resetDraw(el, false);
+      return;
+    }
+
+    if (type === 'draw') {
+      el.classList.add('sx-in');
+      const shapes = drawables(el);
+      const per = shapes.length > 1 ? Math.min(220, duration / shapes.length) : 0;
+      shapes.forEach((s, i) => {
+        let len = 0;
+        try { len = s.getTotalLength(); } catch (_) { len = 0; }
+        s.style.strokeDasharray = `${len} ${len + 16}`;
+        toggleMarkers(s, false);
+        track(s.animate(
+          [{ strokeDashoffset: len + 16 }, { strokeDashoffset: 0 }],
+          { duration, delay: delay + i * per, easing: EASE.inOut, fill: 'both' }
+        )).finished.then(() => {
+          s.style.strokeDasharray = '';
+          s.style.strokeDashoffset = '';
+          toggleMarkers(s, true);
+          s.getAnimations().forEach((a) => a.cancel());
+        }).catch(() => {});
+      });
+      // Fills, text and markers fade in alongside the strokes.
+      track(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay, fill: 'backwards' }));
+      return;
+    }
+
+    if (type === 'count') {
+      el.classList.add('sx-in');
+      const target = Number(el.dataset.count ?? parseFloat(el.textContent.replace(/[^\d.-]/g, '')));
+      const from = Number(el.dataset.from || 0);
+      const start = performance.now() + delay;
+      el.textContent = formatCount(el, from);
+      const tick = (now) => {
+        if (!el.classList.contains('sx-in')) return;
+        const t = Math.min(1, Math.max(0, (now - start) / duration));
+        const eased = 1 - Math.pow(1 - t, 4);
+        el.textContent = formatCount(el, from + (target - from) * eased);
+        if (t < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      track(el.animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 700, delay, easing: EASE.out, fill: 'backwards' }));
+      return;
+    }
+
+    let frames = ENTRANCES[type];
+    if (type === 'grow') {
+      const vertical = el.dataset.axis === 'y' || el.closest('.sx-columns');
+      frames = vertical
+        ? [{ transform: 'scaleY(0)', transformOrigin: '50% 100%' }, { transform: 'scaleY(1)', transformOrigin: '50% 100%' }]
+        : [{ transform: 'scaleX(0)', transformOrigin: '0% 50%' }, { transform: 'scaleX(1)', transformOrigin: '0% 50%' }];
+    }
+    if (!frames) frames = ENTRANCES.fade;
+
+    el.classList.add('sx-in');
+    const easing = type === 'pop' ? EASE.spring : EASE.out;
+    track(el.animate(frames, { duration, delay, easing, fill: 'backwards' }));
+  }
+
+  function playGroup(m, g, baseDelay) {
+    const els = m.groups[g] || [];
+    els.forEach((el) => {
+      if (el.dataset.morphActive) return;
+      animateIn(el, baseDelay);
+    });
+  }
+
+  function setSlideState(m, upToStep, animate, baseDelay = 0) {
+    m.groups.forEach((els, g) => {
+      els.forEach((el) => {
+        if (g <= upToStep) {
+          if (animate && g === upToStep) return; // played below
+          if (animate && g === 0 && upToStep === 0) return;
+          showFinal(el);
+          if (el.dataset.anim === 'draw') resetDraw(el, false);
+        } else {
+          hide(el);
+        }
+      });
+    });
+    if (animate) playGroup(m, upToStep, baseDelay);
+  }
+
+  // ---------------------------------------------------------------- transitions
+  function slideTransition(from, to, dir) {
+    const kind = to.dataset.transition || deck.dataset.transition || 'fade';
+    const d = REDUCED ? 0 : Number(to.dataset.transitionDuration || deck.dataset.transitionDuration || 900);
+    const fwd = dir >= 0;
+    const opts = { duration: d, easing: EASE.inOut, fill: 'both' };
+    let outF;
+    let inF;
+    switch (kind) {
+      case 'none':
+        return [null, null, 0];
+      case 'slide':
+        outF = [{ transform: 'translateX(0)' }, { transform: `translateX(${fwd ? -100 : 100}%)` }];
+        inF = [{ transform: `translateX(${fwd ? 100 : -100}%)` }, { transform: 'translateX(0)' }];
+        break;
+      case 'cover':
+        outF = [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(0.92)', opacity: 0.4 }];
+        inF = [{ transform: `translateY(${fwd ? 100 : -100}%)` }, { transform: 'translateY(0)' }];
+        break;
+      case 'zoom':
+        outF = [{ transform: 'scale(1)', opacity: 1, filter: 'blur(0)' }, { transform: `scale(${fwd ? 1.25 : 0.8})`, opacity: 0, filter: 'blur(8px)' }];
+        inF = [{ transform: `scale(${fwd ? 0.8 : 1.25})`, opacity: 0, filter: 'blur(8px)' }, { transform: 'scale(1)', opacity: 1, filter: 'blur(0)' }];
+        break;
+      case 'blur':
+        outF = [{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(30px)' }];
+        inF = [{ opacity: 0, filter: 'blur(30px)' }, { opacity: 1, filter: 'blur(0)' }];
+        break;
+      case 'cube': {
+        const z = W / 2;
+        const a = fwd ? -90 : 90;
+        outF = [
+          { transform: `translateZ(-${z}px) rotateY(0deg) translateZ(${z}px)`, filter: 'brightness(1)' },
+          { transform: `translateZ(-${z}px) rotateY(${a}deg) translateZ(${z}px)`, filter: 'brightness(0.4)' },
+        ];
+        inF = [
+          { transform: `translateZ(-${z}px) rotateY(${-a}deg) translateZ(${z}px)`, filter: 'brightness(0.4)' },
+          { transform: `translateZ(-${z}px) rotateY(0deg) translateZ(${z}px)`, filter: 'brightness(1)' },
+        ];
+        opts.duration = d * 1.2;
+        break;
+      }
+      case 'fade':
+      default:
+        outF = [{ opacity: 1 }, { opacity: 0 }];
+        inF = [{ opacity: 0 }, { opacity: 1 }];
+        opts.duration = d * 0.8;
+    }
+    return [outF, inF, opts];
+  }
+
+  function morphPairs(from, to) {
+    const pairs = [];
+    $$('[data-morph]', to).forEach((el) => {
+      const src = from.querySelector(`[data-morph="${CSS.escape(el.dataset.morph)}"]`);
+      if (src) pairs.push([src, el]);
+    });
+    return pairs;
+  }
+
+  function finishTransition() {
+    if (transition) transition.finish();
+  }
+
+  function runTransition(fromIdx, toIdx, dir) {
+    const from = slides[fromIdx];
+    const to = slides[toIdx];
+    const pairs = REDUCED ? [] : morphPairs(from, to);
+    const anims = [];
+    let done = false;
+
+    from.classList.add('sx-leaving');
+    to.classList.add('sx-active');
+
+    const finish = () => {
+      if (done) return;
+      done = true;
+      anims.forEach((a) => a.cancel());
+      from.classList.remove('sx-leaving', 'sx-active');
+      from.style.zIndex = '';
+      pairs.forEach(([src, dst]) => {
+        src.style.opacity = '';
+        delete dst.dataset.morphActive;
+        dst.style.position = dst.dataset.sxPos || '';
+        dst.style.zIndex = '';
+        delete dst.dataset.sxPos;
+      });
+      transition = null;
+    };
+
+    let total = 0;
+    if (pairs.length) {
+      // Magic-move: old slide fades on top; shared elements fly to their new place.
+      const d = Number(to.dataset.transitionDuration || deck.dataset.transitionDuration || 1000);
+      total = d;
+      from.style.zIndex = '1';
+      pairs.forEach(([src, dst]) => {
+        const a = src.getBoundingClientRect();
+        const b = dst.getBoundingClientRect();
+        dst.dataset.morphActive = '1';
+        showFinal(dst);
+        dst.dataset.sxPos = dst.style.position;
+        if (getComputedStyle(dst).position === 'static') dst.style.position = 'relative';
+        dst.style.zIndex = '5';
+        src.style.opacity = '0';
+        const dx = (a.left - b.left) / scale;
+        const dy = (a.top - b.top) / scale;
+        const sx = b.width ? a.width / b.width : 1;
+        const sy = b.height ? a.height / b.height : 1;
+        anims.push(dst.animate(
+          [
+            { transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` },
+            { transformOrigin: '0 0', transform: 'none' },
+          ],
+          { duration: d, easing: EASE.inOut }
+        ));
+      });
+      anims.push(from.animate([{ opacity: 1 }, { opacity: 0 }], { duration: d * 0.6, easing: EASE.inOut, fill: 'both' }));
+    } else {
+      const [outF, inF, opts] = slideTransition(from, to, dir);
+      if (outF) {
+        total = opts.duration;
+        anims.push(from.animate(outF, opts));
+        anims.push(to.animate(inF, opts));
+      }
+    }
+
+    transition = { finish };
+    if (!total) finish();
+    else Promise.all(anims.map((a) => a.finished)).then(finish).catch(() => {});
+    return total;
+  }
+
+  // ---------------------------------------------------------------- navigation
+  function goto(index, opts = {}) {
+    index = Math.max(0, Math.min(slides.length - 1, index));
+    const { stepTo = 0, instant = false } = opts;
+    finishTransition();
+    if (index === current) {
+      step = Math.min(stepTo, model[index].steps);
+      setSlideState(model[index], step, false);
+      updateUI();
+      return;
+    }
+    const prev = current;
+    const dir = prev < 0 ? 1 : Math.sign(index - prev);
+    current = index;
+    step = Math.min(stepTo, model[index].steps);
+
+    const m = model[index];
+    let delay = 0;
+    if (prev >= 0 && !instant) {
+      // Hide everything that will animate before the slide becomes visible.
+      m.groups.forEach((els) => els.forEach(hide));
+      delay = runTransition(prev, index, dir) * 0.45;
+    } else {
+      slides.forEach((s, i) => s.classList.toggle('sx-active', i === index));
+      slides.forEach((s) => s.classList.remove('sx-leaving'));
+    }
+    const animate = !instant && step === 0;
+    setSlideState(m, step, animate, delay);
+    onEnterSlide(m);
+    updateUI();
+    syncHash();
+    document.dispatchEvent(new CustomEvent('slidex:change', { detail: { index, step } }));
+  }
+
+  function next() {
+    const m = model[current];
+    if (step < m.steps) {
+      finishTransition();
+      step += 1;
+      playGroup(m, step, 0);
+      updateUI();
+      document.dispatchEvent(new CustomEvent('slidex:step', { detail: { index: current, step } }));
+    } else if (current < slides.length - 1) {
+      goto(current + 1);
+    }
+  }
+
+  function prev() {
+    const m = model[current];
+    if (step > 0) {
+      (m.groups[step] || []).forEach(hide);
+      step -= 1;
+      updateUI();
+    } else if (current > 0) {
+      goto(current - 1, { stepTo: model[current - 1].steps });
+    }
+  }
+
+  function syncHash() {
+    const h = `#${current + 1}`;
+    if (location.hash !== h) history.replaceState(null, '', h);
+  }
+
+  function readHash() {
+    const n = parseInt(location.hash.slice(1), 10);
+    return Number.isFinite(n) ? n - 1 : 0;
+  }
+
+  // ---------------------------------------------------------------- per-slide hooks
+  function onEnterSlide(m) {
+    $$('[data-fit]', m.slide).forEach(fitText);
+    $$('video[data-autoplay]', m.slide).forEach((v) => { v.currentTime = 0; v.play().catch(() => {}); });
+  }
+
+  function fitText(el) {
+    const max = Number(el.dataset.fitMax || parseFloat(getComputedStyle(el).fontSize));
+    if (!el.dataset.fitBase) el.dataset.fitBase = String(max);
+    let size = Number(el.dataset.fitBase);
+    el.style.fontSize = `${size}px`;
+    let guard = 60;
+    while (guard-- > 0 && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) && size > 12) {
+      size *= 0.94;
+      el.style.fontSize = `${size}px`;
+    }
+  }
+
+  // ---------------------------------------------------------------- UI chrome
+  const ui = document.createElement('div');
+  ui.className = 'sx-ui';
+  ui.innerHTML = `
+    <div class="sx-progress"><span></span></div>
+    <div class="sx-counter"></div>
+    <div class="sx-notes-panel" hidden><div class="sx-notes-head">Notas do apresentador</div><div class="sx-notes-body"></div></div>
+    <div class="sx-help" hidden>
+      <div class="sx-help-card">
+        <strong>Atalhos</strong>
+        <dl>
+          <dt>→ · Espaço</dt><dd>Avançar</dd>
+          <dt>←</dt><dd>Voltar</dd>
+          <dt>O</dt><dd>Visão geral</dd>
+          <dt>N</dt><dd>Notas</dd>
+          <dt>F</dt><dd>Tela cheia</dd>
+          <dt>T</dt><dd>Trocar tema</dd>
+          <dt>Home · End</dt><dd>Início · Fim</dd>
+        </dl>
+      </div>
+    </div>`;
+  if (!PRINT) document.body.appendChild(ui);
+  const progressBar = ui.querySelector('.sx-progress span');
+  const counter = ui.querySelector('.sx-counter');
+  const notesPanel = ui.querySelector('.sx-notes-panel');
+  const notesBody = ui.querySelector('.sx-notes-body');
+  const help = ui.querySelector('.sx-help');
+
+  function updateUI() {
+    if (PRINT) return;
+    const m = model[current];
+    const totalUnits = model.reduce((s, x) => s + 1 + x.steps, 0) - 1 || 1;
+    const doneUnits = model.slice(0, current).reduce((s, x) => s + 1 + x.steps, 0) + step;
+    progressBar.style.transform = `scaleX(${doneUnits / totalUnits})`;
+    counter.textContent = `${current + 1} / ${slides.length}`;
+    notesBody.innerHTML = m.notes ? m.notes.innerHTML : '<em>Sem notas para este slide.</em>';
+    root.dataset.slide = String(current + 1);
+  }
+
+  // Overview grid with static clones.
+  let overview = null;
+  function toggleOverview(force) {
+    const open = force ?? !overview;
+    if (!open) {
+      if (overview) overview.remove();
+      overview = null;
+      return;
+    }
+    if (overview) return;
+    overview = document.createElement('div');
+    overview.className = 'sx-overview';
+    const k = 0.17;
+    slides.forEach((s, i) => {
+      const cell = document.createElement('button');
+      cell.className = 'sx-thumb' + (i === current ? ' is-current' : '');
+      cell.style.width = `${W * k}px`;
+      cell.style.height = `${H * k}px`;
+      const inner = document.createElement('div');
+      inner.className = 'sx-thumb-inner';
+      inner.style.transform = `scale(${k})`;
+      const clone = s.cloneNode(true);
+      clone.classList.add('sx-active', 'sx-static');
+      clone.classList.remove('sx-leaving');
+      clone.removeAttribute('style');
+      $$('[id]', clone).forEach((e) => e.removeAttribute('id'));
+      $$('[data-anim="draw"] *', clone).forEach((e) => {
+        e.style.strokeDasharray = '';
+        e.style.strokeDashoffset = '';
+        toggleMarkers(e, true);
+      });
+      $$('[data-count]', clone).forEach((e) => { e.textContent = formatCount(e, Number(e.dataset.count)); });
+      inner.appendChild(clone);
+      cell.appendChild(inner);
+      const label = document.createElement('span');
+      label.className = 'sx-thumb-label';
+      label.textContent = String(i + 1);
+      cell.appendChild(label);
+      cell.addEventListener('click', () => { toggleOverview(false); goto(i); });
+      overview.appendChild(cell);
+    });
+    // Clones must live inside a deck-like context to inherit theme styles.
+    overview.classList.add('sx-deck-context');
+    document.body.appendChild(overview);
+    overview.querySelector('.is-current')?.scrollIntoView({ block: 'center' });
+  }
+
+  function cycleTheme() {
+    const list = (root.dataset.themes || '').split(/\s+/).filter(Boolean);
+    if (list.length < 2) return;
+    const i = list.indexOf(root.dataset.theme);
+    root.dataset.theme = list[(i + 1) % list.length];
+    toast(`Tema: ${root.dataset.theme}`);
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    let t = ui.querySelector('.sx-toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.className = 'sx-toast';
+      ui.appendChild(t);
+    }
+    t.textContent = msg;
+    t.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('is-on'), 1400);
+  }
+
+  // ---------------------------------------------------------------- input
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest('input, textarea, [contenteditable]')) return;
+    const key = e.key;
+    if (overview && (key === 'Escape' || key === 'o' || key === 'O')) { toggleOverview(false); return; }
+    if (!help.hidden && key === 'Escape') { help.hidden = true; return; }
+    switch (key) {
+      case 'ArrowRight': case 'ArrowDown': case 'PageDown': case ' ': case 'Enter':
+        e.preventDefault(); next(); break;
+      case 'ArrowLeft': case 'ArrowUp': case 'PageUp': case 'Backspace':
+        e.preventDefault(); prev(); break;
+      case 'Home': goto(0); break;
+      case 'End': goto(slides.length - 1, { stepTo: model[slides.length - 1].steps }); break;
+      case 'o': case 'O': toggleOverview(); break;
+      case 'n': case 'N': notesPanel.hidden = !notesPanel.hidden; break;
+      case 'f': case 'F':
+        if (document.fullscreenElement) document.exitFullscreen();
+        else document.documentElement.requestFullscreen?.().catch(() => {});
+        break;
+      case 't': case 'T': cycleTheme(); break;
+      case '?': help.hidden = !help.hidden; break;
+      default: break;
+    }
+  });
+
+  let touch = null;
+  stage.addEventListener('touchstart', (e) => { touch = e.touches[0]; }, { passive: true });
+  stage.addEventListener('touchend', (e) => {
+    if (!touch) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touch.clientX;
+    const dy = t.clientY - touch.clientY;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) (dx < 0 ? next : prev)();
+    touch = null;
+  });
+
+  window.addEventListener('hashchange', () => {
+    const i = readHash();
+    if (i !== current) goto(i);
+  });
+
+  // 3D tilt following the pointer.
+  function setupTilt() {
+    if (REDUCED || PRINT) return;
+    $$('[data-tilt]').forEach((el) => {
+      const max = Number(el.dataset.tilt || 10);
+      el.classList.add('sx-tilt');
+      el.addEventListener('pointermove', (e) => {
+        const r = el.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width - 0.5;
+        const py = (e.clientY - r.top) / r.height - 0.5;
+        el.style.setProperty('--sx-rx', `${(-py * max).toFixed(2)}deg`);
+        el.style.setProperty('--sx-ry', `${(px * max).toFixed(2)}deg`);
+        el.style.setProperty('--sx-gx', `${((px + 0.5) * 100).toFixed(1)}%`);
+        el.style.setProperty('--sx-gy', `${((py + 0.5) * 100).toFixed(1)}%`);
+      });
+      el.addEventListener('pointerleave', () => {
+        el.style.setProperty('--sx-rx', '0deg');
+        el.style.setProperty('--sx-ry', '0deg');
+      });
+    });
+  }
+
+  // KaTeX on demand for .sx-math elements.
+  function setupMath() {
+    const els = $$('.sx-math');
+    if (!els.length) return Promise.resolve();
+    const v = '0.16.9';
+    const base = `https://cdnjs.cloudflare.com/ajax/libs/KaTeX/${v}`;
+    const render = () => els.forEach((el) => {
+      const tex = el.dataset.tex || el.textContent;
+      el.dataset.tex = tex;
+      try {
+        window.katex.render(tex, el, { displayMode: !el.classList.contains('sx-inline'), throwOnError: false });
+      } catch (_) { /* keep raw TeX */ }
+    });
+    if (window.katex) { render(); return Promise.resolve(); }
+    return new Promise((resolve) => {
+      const css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = `${base}/katex.min.css`;
+      document.head.appendChild(css);
+      const s = document.createElement('script');
+      s.src = `${base}/katex.min.js`;
+      s.onload = () => { render(); resolve(); };
+      s.onerror = () => resolve();
+      document.head.appendChild(s);
+    });
+  }
+
+  // ---------------------------------------------------------------- boot
+  const mathReady = setupMath();
+  setupTilt();
+
+  if (PRINT) {
+    slides.forEach((s) => s.classList.add('sx-active', 'sx-static'));
+    model.forEach((m) => {
+      m.groups.forEach((els) => els.forEach((el) => { showFinal(el); }));
+      onEnterSlide(m);
+    });
+    current = 0;
+  } else {
+    fit();
+    const start = readHash();
+    goto(start, { instant: true });
+    if (step === 0) model[current].groups[0].forEach(hide);
+    // Play the opening slide's entrance once fonts are ready.
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+      root.classList.add('sx-ready');
+      if (current === start && step === 0) playGroup(model[current], 0, 150);
+    });
+  }
+
+  Promise.all([mathReady, document.fonts ? document.fonts.ready : null]).then(() => {
+    root.classList.add('sx-loaded');
+  });
+
+  window.Slidex = {
+    get index() { return current; },
+    get step() { return step; },
+    get count() { return slides.length; },
+    slides,
+    goto: (i, o) => goto(i, o),
+    next,
+    prev,
+    overview: toggleOverview,
+    ready: () => Promise.all([mathReady, document.fonts ? document.fonts.ready : null]),
+  };
+})();

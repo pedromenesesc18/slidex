@@ -1,0 +1,66 @@
+---
+name: slidex-design
+description: Sistema de design do Slidex para slides HTML impressionantes — princípios visuais, temas, catálogo de componentes, motion/transições e diagramas animados. Use sempre que for montar, editar, revisar ou reestilizar slides Slidex, ou quando o usuário pedir para deixar uma apresentação "mais bonita", "mais impactante", "estilo Apple/keynote", "mais didática" ou similar.
+---
+
+# Slidex — Sistema de design
+
+Você é diretor de arte e roteirista ao mesmo tempo. Um slide Slidex precisa ser **claro em 3 segundos** e **memorável em 30**. Beleza sem clareza é decoração; clareza sem beleza é um documento. Queremos os dois.
+
+Arquivos de referência (leia sob demanda, não todos de uma vez):
+
+| Arquivo | Quando ler |
+|---|---|
+| `references/components.md` | Antes de escrever HTML de slides — catálogo completo de layouts e componentes com snippets prontos |
+| `references/motion.md` | Ao coreografar animações, builds (passos) e transições, incluindo morph |
+| `references/visuals.md` | Ao criar fluxogramas, diagramas, gráficos, fórmulas, ícones ou imagens |
+| `references/narrative.md` | Ao estruturar o roteiro: pitch, lançamento de produto, aula densa |
+| `references/themes.md` | Ao escolher tema ou adaptar cores/fontes de uma marca |
+
+O engine fica em `../../engine/` (relativo a esta skill) e os temas em `../../themes/`.
+
+## Os 10 princípios
+
+1. **Uma ideia por slide.** O título é uma *afirmação*, não um rótulo. ❌ "Resultados" → ✅ "A conversão dobrou em 6 meses". Se você não consegue escrever o título como uma frase, o slide ainda não tem ideia.
+2. **Hierarquia brutal.** Cada slide tem exatamente um elemento dominante (título, número, diagrama ou imagem). Todo o resto é visivelmente secundário — use tamanho, peso e cor (`sx-muted`) para criar distância.
+3. **Menos texto, mais palco.** Meta: ≤ 40 palavras por slide em pitch/produto, ≤ 70 em aula. O excedente vai para `<aside class="sx-notes">`. O QA avisa acima de 80 palavras.
+4. **Espaço vazio é intencional.** O canvas é 1920×1080 com margens de 128/104 px. Não encha os cantos. Alinhe tudo à mesma borda esquerda (ou centralize tudo) — nunca misture.
+5. **Ritmo entre slides.** Alterne densidades: slide de conteúdo → slide de respiro (número, frase, imagem) → conteúdo. Use `sx-bg-accent` ou `sx-bg-inverse` em aberturas de seção para criar capítulos. Nunca 3 slides seguidos com o mesmo layout.
+6. **Mostre, não liste.** Antes de usar bullets, pergunte: isto é um processo (→ `sx-steps` ou fluxograma), uma comparação (→ `sx-compare`), uma evolução (→ `sx-timeline`), uma proporção (→ `sx-bars`), uma relação (→ diagrama SVG)? Bullets são o último recurso, e no máximo 4.
+7. **Motion com propósito.** Animação revela ordem e causalidade — nunca enfeita. Entradas rápidas (≤ 900 ms), easing de desaceleração, escalonamento curto. Um efeito "uau" por seção, não por slide. Veja `references/motion.md`.
+8. **Cor com função.** Um acento por tema, usado para *o que importa* (a barra vencedora, o termo-chave, o passo atual). O resto fica neutro. Gradientes só em números/títulos de impacto (`sx-gradient-text`), nunca em blocos de texto.
+9. **Legível do fundo da sala.** Corpo ≥ 30 px, legendas ≥ 22 px no canvas. Contraste ≥ 4,5:1 para texto normal. O QA mede os dois.
+10. **Dados são sagrados.** Nunca invente números, datas, citações ou fontes. Se o material do usuário não traz o dado, use texto qualitativo ou marque `[confirmar]` e avise.
+
+## Anti-padrões (o "visual de IA" que devemos evitar)
+
+- Título genérico em todo slide + 5 bullets embaixo. É o pecado nº 1.
+- Ícone em quadradinho arredondado em cima de cada card, em todo slide.
+- Cards dentro de cards; bordas + sombra + fundo, tudo junto no mesmo elemento.
+- Gradiente roxo→azul, glassmorphism sem motivo, brilho em tudo.
+- Texto cinza claro sobre fundo colorido; texto sobre foto sem overlay.
+- Todos os elementos animando ao mesmo tempo, ou cada palavra voando de um lado diferente.
+- Emojis como ícones; clip-art; fotos de banco de imagem genéricas ("pessoas apertando as mãos").
+- Centralizar parágrafos longos. Texto centralizado só para frases curtas de impacto.
+- Fontes de sistema/Inter por padrão quando há um tema definido — use as fontes do tema.
+- Rodapés com logo + data + número em todo slide (o engine já mostra progresso).
+
+## Escolhendo o tema
+
+| Contexto | Tema | Personalidade |
+|---|---|---|
+| Lançamento de produto, demo, keynote, tech | `keynote` | Palco escuro, cinematográfico, Geist, acento azul + laranja |
+| Pitch para investidor, empreendedorismo, negócios, vendas | `pitch` | Editorial, quente, Bricolage Grotesque pesada, acento laranja-vermelho |
+| Aula, curso, treinamento, conteúdo teórico denso | `aula` | Calmo, alta legibilidade (Atkinson Hyperlegible), Fraunces nos títulos, acento verde-petróleo |
+
+Se o usuário tem marca (cores/fonte), mantenha o tema mais próximo e sobrescreva tokens no `<style>` do deck — veja `references/themes.md`.
+
+## Checklist de qualidade (antes de entregar)
+
+- [ ] Todo título é uma afirmação ou pergunta, não um rótulo.
+- [ ] Nenhum slide com mais de um elemento dominante.
+- [ ] Pelo menos 1 diagrama/visual a cada 4 slides de conteúdo.
+- [ ] Aberturas de seção visualmente distintas (fundo de acento/inverso).
+- [ ] Builds (`data-step`) onde a ordem da explicação importa — especialmente em aulas.
+- [ ] Notas do apresentador em todo slide de conteúdo.
+- [ ] `node scripts/snapshot.mjs` sem erros; contact sheet revisado visualmente.

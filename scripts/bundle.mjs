@@ -1,0 +1,68 @@
+#!/usr/bin/env node
+// Bundles a deck into ONE self-contained .html file (engine, theme and local assets inlined).
+// Remote fonts/CDN stay as links, so the file still looks best online.
+//
+//   node scripts/bundle.mjs <deck> [--out file.html] [--no-images]
+
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import path from 'node:path';
+import { resolveDeck, parseArgs } from './lib.mjs';
+
+const args = parseArgs(process.argv.slice(2));
+const file = resolveDeck(args._[0]);
+const dir = path.dirname(file);
+const out = path.resolve(args.out || path.join(dir, `${path.basename(dir)}.bundle.html`));
+
+const MIME = {
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
+  '.webp': 'image/webp', '.svg': 'image/svg+xml', '.avif': 'image/avif',
+  '.mp4': 'video/mp4', '.webm': 'video/webm', '.woff2': 'font/woff2', '.woff': 'font/woff',
+};
+const isLocal = (u) => u && !/^(https?:|data:|\/\/|#|mailto:)/i.test(u);
+const dataUri = (abs) => `data:${MIME[path.extname(abs).toLowerCase()] || 'application/octet-stream'};base64,${readFileSync(abs).toString('base64')}`;
+
+function inlineCssUrls(css, cssDir) {
+  return css.replace(/url\((['"]?)([^)'"]+)\1\)/g, (m, q, u) => {
+    if (!isLocal(u)) return m;
+    const abs = path.resolve(cssDir, u);
+    return existsSync(abs) ? `url("${dataUri(abs)}")` : m;
+  });
+}
+
+let html = readFileSync(file, 'utf8');
+let inlined = 0;
+
+html = html.replace(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi, (tag) => {
+  const href = (tag.match(/href=["']([^"']+)["']/i) || [])[1];
+  if (!isLocal(href)) return tag;
+  const abs = path.resolve(dir, href);
+  if (!existsSync(abs)) return tag;
+  inlined++;
+  // Each file becomes its own <style>, so a theme's leading @import stays valid.
+  const css = inlineCssUrls(readFileSync(abs, 'utf8'), path.dirname(abs));
+  return `<style data-src="${href}">\n${css}\n</style>`;
+});
+
+html = html.replace(/<script\b([^>]*)\bsrc=["']([^"']+)["']([^>]*)><\/script>/gi, (tag, pre, src, post) => {
+  if (!isLocal(src)) return tag;
+  const abs = path.resolve(dir, src);
+  if (!existsSync(abs)) return tag;
+  inlined++;
+  const js = readFileSync(abs, 'utf8').replace(/<\/script/gi, '<\\/script');
+  return `<script${pre}${post} data-src="${src}">\n${js}\n</script>`;
+});
+
+if (!args['no-images']) {
+  html = html.replace(/(<(?:img|source|video)\b[^>]*?\b(?:src|poster)=["'])([^"']+)(["'])/gi, (m, a, u, b) => {
+    if (!isLocal(u)) return m;
+    const abs = path.resolve(dir, u);
+    if (!existsSync(abs)) return m;
+    inlined++;
+    return `${a}${dataUri(abs)}${b}`;
+  });
+  html = html.replace(/style=(["'])([^"']*url\([^"']*)\1/gi, (m, q, style) => `style=${q}${inlineCssUrls(style, dir)}${q}`);
+}
+
+writeFileSync(out, html);
+const kb = Math.round(Buffer.byteLength(html) / 1024);
+console.log(`Arquivo único gerado: ${out} (${kb} KB, ${inlined} recursos embutidos)`);

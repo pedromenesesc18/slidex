@@ -1,0 +1,107 @@
+# Motion, builds e transições
+
+O engine anima com a Web Animations API, sem dependências. Toda entrada termina no estado natural do elemento, então o PDF (`?print`) mostra o slide final.
+
+## Princípios
+
+1. **Motion explica.** Use animação para mostrar *ordem* (primeiro isto, depois aquilo), *causa* (isto gera aquilo) e *foco* (olhe aqui). Se a animação não responde a uma dessas perguntas, tire.
+2. **Desaceleração.** As curvas do engine já são `ease-out` (rápido no início, assentando suave). Nada de `linear` em entradas.
+3. **Curto.** Entradas de 600 a 900 ms. Escalonamento (`data-gap`) de 70 a 180 ms. O slide inteiro deve estar "pronto" em até ~1,5 s, exceto diagramas desenhando.
+4. **Um protagonista.** Num slide, só um elemento faz a entrada "grande" (`words`, `blur`, `pop`, `draw`). O resto usa `fade`/`rise`.
+5. **Mesma direção.** Elementos relacionados entram do mesmo lado. Comparações podem usar `left` e `right` espelhados.
+6. **Um "uau" por seção.** Reserve `cube`, morph e `aurora` para momentos de virada (abertura, revelação, encerramento).
+7. **Acessibilidade.** Com `prefers-reduced-motion`, o engine mostra tudo instantaneamente. Não dependa de animação para transmitir informação.
+
+## Entradas — `data-anim`
+
+| Valor | Uso recomendado |
+|---|---|
+| `fade` | Kickers, legendas, elementos de apoio |
+| `rise` | Padrão para títulos e blocos (sobe 48 px) |
+| `drop` | Raro; elementos que "caem" no lugar |
+| `left` / `right` | Colunas de comparação, entrada lateral |
+| `zoom` | Imagens, fórmulas, cards únicos |
+| `pop` | Elementos pequenos com mola (selos, "vs", respostas, nós de diagrama) |
+| `blur` | Títulos de impacto em capa/encerramento — foco cinematográfico |
+| `reveal` | Título que é "desvelado" da esquerda para a direita (abertura de seção) |
+| `wipe` | Bloco que sobe de dentro de uma máscara |
+| `tilt` | Cartão/imagem que vem deitado em 3D e se levanta |
+| `words` | Título que entra palavra por palavra (capa) |
+| `stagger` | No **pai**: os filhos entram em sequência. `data-stagger="pop"` muda a entrada dos filhos; `data-gap="120"` o intervalo |
+| `draw` | SVG: traços se desenham (fluxogramas, setas, gráficos de linha) |
+| `count` | Número sobe de 0 até `data-count` |
+| `grow` | Barras de gráfico crescem (horizontal; vertical dentro de `.sx-columns` ou com `data-axis="y"`) |
+
+Modificadores: `data-delay="300"` (ms, somado ao atraso automático da transição), `data-duration="1200"`.
+
+Sem `data-delay`, todos os elementos da entrada começam juntos logo após a transição. Encadeie explicitamente: kicker 0 → título 0–100 → corpo 300–500 → visual 500–900.
+
+## Builds (passos por clique) — `data-step`
+
+Elementos com `data-step` ficam escondidos até o apresentador avançar. Cada clique revela o próximo grupo.
+
+- `data-step` sem número = ordem do documento.
+- `data-step="2"` em vários elementos = aparecem juntos.
+- Filhos com `data-anim` dentro de um step animam quando o step é revelado.
+- Voltar (←) esconde o último step; voltar de outro slide mostra o slide completo.
+
+**Quando usar:** em aulas, sempre que a explicação tem ordem (passos de um processo, partes de uma fórmula, alternativas → resposta). Em pitch, para criar suspense antes de um número. Evite em slides de leitura rápida.
+
+## Transições — `data-transition`
+
+Defina o padrão no `<main class="sx-deck" data-transition="fade">` e sobrescreva por slide. A transição é a do slide **de destino**.
+
+| Valor | Sensação | Quando |
+|---|---|---|
+| `fade` | Neutra, elegante | Padrão entre slides da mesma seção |
+| `slide` | Empurra horizontalmente | Sequências lineares (passo 1 → passo 2) |
+| `cover` | Novo slide sobe por cima | Aprofundar um tópico |
+| `zoom` | Mergulho com desfoque | Revelar número/frase de impacto, encerramento |
+| `blur` | Troca de foco | Mudança de assunto suave |
+| `cube` | Rotação 3D de cubo | Abertura de seção (1–2× por deck) |
+| `none` | Corte seco | Antes/depois, comparação instantânea |
+
+`data-transition-duration="1200"` ajusta a duração.
+
+## Morph (estilo "Magic Move")
+
+Elementos com o mesmo `data-morph="id"` em **slides consecutivos** voam da posição/tamanho antigo para o novo, enquanto o resto faz crossfade. Funciona em ambos os sentidos.
+
+```html
+<section class="sx-slide">
+  <div class="logo-big" data-morph="logo"></div>
+  <h1 class="sx-display">Produto X</h1>
+</section>
+<section class="sx-slide">
+  <div class="logo-small" data-morph="logo"></div>
+  <h2 class="sx-title">Por que agora?</h2>
+</section>
+```
+
+Boas práticas:
+- Ideal para formas, imagens, ícones, números e cards. Em texto, mantenha proporções parecidas (o texto escala junto).
+- Não coloque o elemento morph dentro de um pai com `data-anim`.
+- Use para continuidade: um gráfico que "abre" em detalhe, um item da agenda que vira título da seção, um produto que gira para mostrar outra face.
+
+## Fundos vivos
+
+- `sx-bg-aurora`: manchas de cor em movimento lento. Uma vez por deck, na capa ou no encerramento.
+- `sx-diagram .sx-flow`: tracejado em movimento contínuo sobre um caminho, para mostrar fluxo (energia, dados, dinheiro).
+- `sx-mark`: marca-texto que varre a palavra ao entrar.
+
+## Receitas de coreografia
+
+**Capa**
+```html
+<p class="sx-kicker" data-anim="fade">Contexto</p>
+<h1 class="sx-display" data-anim="words">Título em palavras</h1>
+<p class="sx-lead" data-anim="rise" data-delay="700">Promessa em uma frase.</p>
+```
+
+**Abertura de seção**: `sx-bg-accent` + `data-transition="cube"` (ou `zoom`) + título com `data-anim="reveal"`.
+
+**Revelação de número**: `sx-bg-inverse` + `data-transition="zoom"` + `count` + legenda com `rise` e `data-delay="900"`.
+
+**Fluxograma**: nós com `stagger` + `pop`, setas com `draw` atrasadas (`data-delay` ≥ 600), legendas e fluxo animado num `data-step`.
+
+**Comparação**: cartões com `left`/`right`, "vs" com `pop` e atraso, vencedor com `is-winner`.

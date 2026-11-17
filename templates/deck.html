@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="{{LANG}}" data-theme="{{THEME}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}}</title>
+  <link rel="stylesheet" href="slidex/slidex.css">
+  <link rel="stylesheet" href="slidex/themes/{{THEME}}.css">
+  <style>
+    /* Ajustes específicos deste deck (cores da marca, etc.) */
+  </style>
+</head>
+<body>
+  <main class="sx-deck" data-transition="fade">
+
+    <section class="sx-slide sx-bg-glow">
+      <p class="sx-kicker" data-anim="fade">Subtítulo ou contexto</p>
+      <h1 class="sx-display" data-anim="words">{{TITLE}}</h1>
+      <p class="sx-lead" data-anim="rise" data-delay="500">Uma frase que diz por que isto importa.</p>
+      <aside class="sx-notes">Notas do apresentador para a abertura.</aside>
+    </section>
+
+    <section class="sx-slide sx-center sx-bg-accent" data-transition="zoom">
+      <h2 class="sx-display" data-anim="blur">Obrigado.</h2>
+      <aside class="sx-notes">Encerramento.</aside>
+    </section>
+
+  </main>
+  <script src="slidex/slidex.js"></script>
+</body>
+</html>

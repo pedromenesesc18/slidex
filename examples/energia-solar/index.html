@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="aula" data-themes="aula keynote pitch">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Energia solar: do fóton à tomada</title>
+  <link rel="stylesheet" href="../../engine/slidex.css">
+  <link rel="stylesheet" href="../../themes/aula.css">
+  <link rel="stylesheet" href="../../themes/keynote.css">
+  <link rel="stylesheet" href="../../themes/pitch.css">
+  <style>
+    .sun {
+      position: absolute;
+      width: 620px; height: 620px;
+      right: -120px; top: 50%; margin-top: -310px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffe8a3, #ffb02e 45%, #ff6a00 80%);
+      box-shadow: 0 0 160px 40px rgba(255, 150, 40, 0.35);
+    }
+    .sun-small {
+      position: absolute;
+      width: 120px; height: 120px;
+      right: 128px; top: 104px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffe8a3, #ffb02e 45%, #ff6a00 80%);
+      box-shadow: 0 0 60px 10px rgba(255, 150, 40, 0.3);
+    }
+    .agenda { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px 64px; max-width: 1400px; }
+    .agenda .sx-card { flex-direction: row; align-items: baseline; gap: 28px; }
+  </style>
+</head>
+<body>
+<main class="sx-deck" data-transition="fade">
+
+  <!-- 1 · Abertura -->
+  <section class="sx-slide sx-bg-glow sx-grain">
+    <div class="sun" data-bleed data-morph="sun" data-anim="zoom" data-duration="1600"></div>
+    <p class="sx-kicker" data-anim="fade">Aula 04 · Física aplicada</p>
+    <h1 class="sx-display" data-anim="words">Energia solar: do fóton à tomada</h1>
+    <p class="sx-lead" data-anim="rise" data-delay="700">Como um grão de luz vira a eletricidade que liga o seu computador.</p>
+    <aside class="sx-notes">Abrir com a pergunta: “quantos de vocês já viram um painel solar de perto?”. Objetivo da aula: entender a cadeia completa, da física à rede elétrica.</aside>
+  </section>
+
+  <!-- 2 · Roteiro (o sol “voa” para o canto: morph) -->
+  <section class="sx-slide">
+    <div class="sun-small" data-morph="sun"></div>
+    <div class="sx-head">
+      <p class="sx-kicker" data-anim="fade">Roteiro</p>
+      <h2 class="sx-title" data-anim="rise">Quatro paradas até a tomada</h2>
+    </div>
+    <div class="agenda" data-anim="stagger" data-delay="200">
+      <div class="sx-card"><span class="sx-card-num">01</span><div class="sx-h3">A física da luz</div></div>
+      <div class="sx-card"><span class="sx-card-num">02</span><div class="sx-h3">Dentro da célula</div></div>
+      <div class="sx-card"><span class="sx-card-num">03</span><div class="sx-h3">Tecnologias de painel</div></div>
+      <div class="sx-card"><span class="sx-card-num">04</span><div class="sx-h3">Da célula à rede</div></div>
+    </div>
+    <aside class="sx-notes">Mostrar que a aula segue o caminho da energia. Cada parada responde a uma pergunta.</aside>
+  </section>
+
+  <!-- 3 · Número de impacto -->
+  <section class="sx-slide sx-center sx-bg-inverse" data-transition="zoom">
+    <p class="sx-kicker" data-anim="fade">Potência solar que chega à Terra</p>
+    <div class="sx-stat"><span class="sx-gradient-text" data-anim="count" data-count="173000">173.000</span><span class="sx-muted" style="font-size:0.4em;letter-spacing:-0.02em"> TW</span></div>
+    <p class="sx-stat-label" data-anim="rise" data-delay="900">Mais de <strong>8.000 vezes</strong> toda a energia que a humanidade consome.</p>
+    <aside class="sx-notes">173 mil terawatts chegam continuamente ao topo da atmosfera. O consumo mundial médio de energia primária fica em torno de 20 TW.</aside>
+  </section>
+
+  <!-- 4 · Seção -->
+  <section class="sx-slide sx-bg-accent" data-transition="cube">
+    <p class="sx-kicker" data-anim="fade">Parte 01</p>
+    <h2 class="sx-display" data-anim="reveal" data-duration="1100">A física da luz</h2>
+  </section>
+
+  <!-- 5 · Definição -->
+  <section class="sx-slide">
+    <div class="sx-cols sx-cols-60">
+      <div class="sx-definition" data-anim="left">
+        <div class="sx-term">Efeito fotovoltaico<small>Becquerel, 1839</small></div>
+        <p class="sx-lead">Geração de <span class="sx-mark">tensão elétrica</span> em um material quando ele absorve luz.</p>
+      </div>
+      <div class="sx-stack">
+        <div class="sx-callout" data-step>
+          <strong>Ideia central</strong>
+          O fóton não “empurra” o elétron para fora: ele o excita dentro do material, e um campo elétrico interno o conduz.
+        </div>
+        <div class="sx-callout is-warn" data-step>
+          <strong>Não confunda</strong>
+          No efeito <em>fotoelétrico</em> o elétron é ejetado do material. No <em>fotovoltaico</em>, ele permanece e vira corrente.
+        </div>
+      </div>
+    </div>
+    <aside class="sx-notes">Revelar os dois blocos um de cada vez. A confusão fotoelétrico × fotovoltaico é a mais comum em prova.</aside>
+  </section>
+
+  <!-- 6 · Fórmula -->
+  <section class="sx-slide">
+    <div class="sx-head">
+      <p class="sx-kicker" data-anim="fade">Energia de um fóton</p>
+      <h2 class="sx-title" data-anim="rise">Só fótons com energia suficiente geram corrente</h2>
+    </div>
+    <div class="sx-cols">
+      <div class="sx-formula" data-anim="zoom" data-delay="300"><span class="sx-math">E = h\nu = \dfrac{hc}{\lambda}</span></div>
+      <dl class="sx-legend" data-anim="stagger" data-stagger="fade" data-delay="500">
+        <dt>h</dt><dd>constante de Planck (6,63 × 10⁻³⁴ J·s)</dd>
+        <dt>ν</dt><dd>frequência da luz</dd>
+        <dt>c</dt><dd>velocidade da luz</dd>
+        <dt>λ</dt><dd>comprimento de onda</dd>
+      </dl>
+    </div>
+    <div class="sx-callout" data-step>
+      <strong>Consequência</strong>
+      No silício (gap ≈ 1,12 eV), só a luz com λ abaixo de ~1.100 nm consegue liberar elétrons. O infravermelho distante passa direto.
+    </div>
+    <aside class="sx-notes">Calcular junto: λ = 1240 / 1,12 ≈ 1107 nm. Isso explica por que parte do espectro solar é desperdiçada.</aside>
+  </section>
+
+  <!-- 7 · Fluxograma animado -->
+  <section class="sx-slide">
+    <div class="sx-head">
+      <p class="sx-kicker" data-anim="fade">A cadeia completa</p>
+      <h2 class="sx-title" data-anim="rise">Do fóton à tomada em cinco etapas</h2>
+    </div>
+    <svg class="sx-diagram" viewBox="0 0 1664 360" role="img" aria-label="Fluxo: Sol, célula fotovoltaica, corrente contínua, inversor, corrente alternada">
+      <defs>
+        <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="12" markerHeight="12" orient="auto">
+          <path d="M1 1 L11 6 L1 11" fill="none" stroke="context-stroke" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+      <g data-anim="draw" data-delay="900" data-duration="2200">
+        <path class="sx-edge" d="M262 110 H 358" marker-end="url(#arrow)"/>
+        <path class="sx-edge" d="M620 110 H 716" marker-end="url(#arrow)"/>
+        <path class="sx-edge" d="M978 110 H 1074" marker-end="url(#arrow)"/>
+        <path class="sx-edge" d="M1336 110 H 1432" marker-end="url(#arrow)"/>
+      </g>
+      <g data-anim="stagger" data-stagger="pop" data-gap="160" data-delay="300">
+        <g>
+          <rect class="sx-node is-accent" x="2" y="20" width="248" height="180" rx="24"/>
+          <circle cx="126" cy="90" r="26" fill="#ffb02e"/>
+          <text class="sx-label" x="126" y="164" text-anchor="middle">Sol</text>
+        </g>
+        <g>
+          <rect class="sx-node" x="362" y="20" width="248" height="180" rx="24"/>
+          <g stroke="currentColor" style="color:var(--sx-accent)" stroke-width="3" fill="none"><rect x="452" y="62" width="68" height="56" rx="4"/><path d="M475 62 V118 M498 62 V118 M452 90 H520"/></g>
+          <text class="sx-label" x="486" y="164" text-anchor="middle">Célula PV</text>
+        </g>
+        <g>
+          <rect class="sx-node" x="720" y="20" width="248" height="180" rx="24"/>
+          <path d="M810 90 H 878 M 810 104 H 830 M 842 104 H 862 M 874 104 H 878" stroke="var(--sx-accent)" stroke-width="4" stroke-linecap="round"/>
+          <text class="sx-label" x="844" y="164" text-anchor="middle">Corrente CC</text>
+        </g>
+        <g>
+          <rect class="sx-node" x="1078" y="20" width="248" height="180" rx="24"/>
+          <rect x="1170" y="60" width="64" height="60" rx="10" fill="none" stroke="var(--sx-accent)" stroke-width="3"/>
+          <path d="M1180 92 q 9 -16 18 0 t 18 0 t 8 -4" fill="none" stroke="var(--sx-accent)" stroke-width="3"/>
+          <text class="sx-label" x="1202" y="164" text-anchor="middle">Inversor</text>
+        </g>
+        <g>
+          <rect class="sx-node is-accent" x="1436" y="20" width="226" height="180" rx="24"/>
+          <path d="M1519 112 V 84 L 1549 62 L 1579 84 V 112 Z" fill="none" stroke="var(--sx-accent)" stroke-width="3" stroke-linejoin="round"/>
+          <text class="sx-label" x="1549" y="164" text-anchor="middle">Casa · rede</text>
+        </g>
+      </g>
+      <g data-step>
+        <text class="sx-label-sm" x="486" y="260" text-anchor="middle">fóton → elétron</text>
+        <text class="sx-label-sm" x="844" y="260" text-anchor="middle">fluxo num só sentido</text>
+        <text class="sx-label-sm" x="1202" y="260" text-anchor="middle">CC → CA (60 Hz)</text>
+        <text class="sx-label-sm" x="1549" y="260" text-anchor="middle">consumo ou injeção</text>
+        <path class="sx-edge sx-flow" d="M262 110 H 340 M620 110 H 698 M978 110 H 1056 M1336 110 H 1414" stroke-width="8" opacity="0.9"/>
+      </g>
+    </svg>
+    <aside class="sx-notes">O diagrama se desenha sozinho. No próximo clique aparecem as legendas e o fluxo de energia passa a “correr” pelas setas.</aside>
+  </section>
+
+  <!-- 8 · Processo -->
+  <section class="sx-slide">
+    <div class="sx-head">
+      <p class="sx-kicker" data-anim="fade">Parte 02 · Dentro da célula</p>
+      <h2 class="sx-title" data-anim="rise">Como a junção p-n vira corrente</h2>
+    </div>
+    <div class="sx-steps">
+      <div data-step><span class="sx-step-dot">1</span><h4>Absorção</h4><p>O fóton transfere energia e cria um par elétron-lacuna.</p></div>
+      <div data-step><span class="sx-step-dot">2</span><h4>Separação</h4><p>O campo elétrico da junção p-n separa as cargas.</p></div>
+      <div data-step><span class="sx-step-dot">3</span><h4>Coleta</h4><p>Contatos metálicos recolhem os elétrons na superfície.</p></div>
+      <div data-step><span class="sx-step-dot">4</span><h4>Trabalho</h4><p>Os elétrons percorrem o circuito externo e alimentam a carga.</p></div>
+    </div>
+    <aside class="sx-notes">Um passo por clique. Perguntar à turma o que acontece se não houver campo elétrico: o par se recombina e vira calor.</aside>
+  </section>
+
+  <!-- 9 · Comparação -->
+  <section class="sx-slide" data-transition="slide">
+    <div class="sx-head">
+      <p class="sx-kicker" data-anim="fade">Parte 03 · Tecnologias</p>
+      <h2 class="sx-title" data-anim="rise">Monocristalino ou policristalino?</h2>
+    </div>
+    <div class="sx-compare">
+      <div class="sx-card is-winner" data-anim="left" data-delay="200">
+        <span class="sx-pill"><span class="sx-dot"></span>Domina o mercado</span>
+        <div class="sx-h3">Monocristalino</div>
+        <p>Um único cristal de silício. Eficiência típica de 20 a 23%. Visual escuro e uniforme.</p>
+      </div>
+      <div class="sx-vs" data-anim="pop" data-delay="500">vs</div>
+      <div class="sx-card" data-anim="right" data-delay="200">
+        <span class="sx-pill">Em declínio</span>
+        <div class="sx-h3">Policristalino</div>
+        <p>Vários cristais fundidos. Eficiência típica de 15 a 18%. Mais barato de produzir, mas perdeu espaço.</p>
+      </div>
+    </div>
+    <aside class="sx-notes">A queda de preço do monocristalino na última década tornou o policristalino pouco competitivo.</aside>
+  </section>
+
+  <!-- 10 · Gráfico -->
+  <section class="sx-slide">
+    <div class="sx-head">
+      <p class="sx-kicker" data-anim="fade">Eficiência típica de módulos comerciais</p>
+      <h2 class="sx-title" data-anim="rise">O silício monocristalino lidera</h2>
+    </div>
+    <div class="sx-bars">
+      <div class="sx-bar-row"><span>Monocristalino</span><div class="sx-bar-track"><div class="sx-bar" style="--v:88" data-anim="grow" data-delay="300"></div></div><span class="sx-bar-value">~22%</span></div>
+      <div class="sx-bar-row"><span>Filme fino CdTe</span><div class="sx-bar-track"><div class="sx-bar is-muted" style="--v:76" data-anim="grow" data-delay="450"></div></div><span class="sx-bar-value">~19%</span></div>
+      <div class="sx-bar-row"><span>Policristalino</span><div class="sx-bar-track"><div class="sx-bar is-muted" style="--v:68" data-anim="grow" data-delay="600"></div></div><span class="sx-bar-value">~17%</span></div>
+      <div class="sx-bar-row"><span>Silício amorfo</span><div class="sx-bar-track"><div class="sx-bar is-muted" style="--v:32" data-anim="grow" data-delay="750"></div></div><span class="sx-bar-value">~8%</span></div>
+    </div>
+    <p class="sx-caption" data-anim="fade" data-delay="1200">Valores aproximados de módulos comerciais; recordes de laboratório são mais altos.</p>
+    <aside class="sx-notes">Destacar só a barra que importa (monocristalino); as outras ficam neutras de propósito.</aside>
+  </section>
+
+  <!-- 11 · Linha do tempo -->
+  <section class="sx-slide">
+    <div class="sx-head">
+      <p class="sx-kicker" data-anim="fade">Parte 04 · História</p>
+      <h2 class="sx-title" data-anim="rise">185 anos de uma ideia</h2>
+    </div>
+    <div class="sx-timeline" data-anim="stagger" data-delay="300" data-gap="180">
+      <div><span class="sx-year">1839</span><p>Becquerel observa o efeito fotovoltaico.</p></div>
+      <div><span class="sx-year">1905</span><p>Einstein explica a luz como fótons.</p></div>
+      <div><span class="sx-year">1954</span><p>Bell Labs cria a célula de silício (6%).</p></div>
+      <div><span class="sx-year">1958</span><p>Vanguard I: o primeiro satélite solar.</p></div>
+      <div><span class="sx-year sx-accent-text">2020s</span><p>Solar vira a eletricidade mais barata em muitos países.</p></div>
+    </div>
+    <aside class="sx-notes">Einstein recebeu o Nobel de 1921 pela explicação do efeito fotoelétrico, não pela relatividade.</aside>
+  </section>
+
+  <!-- 12 · Pergunta -->
+  <section class="sx-slide">
+    <div class="sx-question">
+      <p class="sx-kicker" data-anim="fade">Verificação rápida</p>
+      <h2 class="sx-title" data-anim="rise">Um fóton de λ = 1.500 nm atinge uma célula de silício. O que acontece?</h2>
+      <div class="sx-options" data-anim="stagger" data-delay="300">
+        <div class="sx-option"><b>A</b>Cria um par elétron-lacuna</div>
+        <div class="sx-option"><b>B</b>Atravessa sem gerar corrente útil<span class="sx-answer" data-step data-anim="pop"></span></div>
+        <div class="sx-option"><b>C</b>Ejeta um elétron do material</div>
+        <div class="sx-option"><b>D</b>Dobra a corrente da célula</div>
+      </div>
+    </div>
+    <aside class="sx-notes">Deixar a turma votar. Resposta: B — E = 1240/1500 ≈ 0,83 eV, abaixo do gap de 1,12 eV do silício.</aside>
+  </section>
+
+  <!-- 13 · Resumo -->
+  <section class="sx-slide sx-bg-glow">
+    <p class="sx-kicker" data-anim="fade">Para levar</p>
+    <h2 class="sx-title" data-anim="rise">Três ideias desta aula</h2>
+    <ul class="sx-list sx-check" data-anim="stagger" data-delay="300" data-gap="200">
+      <li>A luz chega em pacotes de energia: <strong>E = hν</strong>.</li>
+      <li>A junção p-n separa as cargas e cria a corrente.</li>
+      <li>O inversor converte CC em CA para a casa e a rede.</li>
+    </ul>
+    <aside class="sx-notes">Pedir para cada aluno escrever com as próprias palavras qual das três ideias foi a mais nova para ele.</aside>
+  </section>
+
+  <!-- 14 · Encerramento -->
+  <section class="sx-slide sx-center sx-bg-accent sx-grain" data-transition="zoom">
+    <h2 class="sx-display" data-anim="blur" data-duration="1400">Perguntas?</h2>
+    <p class="sx-lead" data-anim="fade" data-delay="700">Próxima aula: armazenamento e baterias.</p>
+  </section>
+
+</main>
+<script src="../../engine/slidex.js"></script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+/* Slidex theme: aula — calm, highly legible classroom theme for dense, theoretical content. */
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap");
+
+[data-theme="aula"] {
+  --sx-stage-bg: #dfe4ea;
+  --sx-bg: #f3f6f9;
+  --sx-surface: #ffffff;
+  --sx-surface-2: #e4e9ef;
+  --sx-text: #0f1b2d;
+  --sx-text-muted: #3f4b5e;
+  --sx-text-subtle: #5a6578;
+  --sx-border: rgba(15, 27, 45, 0.12);
+  --sx-accent: #0f6e66;
+  --sx-accent-2: #a84a08;
+  --sx-accent-bg: #0f6e66;
+  --sx-accent-3: #2f8f4e;
+  --sx-on-accent: #ffffff;
+  --sx-highlight: rgba(250, 204, 21, 0.45);
+  --sx-inverse-bg: #0d1f2d;
+  --sx-inverse-text: #eef3f7;
+  --sx-inverse-accent: #6fd6c9;
+
+  --sx-font-display: "Fraunces", Georgia, serif;
+  --sx-font-body: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --sx-font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --sx-display-weight: 700;
+  --sx-title-weight: 650;
+  --sx-display-tracking: -0.025em;
+  --sx-title-tracking: -0.015em;
+  --sx-display-leading: 1.0;
+
+  --sx-size-body: 35px;
+  --sx-size-small: 26px;
+  --sx-radius: 20px;
+  --sx-radius-sm: 12px;
+  --sx-shadow: 0 20px 50px -24px rgba(27, 34, 48, 0.22);
+  --sx-gradient: linear-gradient(100deg, #0f6e66, #2aa198);
+  --sx-glow: radial-gradient(55% 60% at 90% 0%, rgba(15, 110, 102, 0.12), transparent 70%);
+}
+
+/* Aula signatures: generous line-height, mono kicker like a lab notebook */
+[data-theme="aula"] .sx-slide { line-height: 1.5; }
+[data-theme="aula"] .sx-kicker { font-family: var(--sx-font-mono); font-size: 21px; letter-spacing: 0.1em; }
+[data-theme="aula"] .sx-card { box-shadow: var(--sx-shadow); border-color: transparent; }

@@ -1,0 +1,10 @@
+{
+  "name": "slidex",
+  "version": "0.1.0",
+  "description": "Transforma conteúdo em apresentações impressionantes em HTML — com motion, transições cinematográficas, morph e diagramas animados — para pitches, lançamentos de produto e aulas de conteúdo denso.",
+  "author": {
+    "name": "pedromenesesc18"
+  },
+  "repository": "https://github.com/pedromenesesc18/slidex",
+  "keywords": ["slides", "presentation", "deck", "html", "animation", "education", "pitch"]
+}

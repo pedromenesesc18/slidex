@@ -1,0 +1,212 @@
+#!/usr/bin/env node
+// Slidex QA: renders every slide to PNG, builds a contact sheet and lints layout.
+//
+//   node scripts/snapshot.mjs <deck> [--out dir] [--scale 0.5] [--slides 3,5-7] [--theme name] [--no-sheet]
+//
+// Output: <out>/slide-NN.png, <out>/contact-sheet.png, <out>/report.json
+// Exit code 1 when blocking problems (overflow, clipped text, broken media) are found.
+
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { loadPlaywright, launchBrowser, resolveDeck, parseArgs, openDeck } from './lib.mjs';
+
+const args = parseArgs(process.argv.slice(2));
+const file = resolveDeck(args._[0]);
+const outDir = path.resolve(args.out || path.join(path.dirname(file), '.slidex', 'snapshots'));
+const scale = Number(args.scale || 0.5);
+mkdirSync(outDir, { recursive: true });
+
+function parseRange(spec, total) {
+  if (!spec || spec === true) return null;
+  const set = new Set();
+  String(spec).split(',').forEach((part) => {
+    const [a, b] = part.split('-').map((n) => parseInt(n, 10));
+    for (let i = a; i <= (b || a); i++) if (i >= 1 && i <= total) set.add(i - 1);
+  });
+  return set;
+}
+
+const { chromium } = loadPlaywright();
+const browser = await launchBrowser(chromium);
+const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: scale });
+const consoleErrors = [];
+page.on('pageerror', (e) => consoleErrors.push(String(e)));
+page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+
+await openDeck(page, file, args.theme ? `?print&theme=${encodeURIComponent(args.theme)}` : '?print');
+
+const report = await page.evaluate(() => {
+  const slides = Array.from(document.querySelectorAll('.sx-slide'));
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const rgba = (c) => {
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = '#000';
+    ctx.fillStyle = c;
+    ctx.fillRect(0, 0, 1, 1);
+    const d = ctx.getImageData(0, 0, 1, 1).data;
+    return [d[0], d[1], d[2], d[3] / 255];
+  };
+  const lum = ([r, g, b]) => {
+    const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  const contrast = (a, b) => {
+    const [l1, l2] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (l1 + 0.05) / (l2 + 0.05);
+  };
+  const effectiveBg = (el) => {
+    let node = el;
+    while (node && node !== document.documentElement) {
+      const cs = getComputedStyle(node);
+      if (cs.backgroundImage && cs.backgroundImage !== 'none' && !node.classList.contains('sx-mark')) return null;
+      const c = rgba(cs.backgroundColor);
+      if (c[3] > 0.85) return c;
+      node = node.parentElement;
+    }
+    return null;
+  };
+  const label = (el) => {
+    const cls = typeof el.className === 'string' ? el.className.split(/\s+/).filter((c) => c && !c.startsWith('sx-in')).slice(0, 2).join('.') : '';
+    const txt = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 50);
+    return `<${el.tagName.toLowerCase()}${cls ? '.' + cls : ''}>${txt ? ` “${txt}”` : ''}`;
+  };
+
+  return slides.map((slide, i) => {
+    const issues = [];
+    const sr = slide.getBoundingClientRect();
+    const all = Array.from(slide.querySelectorAll('*')).filter((el) => !el.closest('.sx-notes, defs, marker, .katex-mathml'));
+
+    for (const el of all) {
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
+      if (el.closest('[data-bleed]')) continue;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+
+      // 1. Content leaving the 1920×1080 canvas.
+      const out = Math.max(sr.left - r.left, r.right - sr.right, sr.top - r.top, r.bottom - sr.bottom);
+      if (out > 4 && !(el.parentElement && el.parentElement.closest('.sx-split-visual, .sx-media, .sx-full-bleed'))) {
+        const clippedByParent = (() => {
+          let p = el.parentElement;
+          while (p && p !== slide) {
+            const pcs = getComputedStyle(p);
+            if (pcs.overflow !== 'visible') {
+              const pr = p.getBoundingClientRect();
+              if (pr.left >= sr.left - 1 && pr.right <= sr.right + 1 && pr.top >= sr.top - 1 && pr.bottom <= sr.bottom + 1) return true;
+            }
+            p = p.parentElement;
+          }
+          return false;
+        })();
+        if (!clippedByParent) issues.push({ level: 'error', type: 'overflow', msg: `sai ${Math.round(out)}px do slide: ${label(el)}` });
+      }
+
+      // 2. Text clipped by its own box.
+      if (cs.overflow !== 'visible' && el.matches(':not(svg *, img, video, canvas, .sx-bar-track, .sx-split-visual, .sx-media)')) {
+        if (el.scrollHeight > el.clientHeight + 3 || el.scrollWidth > el.clientWidth + 3) {
+          const hasText = Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim()) || el.innerText.trim().length > 0;
+          if (hasText && !el.classList.contains('sx-slide')) issues.push({ level: 'error', type: 'clipped', msg: `texto cortado: ${label(el)}` });
+        }
+      }
+
+      // 3. Readability: font size and contrast of direct text.
+      const ownText = Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim());
+      if (ownText && !el.closest('svg, .katex')) {
+        const size = parseFloat(cs.fontSize);
+        if (size < 18) issues.push({ level: 'warn', type: 'tiny-text', msg: `fonte ${size}px ilegível de longe: ${label(el)}` });
+        const fg = rgba(cs.color);
+        if (fg[3] > 0.5 && !el.closest('.sx-gradient-text')) {
+          const bg = effectiveBg(el);
+          if (bg) {
+            const ratio = contrast(fg, bg);
+            const large = size >= 36 || (size >= 28 && Number(cs.fontWeight) >= 600);
+            if (ratio < (large ? 3 : 4.5)) {
+              issues.push({ level: 'warn', type: 'contrast', msg: `contraste ${ratio.toFixed(2)}:1 baixo: ${label(el)}` });
+            }
+          }
+        }
+      }
+    }
+
+    // 4. Broken media.
+    slide.querySelectorAll('img').forEach((img) => {
+      if (!img.complete || img.naturalWidth === 0) issues.push({ level: 'error', type: 'broken-image', msg: `imagem não carregou: ${img.getAttribute('src')}` });
+    });
+
+    // 5. Density.
+    const clone = slide.cloneNode(true);
+    clone.querySelectorAll('.sx-notes, .katex-mathml, svg').forEach((n) => n.remove());
+    const words = (clone.textContent || '').trim().split(/\s+/).filter(Boolean).length;
+    if (words > 120) issues.push({ level: 'warn', type: 'dense', msg: `${words} palavras — divida em mais slides ou mova para as notas` });
+    else if (words > 80) issues.push({ level: 'info', type: 'dense', msg: `${words} palavras — confira se está denso demais` });
+
+    const visual = slide.querySelector('img, svg, video, canvas, .sx-stat, .sx-bars, .sx-columns');
+    if (!words && !visual) issues.push({ level: 'error', type: 'empty', msg: 'slide vazio' });
+
+    const title = slide.querySelector('.sx-display, .sx-title, h1, h2, .sx-quote, .sx-term, .sx-stat');
+    return {
+      index: i + 1,
+      title: title ? title.textContent.trim().replace(/\s+/g, ' ').slice(0, 80) : '',
+      layout: slide.className.replace(/\bsx-(slide|active|static)\b/g, '').trim(),
+      words,
+      hasNotes: !!slide.querySelector('.sx-notes'),
+      issues: issues.filter((v, k, a) => a.findIndex((x) => x.msg === v.msg) === k).slice(0, 12),
+    };
+  });
+});
+
+const only = parseRange(args.slides, report.length);
+const slidesLoc = page.locator('.sx-slide');
+const pad = (n) => String(n).padStart(2, '0');
+const shots = [];
+for (let i = 0; i < report.length; i++) {
+  if (only && !only.has(i)) continue;
+  const out = path.join(outDir, `slide-${pad(i + 1)}.png`);
+  await slidesLoc.nth(i).screenshot({ path: out, animations: 'disabled' });
+  shots.push({ i, out });
+}
+
+if (!args['no-sheet'] && shots.length > 1) {
+  const cols = shots.length > 12 ? 4 : 3;
+  const html = `<!doctype html><meta charset="utf-8"><style>
+    body{margin:0;background:#1a1a1d;font:600 18px system-ui;color:#ddd;padding:24px}
+    .g{display:grid;grid-template-columns:repeat(${cols},1fr);gap:20px}
+    figure{margin:0} img{width:100%;display:block;border-radius:6px;outline:1px solid #333}
+    figcaption{margin-top:6px} .bad{color:#ff6b6b}</style><div class="g">${shots.map(({ i, out }) => {
+      const r = report[i];
+      const errs = r.issues.filter((x) => x.level === 'error').length;
+      return `<figure><img src="${path.basename(out)}"><figcaption class="${errs ? 'bad' : ''}">${i + 1}${errs ? ` · ${errs} erro(s)` : ''}</figcaption></figure>`;
+    }).join('')}</div>`;
+  const sheetHtml = path.join(outDir, 'contact-sheet.html');
+  writeFileSync(sheetHtml, html);
+  const sheet = await browser.newPage({ viewport: { width: cols * 480 + 48, height: 800 }, deviceScaleFactor: 1 });
+  await sheet.goto(`file://${sheetHtml}`);
+  await sheet.waitForTimeout(150);
+  await sheet.screenshot({ path: path.join(outDir, 'contact-sheet.png'), fullPage: true });
+}
+
+await browser.close();
+
+const result = { deck: file, slides: report, consoleErrors };
+writeFileSync(path.join(outDir, 'report.json'), JSON.stringify(result, null, 2));
+
+let errors = 0;
+let warns = 0;
+console.log(`\nSlidex QA — ${report.length} slides — ${path.relative(process.cwd(), file) || file}`);
+for (const r of report) {
+  const e = r.issues.filter((x) => x.level === 'error').length;
+  const w = r.issues.filter((x) => x.level === 'warn').length;
+  errors += e;
+  warns += w;
+  const mark = e ? '✗' : w ? '!' : '✓';
+  console.log(`${mark} ${pad(r.index)}  ${r.title || '(sem título)'}  · ${r.words} palavras${r.hasNotes ? '' : ' · sem notas'}`);
+  r.issues.forEach((x) => console.log(`     ${x.level.padEnd(5)} ${x.msg}`));
+}
+if (consoleErrors.length) {
+  console.log('\nErros de JavaScript na página:');
+  consoleErrors.forEach((m) => console.log(`  ${m}`));
+}
+console.log(`\n${errors} erro(s), ${warns} aviso(s). Imagens em ${outDir}`);
+process.exit(errors || consoleErrors.length ? 1 : 0);
