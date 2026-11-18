@@ -19,7 +19,7 @@ No Claude Code:
 /plugin install slidex@slidex
 ```
 
-Requisitos: Node 18+. Para o QA visual e a exportação em PDF, Playwright (`npm i -D playwright && npx playwright install chromium`). Para extrair PPTX, `pip install python-pptx`. Para PDF/DOCX, `pdftotext` (poppler) e `pandoc`.
+Requisitos: Node 18+. Para o QA visual e a exportação em PDF, Playwright (`npm i -D playwright && npx playwright install chromium`). Para extrair PPTX, `pip install python-pptx`. Para PDF/DOCX, `pdftotext` (poppler) e `pandoc`. No modo overdrive (opcionais): `tesseract` e `opencv-python-headless<5` para os alertas das imagens, `shapely` para unir e suavizar formas no `geometria.py`, Pillow para as provas visuais.
 
 ## Uso
 
@@ -37,12 +37,13 @@ Requisitos: Node 18+. Para o QA visual e a exportação em PDF, Playwright (`npm
 
 ### Modo overdrive
 
-`/slidex:overdrive` transforma uma apresentação simples numa aula que impressiona, sem inventar conteúdo: um mundo 3D contínuo atrás da aula (cada slide é uma tomada; a troca de slide é um voo de câmera), simulações físicas e mecanismos que acontecem a cada clique, vídeo cortado por capítulos, vitrine, carrossel 3D e passo a passo rolante. O centro do modo é um jeito de pensar, não um cardápio de efeitos: `skills/slidex-design/references/pensamento-cinematico.md` ensina a inventar a animação certa para cada assunto (a pergunta que o efeito responde, o verbo do slide, o meio, o fio condutor, alternativas, primitivas, referência real, ver e corrigir). O fluxo (`skills/slidex-create/references/fluxo-overdrive.md`) inclui o ciclo ver → corrigir com quadros ao vivo e os portões de qualidade. Ferramentas:
+`/slidex:overdrive` transforma uma apresentação simples numa aula que impressiona, sem inventar conteúdo: um mundo 3D contínuo atrás da aula (cada slide é uma tomada; a troca de slide é um voo de câmera), simulações físicas e mecanismos que acontecem a cada clique, vídeo cortado por capítulos, vitrine, carrossel 3D e passo a passo rolante. O centro do modo é um jeito de pensar, não um cardápio de efeitos: `skills/slidex-design/references/pensamento-cinematico.md` ensina a inventar a animação certa para cada assunto (a pergunta que o efeito responde, o verbo do slide, o meio, o fio condutor, alternativas, primitivas, referência real, ver e corrigir). O fluxo (`skills/slidex-create/references/fluxo-overdrive.md`) inclui o inventário com privacidade e direito de imagem, o que preservar de um original já bem desenhado, o gênero abertura de curso/pitch, como condensar material de muitas imagens, o ciclo ver → corrigir com quadros ao vivo e os portões de qualidade. Ferramentas:
 
 | Script | Para quê |
 |---|---|
-| `scripts/extract-pdf-images.py` | Imagens do PDF original com transparência, folhas de contato, avisos de resolução, marca d'água, colagens e rostos |
-| `scripts/blur-region.py` | Desfoca regiões de uma imagem (olhos de paciente identificável) |
+| `scripts/extract-pdf-images.py` | Imagens do PDF original com transparência e folhas de contato; para cada imagem, a caixa e a ordem de leitura na página, o tipo, a resolução e alertas (dado de paciente, rosto, marca d'água, crédito de terceiro, logotipo, colagem) para conferir olhando |
+| `scripts/blur-region.py` | Desfoca regiões de uma imagem (olhos de paciente identificável), depois de confirmar olhando que é um rosto |
+| `scripts/geometria.py` | Geometria de desenhos com algo dentro de algo: eixo médio de partes alongadas (raízes), canal/polpa derivados do contorno com parede mínima, checagem de ferramenta reta (a broca "paralela ao longo eixo" atravessa a coroa? menor ângulo que cabe) e de desenho feito à mão; devolve o `d` para colar no SVG e um PNG para olhar |
 | `scripts/video-prep.mjs` | Vídeo: tira tarjas, acha cortes, folha de contato, 720p leve com pôster |
 | `scripts/frames.mjs` | Quadros ao vivo de qualquer slide/passo/instante (3D, vídeo, física), chegando pelo teclado; `--reduced`, `:fim` |
 | `scripts/clickthrough.mjs` | Passa a aula inteira, normal e com movimento reduzido, sem rede nenhuma (confere também as fontes) |
@@ -115,12 +116,14 @@ scripts/
   export-pdf.mjs       PDF 1920×1080, um slide por página
   bundle.mjs           HTML único com engine, tema e imagens embutidos
   extract_pptx.py      extrai texto, notas, gráficos e imagens de um .pptx
+  extract-pdf-images.py  imagens do PDF com posição, ordem de leitura e alertas (paciente, rosto, marca, crédito, logo)
+  geometria.py         eixo, estrutura interna e ângulo de ferramenta a partir do contorno de um desenho
   scrub-video.sh       prepara vídeos (ex.: gerados por IA) para rolar quadro a quadro
 skills/
   slidex-create/       fluxo: briefing → materiais → roteiro → deck → QA → entrega
   slidex-design/       princípios, direção visual, gosto, ofício, motion, componentes, visuais, narrativa, temas
   slidex-refine/       verbos de refinamento (critique, polish, bolder, quieter, distill, animate…)
-commands/              /slidex:new, /slidex:critique, /slidex:refine, /slidex:polish, /slidex:review, /slidex:export
+commands/              /slidex:new, /slidex:critique, /slidex:refine, /slidex:polish, /slidex:review, /slidex:export, /slidex:overdrive
 licenses/              licenças das obras de terceiros adaptadas (ver THIRD_PARTY_NOTICES.md)
 examples/
   energia-solar/       aula de demonstração (troque o tema com T)

@@ -14,7 +14,7 @@ Antes de pensar em 3D ou animação, responda por escrito, para cada slide impor
 2. **O que é difícil de entender só lendo?** (o invisível, o espacial, o temporal, o contraintuitivo, a diferença sutil)
 3. **O que, se ele visse acontecer, tornaria isso óbvio?**
 
-A resposta da pergunta 3 é o efeito. Se não houver resposta boa, o slide fica simples — e isso é uma decisão, não uma falha.
+A resposta da pergunta 3 é o efeito. Se não houver resposta boa, o slide fica simples — e isso é uma decisão, não uma falha. Se o original já tem um bom diagrama para isso, a resposta costuma ser o próprio diagrama do autor, redesenhado fiel e encenado (um passo por clique), não um efeito novo.
 
 | O original diz | O difícil de entender | O que tornaria óbvio |
 |---|---|---|
@@ -55,7 +55,9 @@ Se o verbo é "listar", procure o verbo de cada item: "três razões" quase semp
 | Um achado numa imagem real | **Câmera** (`data-camera`) | Leva o olho para onde o professor apontaria |
 | Uma ideia, um número, uma frase-chave | **Tipografia e ritmo** | Às vezes o "uau" é o silêncio de um slide limpo |
 
-**Escada de fidelidade:** esquema → esquemático com profundidade → simulado → realista. Suba só o que a afirmação exige. Um órgão pode ser translúcido e estilizado quando o que importa é o que está dentro; um instrumento do dia a dia (a pinça da aula de isolamento) precisou ser realista porque o público a usa todo dia e reconhece o erro na hora.
+**Escada de fidelidade:** esquema → esquemático com profundidade → simulado → realista. Suba só o que a afirmação exige. Um órgão pode ser estilizado quando o que importa é o que está dentro; um instrumento do dia a dia (a pinça da aula de isolamento) precisou ser realista porque o público a usa todo dia e reconhece o erro na hora.
+
+**O material também vem do assunto.** Como o objeto parece (vidro, fosco, metal, papel, pontos, escala de cinza) é uma escolha tão importante quanto o movimento, e se contamina fácil: depois de ver um exemplo com "objeto de vidro e miolo vermelho", toda aula vira vidro. Pergunte o que o público precisa ver: o que está dentro (corte, recorte, transparência só na parte que esconde), a superfície (fosco com luz rasante), o material real (o metal da lima, o osso poroso), o dado (voxels, pontos de cinza, como a máquina vê). Escolha um e diga por quê em `DIRECAO.md`.
 
 ## 4. Procure o fio condutor
 
@@ -86,7 +88,7 @@ Escolha a que ganha em "explica" e "reconhecível"; espetáculo é critério de 
 
 O que se reutiliza são os **tijolos**, não as soluções. Combine-os para o assunto:
 
-**Forma (3D):** perfil girado (`LatheGeometry`: dente, frasco, coluna), tubo por uma curva (`TubeGeometry`: fio, haste, vaso, lima), chapa recortada (`ExtrudeGeometry`: peça plana, engrenagem), superfície deformada na CPU (tecido, membrana, terreno, líquido), instâncias (`InstancedMesh`: células, grãos, multidão), material de vidro com borda brilhante (fresnel) para "ver dentro".
+**Forma (3D):** perfil girado (`LatheGeometry`: dente, frasco, coluna), tubo por uma curva (`TubeGeometry`: fio, haste, vaso, lima), chapa recortada (`ExtrudeGeometry`: peça plana, engrenagem), superfície deformada na CPU (tecido, membrana, terreno, líquido), instâncias (`InstancedMesh`: células, grãos, multidão, voxels), recorte no shader (`discard` dentro de um contorno: abrir uma cavidade, cortar um plano). Material escolhido pelo assunto: sólido fosco, metal com reflexo, escala de cinza, pontos; vidro com borda brilhante (fresnel) só quando ver dentro é o ponto e nada mais resolve.
 
 **Movimento:** interpolação com curva (tween), aproximação amortecida (`damp`: câmera, foco), mola (overshoot de encaixe), equação da onda (corda, membrana, ondulação), partículas com gravidade e colisão, corpo rígido simples (cai, quica, assenta), máquina de estados por passo (`onSlide`/`data-state`), sequências com atraso (etapas).
 
@@ -112,6 +114,9 @@ Nenhuma ideia está pronta antes de ser vista no meio e no fim do movimento (`sc
 - **Realismo desigual**: um objeto realista ao lado de um esquemático mal resolvido chama atenção para o erro.
 - **Tudo é "uau"**: sem slides calmos, nada impressiona.
 - **Esquecer o pior caso**: sem internet, no PDF, com movimento reduzido, num projetor fraco (fontes ≥ 20 px, contraste).
+- **Linguagem visual herdada**: a mesma estética do exemplo (dente de vidro, polpa vermelha, palco escuro) em toda aula. O material e o palco também nascem do assunto e do original.
+- **Refazer o que já estava bom**: o original tinha paleta com função e diagramas corretos, e a aula saiu com outra cara. Preserve o que funciona e encene só onde o movimento explica.
+- **Responder a pergunta do autor**: a pergunta retórica vira afirmação ("Sim: …") que ele não escreveu.
 
 ---
 
@@ -119,13 +124,15 @@ Nenhuma ideia está pronta antes de ser vista no meio e no fim do movimento (`sc
 
 **Finanças — "juros compostos".** Verbo: acumular e acelerar. O difícil: a curva parece reta no começo. Ideia: moedas (instâncias 3D) empilhando por ano, a pilha dos juros sobre juros em outra cor, câmera que recua conforme cresce; o clique adianta 10 anos. Alternativa 2D: gráfico que se desenha com o eixo reescalando. Escolha pelo público.
 
-**Biologia — "mitose".** Fio condutor: a mesma célula. Verbo: transformar e separar. Ideia: célula translúcida (fresnel) com cromossomos (tubos), cada clique uma fase; fusos como linhas que puxam; a membrana estrangula na citocinese (superfície deformada).
+**Biologia — "mitose".** Fio condutor: a mesma célula. Verbo: transformar e separar. Ideia: a célula cortada ao meio (recorte, como numa lâmina de microscópio corada) com cromossomos (tubos), cada clique uma fase; fusos como linhas que puxam; a membrana estrangula na citocinese (superfície deformada).
 
 **Engenharia — "flambagem de pilar".** Verbo: falhar. O difícil: a falha é súbita. Ideia: pilar 3D com carga que cresce (seta e número), deformação lateral pequena que dispara de repente; comparar pilar curto × longo lado a lado.
 
 **Direito — "fases do processo".** Sem objeto físico: o fio é o documento. Ideia: o processo como uma folha que percorre um trilho (sx-reel adaptado), ganhando carimbos e prazos; o recurso volta uma etapa com movimento de retorno.
 
-**Pitch — "tração".** Verbo: crescer e provar. Ideia: o número que gira até o valor (odômetro), o gráfico que se transforma no próximo (morph), clientes como pontos que acendem num mapa. Aqui o 3D quase nunca é a resposta.
+**Pitch — "tração" (com os números no material).** Verbo: crescer e provar. Ideia: o número do autor que gira até o valor (odômetro), o gráfico que se transforma no próximo (morph), clientes como pontos que acendem num mapa. Aqui o 3D quase nunca é a resposta.
+
+**Abertura de curso — "por que fazer este curso?" (sem números).** Verbo: convidar. O material é feito de perguntas retóricas, listas curtas e fotos. As perguntas ficam perguntas (grandes, sozinhas, sem resposta inventada); o "uau" vem do objeto do autor (o instrumento que está na capa e no logo vira o fio da aula, um módulo por peça), não de dados que não existem. Lista sem mecanismo fica tipográfica, um item por clique.
 
 **Química — "solubilidade".** Verbo: difundir. Ideia: simulação 2D de partículas que se espalham num copo; temperatura no clique muda a velocidade e a quantidade dissolvida.
 

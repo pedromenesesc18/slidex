@@ -17,7 +17,7 @@ Descubra, do pedido e dos materiais — pergunte **só o que faltar e mudar o re
 
 - **Objetivo**: o que o público deve saber/sentir/fazer ao final?
 - **Público e contexto**: investidores, clientes, alunos (nível?), equipe; presencial ou online.
-- **Tipo** → define tema e estrutura: pitch (`pitch`), produto/projeto (`keynote`), aula/treinamento (`aula`).
+- **Tipo** → define tema e estrutura: pitch (`pitch`), produto/projeto (`keynote`), aula/treinamento (`aula`). Se o material já tem identidade visual boa, ela vem antes do tema.
 - **Duração** → número de slides (ver `narrative.md`).
 - **Marca**: cores/logo/fonte, se houver.
 - **Idioma**: o mesmo dos materiais, salvo pedido contrário.
@@ -30,7 +30,7 @@ Copie arquivos do usuário para uma pasta de trabalho e extraia o texto:
 
 | Formato | Comando |
 |---|---|
-| PDF | `pdftotext -layout arquivo.pdf -` (imagens: `pdfimages -png arquivo.pdf assets/img`) |
+| PDF | `pdftotext -layout arquivo.pdf -`; imagens: `python3 SLIDEX/scripts/extract-pdf-images.py arquivo.pdf <pasta-do-deck>/_material` (com `imagens.json`: posição e ordem de leitura de cada imagem e alertas de dado de paciente, rosto, marca d'água, crédito e logotipo — confira olhando) |
 | DOCX/ODT/HTML/MD | `pandoc arquivo.docx -t gfm` |
 | PPTX | `python3 SLIDEX/scripts/extract_pptx.py arquivo.pptx --assets <pasta-do-deck>/assets` — texto, tabelas, dados de gráficos, notas e imagens, slide a slide |
 | Imagens | Copie para `assets/`; olhe-as (Read) para saber o que mostram |
@@ -108,7 +108,7 @@ Corrija e rode o QA de novo. Repita até zerar erros e não haver problema visua
 
 ## Modo overdrive (impressionar)
 
-Quando o usuário pede extravagância, "uau", "impressionar", "nível keynote", ou transformar uma apresentação simples numa experiência: siga `references/fluxo-overdrive.md` (comando `/slidex:overdrive`). O centro é inventar a solução de cada assunto com `slidex-design/references/pensamento-cinematico.md`, não copiar efeitos de outros decks. Ele acrescenta ao fluxo acima o fio condutor 3D, o mapa conteúdo → receita, o ciclo ver → corrigir com `scripts/frames.mjs`, os portões (`snapshot`, `clickthrough`, offline) e as perguntas de validação ao autor.
+Quando o usuário pede extravagância, "uau", "impressionar", "nível keynote", ou transformar uma apresentação simples numa experiência: siga `references/fluxo-overdrive.md` (comando `/slidex:overdrive`). O centro é inventar a solução de cada assunto com `slidex-design/references/pensamento-cinematico.md`, não copiar efeitos de outros decks. Ele acrescenta ao fluxo acima o inventário das imagens com privacidade e direito de imagem (dado de paciente, rostos, banco de imagem, créditos), o que preservar de um original já bem desenhado (o tema se deriva dele), o gênero abertura de curso/pitch, como condensar material de muitas imagens, o fio condutor 3D, a geometria dos desenhos (`scripts/geometria.py`), o ciclo ver → corrigir com `scripts/frames.mjs`, os portões (`snapshot`, `clickthrough`, offline) e as perguntas de validação ao autor.
 
 ## Editar um deck Slidex existente
 
