@@ -372,14 +372,34 @@
 
   // ---------------------------------------------------------------- scaling
   let scale = 1;
+  // Fit the 1920x1080 canvas to the window. CSS zoom (not transform: scale) so the browser lays
+  // out and rasterizes the text AT the final size: a scaled transform inside the deck's 3D
+  // context (perspective for cube/portal) makes GPU Chrome paint text at 1920 px and shrink the
+  // bitmap, which looks soft on real screens. Offsets are whole device pixels.
+  const ZOOM = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('zoom', '0.5');
   function fit() {
     if (PRINT) return;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     scale = Math.min(vw / W, vh / H);
-    deck.style.transform = `translate(-50%, -50%) scale(${scale})`;
+    const dpr = window.devicePixelRatio || 1;
+    const ox = Math.round(((vw - W * scale) / 2) * dpr) / dpr;
+    const oy = Math.round(((vh - H * scale) / 2) * dpr) / dpr;
+    if (ZOOM) {
+      deck.style.zoom = String(scale);
+      deck.style.transform = 'none';
+      deck.style.left = `${ox / scale}px`;   // a zoomed element's own offsets are zoomed too
+      deck.style.top = `${oy / scale}px`;
+    } else {
+      deck.style.left = '0px';
+      deck.style.top = '0px';
+      deck.style.transformOrigin = '0 0';
+      deck.style.transform = `translate(${ox}px, ${oy}px) scale(${scale})`;
+    }
     root.style.setProperty('--sx-scale', String(scale));
   }
+  // Screen px per deck px, measured (getBoundingClientRect with zoom differs across engines).
+  const screenScale = () => (deck.getBoundingClientRect().width / W) || scale;
   window.addEventListener('resize', fit);
 
   // ---------------------------------------------------------------- animations
@@ -1172,9 +1192,10 @@
         let r0 = 0;
         if (portal) {
           const pr = portal.getBoundingClientRect();
-          cx = (pr.left + pr.width / 2 - deckRect.left) / scale;
-          cy = (pr.top + pr.height / 2 - deckRect.top) / scale;
-          r0 = Math.min(pr.width, pr.height) / 2 / scale;
+          const k = screenScale();
+          cx = (pr.left + pr.width / 2 - deckRect.left) / k;
+          cy = (pr.top + pr.height / 2 - deckRect.top) / k;
+          r0 = Math.min(pr.width, pr.height) / 2 / k;
         }
         const r1 = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) + 40;
         const at = `${cx.toFixed(1)}px ${cy.toFixed(1)}px`;
@@ -1269,8 +1290,9 @@
         if (getComputedStyle(dst).position === 'static') dst.style.position = 'relative';
         dst.style.zIndex = '5';
         src.style.opacity = '0';
-        const dx = (a.left - b.left) / scale;
-        const dy = (a.top - b.top) / scale;
+        const k = screenScale();
+        const dx = (a.left - b.left) / k;
+        const dy = (a.top - b.top) / k;
         const sx = b.width ? a.width / b.width : 1;
         const sy = b.height ? a.height / b.height : 1;
         anims.push(dst.animate(
