@@ -1,0 +1,142 @@
+// Slidex · mundo 3D persistente — template.
+// Uma cena atrás da aula inteira; cada slide é uma TOMADA (data-shot) e a troca de slide vira
+// um voo de câmera. Peças têm dois estados (separada ↔ montada) e se montam em sequências
+// (uma por clique). Copie para <deck>/assets/mundo.js, troque as peças e as tomadas.
+//
+// No deck:
+//   <div class="sx-world" data-scene="mundo"></div>                  (filho do .sx-deck)
+//   <section class="sx-slide" data-world data-shot="capa">…</section> (transparente)
+//   <section class="sx-slide" data-shot="detalhe">…</section>          (opaco; a câmera segue voando)
+//   <script src="slidex/slidex.js"></script><script src="assets/mundo.js"></script>
+//
+// Lições que já custaram caro (veja receitas.md):
+//  - Peça fora de foco SOME (visible=false); translúcida ela escreve profundidade e corta a cena.
+//  - O relógio da cena só anda quando o mundo renderiza (slides opacos param o render):
+//    marque animações com 'agora' em onSlide e resolva o tempo no primeiro quadro.
+//  - Enquadre com deslocamento de lente (shift), não movendo o objeto: texto de um lado, objeto do outro.
+//  - Afaste a câmera mais do que parece: perspectiva + shift aumentam e cortam a peça na borda.
+//  - Instrumento de verdade (pinça, ferramenta, produto): modele a partir da FOTO de referência
+//    do usuário, peça por peça; a primeira versão genérica não convence quem usa o objeto.
+Slidex.scene('mundo', (api) => {
+  const { THREE, scene, camera, renderer, pointer } = api;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+  // ---------------------------------------------------------------- luz e reflexos
+  // Ambiente gerado (sem arquivo externo): metal e verniz ganham reflexo de estúdio.
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = new THREE.Scene();
+  env.add(new THREE.Mesh(new THREE.BoxGeometry(30, 30, 30), new THREE.MeshBasicMaterial({ color: '#0b1a33', side: THREE.BackSide })));
+  const painel = (w, h, cor, pos, rot) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: cor, side: THREE.DoubleSide })); m.position.set(...pos); m.rotation.set(...rot); env.add(m); };
+  painel(14, 4, '#ffffff', [0, 12, 0], [Math.PI / 2, 0, 0]);
+  painel(6, 10, '#9fd0ff', [-13, 2, 3], [0, Math.PI / 2, 0]);
+  painel(6, 10, '#ffe2c4', [13, 3, -2], [0, -Math.PI / 2, 0]);
+  scene.environment = pmrem.fromScene(env, 0.035).texture;
+  const key = new THREE.DirectionalLight('#ffffff', 2.2); key.position.set(5, 9, 6); scene.add(key);
+  scene.add(new THREE.HemisphereLight('#bcd8ff', '#0a1530', 0.6));
+
+  // ---------------------------------------------------------------- peças
+  // Cada peça: objeto 3D + posição montada + posição separada (vista explodida) + material(is).
+  // TROQUE pelos objetos do seu tema (LatheGeometry para peças de revolução, TubeGeometry para
+  // hastes e fios, ExtrudeGeometry para chapas, malha deformada na CPU para tecidos).
+  const mat = (cor, extra = {}) => new THREE.MeshPhysicalMaterial({ color: cor, roughness: 0.35, clearcoat: 0.5, transparent: true, ...extra });
+  const PECAS = {
+    base: { obj: new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.6, 1, 64), mat('#d9dee6')), montada: [0, 0, 0], separada: [0, 0, 0] },
+    meio: { obj: new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.18, 24, 96), mat('#22d3ee')), montada: [0, 0.7, 0], separada: [0, 2.4, 0] },
+    topo: { obj: new THREE.Mesh(new THREE.SphereGeometry(0.8, 48, 32), mat('#f2f6fb', { metalness: 0.6, roughness: 0.2 })), montada: [0, 1.4, 0], separada: [0, 4.2, 0] },
+  };
+  PECAS.meio.obj.rotation.x = Math.PI / 2;
+  Object.values(PECAS).forEach((p) => scene.add(p.obj));
+
+  // ---------------------------------------------------------------- tomadas (uma por slide)
+  // pos/at da câmera; shift = deslocamento de lente (>0 leva o objeto para a ESQUERDA da tela,
+  // <0 para a direita); orbit = giro ocioso; foco = peças em destaque (as outras somem);
+  // estado = 'montado' | 'separado' | 'sequencias' (uma montagem por clique).
+  const TOMADAS = {
+    capa: { pos: [8, 5, 9], at: [0, 0.8, 0], shift: -0.5, orbit: 0.12, estado: 'montado', entrada: true },
+    pecas: { pos: [9, 7, 12], at: [0, 2.2, 0], shift: 0.45, orbit: 0.05, estado: 'separado' },
+    meio: { pos: [5, 4, 6.5], at: [0, 2.4, 0], shift: 0.45, orbit: 0.05, estado: 'separado', foco: ['meio', 'base'] },
+    sequencias: { pos: [10, 7.5, 12.5], at: [0, 1.6, 0], shift: -0.5, orbit: 0.08, estado: 'sequencias' },
+    final: { pos: [8, 5, 9], at: [0, 0.8, 0], shift: -0.5, orbit: 0.16, estado: 'montado' },
+  };
+  // Uma sequência por clique: etapas em ordem; peças na mesma etapa vão juntas.
+  const SEQUENCIAS = [
+    [['base'], ['meio'], ['topo']],
+    [['meio', 'topo'], ['base']],
+    [['base', 'meio', 'topo']],
+  ];
+
+  // ---------------------------------------------------------------- estado + tweens
+  const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+  const W = {}; Object.keys(PECAS).forEach((k) => { W[k] = 1; });      // 0 separada · 1 montada
+  const foco = {}; const focoAlvo = {}; Object.keys(PECAS).forEach((k) => { foco[k] = 1; focoAlvo[k] = 1; });
+  let tweens = []; let relogio = 0; let pendentes = [];
+  const vai = (peca, para, atraso, dur) => pendentes.push({ peca, para, atraso, dur });
+  const agenda = () => { pendentes.forEach((p) => tweens.push({ peca: p.peca, de: null, para: p.para, t0: relogio + p.atraso, dur: p.dur })); pendentes = []; };
+  const fimDeTudo = () => { agenda(); tweens.forEach((t) => { W[t.peca] = t.para; }); tweens = []; };
+
+  let tomada = TOMADAS.capa; let nomeTomada = 'capa';
+  const camPos = new THREE.Vector3(...tomada.pos); const camAt = new THREE.Vector3(...tomada.at);
+  let shift = tomada.shift; let giro = 0; let agoraPendente = false;
+
+  api.onSlide(({ slide, step, instant }) => {
+    const nome = slide.dataset.shot || nomeTomada;
+    const entrando = nome !== nomeTomada;
+    nomeTomada = nome; tomada = TOMADAS[nome] || tomada;
+    tweens = []; pendentes = [];
+    Object.keys(PECAS).forEach((k) => { focoAlvo[k] = !tomada.foco || tomada.foco.includes(k) ? 1 : 0; });
+    const todas = Object.keys(PECAS);
+    if (tomada.estado === 'montado' && tomada.entrada && entrando) {
+      todas.forEach((k) => { W[k] = 0; });
+      todas.forEach((k, i) => vai(k, 1, 0.5 + i * 0.7, 1.2));          // a capa se monta sozinha
+    } else if (tomada.estado === 'montado') {
+      todas.forEach((k) => vai(k, 1, 0, 1.2));
+    } else if (tomada.estado === 'separado') {
+      todas.forEach((k) => vai(k, 0, 0, 1.3));
+    } else if (tomada.estado === 'sequencias') {
+      todas.forEach((k) => vai(k, 0, 0, step === 0 ? 1.0 : 0.55));
+      if (step > 0) (SEQUENCIAS[step - 1] || []).forEach((etapa, i) => etapa.forEach((k) => vai(k, 1, 0.75 + i * 1.2, 1.1)));
+    }
+    if (instant) {                                                        // salto, PDF, movimento reduzido
+      fimDeTudo();
+      Object.assign(foco, focoAlvo);
+      camPos.set(...tomada.pos); camAt.set(...tomada.at); shift = tomada.shift;
+    } else agoraPendente = true;                                          // o tempo começa no próximo quadro
+  });
+
+  const v3 = new THREE.Vector3(); const alvoPos = new THREE.Vector3(); const alvoAt = new THREE.Vector3();
+  api.onFrame((t, now, dt) => {
+    relogio = t;
+    if (agoraPendente) { agenda(); agoraPendente = false; }
+    const parado = api.reduced || api.print;
+    tweens = tweens.filter((tw) => {
+      if (relogio < tw.t0) return true;
+      if (tw.de === null) tw.de = W[tw.peca];
+      const p = Math.min(1, (relogio - tw.t0) / tw.dur);
+      W[tw.peca] = tw.de + (tw.para - tw.de) * p;
+      return p < 1;
+    });
+    Object.entries(PECAS).forEach(([k, p]) => {
+      foco[k] = parado ? focoAlvo[k] : api.damp(foco[k], focoAlvo[k], 0.3, dt);
+      const a = ease(W[k]);
+      p.obj.position.set(...p.separada.map((s, i) => s + (p.montada[i] - s) * a));
+      if (a < 1 && !parado) p.obj.position.y += (1 - a) * 0.06 * Math.sin(t * 1.2 + p.montada[1]);   // flutua separado
+      p.obj.visible = foco[k] > 0.02;
+      const mats = Array.isArray(p.obj.material) ? p.obj.material : [p.obj.material];
+      mats.forEach((m) => { m.opacity = foco[k]; m.depthWrite = foco[k] > 0.98; });
+    });
+    // câmera: voo amortecido entre tomadas + giro ocioso + ponteiro
+    alvoPos.set(...tomada.pos); alvoAt.set(...tomada.at);
+    if (!parado) {
+      giro += dt * tomada.orbit;
+      v3.copy(alvoPos).sub(alvoAt).applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.sin(giro) * 0.35 + pointer.x * 0.5);
+      alvoPos.copy(alvoAt).add(v3); alvoPos.y += -pointer.y * 1.2;
+      camPos.set(api.damp(camPos.x, alvoPos.x, 0.55, dt), api.damp(camPos.y, alvoPos.y, 0.55, dt), api.damp(camPos.z, alvoPos.z, 0.55, dt));
+      camAt.set(api.damp(camAt.x, alvoAt.x, 0.55, dt), api.damp(camAt.y, alvoAt.y, 0.55, dt), api.damp(camAt.z, alvoAt.z, 0.55, dt));
+      shift = api.damp(shift, tomada.shift, 0.55, dt);
+    } else { camPos.copy(alvoPos); camAt.copy(alvoAt); shift = tomada.shift; }
+    camera.position.copy(camPos); camera.lookAt(camAt);
+    camera.fov = 32; camera.updateProjectionMatrix();
+    camera.projectionMatrix.elements[8] = shift;                          // deslocamento de lente
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+  });
+});

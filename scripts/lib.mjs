@@ -24,13 +24,12 @@ export function loadPlaywright() {
   process.exit(2);
 }
 
-export async function launchBrowser(chromium) {
-  const opts = {};
+export async function launchBrowser(chromium, opts = {}) {
   const fallback = '/opt/pw-browsers/chromium';
   try {
     return await chromium.launch(opts);
   } catch (err) {
-    if (existsSync(fallback)) return chromium.launch({ executablePath: fallback, args: ['--no-sandbox'] });
+    if (existsSync(fallback)) return chromium.launch({ ...opts, executablePath: fallback, args: [...(opts.args || []), '--no-sandbox'] });
     throw err;
   }
 }
