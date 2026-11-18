@@ -322,13 +322,13 @@ done
 
 | Dependência | Quando entra | Sem internet | Correção |
 |---|---|---|---|
-| Google Fonts (`@import` no topo de cada tema) | Sempre | Fonte de fallback do sistema: muda largura, quebras, personalidade | Baixar os `.woff2` para `assets/` e declarar `@font-face` no `<style>` do deck; o `bundle.mjs` embute fontes locais referenciadas por `url()` |
+| Google Fonts (`@import` no topo de cada tema) | Sempre, na **pasta** do deck | Fonte de fallback do sistema: muda largura, quebras, personalidade | Entregue o HTML único: o `bundle.mjs` (rodado com internet) baixa e embute os `.woff2` (latin + latin-ext). `clickthrough` bloqueia toda a rede e falha se o arquivo único não carregar as fontes |
 | KaTeX (cdnjs) | Há `sx-math` | O TeX bruto aparece no slide | Apresentar com internet, ou abrir o deck uma vez com internet e manter a aba aberta; ou converter as fórmulas finais em SVG |
 | Three.js | Há `data-scene` e falta `slidex/vendor/three.src.js` (deck antigo) | A cena não aparece | Copiar `engine/vendor/` do plugin para `<deck>/slidex/vendor/`; o engine usa a cópia local primeiro e o `bundle.mjs` a embute |
 | GLTFLoader / modelos GLB | Cena com `import()` | Cena vazia | Idem |
 | Imagens e vídeos remotos no deck | `src="https://…"` | Imagem quebrada | Copiar para `assets/` (o `bundle.mjs` só embute arquivos locais) |
 
-O `bundle.mjs` embute engine, tema, imagens e vídeos locais, mas **mantém os links remotos** (fontes, CDNs). "Arquivo único" não significa "offline".
+O `bundle.mjs` embute engine, tema, Three.js, imagens, vídeos locais e as fontes remotas do Google Fonts (se houver internet ao gerar; senão avisa). Continuam remotos: KaTeX, `GLTFLoader` e mídia com `src="https://…"`. Confira com `clickthrough <arquivo>.html`, que roda sem rede nenhuma.
 
 ## Relatório
 
@@ -399,6 +399,5 @@ Salve uma cópia do relatório em `<deck>/.slidex/audit/AAAA-MM-DD-HHMM.md`. Sal
 - **`--vision` no `snapshot.mjs`:** gerar contact sheets com `deuteranopia`, `achromatopsia`, `blurredVision` e `reducedContrast` via `Emulation.setEmulatedVisionDeficiency`.
 - **Passada interativa no QA:** checar conteúdo invisível ao vivo (A20), interrupção (A21) e loops com movimento reduzido (A8) como parte do `snapshot.mjs --live`.
 - **Inventário de dependências no `report.json`:** lista de URLs remotas, cenas, fórmulas, tamanho dos assets e vídeos sem keyframes completos.
-- **Fontes locais no `new-deck.mjs`/`bundle.mjs`:** opção `--offline-fonts` que baixa os `.woff2` dos temas e reescreve o `@import`.
 - **PDF de notas:** exportar as `sx-notes` junto (página do slide + notas), já que `.sx-notes` fica oculto no `?print`.
 - **Resposta oculta no PDF para alunos:** opção `?print&handout` que esconde `sx-answer`.
