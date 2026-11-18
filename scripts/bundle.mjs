@@ -53,13 +53,14 @@ html = html.replace(/<script\b([^>]*)\bsrc=["']([^"']+)["']([^>]*)><\/script>/gi
 });
 
 if (!args['no-images']) {
-  html = html.replace(/(<(?:img|source|video)\b[^>]*?\b(?:src|poster)=["'])([^"']+)(["'])/gi, (m, a, u, b) => {
+  // Every src/poster of the tag (a <video> usually has both).
+  html = html.replace(/<(?:img|source|video)\b[^>]*>/gi, (tag) => tag.replace(/\b(src|poster)=(["'])([^"']+)\2/gi, (m, attr, q, u) => {
     if (!isLocal(u)) return m;
     const abs = path.resolve(dir, u);
     if (!existsSync(abs)) return m;
     inlined++;
-    return `${a}${dataUri(abs)}${b}`;
-  });
+    return `${attr}=${q}${dataUri(abs)}${q}`;
+  }));
   html = html.replace(/style=(["'])([^"']*url\([^"']*)\1/gi, (m, q, style) => `style=${q}${inlineCssUrls(style, dir)}${q}`);
 }
 
