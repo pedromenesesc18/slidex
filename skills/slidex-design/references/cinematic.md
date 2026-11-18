@@ -190,6 +190,8 @@ Num clique, a imagem viaja até ocupar a tela, centrada no achado; voltar faz o 
 
 ## Simulação em SVG por passo
 
+**No PDF:** `data-print-step="k"` imprime o passo k em vez do último; `data-print="passos"` imprime uma página por passo (só SVG/HTML; canvas e 3D ficam no slide original — use `data-print-step`). Escolha conscientemente: o estado final de um processo costuma ter perdido a causa.
+
 Para mostrar um mecanismo (o que acontece se…), desenhe o esquema em SVG e deixe o **estado do slide** dirigir as peças com CSS: `data-step data-state="erro"` num rótulo, e regras como `.sx-slide[data-state~="erro"] .agulha { transform: translateY(170px) }`.
 
 - Peças que se movem: `transform-box: view-box` e `transform-origin` em px do `viewBox`.

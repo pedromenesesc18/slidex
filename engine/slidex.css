@@ -992,6 +992,9 @@ html:not(.sx-print) .sx-slide:not(.sx-static) :is([data-anim], [data-step], [dat
 [data-chapter-go] { cursor: pointer; }
 [data-sound][aria-pressed="true"] { background: var(--sx-accent); color: var(--sx-on-accent, #000); }
 
+/* PDF: steps after data-print-step stay invisible (layout kept). */
+.sx-print .sx-print-hidden { visibility: hidden !important; }
+
 /* PDF/handout: the reel unrolls — every item visible, numbered, nothing behind the mask. */
 .sx-print .sx-reel { grid-template-columns: 1fr; gap: 0; align-content: center; }
 .sx-print .sx-reel-num, .sx-print .sx-reel-bar { display: none; }

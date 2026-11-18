@@ -88,6 +88,27 @@
   // ---------------------------------------------------------------- setup
   const deck = document.querySelector('.sx-deck');
   if (!deck) return;
+  // PDF of a process: <section data-print="passos"> prints one page per step (0…final), so the
+  // cause (step 1) does not vanish behind the effect (last step). data-print-step="k" prints
+  // that single step instead of the last. SVG/HTML mechanisms only: canvases and scenes are
+  // bound to the original slide (use data-print-step there).
+  if (new URLSearchParams(location.search).has('print')) {
+    $$('.sx-slide[data-print="passos"]', deck).forEach((s) => {
+      const nums = new Set();
+      let loose = 0;
+      $$('[data-step]', s).forEach((e) => { if (e.dataset.step) nums.add(Number(e.dataset.step)); else loose++; });
+      const n = Math.max(0, ...nums) + loose;
+      for (let k = 0; k < n; k++) {
+        const c = s.cloneNode(true);
+        c.dataset.printStep = String(k);
+        c.dataset.printClone = '';
+        c.removeAttribute('data-print');
+        c.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
+        s.before(c);
+      }
+      s.dataset.printStep = String(n);
+    });
+  }
   const slides = $$('.sx-slide', deck);
   if (!slides.length) return;
 
@@ -996,7 +1017,7 @@
     model.forEach((m) => {
       if (!m.slide.hasAttribute('data-world')) return;
       inst.key = '';
-      notifyGlobal(m, m.steps, true);
+      notifyGlobal(m, printStep(m), true);
       for (let i = 0; i < 3; i++) renderScene(inst, now + i * 16);
       const img = new Image();
       img.className = 'sx-world-shot';
@@ -1208,6 +1229,12 @@
     if (!total) finish();
     else Promise.all(anims.map((a) => a.finished)).then(finish).catch(() => {});
     return total;
+  }
+
+  // The step a printed page shows: data-print-step, else the last.
+  function printStep(m) {
+    const v = m.slide.dataset.printStep;
+    return v != null && v !== '' ? Math.max(0, Math.min(m.steps, Number(v))) : m.steps;
   }
 
   // ---------------------------------------------------------------- busy (QA timing contract)
@@ -1525,8 +1552,9 @@
   if (PRINT) {
     slides.forEach((s) => s.classList.add('sx-active', 'sx-static'));
     model.forEach((m) => {
-      m.groups.forEach((els) => els.forEach((el) => { showFinal(el); }));
-      applyStepEffects(m, m.steps, true, false);
+      const ps = printStep(m);
+      m.groups.forEach((els, g) => els.forEach((el) => { if (g <= ps) showFinal(el); else el.classList.add('sx-print-hidden'); }));
+      applyStepEffects(m, ps, true, false);
       onEnterSlide(m, true);
     });
     current = 0;

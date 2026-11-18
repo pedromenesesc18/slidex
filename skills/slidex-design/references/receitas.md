@@ -55,6 +55,13 @@ Corda/lençol como equação da onda (cada nó: aceleração = tensão × (vizin
 
 Roda/peça com `transform-box: view-box; transform-origin` em px do viewBox; rotação por passo com `.slide[data-step="k"]`; uma animação que precisa **re-disparar a cada passo** (o pino que desce) usa nomes de `@keyframes` diferentes por passo (`soco1`…`soco5`, mesmo conteúdo). O efeito (furo no lençol) aparece com `data-state` acumulado e atraso igual ao tempo do golpe.
 
+## Desenho com anatomia (SVG): o que está dentro nasce do contorno
+
+Estrutura interna (canal na raiz, polpa na coroa, vaso no órgão, fio na bainha) se **deriva** do contorno externo: ache o eixo de cada parte (o meio entre as duas paredes em várias alturas) e desenhe a estrutura em torno dele, com parede dos dois lados. Desenhada à mão separada, ela encosta numa parede e "sai" do dente — o autor vê na hora. O mesmo vale para trajetos: um fluxo "pelo canal" percorre o eixo do canal até o ápice, não uma reta pelo meio do dente; a lesão periapical fica **no ápice** de cada raiz, não entre elas. Instrumento dentro do canal segue o eixo do canal.
+O `snapshot` mede: forma que sai do contorno (`svg-geometry`), canal encostado numa parede (`svg-geometry`) e desenhos de passos diferentes sobrepostos no fim (`step-overlap`). O sentido (um fluxo atravessando a furca, a lesão no lugar errado) continua sendo seu olho: confira cada passo contra a anatomia do original.
+
+**PDF de um processo:** o último passo esconde a causa (a coleção some depois da incisão e sobra um risco solto). Use `data-print="passos"` no slide (uma página por passo, SVG/HTML) ou `data-print-step="k"` (o passo-resumo escolhido). Nunca deixe o efeito sem a causa no PDF.
+
 ## Simulação certo × errado (SVG)
 
 O estado do slide dirige tudo (`data-step data-state="erro"` num rótulo). Rotação de lima/broca: traço tracejado com `stroke-dashoffset` em loop, ou zigue-zague periódico deslizando num `clipPath` (parafuso). Fratura: o fragmento se separa na direção da tangente + faísca. Cor do que muda nunca igual ao fundo (vermelho sobre canal vermelho sumiu). Rótulos curtos que nomeiam a diferença **com as palavras do original** ("ciclos na curva" × "ponta presa, o resto gira"). Nesse exemplo, os rótulos "fratura sem deformar" × "deforma e fratura" e a deformação antes da quebra **não estavam no PDF**: entraram como pergunta ao professor. Uma diferença que o original não afirma não vira animação sem o autor confirmar.

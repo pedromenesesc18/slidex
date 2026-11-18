@@ -1,0 +1,1008 @@
+/*!
+ * Slidex engine v0.1 — base styles, layout primitives and components.
+ * Every visual value comes from theme tokens (themes/*.css). Slides are
+ * designed on a 1920×1080 canvas; all sizes below are canvas pixels.
+ */
+
+/* ------------------------------------------------------------------ tokens (fallbacks) */
+:root {
+  --sx-bg: #0b0b0c;
+  --sx-surface: #161618;
+  --sx-surface-2: #222226;
+  --sx-text: #f4f4f5;
+  --sx-text-muted: #a1a1aa;
+  --sx-text-subtle: #71717a;
+  --sx-border: rgba(255, 255, 255, 0.1);
+  --sx-accent: #4f8cff;
+  --sx-accent-2: #ff8a3d;
+  --sx-accent-3: #34d399;
+  --sx-on-accent: #ffffff;
+  --sx-highlight: rgba(79, 140, 255, 0.28);
+  --sx-inverse-accent: #4f8cff;
+
+  --sx-font-display: system-ui, sans-serif;
+  --sx-font-body: system-ui, sans-serif;
+  --sx-font-mono: ui-monospace, monospace;
+  --sx-display-weight: 700;
+  --sx-title-weight: 650;
+  --sx-display-tracking: -0.035em;
+  --sx-title-tracking: -0.025em;
+  --sx-display-leading: 0.98;
+
+  --sx-size-display: 164px;
+  --sx-size-title: 92px;
+  --sx-size-h3: 48px;
+  --sx-size-lead: 42px;
+  --sx-size-body: 34px;
+  --sx-size-small: 25px;
+  --sx-size-kicker: 24px;
+
+  --sx-pad-x: 128px;
+  --sx-pad-y: 104px;
+  --sx-gap: 40px;
+  --sx-radius: 28px;
+  --sx-radius-sm: 14px;
+  --sx-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.5);
+  --sx-gradient: linear-gradient(120deg, var(--sx-accent), var(--sx-accent-2));
+  --sx-glow: radial-gradient(60% 60% at 70% 20%, color-mix(in oklab, var(--sx-accent) 35%, transparent), transparent 70%);
+}
+
+/* ------------------------------------------------------------------ page & stage */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--sx-stage-bg, #000);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.sx-stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--sx-stage-bg, #000);
+}
+
+.sx-deck {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1920px;
+  height: 1080px;
+  transform: translate(-50%, -50%) scale(var(--sx-scale, 0.5));
+  transform-origin: 50% 50%;
+  perspective: 2600px;
+  overflow: hidden;
+  background: var(--sx-bg);
+}
+
+/* ------------------------------------------------------------------ slide */
+.sx-slide {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+  padding: var(--sx-pad-y) var(--sx-pad-x);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--sx-gap);
+  overflow: hidden;
+  visibility: hidden;
+  background: var(--sx-bg);
+  color: var(--sx-text);
+  font-family: var(--sx-font-body);
+  font-size: var(--sx-size-body);
+  line-height: 1.4;
+  backface-visibility: hidden;
+}
+.sx-slide.sx-active, .sx-slide.sx-leaving { visibility: visible; }
+.sx-slide.sx-leaving { pointer-events: none; }
+
+/* Anything with an entrance stays hidden until the engine reveals it. */
+html:not(.sx-print) .sx-slide:not(.sx-static) :is([data-anim], [data-step], [data-count]):not(.sx-in) {
+  opacity: 0;
+}
+.sx-reduced .sx-slide *, .sx-reduced .sx-slide *::before, .sx-reduced .sx-slide *::after {
+  animation: none !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .sx-pin-label, .sx-box-label, .sx-ba-tag, .sx-notes-panel, .sx-overview { background: var(--sx-bg) !important; backdrop-filter: none !important; }
+}
+@media (prefers-contrast: more) {
+  .sx-slide { --sx-border: color-mix(in oklab, var(--sx-text) 45%, transparent); --sx-text-muted: color-mix(in oklab, var(--sx-text) 88%, var(--sx-bg)); --sx-text-subtle: color-mix(in oklab, var(--sx-text) 75%, var(--sx-bg)); }
+}
+/* Loops (flow lines, marquee, aurora, pulses) only run on the slide being shown. */
+.sx-slide:not(.sx-active):not(.sx-leaving) *,
+.sx-slide:not(.sx-active):not(.sx-leaving) *::before,
+.sx-slide:not(.sx-active):not(.sx-leaving) *::after { animation-play-state: paused !important; }
+
+.sx-notes { display: none !important; }
+.sx-slide ::selection { background: var(--sx-highlight); color: inherit; }
+
+/* Alignment helpers */
+.sx-top { justify-content: flex-start; }
+.sx-bottom { justify-content: flex-end; }
+.sx-center { align-items: center; text-align: center; }
+.sx-center :is(.sx-lead, .sx-body, p) { margin-inline: auto; }
+
+/* ------------------------------------------------------------------ typography */
+.sx-slide :is(h1, h2, h3, h4, p, ul, ol, figure, blockquote) { margin: 0; }
+
+/* Section mark in the corner (auto-inserted from data-chapter). Wayfinding, not decoration. */
+.sx-chapter {
+  position: absolute !important;
+  left: var(--sx-pad-x); top: 52px;
+  display: flex; align-items: center; gap: 14px;
+  font-family: var(--sx-font-body);
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--sx-text-subtle);
+  pointer-events: none;
+}
+.sx-chapter::before { content: ""; width: 28px; height: 2px; background: currentColor; opacity: 0.6; }
+
+/* Deprecated: a label glued above the heading is an AI tell. Prefer data-chapter. */
+.sx-kicker {
+  font-family: var(--sx-font-body);
+  font-size: var(--sx-size-kicker);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--sx-accent-ink, var(--sx-accent));
+}
+
+.sx-display {
+  font-family: var(--sx-font-display);
+  font-size: var(--sx-size-display);
+  font-weight: var(--sx-display-weight);
+  letter-spacing: var(--sx-display-tracking);
+  line-height: var(--sx-display-leading);
+  text-wrap: balance;
+  max-width: 15ch;
+}
+.sx-center .sx-display { max-width: 16ch; }
+
+.sx-title {
+  font-family: var(--sx-font-display);
+  font-size: var(--sx-size-title);
+  font-weight: var(--sx-title-weight);
+  letter-spacing: var(--sx-title-tracking);
+  line-height: 1.04;
+  text-wrap: balance;
+  max-width: 24ch;
+}
+
+.sx-h3 {
+  font-family: var(--sx-font-display);
+  font-size: var(--sx-size-h3);
+  font-weight: var(--sx-title-weight);
+  letter-spacing: -0.015em;
+  line-height: 1.12;
+}
+
+.sx-lead {
+  font-size: var(--sx-size-lead);
+  line-height: 1.35;
+  color: var(--sx-text-muted);
+  max-width: 40ch;
+  text-wrap: pretty;
+}
+
+.sx-body { font-size: var(--sx-size-body); max-width: 52ch; text-wrap: pretty; }
+.sx-small { font-size: var(--sx-size-small); }
+.sx-muted { color: var(--sx-text-muted); }
+.sx-subtle { color: var(--sx-text-subtle); }
+.sx-accent-text { color: var(--sx-accent-ink, var(--sx-accent)); }
+.sx-accent-2-text { color: var(--sx-accent-2); }
+.sx-mono { font-family: var(--sx-font-mono); }
+.sx-nowrap { white-space: nowrap; }
+
+.sx-gradient-text {
+  background: var(--sx-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Marker highlight that sweeps in when the slide enters */
+.sx-mark {
+  background-image: linear-gradient(var(--sx-highlight), var(--sx-highlight));
+  background-repeat: no-repeat;
+  background-size: 100% 0.42em;
+  background-position: 0 88%;
+  padding-inline: 0.06em;
+}
+.sx-active .sx-mark { animation: sx-mark 1.1s 0.7s cubic-bezier(0.65, 0, 0.35, 1) both; }
+.sx-static .sx-mark, .sx-print .sx-mark { animation: none; }
+@keyframes sx-mark { from { background-size: 0% 0.42em; } to { background-size: 100% 0.42em; } }
+
+.sx-words .sx-word { display: inline-block; }
+
+/* Lists */
+.sx-list { list-style: none; padding: 0; display: grid; gap: 26px; }
+.sx-list > li { position: relative; padding-left: 52px; max-width: 48ch; }
+.sx-list > li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0.52em;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--sx-accent);
+  box-shadow: 0 0 0 6px color-mix(in oklab, var(--sx-accent) 22%, transparent);
+}
+.sx-list.sx-numbered { counter-reset: sx-n; }
+.sx-list.sx-numbered > li { counter-increment: sx-n; padding-left: 76px; }
+.sx-list.sx-numbered > li::before {
+  content: counter(sx-n, decimal-leading-zero);
+  width: auto; height: auto; top: 0.1em; left: 0;
+  background: none; box-shadow: none;
+  font-family: var(--sx-font-mono);
+  font-size: 0.8em;
+  color: var(--sx-accent-ink, var(--sx-accent));
+}
+.sx-list.sx-check > li::before {
+  content: "";
+  width: 34px; height: 34px; top: 0.1em; left: 0;
+}
+/* Drawn check mark (no Unicode glyph standing in for an icon) */
+.sx-list.sx-check > li::after {
+  content: "";
+  position: absolute; left: 12px; top: calc(0.1em + 5px);
+  width: 9px; height: 17px;
+  border: solid var(--sx-on-accent); border-width: 0 4px 4px 0;
+  transform: rotate(45deg);
+}
+
+/* ------------------------------------------------------------------ layout primitives */
+.sx-row { display: flex; align-items: center; gap: var(--sx-gap); }
+.sx-stack { display: flex; flex-direction: column; gap: 28px; }
+.sx-stack-lg { display: flex; flex-direction: column; gap: 48px; }
+.sx-spacer { flex: 1; }
+
+.sx-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 88px; align-items: center; }
+.sx-cols-60 { grid-template-columns: 1.4fr 1fr; }
+.sx-cols-40 { grid-template-columns: 1fr 1.4fr; }
+.sx-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 32px; }
+.sx-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.sx-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; }
+.sx-fill { flex: 1; min-height: 0; }
+
+/* Split slide: content left, edge-to-edge visual right */
+.sx-split { flex-direction: row; align-items: stretch; padding: 0; gap: 0; }
+.sx-split > .sx-split-content {
+  flex: 1;
+  padding: var(--sx-pad-y) 96px var(--sx-pad-y) var(--sx-pad-x);
+  display: flex; flex-direction: column; justify-content: center; gap: var(--sx-gap);
+}
+.sx-split > .sx-split-visual { flex: 1; position: relative; overflow: hidden; display: grid; place-items: center; }
+.sx-split.sx-reverse { flex-direction: row-reverse; }
+.sx-split.sx-reverse > .sx-split-content { padding: var(--sx-pad-y) var(--sx-pad-x) var(--sx-pad-y) 96px; }
+.sx-split-visual > :is(img, video) { width: 100%; height: 100%; object-fit: cover; }
+
+/* Header pinned to the top, content filling the rest */
+.sx-head { display: flex; flex-direction: column; gap: 18px; }
+.sx-frame { justify-content: flex-start; }
+.sx-frame > .sx-body-area { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+
+/* ------------------------------------------------------------------ components */
+.sx-card {
+  position: relative;
+  background: var(--sx-surface);
+  border: 1px solid var(--sx-border);
+  border-radius: var(--sx-radius);
+  padding: 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.sx-card .sx-h3 { font-size: 42px; }
+.sx-card p { color: var(--sx-text-muted); font-size: 30px; line-height: 1.45; }
+.sx-card-num {
+  font-family: var(--sx-font-mono);
+  font-size: 22px;
+  color: var(--sx-accent-ink, var(--sx-accent));
+  letter-spacing: 0.06em;
+}
+.sx-icon {
+  width: 72px; height: 72px;
+  border-radius: 20px;
+  display: grid; place-items: center;
+  background: color-mix(in oklab, var(--sx-accent) 16%, transparent);
+  color: var(--sx-accent-ink, var(--sx-accent));
+}
+.sx-icon svg { width: 38px; height: 38px; }
+
+.sx-pill {
+  display: inline-flex; align-items: center; gap: 12px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  border: 1px solid var(--sx-border);
+  background: var(--sx-surface);
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--sx-text-muted);
+  width: fit-content;
+}
+.sx-pill .sx-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--sx-accent); }
+
+.sx-divider { height: 1px; background: var(--sx-border); width: 100%; }
+
+/* Big number */
+.sx-stat {
+  font-family: var(--sx-font-display);
+  font-size: 260px;
+  font-weight: var(--sx-display-weight);
+  letter-spacing: -0.045em;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+.sx-stat-md { font-size: 140px; }
+.sx-stat-sm { font-size: 92px; }
+.sx-stat-label { font-size: var(--sx-size-lead); color: var(--sx-text-muted); max-width: 30ch; line-height: 1.3; }
+
+/* Process steps with connectors */
+.sx-steps { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 36px; position: relative; }
+.sx-steps > * { position: relative; display: flex; flex-direction: column; gap: 18px; }
+.sx-steps .sx-step-dot {
+  width: 80px; height: 80px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--sx-accent);
+  color: var(--sx-on-accent);
+  font-family: var(--sx-font-mono);
+  font-weight: 700;
+  font-size: 28px;
+  position: relative;
+  z-index: 1;
+  margin-bottom: 12px;
+}
+.sx-steps > *:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 40px;
+  left: 80px;
+  right: -36px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--sx-accent), color-mix(in oklab, var(--sx-accent) 15%, transparent));
+}
+.sx-steps h4 { font-family: var(--sx-font-display); font-size: 46px; font-weight: var(--sx-title-weight); letter-spacing: -0.015em; line-height: 1.3; }
+.sx-steps p { font-size: 30px; color: var(--sx-text-muted); line-height: 1.45; }
+
+/* Timeline */
+.sx-timeline { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: relative; padding-top: 56px; }
+.sx-timeline::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 18px; height: 2px;
+  background: var(--sx-border);
+}
+.sx-timeline > * { position: relative; padding-right: 32px; display: flex; flex-direction: column; gap: 10px; }
+.sx-timeline > *::before {
+  content: ""; position: absolute; top: -48px; left: 0;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--sx-bg);
+  border: 4px solid var(--sx-accent);
+}
+.sx-timeline .sx-year { font-family: var(--sx-font-display); font-size: 68px; font-weight: var(--sx-display-weight); letter-spacing: -0.03em; line-height: 1; }
+.sx-timeline p { font-size: 30px; color: var(--sx-text-muted); line-height: 1.4; }
+
+/* Comparison */
+.sx-compare { display: grid; grid-template-columns: 1fr auto 1fr; gap: 56px; align-items: stretch; }
+.sx-compare > .sx-vs {
+  align-self: center;
+  width: 88px; height: 88px; border-radius: 50%;
+  display: grid; place-items: center;
+  border: 1px solid var(--sx-border);
+  font-family: var(--sx-font-mono); font-size: 24px; color: var(--sx-text-muted);
+}
+.sx-compare .sx-card.is-winner { border-color: var(--sx-accent); box-shadow: 0 0 0 1px var(--sx-accent), var(--sx-shadow); }
+
+/* Quote */
+.sx-quote {
+  font-family: var(--sx-font-display);
+  font-size: 84px;
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  max-width: 22ch;
+  text-wrap: balance;
+}
+.sx-quote::before { content: "“"; color: var(--sx-accent); margin-left: -0.45em; }
+.sx-quote::after { content: "”"; color: var(--sx-accent); }
+.sx-cite { font-size: 26px; color: var(--sx-text-muted); }
+.sx-cite strong { color: var(--sx-text); font-weight: 600; }
+
+/* Didactic blocks */
+.sx-definition {
+  display: flex; flex-direction: column; gap: 28px;
+}
+.sx-definition > .sx-term { padding-bottom: 28px; border-bottom: 1px solid var(--sx-border); }
+.sx-term { font-family: var(--sx-font-display); font-size: 88px; font-weight: var(--sx-display-weight); letter-spacing: -0.03em; line-height: 1; }
+.sx-term small { display: block; font-family: var(--sx-font-body); font-size: 26px; font-weight: 500; letter-spacing: 0.02em; color: var(--sx-text-subtle); margin-top: 16px; }
+
+.sx-callout {
+  border-radius: var(--sx-radius-sm);
+  padding: 30px 36px;
+  background: color-mix(in oklab, var(--sx-accent) 10%, var(--sx-surface));
+  border: 1px solid color-mix(in oklab, var(--sx-accent) 30%, transparent);
+  font-size: 31px;
+  max-width: 58ch;
+  line-height: 1.45;
+}
+.sx-callout strong:first-child {
+  display: block;
+  font-size: 27px; font-weight: 700; letter-spacing: 0;
+  color: var(--sx-accent-ink, var(--sx-accent)); margin-bottom: 6px;
+}
+.sx-callout.is-warn {
+  background: color-mix(in oklab, var(--sx-accent-2) 10%, var(--sx-surface));
+  border-color: color-mix(in oklab, var(--sx-accent-2) 35%, transparent);
+}
+.sx-callout.is-warn strong:first-child { color: var(--sx-accent-2); }
+
+.sx-formula {
+  font-size: 64px;
+  padding: 48px 64px;
+  border-radius: var(--sx-radius);
+  background: var(--sx-surface);
+  border: 1px solid var(--sx-border);
+  display: grid; place-items: center;
+  min-width: 640px;
+}
+.sx-formula .katex { font-size: 1em; }
+.sx-legend { display: grid; grid-template-columns: auto 1fr; gap: 18px 32px; font-size: 31px; align-items: baseline; }
+.sx-legend dt { font-family: var(--sx-font-mono); color: var(--sx-accent-ink, var(--sx-accent)); font-weight: 600; }
+.sx-legend dd { margin: 0; color: var(--sx-text-muted); }
+
+.sx-question {
+  display: flex; flex-direction: column; gap: 36px;
+}
+.sx-options { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.sx-option {
+  display: flex; align-items: center; gap: 24px;
+  padding: 28px 32px;
+  border-radius: var(--sx-radius-sm);
+  border: 1px solid var(--sx-border);
+  background: var(--sx-surface);
+  font-size: 32px;
+}
+.sx-option b {
+  flex: none;
+  width: 52px; height: 52px; border-radius: 12px;
+  display: grid; place-items: center;
+  background: var(--sx-surface-2);
+  font-family: var(--sx-font-mono); font-size: 22px;
+}
+.sx-option { position: relative; }
+/* Put <span class="sx-answer" data-step></span> inside the correct option to reveal it on click. */
+.sx-answer {
+  position: absolute; inset: -2px;
+  border-radius: inherit;
+  border: 3px solid var(--sx-accent-3);
+  background: color-mix(in oklab, var(--sx-accent-3) 14%, transparent);
+  pointer-events: none;
+}
+.sx-answer::after {
+  content: "";
+  position: absolute; right: 28px; top: 50%; transform: translateY(-50%);
+  width: 48px; height: 48px; border-radius: 50%;
+  background: var(--sx-accent-3);
+}
+.sx-answer::before {
+  content: "";
+  position: absolute; right: 46px; top: 50%;
+  width: 12px; height: 22px; margin-top: -14px;
+  border: solid #fff; border-width: 0 4px 4px 0;
+  transform: rotate(45deg);
+  z-index: 1;
+}
+
+/* SVG parts animate around their own box */
+.sx-diagram [data-anim], .sx-diagram [data-step] { transform-box: fill-box; transform-origin: center; }
+
+/* Bar chart (pure CSS). Set --v from 0 to 100 on each .sx-bar. */
+.sx-bars { display: grid; gap: 26px; width: 100%; }
+.sx-bar-row { display: grid; grid-template-columns: 340px 1fr 150px; align-items: center; gap: 32px; font-size: 31px; }
+.sx-bar-track { height: 56px; border-radius: 10px; background: var(--sx-surface-2); overflow: hidden; }
+.sx-bar {
+  height: 100%;
+  width: calc(var(--v, 50) * 1%);
+  border-radius: 10px;
+  background: var(--sx-accent);
+}
+.sx-bar.is-muted { background: color-mix(in oklab, var(--sx-text) 25%, transparent); }
+.sx-bar-value { font-family: var(--sx-font-mono); font-size: 31px; color: var(--sx-text-muted); text-align: right; }
+
+.sx-columns { display: flex; align-items: flex-end; gap: 40px; height: 520px; border-bottom: 2px solid var(--sx-border); }
+.sx-columns > * { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 16px; height: 100%; }
+.sx-columns .sx-col { width: 100%; height: calc(var(--v, 50) * 1%); border-radius: 12px 12px 0 0; background: var(--sx-accent); }
+.sx-columns .sx-col-label { font-size: 24px; color: var(--sx-text-muted); margin-bottom: -60px; }
+
+/* Media */
+.sx-media { border-radius: var(--sx-radius); overflow: hidden; background: var(--sx-surface); box-shadow: var(--sx-shadow); }
+.sx-media > :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sx-caption { font-size: var(--sx-size-small); color: var(--sx-text-subtle); }
+
+.sx-full-bleed { padding: 0; }
+.sx-full-bleed > .sx-bg-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sx-full-bleed > .sx-overlay {
+  position: absolute; inset: 0;
+  padding: var(--sx-pad-y) var(--sx-pad-x);
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 24px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0.1) 60%, transparent);
+  color: #fff;
+}
+
+/* Diagram canvas: inline SVG authored at real canvas pixels */
+.sx-diagram { width: 100%; height: auto; overflow: visible; }
+.sx-diagram text { font-family: var(--sx-font-body); fill: var(--sx-text); }
+.sx-diagram .sx-node { fill: var(--sx-surface); stroke: var(--sx-border); stroke-width: 2; }
+.sx-diagram .sx-node.is-accent { fill: color-mix(in oklab, var(--sx-accent) 18%, var(--sx-surface)); stroke: var(--sx-accent); }
+.sx-diagram .sx-edge { fill: none; stroke: var(--sx-accent); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.sx-diagram .sx-edge.is-muted { stroke: var(--sx-text-subtle); }
+.sx-diagram .sx-label { font-size: 30px; font-weight: 600; }
+.sx-diagram .sx-label-sm { font-size: 22px; fill: var(--sx-text-muted); }
+.sx-diagram .sx-flow { stroke-dasharray: 2 22; animation: sx-flow 1.2s linear infinite; }
+@keyframes sx-flow { to { stroke-dashoffset: -24; } }
+
+/* Code */
+.sx-code {
+  font-family: var(--sx-font-mono);
+  font-size: 26px;
+  line-height: 1.6;
+  background: var(--sx-surface);
+  border: 1px solid var(--sx-border);
+  border-radius: var(--sx-radius-sm);
+  padding: 40px 48px;
+  white-space: pre;
+  overflow: hidden;
+}
+
+/* Footer line: source / logo / section */
+.sx-footer {
+  position: absolute;
+  left: var(--sx-pad-x); right: var(--sx-pad-x); bottom: 64px;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 22px; color: var(--sx-text-subtle);
+  letter-spacing: 0.02em;
+}
+
+/* 3D tilt */
+.sx-tilt {
+  transform: perspective(1600px) rotateX(var(--sx-rx, 0deg)) rotateY(var(--sx-ry, 0deg));
+  transition: transform 0.25s ease-out;
+  transform-style: preserve-3d;
+}
+.sx-tilt::after {
+  content: "";
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(600px circle at var(--sx-gx, 50%) var(--sx-gy, 50%), rgba(255, 255, 255, 0.12), transparent 40%);
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ cinematic components */
+
+/* Odometer digits (data-anim="roll") */
+.sx-roll { display: inline-flex; align-items: flex-start; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1; vertical-align: top; }
+.sx-roll-col { display: block; height: 1em; line-height: 1; overflow: hidden; }
+.sx-roll-strip { display: flex; flex-direction: column; }
+.sx-roll-strip > span { display: block; height: 1em; line-height: 1; text-align: center; }
+
+/* Pixel mosaic (data-anim="tiles") */
+.sx-tiles { position: absolute; inset: 0; display: grid; pointer-events: none; z-index: 3; }
+.sx-tiles > i { background: var(--sx-tile, var(--sx-bg)); }
+
+/* Annotated image: boxes and pins positioned in % of the picture */
+.sx-annotate { position: relative; overflow: hidden; border-radius: var(--sx-radius); }
+.sx-annotate > :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sx-box {
+  position: absolute;
+  left: var(--x); top: var(--y); width: var(--w); height: var(--h);
+  --c: var(--sx-box-color, #fff);
+  --k: 28px;
+  background:
+    linear-gradient(var(--c), var(--c)) top left / var(--k) 3px,
+    linear-gradient(var(--c), var(--c)) top left / 3px var(--k),
+    linear-gradient(var(--c), var(--c)) top right / var(--k) 3px,
+    linear-gradient(var(--c), var(--c)) top right / 3px var(--k),
+    linear-gradient(var(--c), var(--c)) bottom left / var(--k) 3px,
+    linear-gradient(var(--c), var(--c)) bottom left / 3px var(--k),
+    linear-gradient(var(--c), var(--c)) bottom right / var(--k) 3px,
+    linear-gradient(var(--c), var(--c)) bottom right / 3px var(--k);
+  background-repeat: no-repeat;
+  outline: 1px solid color-mix(in oklab, var(--c) 35%, transparent);
+}
+.sx-box.is-accent { --c: var(--sx-accent); }
+.sx-box-label {
+  position: absolute; left: -3px; bottom: calc(100% + 10px);
+  display: flex; gap: 14px; align-items: baseline;
+  padding: 8px 14px;
+  background: var(--c); color: #0b0b0c;
+  font: 600 22px/1.1 var(--sx-font-mono);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.sx-box-label small { font-size: 20px; opacity: 0.7; font-weight: 500; }
+.sx-box.is-below .sx-box-label { bottom: auto; top: calc(100% + 10px); }
+.sx-pin {
+  position: absolute; left: var(--x); top: var(--y);
+  width: 22px; height: 22px; margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  background: var(--sx-accent);
+  box-shadow: 0 0 0 6px color-mix(in oklab, var(--sx-accent) 35%, transparent);
+}
+/* Pulse only for data that is genuinely live (class is-live); a static marker stays still. */
+.sx-active .sx-pin.is-live.sx-in::after, .sx-active .sx-pin.is-live:not([data-anim]):not([data-step])::after {
+  content: ""; position: absolute; inset: -6px; border-radius: 50%;
+  border: 2px solid var(--sx-accent);
+  animation: sx-ping 6s cubic-bezier(0.16, 1, 0.3, 1) 2.5s infinite both;
+}
+@keyframes sx-ping { 0% { transform: scale(1); opacity: 0.9; } 35%, 100% { transform: scale(3.2); opacity: 0; } }
+.sx-pin-label {
+  position: absolute; left: 34px; top: 50%; transform: translateY(-50%);
+  white-space: nowrap;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--sx-bg) 88%, transparent);
+  color: var(--sx-text);
+  font-size: 24px; font-weight: 600;
+  box-shadow: var(--sx-shadow);
+}
+.sx-pin.is-left .sx-pin-label { left: auto; right: 34px; }
+.sx-pin.is-below .sx-pin-label { left: -12px; top: 36px; transform: none; }
+.sx-pin.is-above .sx-pin-label { left: -12px; top: auto; bottom: 36px; transform: none; }
+
+/* HUD / viewfinder overlay for media */
+.sx-hud { position: absolute; inset: 0; pointer-events: none; color: #fff; font-family: var(--sx-font-mono); }
+.sx-hud::before {
+  content: ""; position: absolute; inset: 40px;
+  --c: rgba(255, 255, 255, 0.85);
+  --k: 48px;
+  background:
+    linear-gradient(var(--c), var(--c)) top left / var(--k) 2px,
+    linear-gradient(var(--c), var(--c)) top left / 2px var(--k),
+    linear-gradient(var(--c), var(--c)) top right / var(--k) 2px,
+    linear-gradient(var(--c), var(--c)) top right / 2px var(--k),
+    linear-gradient(var(--c), var(--c)) bottom left / var(--k) 2px,
+    linear-gradient(var(--c), var(--c)) bottom left / 2px var(--k),
+    linear-gradient(var(--c), var(--c)) bottom right / var(--k) 2px,
+    linear-gradient(var(--c), var(--c)) bottom right / 2px var(--k);
+  background-repeat: no-repeat;
+}
+.sx-hud::after {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: 72px; height: 72px; margin: -36px 0 0 -36px;
+  border: 2px solid rgba(255, 255, 255, 0.85); border-radius: 50%;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.85)) center / 2px 120px no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.85)) center / 120px 2px no-repeat;
+}
+.sx-hud-data { position: absolute; display: grid; gap: 4px; font-size: 22px; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
+.sx-hud-data b { font-size: 34px; font-weight: 600; }
+.sx-hud-data.is-tl { left: 72px; top: 72px; }
+.sx-hud-data.is-tr { right: 72px; top: 72px; text-align: right; }
+.sx-hud-data.is-bl { left: 72px; bottom: 72px; }
+.sx-hud-data.is-br { right: 72px; bottom: 72px; text-align: right; }
+
+/* Ticker / marquee strip */
+.sx-marquee { overflow: hidden; width: calc(100% + 2 * var(--sx-pad-x)); margin-inline: calc(-1 * var(--sx-pad-x)); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.sx-marquee-track { display: flex; width: max-content; gap: 56px; align-items: center; animation: sx-marquee var(--sx-marquee-speed, 28s) linear infinite; }
+.sx-marquee-track > * { white-space: nowrap; font-family: var(--sx-font-display); font-size: 56px; font-weight: var(--sx-title-weight); letter-spacing: -0.02em; display: inline-flex; align-items: center; gap: 56px; }
+.sx-marquee-track > *::after { content: ""; width: 14px; height: 14px; background: var(--sx-accent); transform: rotate(45deg); }
+.sx-marquee.is-band { background: var(--sx-text); color: var(--sx-bg); padding: 22px 0; }
+@keyframes sx-marquee { to { transform: translateX(-50%); } }
+.sx-print .sx-marquee-track, .sx-static .sx-marquee-track { animation: none; }
+
+/* Giant word behind the subject (product/hero) */
+.sx-hero-type {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  font-family: var(--sx-font-display);
+  font-weight: var(--sx-display-weight);
+  font-size: var(--sx-hero-size, 380px);
+  line-height: 0.8;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+  color: var(--sx-text);
+  pointer-events: none;
+  z-index: 0;
+}
+.sx-hero-type.is-outline { color: transparent; -webkit-text-stroke: 2px color-mix(in oklab, var(--sx-text) 40%, transparent); }
+.sx-subject { position: relative; z-index: 1; filter: drop-shadow(0 50px 60px rgba(0, 0, 0, 0.45)); }
+
+/* Before / after: second layer wipes over the first (put data-step on .sx-after) */
+.sx-before-after { position: relative; overflow: hidden; border-radius: var(--sx-radius); }
+.sx-before-after > * { width: 100%; height: 100%; }
+.sx-before-after svg, .sx-before-after img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sx-before-after > .sx-ba-tag { width: auto; height: auto; }
+.sx-before-after > .sx-after { position: absolute; inset: 0; }
+.sx-before-after > .sx-after::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 4px;
+  background: var(--sx-accent); box-shadow: 0 0 30px var(--sx-accent); z-index: 2;
+}
+.sx-ba-tag {
+  position: absolute; top: 28px; padding: 8px 16px; border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 22px; font-weight: 600; z-index: 2;
+}
+.sx-ba-tag.is-left { left: 28px; }
+.sx-ba-tag.is-right { right: 28px; }
+
+/* Swap stack: children sit on top of each other; later steps cover earlier ones */
+.sx-swap { position: relative; display: grid; }
+.sx-swap > * { grid-area: 1 / 1; }
+
+/* Pointer parallax layers (data-depth) */
+.sx-parallax { position: relative; overflow: hidden; }
+.sx-parallax > [data-depth] { position: absolute; will-change: transform; }
+/* Full-bleed layer, oversized so its edges never show while it moves */
+.sx-parallax > .sx-layer { left: -6%; top: -6%; width: 112%; height: 112%; }
+.sx-parallax > .sx-layer > :is(svg, img, video) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sx-parallax > :is(img, video).sx-layer { object-fit: cover; }
+
+/* 3D scene host */
+.sx-scene { position: relative; display: block; width: 100%; height: 100%; }
+.sx-scene > canvas, canvas.sx-scene { display: block; width: 100%; height: 100%; }
+
+/* Things that react to step states animate smoothly by default */
+.sx-reacts { transition: transform 1.1s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.8s ease, filter 0.8s ease, clip-path 1.1s cubic-bezier(0.65, 0, 0.35, 1); }
+.sx-print .sx-reacts, .sx-reduced .sx-reacts { transition: none; }
+
+/* Camera dive (data-camera): the element travels above its neighbours. --sx-zoom is animated
+   with the move, so children can keep their screen size: border-width: calc(4px / var(--sx-zoom)). */
+@property --sx-zoom { syntax: '<number>'; inherits: true; initial-value: 1; }
+[data-camera] { position: relative; z-index: 2; }
+
+/* ------------------------------------------------------------------ backgrounds */
+.sx-bg-accent {
+  --sx-bg: var(--sx-accent-bg, var(--sx-accent));
+  --sx-accent-ink: var(--sx-on-accent);
+  --sx-text: var(--sx-on-accent);
+  --sx-text-muted: color-mix(in oklab, var(--sx-on-accent) 78%, transparent);
+  --sx-text-subtle: color-mix(in oklab, var(--sx-on-accent) 60%, transparent);
+  --sx-border: color-mix(in oklab, var(--sx-on-accent) 22%, transparent);
+  --sx-surface: color-mix(in oklab, var(--sx-on-accent) 10%, transparent);
+  --sx-highlight: color-mix(in oklab, var(--sx-on-accent) 25%, transparent);
+}
+.sx-bg-accent .sx-kicker { color: var(--sx-on-accent); }
+.sx-bg-accent .sx-gradient-text { background: none; color: var(--sx-on-accent); }
+
+.sx-bg-inverse {
+  --sx-accent: var(--sx-inverse-accent);
+  --sx-accent-ink: var(--sx-inverse-accent);
+  --sx-highlight: color-mix(in oklab, var(--sx-inverse-accent) 35%, transparent);
+  --sx-bg: var(--sx-inverse-bg, #0b0b0c);
+  --sx-text: var(--sx-inverse-text, #f5f5f7);
+  --sx-text-muted: color-mix(in oklab, var(--sx-inverse-text, #f5f5f7) 65%, transparent);
+  --sx-text-subtle: color-mix(in oklab, var(--sx-inverse-text, #f5f5f7) 45%, transparent);
+  --sx-border: color-mix(in oklab, var(--sx-inverse-text, #f5f5f7) 14%, transparent);
+  --sx-surface: color-mix(in oklab, var(--sx-inverse-text, #f5f5f7) 7%, transparent);
+  --sx-surface-2: color-mix(in oklab, var(--sx-inverse-text, #f5f5f7) 12%, transparent);
+}
+
+.sx-bg-glow { background: var(--sx-glow), var(--sx-bg); }
+
+.sx-bg-grid {
+  background:
+    linear-gradient(var(--sx-bg) 0 0) padding-box,
+    var(--sx-bg);
+}
+.sx-bg-grid::before {
+  content: "";
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(var(--sx-border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--sx-border) 1px, transparent 1px);
+  background-size: 80px 80px;
+  mask-image: radial-gradient(ellipse 70% 70% at 50% 45%, #000 20%, transparent 75%);
+  pointer-events: none;
+}
+
+/* Slow-moving colour field behind content */
+.sx-bg-aurora { isolation: isolate; }
+.sx-bg-aurora::before, .sx-bg-aurora::after {
+  content: "";
+  position: absolute;
+  width: 1100px; height: 1100px;
+  border-radius: 50%;
+  filter: blur(140px);
+  opacity: 0.55;
+  z-index: -1;
+  pointer-events: none;
+}
+.sx-bg-aurora::before { background: var(--sx-accent); top: -420px; right: -260px; animation: sx-drift-a 18s ease-in-out infinite alternate; }
+.sx-bg-aurora::after { background: var(--sx-accent-2); bottom: -520px; left: -300px; opacity: 0.4; animation: sx-drift-b 22s ease-in-out infinite alternate; }
+@keyframes sx-drift-a { to { transform: translate(-220px, 160px) scale(1.15); } }
+@keyframes sx-drift-b { to { transform: translate(260px, -120px) scale(0.9); } }
+
+.sx-grain::after {
+  content: "";
+  position: absolute; inset: 0;
+  pointer-events: none;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Content above decorative layers */
+:where(.sx-slide > *) { position: relative; }
+
+/* ------------------------------------------------------------------ chrome */
+.sx-ui { position: fixed; inset: 0; pointer-events: none; z-index: 50; font-family: system-ui, sans-serif; }
+.sx-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, 0.06); }
+.sx-progress span {
+  display: block; height: 100%;
+  background: var(--sx-accent);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.sx-counter {
+  position: absolute; right: 20px; bottom: 14px;
+  font: 500 12px/1 ui-monospace, monospace;
+  color: rgba(255, 255, 255, 0.45);
+  mix-blend-mode: difference;
+  letter-spacing: 0.06em;
+}
+.sx-notes-panel {
+  position: absolute; left: 24px; right: 24px; bottom: 28px;
+  max-width: 820px; margin: 0 auto;
+  max-height: 34vh; overflow: auto;
+  background: rgba(16, 16, 18, 0.92);
+  backdrop-filter: blur(12px);
+  color: #eee;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  padding: 16px 20px;
+  font-size: 16px; line-height: 1.55;
+  pointer-events: auto;
+}
+.sx-notes-head { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #8a8a90; margin-bottom: 8px; }
+.sx-help { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, 0.5); pointer-events: auto; }
+.sx-help[hidden], .sx-notes-panel[hidden] { display: none; }
+.sx-help-card { background: #141416; color: #eee; border-radius: 16px; padding: 24px 28px; border: 1px solid rgba(255, 255, 255, 0.1); font-size: 15px; }
+.sx-help-card dl { display: grid; grid-template-columns: auto auto; gap: 8px 24px; margin: 14px 0 0; }
+.sx-help-card dt { font-family: ui-monospace, monospace; color: #9ab; }
+.sx-help-card dd { margin: 0; }
+.sx-toast {
+  position: absolute; top: 20px; left: 50%;
+  transform: translate(-50%, -10px);
+  background: rgba(16, 16, 18, 0.9); color: #fff;
+  padding: 8px 16px; border-radius: 999px; font-size: 13px;
+  opacity: 0; transition: opacity 0.2s, transform 0.2s;
+}
+.sx-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+.sx-overview {
+  position: fixed; inset: 0; z-index: 60;
+  background: rgba(8, 8, 10, 0.94);
+  backdrop-filter: blur(10px);
+  overflow: auto;
+  padding: 48px;
+  display: flex; flex-wrap: wrap; gap: 28px; align-content: flex-start; justify-content: center;
+}
+.sx-thumb {
+  position: relative; flex: none;
+  padding: 0; border: 0; cursor: pointer;
+  border-radius: 10px; overflow: hidden;
+  background: var(--sx-bg);
+  outline: 2px solid transparent; outline-offset: 4px;
+  transition: outline-color 0.2s, transform 0.2s;
+}
+.sx-thumb:hover { transform: translateY(-3px); outline-color: rgba(255, 255, 255, 0.3); }
+.sx-thumb.is-current { outline-color: var(--sx-accent); }
+.sx-thumb-inner { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; pointer-events: none; text-align: start; }
+.sx-thumb-inner > .sx-slide { visibility: visible; }
+.sx-thumb-label {
+  position: absolute; left: 8px; bottom: 8px;
+  font: 600 11px/1 ui-monospace, monospace;
+  background: rgba(0, 0, 0, 0.6); color: #fff;
+  padding: 4px 7px; border-radius: 6px;
+}
+
+/* ------------------------------------------------------------------ static / print */
+.sx-print, .sx-print body { height: auto; overflow: visible; background: #000; }
+.sx-print .sx-stage { position: static; overflow: visible; }
+.sx-print .sx-deck {
+  position: static;
+  transform: none;
+  width: 1920px; height: auto;
+  overflow: visible;
+  perspective: none;
+  background: none;
+}
+.sx-print .sx-slide {
+  position: relative;
+  visibility: visible;
+  break-after: page;
+  page-break-after: always;
+}
+.sx-print *, .sx-print *::before, .sx-print *::after { animation-play-state: paused !important; transition: none !important; }
+
+@page { size: 1920px 1080px; margin: 0; }
+@media print {
+  html, body { background: none; }
+}
+
+/* ------------------------------------------------------------------ persistent 3D world
+   <div class="sx-world" data-scene="…"> as a child of .sx-deck: one scene behind every slide.
+   Slides with data-world are transparent and show it; the others cover it. */
+.sx-world { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.sx-world > canvas { display: block; width: 100%; height: 100%; }
+.sx-slide[data-world] { background: transparent; }
+.sx-print .sx-world { display: none; }
+.sx-print .sx-slide[data-world] { isolation: isolate; background: var(--sx-bg); }
+.sx-world-shot { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+
+/* ------------------------------------------------------------------ spotlight (.sx-spotlight)
+   A soft light that follows the pointer (engine sets --sx-mx/--sx-my). Showrooms, catalogs. */
+.sx-spotlight::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background: radial-gradient(var(--sx-spot-size, 520px 420px) at var(--sx-mx, 50%) var(--sx-my, 55%), var(--sx-spot, rgba(120, 190, 255, 0.16)), transparent 70%);
+}
+.sx-spotlight > * { position: relative; }
+
+/* ------------------------------------------------------------------ 3D carousel (.sx-carousel)
+   <div class="sx-carousel"><div class="sx-carousel-item">…</div>…</div> — one item per click.
+   Tune with --sx-step-angle (40deg), --sx-carousel-radius (760px), --sx-item-w/h. */
+.sx-carousel { position: relative; height: var(--sx-carousel-h, 640px); perspective: 2200px; flex: 1; }
+.sx-carousel-ring {
+  position: absolute; left: 50%; top: 48%; width: 0; height: 0; transform-style: preserve-3d;
+  transform: translateZ(calc(-1 * var(--sx-carousel-radius, 760px))) rotateY(calc(var(--i, 0) * -1 * var(--sx-step-angle, 40deg)));
+  transition: transform 1.3s cubic-bezier(0.34, 1.25, 0.64, 1);
+}
+.sx-active .sx-carousel-ring { animation: sx-carousel-in 2s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+@keyframes sx-carousel-in { from { transform: translateZ(calc(-1 * var(--sx-carousel-radius, 760px))) rotateY(200deg); } }
+.sx-carousel-item {
+  position: absolute; width: var(--sx-item-w, 520px); height: var(--sx-item-h, 560px);
+  left: calc(var(--sx-item-w, 520px) / -2); top: calc(var(--sx-item-h, 560px) / -2);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
+  border-radius: var(--sx-radius, 32px); background: var(--sx-surface, #111);
+  box-shadow: inset 0 0 0 1px var(--sx-border);
+  transform: rotateY(calc(var(--k, 0) * var(--sx-step-angle, 40deg))) translateZ(var(--sx-carousel-radius, 760px));
+  backface-visibility: hidden; opacity: 0.35; transition: opacity 0.6s ease, box-shadow 0.6s ease;
+}
+.sx-carousel-item.is-front { opacity: 1; box-shadow: inset 0 0 0 2px var(--sx-accent), 0 50px 120px -40px color-mix(in oklab, var(--sx-accent) 55%, transparent); }
+.sx-carousel-item img { max-height: 60%; max-width: 80%; filter: drop-shadow(0 24px 30px rgba(0, 0, 0, 0.6)); }
+
+/* ------------------------------------------------------------------ rolling steps (.sx-reel)
+   <div class="sx-reel" data-label="Passo a passo"><ol><li>…</li></ol></div>
+   The engine adds the giant number, the window and the progress bar; one step per click. */
+.sx-reel { --h: var(--sx-reel-h, 340px); display: grid; grid-template-columns: auto 1fr; gap: 80px; align-items: center; flex: 1; }
+.sx-reel-num { height: var(--h); overflow: hidden; font: 800 calc(var(--h) * 0.88)/var(--h) var(--sx-font-display); letter-spacing: -0.045em; color: var(--sx-accent);
+  -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); }
+.sx-reel-num span { display: block; height: var(--h); }
+.sx-reel-num > div, .sx-reel-window > :is(ol, ul) { transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1); transform: translateY(calc(var(--i, 0) * -1 * var(--h))); }
+.sx-reel-window { height: var(--h); overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 25%, #000 75%, transparent); mask-image: linear-gradient(transparent, #000 25%, #000 75%, transparent); }
+.sx-reel-window > :is(ol, ul) { list-style: none; margin: 0; padding: 0; }
+.sx-reel-window li { height: var(--h); display: flex; align-items: center; font: 650 76px/1.05 var(--sx-font-display); letter-spacing: -0.03em; opacity: 0.25; transition: opacity 0.6s ease; }
+.sx-reel-window li.is-current { opacity: 1; }
+.sx-reel-label { margin: 0 0 12px; font: 600 26px/1 var(--sx-font-body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--sx-text-muted); }
+.sx-reel-bar { display: flex; gap: 12px; margin-top: 40px; }
+.sx-reel-bar i { flex: 1; height: 10px; border-radius: 5px; background: color-mix(in oklab, var(--sx-text) 14%, transparent); transition: background-color 0.5s ease; }
+.sx-reel-bar i.is-on { background: var(--sx-accent); }
+.sx-marker { position: absolute; width: 1px; height: 1px; overflow: hidden; pointer-events: none; }
+
+/* chapter video controls ([data-chapter-go], [data-sound]) are styled by the deck; minimal default */
+[data-chapter-go] { cursor: pointer; }
+[data-sound][aria-pressed="true"] { background: var(--sx-accent); color: var(--sx-on-accent, #000); }
+
+/* PDF: steps after data-print-step stay invisible (layout kept). */
+.sx-print .sx-print-hidden { visibility: hidden !important; }
+
+/* PDF/handout: the reel unrolls — every item visible, numbered, nothing behind the mask. */
+.sx-print .sx-reel { grid-template-columns: 1fr; gap: 0; align-content: center; }
+.sx-print .sx-reel-num, .sx-print .sx-reel-bar { display: none; }
+.sx-print .sx-reel-window { height: auto; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+.sx-print .sx-reel-window > :is(ol, ul) { transform: none !important; counter-reset: sx-reel; display: grid; gap: 14px; }
+.sx-print .sx-reel-window li { height: auto; opacity: 1; font-size: clamp(30px, calc(var(--sx-reel-print, 40) * 1px), 56px); line-height: 1.2; counter-increment: sx-reel; }
+.sx-print .sx-reel-window li::before { content: counter(sx-reel, decimal-leading-zero); flex: none; width: 2.2em; color: var(--sx-accent); font-weight: 800; }
+.sx-print :is(.sx-carousel-ring, .sx-carousel-item, .sx-reel-num > div, .sx-reel-window > ol, .sx-reel-window > ul, .sx-reel-bar i) { transition: none !important; animation: none !important; }
+.sx-reduced :is(.sx-carousel-ring, .sx-reel-num > div, .sx-reel-window > ol, .sx-reel-window > ul) { transition-duration: 0.25s; animation: none; }
+/* Visually hidden, still read by screen readers and the QA title check */
+.sx-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

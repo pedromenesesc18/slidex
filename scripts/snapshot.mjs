@@ -9,7 +9,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { loadPlaywright, launchBrowser, resolveDeck, parseArgs, openDeck } from './lib.mjs';
-import { lintDeck, lintPixels, CANVAS_TEXT_RECORDER } from './lint-rules.mjs';
+import { lintDeck, lintPixels, lintGeometry, lintStepOverlap, CANVAS_TEXT_RECORDER } from './lint-rules.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const file = resolveDeck(args._[0]);
@@ -179,6 +179,19 @@ await page.evaluate(() => Promise.all([...document.querySelectorAll('img.sx-worl
 })));
 const pix = await page.evaluate(lintPixels);
 report.forEach((r, i) => { r.issues.push(...(pix.slides[i] || [])); });
+// Geometry inside drawings (shape leaving its container, channel hugging a wall).
+const geo = await page.evaluate(lintGeometry);
+report.forEach((r, i) => { r.issues.push(...(geo.slides[i] || [])); });
+// Live pass: drawings of different steps overlapping at the end of the slide.
+// Print pages may include per-step copies (data-print="passos"): map live slide → print page.
+const liveToPrint = await page.evaluate(() => [...document.querySelectorAll('.sx-slide')].map((s, i) => (s.hasAttribute('data-print-clone') ? -1 : i)).filter((i) => i >= 0));
+{
+  const live = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 0.5, reducedMotion: 'reduce' });
+  await openDeck(live, file, args.theme ? `?theme=${encodeURIComponent(args.theme)}` : '');
+  const over = await live.evaluate(lintStepOverlap).catch((e) => { consoleErrors.push(`step-overlap: ${e.message}`); return []; });
+  over.forEach((o) => { const r = report[liveToPrint[o.index]]; if (r) r.issues.push({ level: 'warn', rule: 'step-overlap', category: 'quality', type: 'step-overlap', msg: o.msg }); });
+  await live.close();
+}
 const deckIssues = lint.deck;
 
 const only = parseRange(args.slides, report.length);

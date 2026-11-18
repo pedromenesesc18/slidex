@@ -63,7 +63,7 @@ node scripts/frames.mjs <deck> 5:0:fim 8:2:fim --reduced --grid reduzido.png    
 node scripts/frames.mjs <deck> 21:0:900 --from 18                                # caminho longo: slides opacos antes do mundo
 ```
 `fim` espera a duração que o 3D/simulação declarou (`api.busy` / `Slidex.busy`). O quadro aos ~900 ms da entrada mostra se a coreografia "já aconteceu" (rodou escondida atrás do slide opaco anterior). O rótulo de cada quadro diz quando a captura começou de fato. Teste também o apresentador apressado (`--gap 300`: clique no meio da coreografia; nada pode sumir). Capture primeiro os slides com duração declarada — são os que o resto do QA não vê.
-Procure, nesta ordem: objeto cortado ou perto demais · texto sobre objeto · fonte < 20 px · peça translúcida cortando a cena · animação que já aconteceu (relógio) · cor do que muda igual ao fundo · deformação/diferença que não se vê · objeto que não parece o real (compare com a foto do usuário). Corrija e capture de novo; 2–4 rodadas por slide "uau" é o normal.
+Procure, nesta ordem: anatomia e geometria (o que está dentro fica dentro e no eixo; trajeto pelo caminho certo; lesão no lugar certo) · desenhos de passos diferentes que viram um objeto só · objeto cortado ou perto demais · texto sobre objeto · fonte < 20 px · peça translúcida cortando a cena · animação que já aconteceu (relógio) · cor do que muda igual ao fundo · deformação/diferença que não se vê · objeto que não parece o real (compare com a foto do usuário). Corrija e capture de novo; 2–4 rodadas por slide "uau" é o normal.
 
 ## 6. Portões de qualidade (todos verdes antes de entregar)
 
@@ -76,7 +76,7 @@ node scripts/motion-frames.mjs <deck> <n> <passo>   # orçamentos com o tempo de
 node scripts/export-pdf.mjs <deck> --out <nome>.pdf          # --notes: apostila com as notas depois de cada slide
 node scripts/bundle.mjs <deck> --out <nome>.html && node scripts/clickthrough.mjs <nome>.html   # o arquivo único também offline
 ```
-O HTML único embute Three.js, vídeo e as fontes (rode o bundle com internet; um vídeo de 3 min em 720p ≈ 30 MB → HTML ≈ 40 MB). A pasta do deck depende de internet para as fontes; o HTML único, não. Os portões são o piso, não o teto: o 3D e o canvas só se aprovam olhando os quadros da etapa 5.
+Para cada mecanismo por passo, decida o que o PDF mostra (`data-print-step` ou `data-print="passos"`): o último passo de um processo costuma ter perdido a causa. O HTML único embute Three.js, vídeo e as fontes (rode o bundle com internet; um vídeo de 3 min em 720p ≈ 30 MB → HTML ≈ 40 MB). A pasta do deck depende de internet para as fontes; o HTML único, não. Os portões são o piso, não o teto: o 3D e o canvas só se aprovam olhando os quadros da etapa 5.
 
 ## 7. Validar com o autor (perguntas que sempre aparecem)
 

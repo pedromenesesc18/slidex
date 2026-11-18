@@ -474,3 +474,165 @@ export const CANVAS_TEXT_RECORDER = `(() => {
     };
   });
 })();`;
+
+// ---------------------------------------------------------------- geometry inside drawings
+// A shape drawn INSIDE another (canal in the root, instrument in the canal, pupil in the eye)
+// must stay inside and, when it is a channel, not hug one wall. The DOM lint sees boxes, not
+// geometry; this samples the SVG with isPointInFill. Runs on ?print (final state of each page).
+export function lintGeometry() {
+  const slides = Array.from(document.querySelectorAll('.sx-slide'));
+  const out = slides.map(() => []);
+  const ign = (el) => new Set(((el && el.dataset.lintIgnore) || '').split(/\s+/).filter(Boolean));
+  const deckIgnore = ign(document.documentElement);
+  const add = (i, rule, level, msg) => {
+    if (deckIgnore.has(rule) || ign(slides[i]).has(rule)) return;
+    if (!out[i].some((x) => x.msg === msg)) out[i].push({ level, rule, category: 'quality', type: rule, msg });
+  };
+  const name = (el) => {
+    const g = el.closest('g[class], g[id]');
+    const own = el.getAttribute('class') || el.id || '';
+    return `<${el.tagName.toLowerCase()}${own ? '.' + own.split(/\s+/)[0] : ''}${g && g !== el ? ` em g.${(g.getAttribute('class') || g.id).split(/\s+/)[0]}` : ''}>`;
+  };
+  const shown = (el, svg) => {
+    for (let n = el; n && n !== svg; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) < 0.1) return false;
+    }
+    return true;
+  };
+  const sameCTM = (a, b) => { const m = a.getCTM(); const n = b.getCTM(); return m && n && ['a', 'b', 'c', 'd', 'e', 'f'].every((k) => Math.abs(m[k] - n[k]) < 1e-6); };
+
+  slides.forEach((slide, i) => {
+    slide.querySelectorAll('svg').forEach((svg) => {
+      if (svg.closest('.sx-notes')) return;
+      const els = [...svg.querySelectorAll('path, rect, circle, ellipse, polygon, polyline, line')]
+        .filter((e) => !e.closest('defs, clipPath, mask, marker, pattern, symbol, [data-lint-ignore~="svg-geometry"]') && typeof e.isPointInFill === 'function' && shown(e, svg));
+      if (els.length < 2 || els.length > 250) return;
+      const info = els.map((e) => {
+        const cs = getComputedStyle(e);
+        let bb; try { bb = e.getBBox(); } catch (_) { bb = null; }
+        return { e, bb, filled: cs.fill !== 'none' && Number(cs.fillOpacity) > 0.2 && e.tagName !== 'line' && e.tagName !== 'polyline', stroked: cs.stroke !== 'none' };
+      }).filter((x) => x.bb && x.bb.width * x.bb.height > 0 || (x.bb && (x.bb.width || x.bb.height)));
+      const scale = (svg.getScreenCTM() || { a: 1 }).a;
+      const pt = svg.createSVGPoint();
+      const inFill = (el, x, y) => { pt.x = x; pt.y = y; return el.isPointInFill(pt); };
+      let pairs = 0;
+      for (let bi = 0; bi < info.length && pairs < 40; bi++) {
+        const B = info[bi];
+        if (!B.filled) continue;
+        const bArea = B.bb.width * B.bb.height;
+        for (let ai = bi + 1; ai < info.length && pairs < 40; ai++) {
+          const A = info[ai];
+          if (!sameCTM(A.e, B.e)) continue;
+          const a = A.bb; const b = B.bb;
+          const ix = Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x));
+          const iy = Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+          const aArea = Math.max(1, a.width) * Math.max(1, a.height);
+          if ((ix * iy) / aArea < 0.85 || aArea > 0.6 * bArea) continue;     // A is not meant to be inside B
+          pairs++;
+          // 1. A leaves B
+          let L = 0; try { L = A.e.getTotalLength(); } catch (_) { L = 0; }
+          if (!L) continue;
+          const N = 120; let inside = 0; const outPts = [];
+          for (let k = 0; k < N; k++) {
+            const q = A.e.getPointAtLength((L * k) / N);
+            if (inFill(B.e, q.x, q.y)) inside++; else outPts.push(q);
+          }
+          const f = inside / N;
+          // Small marks sitting ON an edge (dose dots on a ring, pins) are meant to straddle it.
+          const tiny = Math.max(a.width, a.height) < 0.1 * Math.max(b.width, b.height);
+          if (f >= 0.7 && f < 0.97 && !tiny) {
+            add(i, 'svg-geometry', 'warn', `${name(A.e)} sai de ${name(B.e)} em ${Math.round((1 - f) * 100)}% do contorno (perto de ${Math.round(outPts[0].x)},${Math.round(outPts[0].y)} no viewBox): o que está dentro tem de ficar dentro`);
+            continue;
+          }
+          // 2. A hugs one wall of B (a channel off its axis): scan across A, measure B on each side.
+          // Only for channels: elongated shapes, scanned ACROSS their long axis. A compact shape that
+          // touches the edge (an access cavity opening to the surface) is not a channel.
+          const elong = Math.max(a.width, a.height) / Math.max(1, Math.min(a.width, a.height));
+          if (f >= 0.97 && A.filled && elong >= 2.5) {
+            const thin = [];
+            const scan = (horizontal) => {
+              const lines = 14;
+              for (let s = 1; s < lines; s++) {
+                const along = horizontal ? a.y + (a.height * s) / lines : a.x + (a.width * s) / lines;
+                const lo = horizontal ? b.x - 2 : b.y - 2; const hi = horizontal ? b.x + b.width + 2 : b.y + b.height + 2;
+                const step = Math.max(0.5, (hi - lo) / 320);
+                const runs = []; let prev = null;
+                for (let t = lo; t <= hi; t += step) {
+                  const x = horizontal ? t : along; const y = horizontal ? along : t;
+                  const lab = inFill(A.e, x, y) ? 'A' : inFill(B.e, x, y) ? 'B' : '.';
+                  if (lab !== prev) { runs.push({ lab, len: 0 }); prev = lab; }
+                  runs[runs.length - 1].len += step;
+                }
+                for (let r = 1; r < runs.length - 1; r++) {
+                  if (runs[r].lab !== 'A' || runs[r - 1].lab !== 'B' || runs[r + 1].lab !== 'B') continue;
+                  const w1 = runs[r - 1].len; const w2 = runs[r + 1].len;
+                  const lo2 = Math.min(w1, w2); const hi2 = Math.max(w1, w2);
+                  const extent = horizontal ? b.width : b.height;
+                  if (lo2 < 0.015 * extent && hi2 > 5 * Math.max(lo2, 0.5)) thin.push({ lo2, hi2, at: Math.round(along), horizontal });
+                }
+              }
+            };
+            scan(a.height > a.width);
+            if (thin.length >= 2) {
+              const w = thin.sort((x, y) => x.lo2 - y.lo2)[0];
+              add(i, 'svg-geometry', 'warn', `${name(A.e)} encostado na parede de ${name(B.e)}: ${(w.lo2 * scale).toFixed(1)} px de um lado × ${(w.hi2 * scale).toFixed(0)} px do outro (${w.horizontal ? 'y' : 'x'}=${w.at} no viewBox, ${thin.length} cortes). Um canal/estrutura interna segue o eixo do contorno — derive-o do contorno externo`);
+            }
+          }
+        }
+      }
+    });
+  });
+  return { slides: out };
+}
+
+// Live pass (no ?print): drawings of DIFFERENT steps that overlap in the final state — e.g. a
+// step-5 clock drawn over the step-1 needle reads as one object. Runs in page.evaluate (async).
+export async function lintStepOverlap() {
+  const res = [];
+  const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const settle = () => document.getAnimations().forEach((a) => { try { if (a.effect.getTiming().iterations !== Infinity) a.finish(); } catch (_) { /* */ } });
+  for (let i = 0; i < Slidex.count; i++) {
+    const slide = Slidex.slides[i];
+    if (!slide.querySelector('[data-step]') || !slide.querySelector('svg')) continue;
+    if ((slide.dataset.lintIgnore || '').includes('step-overlap')) continue;
+    const els = [...slide.querySelectorAll('svg path, svg rect, svg circle, svg ellipse, svg polygon, svg polyline, svg line, svg text, svg image')]
+      .filter((e) => !e.closest('defs, clipPath, mask, marker, pattern, symbol'));
+    const vis = (e) => {
+      for (let n = e; n && n !== slide; n = n.parentElement) {
+        const cs = getComputedStyle(n);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) < 0.15) return false;
+      }
+      return true;
+    };
+    Slidex.goto(i, { stepTo: 999, instant: true });
+    const K = Slidex.step;
+    const first = new Map();
+    for (let k = 0; k <= K; k++) {
+      Slidex.goto(i, { stepTo: k, instant: true });
+      settle(); await frame(); settle();
+      els.forEach((e) => { if (!first.has(e) && vis(e)) first.set(e, k); });
+    }
+    settle(); await frame();
+    const fin = els.filter((e) => vis(e) && first.has(e)).map((e) => ({ e, k: first.get(e), r: e.getBoundingClientRect() }))
+      .filter((x) => x.r.width * x.r.height > 4);
+    const svgArea = Math.max(...[...slide.querySelectorAll('svg')].map((s) => { const r = s.getBoundingClientRect(); return r.width * r.height; }));
+    const hits = [];
+    for (let p = 0; p < fin.length; p++) for (let q = p + 1; q < fin.length; q++) {
+      const A = fin[p]; const B = fin[q];
+      // Step 0 is the scene; later steps may cut into it on purpose (an access cavity in the
+      // tooth). Collisions between two ADDED drawings are the suspicious ones.
+      if (A.k === B.k || !A.k || !B.k || A.e.closest('g') === B.e.closest('g')) continue;
+      const aA = A.r.width * A.r.height; const aB = B.r.width * B.r.height;
+      if (Math.max(aA, aB) > 0.35 * svgArea) continue;                        // background, container
+      const ix = Math.max(0, Math.min(A.r.right, B.r.right) - Math.max(A.r.left, B.r.left));
+      const iy = Math.max(0, Math.min(A.r.bottom, B.r.bottom) - Math.max(A.r.top, B.r.top));
+      const inter = ix * iy; const small = Math.min(aA, aB);
+      if (inter / small < 0.2 || inter / small > 0.9) continue;               // apart, or one inside the other
+      hits.push(`${A.e.tagName}${A.e.closest('g[class]') ? '.' + A.e.closest('g[class]').getAttribute('class').split(' ')[0] : ''} (passo ${A.k}) × ${B.e.tagName}${B.e.closest('g[class]') ? '.' + B.e.closest('g[class]').getAttribute('class').split(' ')[0] : ''} (passo ${B.k})`);
+    }
+    if (hits.length) res.push({ index: i, msg: `desenhos de passos diferentes se sobrepõem no estado final: ${[...new Set(hits)].slice(0, 3).join('; ')} — no fim do slide (e no PDF) eles viram um objeto só; afaste, ou esconda o anterior quando o novo entra` });
+    Slidex.goto(i, { instant: true });
+  }
+  return res;
+}
