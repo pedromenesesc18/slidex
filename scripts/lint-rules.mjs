@@ -234,6 +234,20 @@ export function lintDeck() {
       }
     });
 
+    // chapter mark colliding with the content (content taller than the slide pushes the title up)
+    const chap = slide.querySelector(':scope > .sx-chapter');
+    if (chap) {
+      const c = chap.getBoundingClientRect();
+      const hit = [...slide.querySelectorAll('h1, h2, h3, p, li, .sx-title, .sx-display, svg, img')].find((el) => {
+        if (chap.contains(el) || el.closest('.sx-notes, [data-bleed], .sx-world-shot')) return false;
+        const r = el.getBoundingClientRect();
+        const s = slide.getBoundingClientRect();
+        if (r.width * r.height > 0.4 * s.width * s.height) return false;   // fundo/imagem de tela cheia
+        return r.width > 0 && r.left < c.right - 2 && r.right > c.left + 2 && r.top < c.bottom - 2 && r.bottom > c.top + 2;
+      });
+      if (hit) add(i, 'chapter-collision', 'quality', 'error', `marca de capítulo em cima de ${label(hit)} — o conteúdo não cabe na altura do slide`);
+    }
+
     // nested cards
     slide.querySelectorAll('.sx-card .sx-card, .sx-callout .sx-card, .sx-card .sx-callout').forEach((el) => {
       add(i, 'nested-cards', 'slop', 'warn', `card dentro de card: ${label(el)} — achate com espaço e tipografia`);
