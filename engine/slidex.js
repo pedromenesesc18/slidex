@@ -1,5 +1,6 @@
 /*!
- * Slidex engine v0.1 — runtime for cinematic HTML slide decks.
+ * Slidex engine 2026.11.18 — runtime for cinematic HTML slide decks.
+ * (The version is a date: QA tools compare it, and the file's hash, with the plugin's engine.)
  * Zero dependencies. Slides are authored on a fixed 1920×1080 canvas
  * and scaled to fit any screen.
  *
@@ -42,6 +43,7 @@
 (() => {
   'use strict';
 
+  const VERSION = '2026.11.18';
   const W = 1920;
   const H = 1080;
   const root = document.documentElement;
@@ -94,22 +96,83 @@
   // SVG/HTML follow it, the persistent world stages one still per copy (its step), scenes inside
   // a slide start at that step, and a canvas script that runs one instance per slide (no id;
   // querySelectorAll) and reads slide.dataset.step in ?print draws it too.
-  if (new URLSearchParams(location.search).has('print')) {
+  // The copies are made here, BEFORE the deck's scripts run (so per-slide scripts see them), and
+  // have no ids (they would be duplicates). What a script draws by id (getElementById('regua'))
+  // reaches only the original, so once the deck's scripts ran the engine (1) calls the
+  // Slidex.onPrintCopy hooks for each copy, (2) copies into each copy what scripts generated inside
+  // id elements of the original (children and drawing attributes), when the copy's counterpart is
+  // still untouched, and (3) checks the pages of each slide against each other: a drawing, canvas
+  // or table that a script filled in some pages and left empty in others is reported
+  // (console.warn + Slidex.printIssues, which export-pdf prints).
+  const PRINT_EARLY = new URLSearchParams(location.search).has('print');
+  const printGroups = [];
+  if (PRINT_EARLY) {
+    const VOID = /^(IMG|BR|HR|INPUT|SOURCE|TRACK|META|LINK|WBR|AREA|COL|EMBED|PARAM|VIDEO|AUDIO|IFRAME|SCRIPT|STYLE|TEMPLATE)$/;
     $$('.sx-slide[data-print="passos"]', deck).forEach((s) => {
       const nums = new Set();
       let loose = 0;
-      $$('[data-step]', s).forEach((e) => { if (e.dataset.step) nums.add(Number(e.dataset.step)); else loose++; });
-      const n = Math.max(0, ...nums) + loose;
+      $$('[data-step]', s).forEach((e) => {
+        const v = e.dataset.step;
+        if (v !== '' && !isNaN(Number(v))) nums.add(Number(v)); else loose++;
+      });
+      // Components that add their own clicks (carousel, reel, chapter video) count too.
+      $$('.sx-carousel', s).forEach((c) => { loose += Math.max(0, $$(':scope > .sx-carousel-item', c).length - 1); });
+      $$('.sx-reel', s).forEach((r) => { loose += Math.max(0, $$(':scope > :is(ol, ul) > li', r).length - 1); });
+      $$('video[data-chapters]', s).forEach((v) => { loose += Math.max(0, v.dataset.chapters.split('|').length - 2); });
+      // Same count as the engine's steps: distinct numbers + unnumbered ones.
+      const n = nums.size + loose;
+      if (!n) return;
+      // Elements a script may fill: drawings, canvases, tables, id targets and empty containers.
+      // Tagged (data-sx-pc) before cloning, so the original and every copy carry the same tags.
+      const tagged = $$('*', s).filter((e) => !e.closest('.sx-notes') && (
+        e.matches('svg, canvas, table, tbody, [id]')
+        || (!e.firstElementChild && !e.textContent.trim() && !VOID.test(e.tagName)
+          && !(e instanceof SVGElement && !e.matches('g, svg')))
+      ));
+      tagged.forEach((e, i) => e.setAttribute('data-sx-pc', String(i)));
+      const g = { original: s, copies: [], pristine: [], ids: [] };
+      tagged.forEach((e, i) => {
+        g.pristine[i] = e.tagName === 'CANVAS' ? false : contentSize(e);
+        if (e.id) g.ids.push({ i, id: e.id, html: e.innerHTML, attrs: drawAttrs(e) });
+      });
       for (let k = 0; k < n; k++) {
         const c = s.cloneNode(true);
         c.dataset.printStep = String(k);
         c.dataset.printClone = '';
         c.removeAttribute('data-print');
-        c.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
+        if (c.id) { c.dataset.printOf = c.id; c.removeAttribute('id'); }
+        c.querySelectorAll('[id]').forEach((e) => { e.dataset.printOf = e.id; e.removeAttribute('id'); });
         s.before(c);
+        g.copies.push(c);
       }
+      // What an untouched copy holds (its own ids are gone): the "nobody drew here" reference.
+      g.ids.forEach((r) => {
+        const x = g.copies[0].querySelector(`[data-sx-pc="${r.i}"]`);
+        r.copyHtml = x ? x.innerHTML : null;
+      });
       s.dataset.printStep = String(n);
+      printGroups.push(g);
     });
+  }
+  // ?print findings for the QA tools (export-pdf prints them; snapshot can read them):
+  // { level: 'warn' | 'info', page (1-based, counting the per-step copies), msg }.
+  const printIssues = [];
+  function printIssue(level, slide, msg) {
+    const page = Array.from(deck.querySelectorAll('.sx-slide')).indexOf(slide) + 1;
+    printIssues.push({ level, page, msg });
+    (level === 'warn' ? console.warn : console.info)(`[slidex] página ${page}: ${msg}`);
+  }
+  // How much a script put in an element (descendants + text).
+  function contentSize(e) { return e.querySelectorAll('*').length + e.textContent.trim().length; }
+  // Attributes a script draws with (d, points, x1, transform, width…), not the engine's own
+  // (class, style, data-*, aria-*), which differ between the copies on purpose.
+  function drawAttrs(e) {
+    const out = {};
+    Array.from(e.attributes).forEach((a) => {
+      if (/^(id|class|style)$|^(data|aria)-/.test(a.name)) return;
+      out[a.name] = a.value;
+    });
+    return out;
   }
   const slides = $$('.sx-slide', deck);
   if (!slides.length) return;
@@ -333,6 +396,15 @@
       order.set(el, n);
     });
     const stepNumbers = Array.from(new Set(order.values())).sort((a, b) => a - b);
+    // Numbered and unnumbered steps on one slide: the unnumbered ones come AFTER every numbered
+    // one (a caption numbered 1–3 + images without number = 6 steps, not 3). Said in ?print.
+    if (PRINT && !slide.hasAttribute('data-print-clone')) {
+      const loose = stepEls.filter((e) => e.dataset.step === '' && !e.classList.contains('sx-marker'));
+      if (explicit.length && loose.length) {
+        const top = Math.max(...explicit.map(Number));
+        printIssue('warn', slide, `o slide mistura data-step numerado (${Array.from(new Set(explicit)).join(', ')}) e sem número (${loose.length}): os sem número viram os passos ${top + 1}–${top + loose.length}, DEPOIS de todos os numerados (${stepNumbers.length} cliques). Numere todos; os que entram juntos levam o mesmo número`);
+      }
+    }
     // group index: 0 = on enter, k = k-th step
     const groupOf = (el) => {
       const host = el.closest('[data-step]');
@@ -945,11 +1017,16 @@
         get print() { return PRINT; },
         // Declare how long the motion just started lasts (seconds), for QA timing.
         busy: (sec) => busy(sec * 1000),
-        // HTML label pinned to a 3D object: label(el, object3D, { offset: [x, y, z] }).
-        // The engine projects the object every frame and sets el's left/top (slide px) and
-        // --sx-label-x/-y; your CSS anchors it (translate, a leader line…). Measured by the lint
-        // like any HTML text; put data-on-world + an opaque plate on labels that sit ON the object.
-        label: (el, obj, opts = {}) => { if (el && obj) inst.labels.push({ el, obj, offset: opts.offset || [0, 0, 0] }); },
+        // HTML label pinned to a 3D object: label(el, object3D, { offset: [x, y, z], world, px }).
+        // offset is in the OBJECT's own axes (it turns and scales with it: on a lathe piece laid
+        // down with rotation.z, "up" [0, 1, 0] points sideways); world: true reads it in WORLD
+        // axes from the object's origin (always up = +y); px: [dx, dy] shifts the projected point
+        // in slide px. The engine projects the point every frame and sets el's left/top (slide
+        // px) and --sx-label-x/-y; your CSS anchors it (translate, a leader line…). Measured by the
+        // lint like any HTML text; put data-on-world + an opaque plate on labels ON the object.
+        label: (el, obj, opts = {}) => {
+          if (el && obj) inst.labels.push({ el, obj, offset: opts.offset || [0, 0, 0], world: Boolean(opts.world), px: opts.px || [0, 0] });
+        },
       };
       host._sxScene = inst;
       sizeScene(inst);
@@ -981,32 +1058,48 @@
     inst.camera.updateProjectionMatrix();
   }
 
+  // dt is capped at 0.1 s live (a tab that was hidden comes back without a jump). Under the QA
+  // clock of frames.mjs (window.__sxClock) time is virtual: performance.now and the frame
+  // callbacks advance in exact 1/60 s steps however slow the GPU is, so 3D moves at real speed in
+  // the frames; while it steps (lazy) the scene runs onFrame without drawing, and
+  // Slidex.renderNow() draws the frame that is captured.
+  const qaLazy = () => !PRINT && Boolean(window.__sxClock && window.__sxClock.lazy);
   function renderScene(inst, now) {
     const t = (now - inst.t0) / 1000;
-    const dt = Math.min(0.1, inst.last ? (now - inst.last) / 1000 : 1 / 60);
+    const dt = Math.min(0.1, inst.last ? Math.max(0, now - inst.last) / 1000 : 1 / 60);
     inst.last = now;
     inst.frames.forEach((fn) => fn(t, now, dt));
+    if (qaLazy()) { inst.dirty = true; return; }
+    drawScene(inst);
+  }
+  function drawScene(inst) {
+    inst.dirty = false;
     inst.renderer.render(inst.scene, inst.camera);
     if (inst.labels.length && !PRINT) placeLabels(inst, inst.global ? slides[current] : inst.slide);
   }
+  function renderNow() { sceneInstances.forEach((inst) => { if (inst.dirty) drawScene(inst); }); }
 
   let labelV;
+  let labelW;
   function placeLabels(inst, slide) {
     if (!slide) return;
     const T = inst.THREE;
     labelV = labelV || new T.Vector3();
+    labelW = labelW || new T.Vector3();
     const W = slide.offsetWidth || 1920;
     const H = slide.offsetHeight || 1080;
     const box = inst.global ? null : inst.host;
     inst.labels.forEach((l) => {
       if (!slide.contains(l.el)) return;
       l.obj.updateWorldMatrix(true, false);
-      labelV.set(...l.offset).applyMatrix4(l.obj.matrixWorld).project(inst.camera);
+      if (l.world) labelV.setFromMatrixPosition(l.obj.matrixWorld).add(labelW.set(...l.offset));
+      else labelV.set(...l.offset).applyMatrix4(l.obj.matrixWorld);
+      labelV.project(inst.camera);
       // NDC → px of the canvas → px of the slide (a scene inside a slide is offset by its host).
       const cw = box ? box.offsetWidth : W;
       const ch = box ? box.offsetHeight : H;
-      let x = (labelV.x + 1) / 2 * cw;
-      let y = (1 - labelV.y) / 2 * ch;
+      let x = (labelV.x + 1) / 2 * cw + l.px[0];
+      let y = (1 - labelV.y) / 2 * ch + l.px[1];
       if (box) { let n = box; while (n && n !== slide) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } }
       l.el.style.left = `${x.toFixed(1)}px`;
       l.el.style.top = `${y.toFixed(1)}px`;
@@ -1090,6 +1183,7 @@
       return img;
     };
     const pose = (p) => inst.poseFns.forEach((fn) => { try { fn(p); } catch (err) { console.error('[slidex] onPose', err); } });
+    const frozen = [];
     model.forEach((m) => {
       if (!m.slide.hasAttribute('data-world')) return;
       const ps = printStep(m);
@@ -1121,8 +1215,19 @@
       settle();
       const img = still('sx-world-shot');
       placeLabels(inst, m.slide);
+      // The labels of this page keep what the scene did to them at THIS still (a label whose
+      // opacity follows the world's state): the stills of the next pages run onFrame again and
+      // would leave every page with the last page's state.
+      inst.labels.forEach((l) => {
+        if (m.slide.contains(l.el)) frozen.push([l.el, l.el.getAttribute('style'), l.el.getAttribute('class'), l.el.hidden]);
+      });
       qa.forEach((q) => { q.hidden = true; q.setAttribute('aria-hidden', 'true'); });
       m.slide.prepend(img, ...qa);
+    });
+    frozen.forEach(([el, style, cls, hidden]) => {
+      if (style == null) el.removeAttribute('style'); else el.setAttribute('style', style);
+      if (cls == null) el.removeAttribute('class'); else el.setAttribute('class', cls);
+      el.hidden = hidden;
     });
   }
 
@@ -1699,6 +1804,126 @@
     root.classList.add('sx-loaded');
   });
 
+  // ---------------------------------------------------------------- print copies after the scripts
+  // Slidex.onPrintCopy(fn): in ?print, fn({ copy, step, original }) once per copy made by
+  // data-print="passos" (copy = the copy's <section>, step = the step it prints), after the
+  // deck's scripts ran: draw there what your script draws by id in the original (a ruler, a
+  // canvas, a table). Register it while your script runs (top level), not later.
+  const printCopyFns = [];
+  let printHooksRan = false;
+  function callCopyHook(fn) {
+    printGroups.forEach((g) => g.copies.forEach((copy) => {
+      try { fn({ copy, slide: copy, original: g.original, step: Number(copy.dataset.printStep) }); }
+      catch (err) { console.error('[slidex] onPrintCopy', err); }
+    }));
+  }
+  function onPrintCopy(fn) {
+    if (!PRINT || typeof fn !== 'function') return;
+    printCopyFns.push(fn);
+    if (printHooksRan) callCopyHook(fn);
+  }
+  const stripIds = (root) => root.querySelectorAll('[id]').forEach((e) => { e.dataset.printOf = e.id; e.removeAttribute('id'); });
+  // What a script generated inside an id element of the original reaches the copies where that
+  // element is still as it was cloned (nobody drew there).
+  function syncPrintCopies() {
+    printGroups.forEach((g) => g.ids.forEach((r) => {
+      const o = g.original.querySelector(`[data-sx-pc="${r.i}"]`);
+      if (!o || r.copyHtml == null) return;
+      const attrs = drawAttrs(o);
+      const changedAttrs = Object.keys(attrs).filter((k) => attrs[k] !== r.attrs[k]);
+      const changedHtml = o.innerHTML !== r.html;
+      if (!changedHtml && !changedAttrs.length) return;
+      let n = 0;
+      g.copies.forEach((c) => {
+        const x = c.querySelector(`[data-sx-pc="${r.i}"]`);
+        if (!x || x.innerHTML !== r.copyHtml) return;
+        const xa = drawAttrs(x);
+        if (Object.keys(r.attrs).some((k) => xa[k] !== r.attrs[k])) return;
+        if (changedHtml) { x.innerHTML = o.innerHTML; stripIds(x); }
+        changedAttrs.forEach((k) => x.setAttribute(k, attrs[k]));
+        n++;
+      });
+      if (n) printIssue('info', g.original, `#${r.id}: o que o script desenhou no original (por id) foi copiado para ${n} cópia(s) por passo — é o desenho do último passo; se ele muda com o passo, desenhe cada cópia com Slidex.onPrintCopy`);
+    }));
+  }
+  // Ink of a canvas (2D or WebGL with preserveDrawingBuffer), unreadable = assume drawn.
+  function inkOf(c) {
+    if (!c.width || !c.height) return false;
+    try {
+      const t = document.createElement('canvas');
+      t.width = 192; t.height = 108;
+      const x = t.getContext('2d', { willReadFrequently: true });
+      x.drawImage(c, 0, 0, t.width, t.height);
+      const d = x.getImageData(0, 0, t.width, t.height).data;
+      for (let k = 3; k < d.length; k += 4) if (d[k]) return true;
+      return false;
+    } catch (_) { return true; }
+  }
+  const tagOf = (e) => {
+    const id = e.dataset.printOf || e.id;
+    const cls = typeof e.className === 'string' ? e.className : (e.className && e.className.baseVal) || '';
+    return `<${e.tagName.toLowerCase()}${id ? `#${id}` : ''}${cls.trim() ? `.${cls.trim().split(/\s+/).slice(0, 2).join('.')}` : ''}>`;
+  };
+  // The pages of one slide (copies + original) against each other: an element that a script
+  // filled in some pages and left as cloned in others, visible there → warn on those pages.
+  function checkPrintCopies() {
+    const shown = (e) => (e.checkVisibility ? e.checkVisibility({ visibilityProperty: true }) : e.getClientRects().length > 0);
+    printGroups.forEach((g) => {
+      const pages = [...g.copies, g.original];
+      const covered = new Set();
+      for (let i = g.pristine.length - 1; i >= 0; i--) {
+        if (covered.has(i)) continue;
+        const els = pages.map((pg) => pg.querySelector(`[data-sx-pc="${i}"]`));
+        if (els.some((e) => !e) || els[0].closest('[data-print-vazio], [data-lint-ignore~="print-copy"]')) continue;
+        const filled = els.map((e) => (e.tagName === 'CANVAS' ? inkOf(e) : contentSize(e) !== g.pristine[i]));
+        if (!filled.some(Boolean) || filled.every(Boolean)) continue;
+        const empty = pages.filter((pg, j) => !filled[j] && shown(els[j]));
+        if (!empty.length) continue;
+        for (let a = els[0].parentElement; a && a !== g.copies[0]; a = a.parentElement) if (a.dataset.sxPc) covered.add(Number(a.dataset.sxPc));
+        const steps = empty.map((pg) => pg.dataset.printStep).join(', ');
+        const what = els[0].tagName === 'CANVAS' ? 'canvas' : 'desenho/conteúdo';
+        printIssue('warn', empty[0], `${what} ${tagOf(els[pages.length - 1])} sai VAZIO no PDF por passo (passo ${steps}; ${empty.length} de ${pages.length} páginas) e desenhado nas outras: o script não alcança essas cópias (acha o elemento por id ou com querySelector, que pega só o primeiro). Use classe + querySelectorAll (uma instância por slide) ou Slidex.onPrintCopy. Vazio de propósito: data-print-vazio`);
+      }
+    });
+  }
+  // CSS that targets an id the copies do not have.
+  function checkCssIds() {
+    const ids = new Map();
+    printGroups.forEach((g) => {
+      if (g.original.id) ids.set(g.original.id, g.original);
+      g.ids.forEach((r) => ids.set(r.id, g.original));
+    });
+    if (!ids.size) return;
+    const sels = [];
+    const walk = (rules) => Array.from(rules || []).forEach((r) => {
+      if (r.selectorText) sels.push(r.selectorText);
+      if (r.cssRules) walk(r.cssRules);
+    });
+    Array.from(document.styleSheets).forEach((sh) => { try { walk(sh.cssRules); } catch (_) { /* cross-origin */ } });
+    ids.forEach((orig, id) => {
+      const re = new RegExp(`#${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`);
+      const hit = sels.find((t) => re.test(t));
+      if (hit) printIssue('warn', orig, `a regra CSS "${hit.slice(0, 80)}" usa o id #${id}, que as cópias por passo (data-print="passos") não têm: nelas esse estilo some. Use uma classe`);
+    });
+  }
+  let printReady = Promise.resolve();
+  if (PRINT) {
+    const domReady = document.readyState === 'loading'
+      ? new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true })) : Promise.resolve();
+    const loaded = document.readyState === 'complete'
+      ? Promise.resolve() : new Promise((r) => window.addEventListener('load', r, { once: true }));
+    domReady.then(() => {
+      printHooksRan = true;
+      printCopyFns.forEach(callCopyHook);
+      syncPrintCopies();
+    });
+    printReady = Promise.all([domReady, loaded, mathReady, scenesReady, document.fonts ? document.fonts.ready : null])
+      .then(() => new Promise((r) => setTimeout(r, 50)))
+      .then(() => {
+        try { syncPrintCopies(); checkPrintCopies(); checkCssIds(); } catch (err) { console.error('[slidex] cópias por passo', err); }
+      });
+  }
+
   window.Slidex = {
     get index() { return current; },
     get step() { return step; },
@@ -1708,8 +1933,14 @@
     next,
     prev,
     overview: toggleOverview,
-    ready: () => Promise.all([mathReady, scenesReady, document.fonts ? document.fonts.ready : null]),
+    ready: () => Promise.all([mathReady, scenesReady, document.fonts ? document.fonts.ready : null, printReady]),
     scene: registerScene,
+    version: VERSION,
+    onPrintCopy,
+    // ?print: what the engine found in the per-step copies and the steps ([{ level, page, msg }]).
+    get printIssues() { return printIssues.slice(); },
+    // QA clock (frames.mjs): draw the scenes now with the state their onFrame left.
+    renderNow,
     // Canvas simulations: Slidex.busy(ms) when a step starts motion (busy(0): none); QA reads
     // busyFor (ms still to go) and busyDeclared (ms from the click to the declared end; null =
     // nothing declared since the last slide/step change).
