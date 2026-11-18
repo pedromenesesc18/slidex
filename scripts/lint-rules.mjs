@@ -191,14 +191,16 @@ export function lintDeck() {
       // tracking
       if (ls / size < -0.046) add(i, 'extreme-negative-tracking', 'quality', 'warn', `tracking ${(ls / size).toFixed(3)}em aperta demais: ${label(el)} (piso −0,045em)`);
       if (ls / size > 0.05 && w > 6) add(i, 'wide-tracking', 'quality', 'warn', `tracking largo em texto corrido: ${label(el)}`);
-      if (cs.textTransform === 'uppercase' && w > 8) add(i, 'all-caps-body', 'quality', 'warn', `texto longo em caixa alta: ${label(el)}`);
+      // the casing of the author's own title (an all-caps original) is identity, not a slip: info
+      if (cs.textTransform === 'uppercase' && w > 8) add(i, 'all-caps-body', 'quality', el.closest('[data-autor]') ? 'info' : 'warn', `texto longo em caixa alta: ${label(el)}${el.closest('[data-autor]') ? ' — é do autor (data-autor); se o original é todo em caixa alta, mantenha só em títulos curtos' : ''}`);
 
       // leading & measure for body text
       const lh = cs.lineHeight === 'normal' ? size * 1.2 : parseFloat(cs.lineHeight);
       const r = el.getBoundingClientRect();
       const rows = lines(el);
       // Display labels/headings (≥ 28 px, weight ≥ 600) read fine tighter than running text.
-      const displayish = size >= 28 && Number(cs.fontWeight) >= 600;
+      // uppercase labels (menu-like, condensed) read like display type too
+      const displayish = size >= 28 && (Number(cs.fontWeight) >= 600 || cs.textTransform === 'uppercase');
       const minLead = displayish ? 1.12 : 1.25;
       if (size < 48 && rows.length >= 2 && lh / size < minLead) add(i, 'tight-leading', 'quality', 'warn', `entrelinha ${(lh / size).toFixed(2)} apertada: ${label(el)} (use ≥ ${displayish ? '1,15 em rótulo/título' : '1,35'})`);
       if (size < 48 && rows.length >= 2 && r.width / (size * 0.5) > 85) add(i, 'line-length', 'quality', 'info', `linha com ~${Math.round(r.width / (size * 0.5))} caracteres: ${label(el)} — limite a ~60–75`);
@@ -342,7 +344,7 @@ export function lintDeck() {
       if (tcs.display === 'none' || tcs.visibility === 'hidden' || effOpacity(t) < 0.1) return;
       const tr = t.getBoundingClientRect();
       if (tr.width < 2 || tr.height < 2) return;
-      let svgEl = t.ownerSVGElement;
+      const svgEl = t.ownerSVGElement;
       // the outermost clipping viewport (nested <svg> clip too)
       for (let s = svgEl; s; s = s.parentElement && s.parentElement.closest('svg')) {
         if (getComputedStyle(s).overflow === 'visible') continue;
@@ -489,6 +491,17 @@ export function lintPixels() {
           const range = document.createRange(); range.selectNodeContents(el);
           return { el, g: groupOf(el), printHidden, rects: Array.from(range.getClientRects()) };
         }).filter(Boolean);
+      // pictures in HTML over the object (a logo the orbit passes under) count like text
+      slide.querySelectorAll('img:not(.sx-world-shot):not(.sx-world-qa)').forEach((im) => {
+        if (im.closest('.sx-notes, [data-on-world], [aria-hidden="true"]')) return;
+        const cs = getComputedStyle(im);
+        if (cs.display === 'none' || Number(cs.opacity) < 0.05) return;
+        const printHidden = !!im.closest('.sx-print-hidden');
+        if (cs.visibility === 'hidden' && !printHidden) return;
+        const r = im.getBoundingClientRect();
+        if (r.width * r.height < 400 || r.width * r.height > 0.5 * sr.width * sr.height) return;   // backgrounds
+        texts.push({ el: im, g: groupOf(im), printHidden, rects: [r], img: true });
+      });
       const occl = new Map();     // el → [{ where, pct }]
       const edgeHits = [];
 
@@ -530,29 +543,36 @@ export function lintPixels() {
           topo: (t) => mask[t], base: (t) => mask[(H - 1) * W + t],
           esquerda: (t) => mask[t * W], direita: (t) => mask[t * W + W - 1],
         };
-        const touched = [];
+        // A cell on the edge counts when the object continues 3 cells inward (crosses the
+        // edge, not an antialiased fringe): thin parts (roots, blades 2–6 px) count too.
+        const inward = { topo: (t) => mask[3 * W + t], base: (t) => mask[(H - 4) * W + t], esquerda: (t) => mask[t * W + 3], direita: (t) => mask[t * W + W - 4] };
+        const touched = []; const fr = {};
         Object.entries(edges).forEach(([name, at]) => {
           const len = name === 'topo' || name === 'base' ? W : H;
           let on = 0;
-          for (let t = 0; t < len; t++) on += at(t);
+          for (let t = 0; t < len; t++) on += at(t) && inward[name](t) ? 1 : 0;
           const frac = on / len;
-          if (frac > 0.04 && frac < 0.85) touched.push(`${name} ${Math.round(frac * 100)}%`);
+          if (on >= 3 && frac < 0.85) { touched.push(`${name} ${Math.max(1, Math.round(frac * 100))}%`); fr[name] = frac; }
         });
         let cover = 0; for (let p = 0; p < W * H; p++) cover += mask[p];
         cover /= W * H;
         if (touched.length) {
-          // A close-up (object fills the frame, or bleeds on 2+ sides) or a floor at the base is
-          // framing; an object mostly in frame that loses one side is an accident (the crown cut
-          // at the top in a wide shot).
-          const accident = touched.length === 1 && !touched[0].startsWith('base') && cover < 0.35;
-          edgeHits.push({ st, accident, touched, cover });
+          // A close-up (object fills the frame, or bleeds on 2+ sides) or a floor at the base
+          // (wide) is framing; an object mostly in frame that loses one side is an accident (the
+          // crown cut at the top, the roots cut at the base of a wide shot).
+          // Only thin parts crossing (< 4% of the edge): a shaft leaving the frame is normal, a cut
+          // root or blade is not — reported as info, the eye decides.
+          const thin = Object.values(fr).every((f) => f < 0.04);
+          const accident = !thin && touched.length === 1 && cover < 0.35 && (!('base' in fr) || fr.base < 0.25);
+          edgeHits.push({ st, accident, thin, touched, cover });
         }
       });
 
       occl.forEach((list, el) => {
         const ws = list.map((x) => x.where);
         const worst = Math.max(...list.map((x) => x.pct));
-        add(i, 'world-occlusion', 'warn', `texto sobre o objeto 3D (${worst}% da linha) ${ws.length > 3 ? `${ws.slice(0, 3).join('; ')} e em mais ${ws.length - 3}` : ws.join('; ')}: ${label(el)} — afaste com o shift da tomada (ou dessa etapa), mude a coluna, ou ponha o texto numa placa (fundo opaco)`);
+        const isImg = el.tagName === 'IMG';
+        add(i, 'world-occlusion', 'warn', `${isImg ? 'imagem' : 'texto'} sobre o objeto 3D (${worst}% da ${isImg ? 'imagem' : 'linha'}) ${ws.length > 3 ? `${ws.slice(0, 3).join('; ')} e em mais ${ws.length - 3}` : ws.join('; ')}: ${isImg ? `<img> “${decodeURIComponent((el.currentSrc || el.src || '').split(/[?#]/)[0].split('/').pop()).slice(0, 40)}”` : label(el)} — afaste com o shift da tomada (ou dessa etapa), mude a coluna, ou ponha o texto numa placa (fundo opaco)`);
       });
       // one message per verdict (accident / framing), with the stills where it happens
       [true, false].forEach((acc) => {
@@ -560,7 +580,10 @@ export function lintPixels() {
         if (!hs.length) return;
         const h0 = hs.find((h) => h.st.k === null) || hs[0];
         const ws = hs.map((h) => where(h.st));
-        add(i, 'world-edge', acc ? 'warn' : 'info', `objeto 3D toca a borda (${h0.touched.join(', ')}; ocupa ${Math.round(h0.cover * 100)}% do quadro) na tomada "${slide.dataset.shot || '?'}", ${ws.length > 3 ? `${ws.slice(0, 3).join('; ')} e em mais ${ws.length - 3}` : ws.join('; ')}: ${acc ? 'parece cortado sem querer — afaste a câmera ou aumente o shift' : 'enquadramento fechado; confira se o corte é intencional'} (isenção: data-lint-ignore="world-edge")`);
+        const why = acc ? 'parece cortado sem querer — afaste a câmera ou aumente o shift'
+          : hs.every((h) => h.thin) ? 'só uma parte fina cruza a borda: haste de instrumento saindo do quadro é normal; raiz, lâmina ou ponta cortada não — confira nos quadros'
+            : 'enquadramento fechado; confira se o corte é intencional';
+        add(i, 'world-edge', acc ? 'warn' : 'info', `objeto 3D toca a borda (${h0.touched.join(', ')}; ocupa ${Math.round(h0.cover * 100)}% do quadro) na tomada "${slide.dataset.shot || '?'}", ${ws.length > 3 ? `${ws.slice(0, 3).join('; ')} e em mais ${ws.length - 3}` : ws.join('; ')}: ${why} (isenção: data-lint-ignore="world-edge")`);
       });
     }
 
@@ -1112,4 +1135,64 @@ export async function lintStepOverlap() {
     Slidex.goto(i, { instant: true });
   }
   return res;
+}
+
+// ---------------------------------------------------------------- print-only layout
+// The PDF is laid out with print media (@media print rules, @page). layoutProbe() measures, per
+// slide, how much of each picture/drawing/text box is visible (cut by the slide or by a clipping
+// container) and which text boxes clip their text. The snapshot runs it with screen and with print
+// media and reports what is cut only in print; export-pdf runs it right before printing.
+// Self-contained (runs inside page.evaluate).
+export function layoutProbe() {
+  const slides = Array.from(document.querySelectorAll('.sx-slide'));
+  return slides.map((slide) => {
+    const sr = slide.getBoundingClientRect();
+    const res = {};
+    const els = Array.from(slide.querySelectorAll('img, video, canvas, svg, picture, h1, h2, h3, h4, p, li, figcaption, blockquote, .sx-title, .sx-display, .sx-stat'));
+    els.forEach((el, k) => {
+      if (el.closest('.sx-notes, [data-bleed], [data-depth], .sx-tiles, .sx-world-qa, .sx-world-shot, [aria-hidden="true"]') || el.parentElement.closest('svg')) return;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) < 0.05) return;
+      let r = el.getBoundingClientRect();
+      if (!/^(IMG|VIDEO|CANVAS|PICTURE|svg|SVG)$/.test(el.tagName)) {
+        // text: the lines themselves, not the box (a centered title in a box wider than the slide)
+        const rg = document.createRange(); rg.selectNodeContents(el);
+        const q = Array.from(rg.getClientRects()).filter((x) => x.width > 1 && x.height > 1);
+        if (!q.length) return;
+        const L = Math.min(...q.map((x) => x.left)); const T = Math.min(...q.map((x) => x.top));
+        r = { left: L, top: T, right: Math.max(...q.map((x) => x.right)), bottom: Math.max(...q.map((x) => x.bottom)) };
+        r.width = r.right - r.left; r.height = r.bottom - r.top;
+      }
+      if (r.width < 8 || r.height < 8) return;
+      let x0 = Math.max(r.left, sr.left); let y0 = Math.max(r.top, sr.top); let x1 = Math.min(r.right, sr.right); let y1 = Math.min(r.bottom, sr.bottom);
+      for (let p = el.parentElement; p && p !== slide; p = p.parentElement) {
+        const pc = getComputedStyle(p);
+        if (pc.overflow === 'visible' && pc.overflowX === 'visible' && pc.overflowY === 'visible' && pc.clipPath === 'none') continue;
+        const q = p.getBoundingClientRect();
+        x0 = Math.max(x0, q.left); y0 = Math.max(y0, q.top); x1 = Math.min(x1, q.right); y1 = Math.min(y1, q.bottom);
+      }
+      const vis = Math.max(0, x1 - x0) * Math.max(0, y1 - y0) / (r.width * r.height);
+      const txt = Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim());
+      const clip = txt && cs.overflow !== 'visible' && (el.scrollWidth > el.clientWidth + 3 || el.scrollHeight > el.clientHeight + 3);
+      const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).slice(0, 2).join('.') : '';
+      const src = el.tagName === 'IMG' ? ` “${decodeURIComponent((el.currentSrc || el.src || '').split(/[?#]/)[0].split('/').pop()).slice(0, 40)}”` : '';
+      const t = !src && (el.textContent || '').trim() ? ` “${el.textContent.trim().replace(/\s+/g, ' ').slice(0, 40)}”` : '';
+      res[k] = { label: `<${el.tagName.toLowerCase()}${cls ? '.' + cls : ''}>${src || t}`, vis: Math.round(vis * 1000) / 1000, w: Math.round(r.width), h: Math.round(r.height), clip };
+    });
+    return res;
+  });
+}
+
+// Compares two layoutProbe() results (screen, print): what is cut only in print.
+export function printOnlyCuts(screen, print) {
+  return print.map((slide, i) => {
+    const out = [];
+    Object.entries(slide).forEach(([k, p]) => {
+      const s = (screen[i] || {})[k];
+      if (!s) return;
+      if (p.vis < 0.97 && p.vis < s.vis - 0.03) out.push(`${p.label} aparece ${Math.round(p.vis * 100)}% no PDF (na tela ${Math.round(s.vis * 100)}%; ${s.w}×${s.h} na tela, ${p.w}×${p.h} na impressão)`);
+      else if (p.clip && !s.clip) out.push(`${p.label} tem o texto cortado só no PDF`);
+    });
+    return out;
+  });
 }

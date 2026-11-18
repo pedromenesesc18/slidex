@@ -8,6 +8,7 @@
 
 import path from 'node:path';
 import { loadPlaywright, launchBrowser, resolveDeck, parseArgs, openDeck } from './lib.mjs';
+import { layoutProbe, printOnlyCuts } from './lint-rules.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const file = resolveDeck(args._[0]);
@@ -40,7 +41,13 @@ if (args.notes) {
     });
   });
 }
+const screenLayout = await page.evaluate(layoutProbe);
 await page.emulateMedia({ media: 'print' });
+await page.waitForTimeout(100);
+// O PDF é diagramado com mídia de impressão: avise o que só nele sai cortado (o snapshot mede a tela).
+const cuts = printOnlyCuts(screenLayout, await page.evaluate(layoutProbe));
+const pageNo = await page.evaluate(() => [...document.querySelectorAll('.sx-slide')].map((s, i) => i + 1));
+cuts.forEach((list, i) => list.forEach((m) => console.log(`aviso · página ${pageNo[i]}: só no PDF: ${m}`)));
 await page.pdf({ path: out, width: '1920px', height: '1080px', printBackground: true, preferCSSPageSize: true });
 await browser.close();
 console.log(`PDF gerado: ${out}`);

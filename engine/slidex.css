@@ -631,7 +631,7 @@ html:not(.sx-print) .sx-slide:not(.sx-static) :is([data-anim], [data-step], [dat
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
-.sx-box-label small { font-size: 20px; opacity: 0.7; font-weight: 500; }
+.sx-box-label small { font-size: 20px; opacity: 0.88; font-weight: 500; }
 .sx-box.is-below .sx-box-label { bottom: auto; top: calc(100% + 10px); }
 .sx-pin {
   position: absolute; left: var(--x); top: var(--y);

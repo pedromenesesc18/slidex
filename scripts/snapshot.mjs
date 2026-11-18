@@ -9,7 +9,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { loadPlaywright, launchBrowser, resolveDeck, parseArgs, openDeck } from './lib.mjs';
-import { lintDeck, lintPixels, lintGeometry, lintStepOverlap, CANVAS_TEXT_RECORDER } from './lint-rules.mjs';
+import { lintDeck, lintPixels, lintGeometry, lintStepOverlap, layoutProbe, printOnlyCuts, CANVAS_TEXT_RECORDER } from './lint-rules.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const file = resolveDeck(args._[0]);
@@ -137,8 +137,10 @@ const report = await page.evaluate(() => {
             const ratio = contrast(seen, bg);
             const large = size >= 36 || (size >= 28 && Number(cs.fontWeight) >= 600);
             if (ratio < (large ? 3 : 4.5)) {
-              const faded = eb.alpha < 0.95 ? ` (esmaecido: opacidade efetiva ${eb.alpha.toFixed(2).replace('.', ',')}; sem ela ${contrast(fg, bg).toFixed(2)}:1) — no PDF e na sala fica ilegível: suba a opacidade do estado final ou use data-print-step` : '';
-              issues.push({ level: faded && slide.hasAttribute('data-print-clone') ? 'info' : 'warn', type: 'contrast', msg: `contraste ${ratio.toFixed(2)}:1 baixo: ${label(el)}${faded}` });
+              const faded = eb.alpha < 0.95 ? ` (esmaecido: opacidade efetiva ${eb.alpha.toFixed(2).replace('.', ',')}; sem ela ${contrast(fg, bg).toFixed(2)}:1) — no PDF e na sala fica ilegível: suba a opacidade (de um grupo apagado no estado final, ou troque a opacidade por uma cor de texto mais forte) ou use data-print-step` : '';
+              // The chapter mark is the engine's quiet wayfinding (theme token): info, not the deck's fault.
+              const quiet = el.matches('.sx-chapter') || (faded && slide.hasAttribute('data-print-clone'));
+              issues.push({ level: quiet ? 'info' : 'warn', type: 'contrast', msg: `contraste ${ratio.toFixed(2)}:1 baixo: ${label(el)}${faded}${el.matches('.sx-chapter') ? ' (marca de capítulo: cor do tema)' : ''}` });
             }
           } else if (!eb) {
             // Over an image or gradient the contrast is not measured, but text faded to less than
@@ -167,7 +169,13 @@ const report = await page.evaluate(() => {
     };
     const clone = readable(slide);
     const words = (clone.textContent || '').trim().split(/\s+/).filter(Boolean).length;
-    if (words > 120) issues.push({ level: 'warn', type: 'dense', msg: `${words} palavras — sintetize, divida ou leve o detalhe para as notas (sai no PDF de apoio: export-pdf --notes)` });
+    // The author's literal text (data-autor) cannot be cut without rewriting: when the author's
+    // text alone passes the limit, it is info — split only where the text has a natural break.
+    const autorClone = readable(slide);
+    autorClone.querySelectorAll('[data-autor]').forEach((n) => n.remove());
+    const own = slide.hasAttribute('data-autor') ? 0 : (autorClone.textContent || '').trim().split(/\s+/).filter(Boolean).length;
+    if (words > 120 && words - own > 120) issues.push({ level: 'info', type: 'dense', msg: `${words} palavras; só o texto literal do autor (data-autor) já passa de 120 — divida só se o texto tiver um corte natural (nunca reescreva o autor para caber); leve o seu próprio texto para as notas` });
+    else if (words > 120) issues.push({ level: 'warn', type: 'dense', msg: `${words} palavras — sintetize, divida ou leve o detalhe para as notas (sai no PDF de apoio: export-pdf --notes)` });
     else if (words > 80) issues.push({ level: 'info', type: 'dense', msg: `${words} palavras — confira se está denso demais` });
 
     const visual = slide.querySelector('img, svg, video, canvas, .sx-stat, .sx-bars, .sx-columns');
@@ -210,6 +218,20 @@ const liveToPrint = await page.evaluate(() => [...document.querySelectorAll('.sx
   const over = await live.evaluate(lintStepOverlap).catch((e) => { consoleErrors.push(`step-overlap: ${e.message}`); return []; });
   over.forEach((o) => { const r = report[liveToPrint[o.index]]; if (r) r.issues.push({ level: 'warn', rule: 'step-overlap', category: 'quality', type: 'step-overlap', msg: o.msg }); });
   await live.close();
+}
+// The PDF is laid out with print media: what is cut only there (a photo at its declared size
+// past the slide edge, a print-only rule) never shows on the screen this report measures.
+{
+  const screenLayout = await page.evaluate(layoutProbe);
+  await page.emulateMedia({ media: 'print' });
+  await page.waitForTimeout(100);
+  const printLayout = await page.evaluate(layoutProbe);
+  await page.emulateMedia({ media: null });
+  await page.waitForTimeout(100);
+  printOnlyCuts(screenLayout, printLayout).forEach((list, i) => list.forEach((msg) => {
+    const lost = /aparece (\d+)% no PDF/.exec(msg);
+    if (report[i]) report[i].issues.push({ level: lost && Number(lost[1]) < 90 ? 'error' : 'warn', rule: 'print-only-cut', category: 'quality', type: 'print-only-cut', msg: `só no PDF: ${msg} — a impressão usa @media print e o tamanho declarado; ajuste para caber nos dois` });
+  }));
 }
 const deckIssues = lint.deck;
 
