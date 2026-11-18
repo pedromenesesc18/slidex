@@ -25,6 +25,7 @@ A tabela mostra o caminho de cada exemplo: o tipo de conteúdo, a solução que 
 | Vídeo de demonstração | **Vídeo por capítulos** (um trecho por clique) | `scripts/video-prep.mjs` + `video[data-chapters]` · `receitas/video-capitulos.html` |
 | Alerta, contraindicação, "nunca faça" | **Slide de alerta**: faixas, ícone que chacoalha, carimbo "NÃO", palavra que estica | `receitas/alerta.html` |
 | Capa e encerramento | O mundo se monta na capa; volta montado e girando no fim; o motivo visual do original (anéis, círculos) pulsando | `receitas/isolamento-mundo.js` (tomadas `capa`/`final`) |
+| **Fora da odontologia (finanças).** Crescimento que acelera (juros compostos, tração, população) — a curva parece reta no começo | **Colunas empilhadas por ano com a câmera (escala) recuando**: um clique = +10 anos; o eixo y reescala enquanto as colunas sobem; capital + juros simples numa cor (com a reta tracejada), juros sobre juros em outra | `receitas/juros-compostos.html` + `.js` (canvas 2D, rótulos em HTML) |
 
 Um "uau" por seção, no máximo (`lint: cinematic-density`). Entre eles, slides limpos: o contraste é o que faz o uau aparecer.
 
@@ -61,6 +62,10 @@ O estado do slide dirige tudo (`data-step data-state="erro"` num rótulo). Rota�
 ## Vitrine, carrossel, passo a passo, vídeo
 
 Componentes do engine (veja `cinematic.md`): `.sx-spotlight`, `.sx-carousel`, `.sx-reel`, `video[data-chapters]`. O vídeo: rode `scripts/video-prep.mjs`, ache os trechos pela folha de contato e pelas legendas do próprio vídeo, e ponha os nomes **com a ordem/notação do slide anterior** nos botões de capítulo (liga o vídeo à teoria). Som começa desligado (corta no fim de cada capítulo); botão `[data-sound]`.
+
+## Escala que recua (juros compostos) — exemplo fora da odontologia
+
+Feita para calibrar: o raciocínio completo (pergunta → verbo → meio → alternativas descartadas) está no comentário do topo de `juros-compostos.html`. O que explica é a **escala**, não a animação das colunas: o topo do eixo y é função direta do ano em curso (`composto(ano) × 1,16`, nunca menor que a coluna mais alta), então a coluna nova "bate no teto" e as antigas encolhem. Um piso de escala deixa a câmera parada de 0 a 10 anos, para a "reta" aparecer antes de ser desmentida. A comparação com juros simples fica dentro da própria coluna (reta tracejada na cor do texto: na cor da faixa ela some). Rótulos de eixo em HTML com opacidade pelo espaçamento em px (níveis 1k → 5k → 10k, cada um divide o seguinte); apagados viram `visibility: hidden` + `aria-hidden` (lint e contagem de palavras). Resolução `S = min(2, devicePixelRatio × escala do palco)`; passo por `MutationObserver` em `data-step` + `Slidex.busy(1500)`; `?print`, movimento reduzido e voltar um passo desenham o estado assentado. Números de exemplo rotulados no slide; num deck real, taxa e prazo vêm do material.
 
 ## Alerta
 

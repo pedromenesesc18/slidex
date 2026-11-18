@@ -5,21 +5,22 @@
 //
 // TÉCNICA
 // · Estado contínuo, não quadros: `ano` (fracionário) e `xs` (anos que cabem no eixo x) definem tudo;
-//   draw() é uma função pura deles. Passo k → alvo ANOS[k]. Fase A (0–500 ms): o eixo x abre espaço
-//   para os novos anos. Fase B (400–2000 ms): `ano` varre do anterior ao novo; a coluna n cresce
+//   draw() é uma função pura deles. Passo k → alvo ANOS[k]. Fase A (0–450 ms): o eixo x abre espaço
+//   para os novos anos. Fase B (300–1450 ms): `ano` varre do anterior ao novo; a coluna n cresce
 //   enquanto `ano` vai de n−1 a n (uma depois da outra) e o topo do eixo y = composto(ano) × 1,16,
 //   então a coluna mais nova sempre "bate no teto" e empurra a câmera.
 // · Curvas sem rebote: easeInOutCubic na varredura e no eixo x (dinheiro não quica).
 // · Rótulos em HTML sobre o canvas (eixos, total), movidos por transform: o lint mede contraste,
 //   a fonte é a do tema e não há texto desenhado no canvas (nada abaixo de 20 px).
 // · Grade que troca de densidade sem saltar: cada valor (múltiplo de 1.000) pertence ao maior nível
-//   que o divide (1k, 2k, 5k, 10k); a opacidade vem do espaçamento em px desse nível na escala atual.
+//   que o divide (1k, 5k, 10k); a opacidade vem do espaçamento em px desse nível na escala atual.
+//   Cada nível tem de dividir o seguinte: com 2k no meio, 2-4-5-6-8 mil apareciam juntos, irregulares.
 // · Cores lidas das variáveis CSS do painel (--jc-capital, --jc-simples, --jc-composto, --jc-grade, --jc-reta):
 //   o tema muda o canvas sem tocar no JS.
 // · Resolução S = min(2, devicePixelRatio × escala do palco): nítido no projetor 4K, leve no notebook.
 //   Recalcula no resize.
 // · Passo detectado por MutationObserver em data-step (síncrono com o clique, depois do reset do
-//   busy) + Slidex.busy(2100) ao começar a varredura: motion-frames e frames … :fim leem a duração.
+//   busy) + Slidex.busy(1500) ao começar a varredura (orçamento de passo de rotina ≤ 1500 ms): motion-frames e frames … :fim leem a duração.
 // · ?print, movimento reduzido, voltar um passo, ou chegar ao slide já num passo → estado assentado
 //   do passo (sem animação), com os mesmos valores.
 //
@@ -83,7 +84,7 @@
   // ---------------------------------------------------------------- estado
   let ano = 0; let xs = 10;                             // o que está na tela
   let anim = null;                                      // { a0, a1, x0, x1, t0 }
-  const DUR = 2000;
+  const DUR = 1450; const X_DUR = 450; const VARRE = 300;   // ms: total · abrir o eixo x · início da varredura
   const cor = (name, fb) => getComputedStyle(box).getPropertyValue(name).trim() || fb;
 
   function draw() {
@@ -98,9 +99,9 @@
     // grade: opacidade pelo espaçamento do nível de cada valor
     ctx.lineWidth = 1;
     ticks.forEach((t) => {
-      const nivel = [10000, 5000, 2000, 1000].find((L) => t.v % L === 0) || 10000;
+      const nivel = [10000, 5000, 1000].find((L) => t.v % L === 0) || 10000;
       const y = Y(t.v);
-      const a = t.v === 0 ? 1 : clamp((nivel * ky - 56) / 40) * (y >= P.t - 6 ? 1 : 0);
+      const a = t.v === 0 ? 1 : clamp((nivel * ky - 40) / 30) * (y >= P.t - 6 ? 1 : 0);
       put(t.e, P.l - 116, y - 10, a);
       if (a <= 0 || t.v === 0) return;
       ctx.globalAlpha = 0.22 * a; ctx.strokeStyle = C.grade;
@@ -165,7 +166,7 @@
     if (instant || PRINT || REDUCED || alvo <= ano) { settle(ANOS.indexOf(alvo)); return; }
     anim = { a0: ano, a1: alvo, x0: xs, x1: Math.max(10, alvo), t0: performance.now() };
     // Duração declarada para o QA: o canvas é invisível para getAnimations().
-    if (window.Slidex && Slidex.busy) Slidex.busy(DUR + 100);
+    if (window.Slidex && Slidex.busy) Slidex.busy(DUR + 50);
   }
   const passo = () => Number(slide.dataset.step || 0);
   new MutationObserver(() => go(passo(), !live())).observe(slide, { attributes: true, attributeFilter: ['data-step'] });
@@ -174,8 +175,8 @@
     requestAnimationFrame(frame);
     if (!anim || !live()) return;
     const t = now - anim.t0;
-    xs = anim.x0 + (anim.x1 - anim.x0) * ease(clamp(t / 500));
-    ano = anim.a0 + (anim.a1 - anim.a0) * ease(clamp((t - 400) / (DUR - 400)));
+    xs = anim.x0 + (anim.x1 - anim.x0) * ease(clamp(t / X_DUR));
+    ano = anim.a0 + (anim.a1 - anim.a0) * ease(clamp((t - VARRE) / (DUR - VARRE)));
     if (t >= DUR) { ano = anim.a1; xs = anim.x1; anim = null; }
     draw();
   }

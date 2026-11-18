@@ -55,12 +55,13 @@
     .jc-tabela .destaque { color: var(--jc-composto, #ffb020); }
     .jc-licoes { display: grid; }
     /* Uma lição por passo, no mesmo lugar. A que sai fica visibility: hidden (não "texto invisível" no PDF/lint);
-       a que entra espera a varredura (1,4 s) para não adiantar a conclusão. */
-    .jc-licoes p { grid-area: 1 / 1; margin: 0; font-size: 30px; line-height: 1.3; opacity: 0; visibility: hidden; transition: opacity 0.4s ease, visibility 0s linear 0.4s; }
+       a que entra espera a varredura (1,2 s) para não adiantar a conclusão. */
+    .jc-licoes p { grid-area: 1 / 1; margin: 0; font-size: 30px; line-height: 1.3; opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0s linear 0.3s; }
     .juros:not([data-step]) .jc-licoes .l0,
     .juros[data-step="0"] .jc-licoes .l0, .juros[data-step="1"] .jc-licoes .l1,
-    .juros[data-step="2"] .jc-licoes .l2, .juros[data-step="3"] .jc-licoes .l3 { opacity: 1; visibility: visible; transition: opacity 0.5s ease 1.4s, visibility 0s linear 1.4s; }
+    .juros[data-step="2"] .jc-licoes .l2, .juros[data-step="3"] .jc-licoes .l3 { opacity: 1; visibility: visible; transition: opacity 0.3s ease 1.2s, visibility 0s linear 1.2s; }
     .juros[data-step="0"] .jc-licoes .l0 { transition-delay: 0s; }
+    .sx-reduced .jc-licoes p, .sx-print .jc-licoes p { transition: none !important; }  /* o atraso de 1,2 s sobrevive ao reduzido do engine */
     .jc-exemplo { margin: 0; font-size: 22px; color: var(--sx-text-muted); }
     .juros .marco { display: none; }
 </style>
