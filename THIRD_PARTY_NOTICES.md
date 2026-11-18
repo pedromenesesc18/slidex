@@ -31,6 +31,14 @@ O Impeccable, por sua vez, cita conteúdo derivado de [platform-design-skills](h
   - reescrito para slides: código React/Motion convertido para atributos do engine Slidex, CSS e Web Animations API.
 - **Onde está:** arquivos em `skills/slidex-refine/references/` e `skills/slidex-design/references/` que citam a fonte na primeira linha.
 
+## Three.js
+
+- **Obra original:** https://github.com/mrdoob/three.js (versão r160, pacote npm `three@0.160.0`, `build/three.module.min.js`)
+- **Autores:** Three.js Authors
+- **Licença:** MIT (aviso de copyright mantido no cabeçalho do arquivo).
+- **Modificação:** nenhuma no código; o módulo é guardado como texto numa variável global para poder ser importado de um Blob quando o deck é aberto do disco.
+- **Onde está:** `engine/vendor/three.src.js`.
+
 ## Imagens de exemplo
 
 - `examples/efeitos/assets/mona-lisa.jpg`: *Mona Lisa*, Leonardo da Vinci, domínio público, via Wikimedia Commons (arquivo “Mona Lisa, by Leonardo da Vinci, from C2RMF retouched.jpg”).

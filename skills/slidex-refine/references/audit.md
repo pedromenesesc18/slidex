@@ -127,7 +127,7 @@ Cada linha diz como verificar: **S** = relatório do snapshot (`report.json` / c
 | A12 | Texto alternativo de diagramas | `svg.sx-diagram` e gráficos SVG com `role="img"` + `aria-label` descrevendo o mecanismo; cena 3D (`sx-scene`) e vídeo com descrição equivalente (rótulo no hospedeiro ou nas notas) | **H**/**P**: `svg:not([role="img"])`, `[role="img"]:not([aria-label])` | P2 |
 | A13 | Notas do apresentador | Todo slide de conteúdo (≥ 15 palavras ou com `data-step`) tem `sx-notes` com o roteiro, não a cópia do slide | **S**: `hasNotes`; **H**: comparar texto das notas com o do slide | P2 |
 | A14 | Fidelidade do PDF | Páginas = slides; estado final legível; nada sobreposto; contadores com valor final; cenas e vídeos num quadro com sentido | **H**: `pdfinfo`, `pdftoppm`; **S**: os PNGs já são `?print` | P1 |
-| A15 | Dependências externas | Inventário de tudo que vem da rede: Google Fonts (`@import` dos temas), KaTeX (cdnjs, se há `sx-math`), Three.js (jsdelivr, se há `data-scene`), GLTFLoader, imagens/fontes remotas no deck | **H**: inventário; **P**: passada offline | P0 se o local não tem internet e o deck depende; senão P1/P2 |
+| A15 | Dependências externas | Inventário de tudo que vem da rede: Google Fonts (`@import` dos temas), KaTeX (cdnjs, se há `sx-math`), Three.js (só se faltar `slidex/vendor/`, se há `data-scene`), GLTFLoader, imagens/fontes remotas no deck | **H**: inventário; **P**: passada offline | P0 se o local não tem internet e o deck depende; senão P1/P2 |
 | A16 | Desempenho de cenas e vídeos | p95 do tempo de quadro ≤ 33 ms nas transições e cenas; vídeo ≤ 1920 px, 3–8 s, preparado para rolagem | **P**: medição de quadros; **H**: `ffprobe` | P1 se engasga na virada principal; senão P2 |
 | A17 | Peso de imagens | Imagem com dimensão natural > 2× a renderizada, ou > 2 MB | **P**: `naturalWidth` vs largura renderizada; **H**: `du` | P2 |
 | A18 | Tamanho do bundle | ≤ 10 MB ok; 10–25 MB envia por e-mail com risco; > 25 MB não anexa na maioria dos provedores (base64 já soma ~33%) | **H**: saída do `bundle.mjs` | P2 se o deck vai por e-mail |
@@ -307,7 +307,7 @@ Observações:
 ```bash
 # Tudo que vem da rede (deck, engine e temas copiados para o deck)
 grep -noE '(https?:)?//[^"'"'"' )]+' <deck>/index.html <deck>/slidex/*.css <deck>/slidex/themes/*.css | sort -u
-grep -c 'data-scene' <deck>/index.html      # > 0 → Three.js da CDN (jsdelivr, three@0.160.0)
+grep -c 'data-scene' <deck>/index.html      # > 0 → Three.js: local em slidex/vendor/three.src.js? (senão, CDN)
 grep -c 'sx-math' <deck>/index.html         # > 0 → KaTeX da CDN (cdnjs)
 
 # Peso dos assets
@@ -324,7 +324,7 @@ done
 |---|---|---|---|
 | Google Fonts (`@import` no topo de cada tema) | Sempre | Fonte de fallback do sistema: muda largura, quebras, personalidade | Baixar os `.woff2` para `assets/` e declarar `@font-face` no `<style>` do deck; o `bundle.mjs` embute fontes locais referenciadas por `url()` |
 | KaTeX (cdnjs) | Há `sx-math` | O TeX bruto aparece no slide | Apresentar com internet, ou abrir o deck uma vez com internet e manter a aba aberta; ou converter as fórmulas finais em SVG |
-| Three.js (jsdelivr) | Há `data-scene` | A cena não aparece | Avisar; ter um visual de reserva (imagem do estado final) |
+| Three.js | Há `data-scene` e falta `slidex/vendor/three.src.js` (deck antigo) | A cena não aparece | Copiar `engine/vendor/` do plugin para `<deck>/slidex/vendor/`; o engine usa a cópia local primeiro e o `bundle.mjs` a embute |
 | GLTFLoader / modelos GLB | Cena com `import()` | Cena vazia | Idem |
 | Imagens e vídeos remotos no deck | `src="https://…"` | Imagem quebrada | Copiar para `assets/` (o `bundle.mjs` só embute arquivos locais) |
 

@@ -127,7 +127,9 @@ examples/
 - Transições: `data-transition` = fade, slide, cover, zoom, blur, cube, portal, none.
 - Morph entre slides consecutivos: `data-morph="id"`.
 - Cinematográfico:
-  - cenas 3D com Three.js (`data-scene` + `Slidex.scene()`);
+  - cenas 3D com Three.js (`data-scene` + `Slidex.scene()`), que funcionam offline (cópia local do Three.js);
+  - câmera que entra na imagem até o achado (`data-camera`);
+  - simulações em SVG dirigidas pelo estado do slide (`data-state`);
   - parallax em camadas (`sx-parallax` + `data-depth`);
   - vídeo que segue o mouse (`data-scrub="pointer"`);
   - imagem anotada (`sx-box`, `sx-pin`), visor (`sx-hud`), letreiro (`sx-marquee`), palavra gigante (`sx-hero-type`), antes/depois.

@@ -12,6 +12,8 @@ Exemplo vivo de cada uma: `examples/efeitos/index.html`.
 |---|---|
 | Fundo com profundidade que reage ao mouse ("não é vídeo") | `.sx-parallax` + camadas `data-depth` |
 | Objeto 3D girando, que se desmonta no clique | `data-scene` + `Slidex.scene()` + `onStep` |
+| Câmera que entra numa foto/radiografia até o achado | `data-camera` + `data-state` num passo |
+| Simulação de um mecanismo (o certo × o errado) | SVG + `data-state` + CSS |
 | Vista explodida sem 3D (camadas em imagem/SVG) | passo com `data-state` + CSS `.sx-reacts` |
 | Personagem/produto que segue o cursor | `video[data-scrub="pointer"]` |
 | Vídeo que avança até um ponto a cada clique | `video` com `data-track="currentTime" data-values="0|1.8|3.5"` |
@@ -43,7 +45,7 @@ Exemplo vivo de cada uma: `examples/efeitos/index.html`.
 
 ## Cenas 3D (Three.js)
 
-O engine só carrega o Three.js (CDN) se houver `[data-scene]`. Você escreve a cena num `<script>` depois do engine:
+O engine só carrega o Three.js se houver `[data-scene]`. Ele usa primeiro a cópia local (`slidex/vendor/three.src.js`, r160), que funciona offline e abrindo o deck direto do disco (`file://`); a CDN é só reserva. O `bundle.mjs` embute essa cópia no HTML único. Você escreve a cena num `<script>` depois do engine (ou num arquivo em `assets/`, que o bundle também embute):
 
 ```html
 <div class="sx-scene" data-scene="produto" style="position:absolute;inset:0"></div>
@@ -67,11 +69,12 @@ Slidex.scene('produto', ({ THREE, scene, camera, renderer, onFrame, onStep, poin
 </script>
 ```
 
-- API: `THREE`, `scene`, `camera` (perspectiva), `renderer` (fundo transparente), `canvas`, `host`, `pointer`, `css('--var')`, `color('--var')` (cor do tema como `THREE.Color`), `onFrame(fn(t, now, dt))`, `onStep(fn(step, instant))`, `damp(x, alvo, tau, dt)`, `step`, `print`, `reduced` (com movimento reduzido, pare rotações automáticas).
+- API: `THREE`, `scene`, `camera` (perspectiva), `renderer` (fundo transparente), `canvas`, `host`, `pointer`, `css('--var')`, `color('--var')` (cor do tema como `THREE.Color`), `onFrame(fn(t, now, dt))`, `onStep(fn(step, instant))`, `onEnter(fn(instant))` (o slide acabou de entrar: recomece a coreografia de entrada; `instant` = salto, PDF ou movimento reduzido, vá direto ao estado final), `damp(x, alvo, tau, dt)`, `step`, `print`, `reduced` (com movimento reduzido, pare rotações automáticas).
 - A cena só renderiza enquanto o slide está visível. No PDF/QA, recebe o último passo com `instant = true`: faça o estado final ser bonito.
 - Modelos GLB: `const { GLTFLoader } = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js')` dentro do setup (a função pode ser `async`). Para o QA/PDF, avise que a cena carrega de forma assíncrona.
 - Desempenho: 1 cena por slide, geometrias simples, `MeshStandardMaterial`. Evite sombras em tempo real e transmissão.
 - Ideias para aula: molécula com ligações, órbitas, campo vetorial, sólidos geométricos que se decompõem, célula com organelas que se separam em passos.
+- **Objeto-guia da aula:** a mesma cena em várias aberturas de capítulo, com um atributo dizendo a etapa (`data-etapa="2"`, lido em `host.dataset`). O objeto volta a cada seção mostrando o que muda: o dente translúcido que recebe a broca, a lima, a agulha e a obturação; a célula em cada fase da mitose; o motor montado peça por peça. Geometria procedural (`LatheGeometry`, `TubeGeometry`) dispensa modelos externos. Um material de "vidro" barato: `ShaderMaterial` com brilho de borda (fresnel), `transparent`, `depthWrite: false`, e o conteúdo interno opaco desenhado antes (`renderOrder`).
 
 ## Vista explodida e outros estados por passo
 
@@ -120,6 +123,37 @@ Pipeline usado nos sites de referência:
    - Seguir o cursor: `<video src="assets/personagem.scrub.mp4" muted playsinline preload="auto" data-scrub="pointer">` (`data-axis="y"` para vertical).
    - Por passos: `data-track="currentTime" data-values="…"`.
 4. Vídeos com fundo igual ao do slide se fundem melhor. Mantenha curtos (3–8 s) e ≤ 1920 px.
+
+## Câmera que entra na imagem (`data-camera`)
+
+Num clique, a imagem viaja até ocupar a tela, centrada no achado; voltar faz o caminho inverso.
+
+```html
+<section class="sx-slide">
+  <h2 class="sx-title esmaece">Fratura do instrumento</h2>
+  <div class="foto" data-camera="dentro: 43% 57% 1.4">
+    <img src="assets/rx.jpg" alt="…">
+    <div class="anel" style="--x:36%;--y:51%" data-step data-state="dentro" data-anim="lock" data-delay="1000"></div>
+  </div>
+</section>
+```
+
+- `data-camera="estado: fx fy zoom; outro: …"`: enquanto o slide tem o estado (vindo de um `data-state` num passo), o elemento escala `zoom` vezes e o ponto (fx, fy), em % do próprio elemento, vai para o centro do slide. O último plano listado cujo estado está ativo vence.
+- Movimento de câmera: 1,3 s com curva lenta-rápida-lenta (`data-camera-duration` muda). Com movimento reduzido, corte seco; no PDF, a imagem aparece inteira (sem zoom), com as marcas.
+- O elemento sobe de camada (`z-index`). Durante o mergulho ele recebe a classe `sx-dived` e a variável `--sx-zoom` (animada junto): marcas de dentro mantêm a espessura com `border-width: calc(5px / var(--sx-zoom))` e rótulos com `scale: calc(1 / var(--sx-zoom))`. Para tirar o resto de cena: `.sx-slide:has(.sx-dived) .esmaece { opacity: 0 }`.
+- A marca entra **depois** da câmera chegar (`data-delay` ≈ 1000).
+- Resolução: o zoom amplia os pixels. Imagem pequena (< 800 px) aguenta 1,4–1,9×; acima disso fica borrada. Peça o original em alta.
+
+## Simulação em SVG por passo
+
+Para mostrar um mecanismo (o que acontece se…), desenhe o esquema em SVG e deixe o **estado do slide** dirigir as peças com CSS: `data-step data-state="erro"` num rótulo, e regras como `.sx-slide[data-state~="erro"] .agulha { transform: translateY(170px) }`.
+
+- Peças que se movem: `transform-box: view-box` e `transform-origin` em px do `viewBox`.
+- Revelar uma área (líquido subindo, parede escavada): `clip-path: inset(…)` com transição.
+- Rotação de lima, broca ou parafuso: traço tracejado com `stroke-dashoffset` em loop, ou um zigue-zague periódico que desliza dentro de um `clipPath`.
+- Estados se acumulam (o passo 2 ainda tem `erro`): regras do passo seguinte vêm depois no CSS e sobrescrevem.
+- Desligue tudo no PDF e com movimento reduzido: `.sx-print .sim *, .sx-reduced .sim * { transition: none !important; animation: none !important; }` (o estado final aparece direto).
+- Assentamento: uma simulação pode passar de 1,5 s (até ~2,3 s) porque conta uma sequência de causa e efeito; diga isso nas notas.
 
 ## Portal (mergulho numa lente)
 

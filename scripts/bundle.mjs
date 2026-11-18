@@ -63,6 +63,18 @@ if (!args['no-images']) {
   html = html.replace(/style=(["'])([^"']*url\([^"']*)\1/gi, (m, q, style) => `style=${q}${inlineCssUrls(style, dir)}${q}`);
 }
 
+// 3D scenes: the engine loads Three.js from vendor/three.src.js next to slidex.js, which no
+// longer exists once inlined — so inline that file too, before the engine, and it works offline.
+if (/data-scene=/.test(html) && !html.includes('data-src="vendor/three.src.js"')) {
+  const engineSrc = (readFileSync(file, 'utf8').match(/<script\b[^>]*src=["']([^"']*slidex\.js)["']/i) || [])[1];
+  const three = engineSrc && path.resolve(dir, path.dirname(engineSrc), 'vendor/three.src.js');
+  if (three && existsSync(three)) {
+    const js = readFileSync(three, 'utf8').replace(/<\/script/gi, '<\\/script');
+    html = html.replace(/<script\s+data-src="[^"]*slidex\.js"/i, (m) => `<script data-src="vendor/three.src.js">\n${js}\n</script>\n${m}`);
+    inlined++;
+  }
+}
+
 writeFileSync(out, html);
 const kb = Math.round(Buffer.byteLength(html) / 1024);
 console.log(`Arquivo único gerado: ${out} (${kb} KB, ${inlined} recursos embutidos)`);

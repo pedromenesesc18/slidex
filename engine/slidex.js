@@ -18,6 +18,9 @@
  *   data-depth="0.5"         → pointer parallax layer inside .sx-parallax
  *   video[data-scrub="pointer"] → video time follows the pointer (character tracking)
  *   data-scene="name"        → Three.js scene registered with Slidex.scene(name, setup)
+ *   data-camera="state: 61% 31% 2.2; other: 40% 50% 1.6"
+ *                            → camera dive: while the slide has that state, the element zooms so
+ *                              the focus point (in % of the element) lands at the slide centre
  *   data-tilt                → 3D parallax tilt following the pointer
  *   data-fit                 → shrink text until it fits its box
  *   class="sx-math"          → TeX rendered with KaTeX (loaded on demand)
@@ -36,6 +39,8 @@
   const params = new URLSearchParams(location.search);
   const PRINT = params.has('print');
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Where this file lives: local vendor files (Three.js) are looked up next to it.
+  const ENGINE_DIR = ((document.currentScript && document.currentScript.src) || '').replace(/[^/]*$/, '');
 
   const EASE = {
     out: 'cubic-bezier(0.16, 1, 0.3, 1)',
@@ -256,8 +261,9 @@
       prop: el.dataset.track,
       values: (el.dataset.values || '').split('|').map((v) => v.trim()),
     }));
+    const cameras = $$('[data-camera]', slide).map((el) => ({ el, shots: parseShots(el.dataset.camera) }));
     return {
-      slide, index, groups, states, baseState, tracks,
+      slide, index, groups, states, baseState, tracks, cameras,
       steps: stepNumbers.length,
       notes: slide.querySelector('.sx-notes'),
     };
@@ -515,6 +521,57 @@
       applyTrack(t.el, t.prop, v, instant);
     });
     sceneStep(m, s, instant);
+    m.cameras.forEach((c) => aimCamera(c, m.slide, instant));
+  }
+
+  // ---------------------------------------------------------------- camera dive
+  // data-camera="state: fx fy zoom; …" — the last listed shot whose state the slide has wins.
+  function parseShots(spec) {
+    return spec.split(';').map((part) => {
+      const [state, rest = ''] = part.split(':').map((x) => x.trim());
+      const [fx = '50%', fy = '50%', z = '2'] = rest.split(/\s+/);
+      return state ? { state, fx: parseFloat(fx) / 100, fy: parseFloat(fy) / 100, z: Number(z) } : null;
+    }).filter(Boolean);
+  }
+
+  // Untransformed box of el in slide coordinates (the offset chain ignores transforms).
+  function layoutBox(el, slide) {
+    let x = 0;
+    let y = 0;
+    let n = el;
+    while (n && n !== slide) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+    return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+  }
+
+  function aimCamera(c, slide, instant) {
+    if (PRINT) return; // the PDF/handout shows the whole picture, not the close-up
+    const states = (slide.dataset.state || '').split(/\s+/);
+    const shot = c.shots.filter((sh) => states.includes(sh.state)).pop();
+    let to = 'none';
+    let z = 1;
+    if (shot) {
+      const b = layoutBox(c.el, slide);
+      z = shot.z;
+      const tx = W / 2 - b.x - z * shot.fx * b.w;
+      const ty = H / 2 - b.y - z * shot.fy * b.h;
+      to = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${z})`;
+    }
+    if ((c.to || 'none') === to) return;
+    const from = c.to || 'none';
+    const fromZ = c.z || 1;
+    c.to = to;
+    c.z = z;
+    c.el.style.transformOrigin = '0 0';
+    c.el.style.transform = to === 'none' ? '' : to;
+    c.el.style.setProperty('--sx-zoom', String(z));
+    c.el.classList.toggle('sx-dived', z !== 1);
+    if (c.anim) c.anim.cancel();
+    if (instant || REDUCED || PRINT) return;
+    // A camera move: slow in, slow out, long enough to read as travel rather than a jump.
+    c.anim = c.el.animate(
+      [{ transform: from, '--sx-zoom': fromZ }, { transform: to, '--sx-zoom': z }],
+      { duration: Number(c.el.dataset.cameraDuration || 1300), easing: EASE.inOut },
+    );
   }
 
   function applyTrack(el, prop, value, instant) {
@@ -607,7 +664,9 @@
   }
 
   // ---------------------------------------------------------------- 3D scenes (Three.js, on demand)
-  const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+  // Local copy first (engine/vendor/three.src.js: works offline, in the classroom), then the CDN.
+  // A deck can point elsewhere with <main class="sx-deck" data-three="module url">.
+  const THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
   const sceneDefs = new Map();
   const sceneInstances = [];
   let threeModule = null;
@@ -617,7 +676,31 @@
   function loadThree() {
     if (threeModule) return Promise.resolve(threeModule);
     if (!threeLoading) {
-      threeLoading = import(THREE_URL).then((m) => { threeModule = m; return m; }).catch((err) => {
+      // Module source as a string (vendor/three.src.js, a classic script) imported from a Blob:
+      // module scripts cannot load from file://, a Blob can — the deck works offline.
+      const fromSource = () => {
+        const url = URL.createObjectURL(new Blob([window.SLIDEX_THREE_SRC], { type: 'text/javascript' }));
+        return import(url);
+      };
+      const viaScript = () => new Promise((resolve, reject) => {
+        if (window.SLIDEX_THREE_SRC) { resolve(); return; }
+        const tag = document.createElement('script');
+        tag.src = `${ENGINE_DIR}vendor/three.src.js`;
+        tag.onload = resolve;
+        tag.onerror = reject;
+        document.head.appendChild(tag);
+      }).then(fromSource);
+      const loaders = [
+        window.SLIDEX_THREE_SRC && fromSource,
+        deck.dataset.three && (() => import(deck.dataset.three)),
+        ENGINE_DIR && viaScript,
+        () => import(THREE_CDN),
+      ].filter(Boolean);
+      const tryNext = (i) => loaders[i]().catch((err) => {
+        if (i + 1 < loaders.length) return tryNext(i + 1);
+        throw err;
+      });
+      threeLoading = tryNext(0).then((m) => { threeModule = m; return m; }).catch((err) => {
         console.warn('[slidex] Three.js não carregou:', err);
         return null;
       });
@@ -644,7 +727,7 @@
       const camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.1, 200);
       const inst = {
         host, slide, renderer, scene, camera, THREE,
-        frames: [], steps: [], step: 0, t0: performance.now(), visible: false,
+        frames: [], steps: [], enters: [], step: 0, t0: performance.now(), visible: false,
         css: (name) => getComputedStyle(slide).getPropertyValue(name).trim(),
       };
       const api = {
@@ -657,6 +740,8 @@
         damp: (x, target, tau, dt) => target + (x - target) * Math.exp(-dt / Math.max(tau, 1e-4)),
         reduced: REDUCED,
         onStep: (fn) => inst.steps.push(fn),
+        // fn(instant): the slide was just entered (instant = no entrance motion: jump, print, reduced)
+        onEnter: (fn) => inst.enters.push(fn),
         get step() { return inst.step; },
         get print() { return PRINT; },
       };
@@ -668,6 +753,7 @@
       const s = PRINT ? m.steps : (slides.indexOf(slide) === current ? step : 0);
       inst.step = s;
       inst.steps.forEach((fn) => fn(s, true));
+      if (PRINT || slides.indexOf(slide) === current) inst.enters.forEach((fn) => fn(true));
       renderScene(inst, performance.now());
     });
     if (!sceneLoop && !PRINT) sceneLoop = requestAnimationFrame(sceneTick);
@@ -923,7 +1009,7 @@
     }
     const animate = !instant && step === 0;
     setSlideState(m, step, animate, delay);
-    onEnterSlide(m);
+    onEnterSlide(m, !animate);
     updateUI();
     syncHash();
     document.dispatchEvent(new CustomEvent('slidex:change', { detail: { index, step } }));
@@ -966,8 +1052,11 @@
   }
 
   // ---------------------------------------------------------------- per-slide hooks
-  function onEnterSlide(m) {
+  function onEnterSlide(m, instant) {
     $$('[data-fit]', m.slide).forEach(fitText);
+    sceneInstances.forEach((inst) => {
+      if (inst.slide === m.slide) inst.enters.forEach((fn) => fn(instant || REDUCED || PRINT));
+    });
     $$('video[data-autoplay]', m.slide).forEach((v) => { v.currentTime = 0; v.play().catch(() => {}); });
   }
 
@@ -1193,7 +1282,7 @@
     model.forEach((m) => {
       m.groups.forEach((els) => els.forEach((el) => { showFinal(el); }));
       applyStepEffects(m, m.steps, true);
-      onEnterSlide(m);
+      onEnterSlide(m, true);
     });
     current = 0;
   } else {

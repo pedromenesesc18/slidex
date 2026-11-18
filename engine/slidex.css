@@ -753,6 +753,11 @@ html:not(.sx-print) .sx-slide:not(.sx-static) :is([data-anim], [data-step], [dat
 .sx-reacts { transition: transform 1.1s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.8s ease, filter 0.8s ease, clip-path 1.1s cubic-bezier(0.65, 0, 0.35, 1); }
 .sx-print .sx-reacts, .sx-reduced .sx-reacts { transition: none; }
 
+/* Camera dive (data-camera): the element travels above its neighbours. --sx-zoom is animated
+   with the move, so children can keep their screen size: border-width: calc(4px / var(--sx-zoom)). */
+@property --sx-zoom { syntax: '<number>'; inherits: true; initial-value: 1; }
+[data-camera] { position: relative; z-index: 2; }
+
 /* ------------------------------------------------------------------ backgrounds */
 .sx-bg-accent {
   --sx-bg: var(--sx-accent-bg, var(--sx-accent));
