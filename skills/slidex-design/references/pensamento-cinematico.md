@@ -1,0 +1,128 @@
+# Pensamento cinematográfico — como inventar o movimento certo para cada assunto
+
+Este é o documento mais importante do modo overdrive. Ele não traz efeitos prontos: traz o jeito de chegar neles. Cada assunto pede uma solução própria; a lente de borracha que estica sobre o dente só fazia sentido porque a aula era sobre isolamento. Em finanças, histologia ou direito, a resposta será outra — e tem de nascer do assunto, não de uma receita.
+
+`receitas.md` mostra soluções que já existem. Use-as para aprender a **técnica de execução**, nunca como cardápio de efeitos.
+
+---
+
+## 1. O efeito é uma explicação, não um enfeite
+
+Antes de pensar em 3D ou animação, responda por escrito, para cada slide importante:
+
+1. **O que o público precisa entender aqui?** (uma frase, tirada do original)
+2. **O que é difícil de entender só lendo?** (o invisível, o espacial, o temporal, o contraintuitivo, a diferença sutil)
+3. **O que, se ele visse acontecer, tornaria isso óbvio?**
+
+A resposta da pergunta 3 é o efeito. Se não houver resposta boa, o slide fica simples — e isso é uma decisão, não uma falha.
+
+| O original diz | O difícil de entender | O que tornaria óbvio (o que fizemos) |
+|---|---|---|
+| "Minimiza a contaminação" | Por que um pedaço de borracha protege? | Ver saliva subir e **bater** numa barreira que cede e devolve |
+| "Fadiga cíclica" × "torção" | A diferença entre duas fraturas que parecem iguais no raio X | Ver uma quebrar **sem deformar** e a outra **se deformar antes** de quebrar |
+| "Grampo – Arco + Lençol" | O que a notação quer dizer na mão do dentista | Ver as mesmas peças **se montarem em ordens diferentes** |
+| "Irrigue a 3 mm aquém do ápice" | O que acontece se não fizer | Ver o irrigante ficar no canal… e, no clique, **passar** para os tecidos |
+
+## 2. Ache o verbo do slide
+
+Todo conteúdo tem um verbo escondido. O verbo decide o movimento.
+
+- **proteger, barrar, separar** → algo tenta passar e não passa (colisão, rebote)
+- **montar, encaixar, compor** → peças que se aproximam numa ordem (vista explodida → montada)
+- **quebrar, falhar, romper** → tensão que cresce, deformação, ruptura, fragmento
+- **fluir, escoar, espalhar, difundir** → partículas, fluxo, mancha que cresce
+- **transformar, converter** → um estado que vira outro (morph, cor, forma)
+- **comparar, escolher** → dois lados simultâneos, a diferença destacada
+- **acumular, crescer, compor juros** → algo que empilha e acelera
+- **ordenar, seguir etapas** → avanço com memória do que veio antes (rolo, trilho)
+- **alertar, proibir** → interrupção do ritmo da aula (cor, som visual, carimbo)
+- **revelar, achar, diagnosticar** → câmera que se aproxima do detalhe que estava ali
+
+Se o verbo é "listar", procure o verbo de cada item: "três razões" quase sempre são três eventos diferentes.
+
+## 3. Escolha o meio pelo que precisa ser visto
+
+| O que precisa ser visto | Meio | Por quê |
+|---|---|---|
+| Forma no espaço, encaixe, ordem de montagem, um objeto que acompanha a aula | **3D** (Three.js) | Profundidade e rotação mostram o que o desenho esconde |
+| Forças, comportamento, causa e efeito contínuos | **Simulação** (canvas 2D, física simples) | O público vê a regra agindo, não o resultado desenhado |
+| Mecanismo com partes e estados claros, certo × errado | **SVG por estado** | Nitidez de diagrama, controle exato de cada clique |
+| A mão real, a textura real, a técnica executada | **Vídeo** (por capítulos) | Nada substitui a demonstração real |
+| Um achado numa imagem real | **Câmera** (`data-camera`) | Leva o olho para onde o professor apontaria |
+| Uma ideia, um número, uma frase-chave | **Tipografia e ritmo** | Às vezes o "uau" é o silêncio de um slide limpo |
+
+**Escada de fidelidade:** esquema → esquemático com profundidade → simulado → realista. Suba só o que a afirmação exige. O dente da aula de endodontia é translúcido e estilizado porque mostra o canal; a pinça precisou ser realista porque o público a usa todo dia e reconhece o erro na hora.
+
+## 4. Procure o fio condutor
+
+Pergunte: existe **um objeto ou sistema** que atravessa a aula inteira? Se sim, ele merece continuidade: o mesmo mundo, a mesma câmera, slide após slide. O público passa a "morar" nele e reconhece cada peça quando ela volta. Exemplos de fios possíveis:
+
+- Odontologia: o dente; o kit; a arcada.
+- Biologia: a célula que muda de fase; o órgão em camadas.
+- Engenharia: a estrutura que recebe carga; a máquina que se desmonta.
+- Finanças: o balanço que se reorganiza; o fluxo de caixa como um rio.
+- Produto: o próprio produto, explodido nas partes que cada slide explica.
+- Direito/processo: o documento que percorre as etapas e ganha carimbos.
+
+Sem fio natural, não force um: use soluções locais por seção.
+
+## 5. Gere alternativas antes de construir
+
+Para cada momento importante, escreva **três ideias diferentes** (meios diferentes, ambições diferentes) e avalie:
+
+- **Explica?** O efeito responde à pergunta 2 da seção 1?
+- **É fiel?** Mostra só o que o original afirma? (nada de mecanismo inventado)
+- **É reconhecível?** Quem trabalha com aquilo vai achar "certo"? (instrumentos, anatomia, gráficos de verdade)
+- **Cabe no ritmo?** Um "uau" por seção; o resto respira.
+- **Sobrevive?** Funciona offline, no PDF, com movimento reduzido, no notebook do apresentador?
+
+Escolha a que ganha em "explica" e "reconhecível"; espetáculo é critério de desempate.
+
+## 6. Componha com primitivas, não com efeitos prontos
+
+O que se reutiliza são os **tijolos**, não as soluções. Combine-os para o assunto:
+
+**Forma (3D):** perfil girado (`LatheGeometry`: dente, frasco, coluna), tubo por uma curva (`TubeGeometry`: fio, haste, vaso, lima), chapa recortada (`ExtrudeGeometry`: peça plana, engrenagem), superfície deformada na CPU (tecido, membrana, terreno, líquido), instâncias (`InstancedMesh`: células, grãos, multidão), material de vidro com borda brilhante (fresnel) para "ver dentro".
+
+**Movimento:** interpolação com curva (tween), aproximação amortecida (`damp`: câmera, foco), mola (overshoot de encaixe), equação da onda (corda, membrana, ondulação), partículas com gravidade e colisão, corpo rígido simples (cai, quica, assenta), máquina de estados por passo (`onSlide`/`data-state`), sequências com atraso (etapas).
+
+**Encenação:** tomada (posição, alvo), deslocamento de lente (objeto de um lado, texto do outro), foco (o que não importa some), vista explodida ↔ montada, revelação por máscara (`clip-path`), câmera que entra na imagem, transição que continua o movimento (portal, voo), "estado assentado" para PDF.
+
+**2D:** `transform-box: view-box` para girar peças de SVG, `clip-path` para líquido que sobe ou parede que é escavada, `stroke-dashoffset` para rotação e fluxo, nomes de `@keyframes` diferentes por passo para reanimar, canvas com física para muitos elementos.
+
+**Ritmo:** entrada curta; o clique responde em menos de 150 ms; a ação mostra causa → efeito com uma pausa entre eles (o grampo desce… e **fecha**); o fim assenta e fica legível.
+
+## 7. Realismo vem da referência, não da memória
+
+Quando o objeto existe no mundo do público (instrumento, aparelho, peça, tecido), **peça ou procure a foto de referência** e liste as partes visíveis antes de modelar. O primeiro modelo "genérico" da pinça (um X de tesoura) foi recusado por quem a usa; o segundo só funcionou depois de listar: bicos longos com pontas dobradas e estriadas, articulação com parafuso, mola, trava, cabo em anel. E mostre o **uso real** (a pinça segura pelos furos, aperta, abre o grampo, leva, solta), não só o objeto parado.
+
+## 8. Veja, não imagine
+
+Nenhuma ideia está pronta antes de ser vista no meio e no fim do movimento (`scripts/frames.mjs`). Os problemas reais aparecem só assim: câmera perto demais, peça cortada, texto sobre o objeto, diferença que não se vê, animação que "já aconteceu", cor que some no fundo. Planeje 2–4 rodadas por momento "uau".
+
+## 9. Erros de raciocínio que derrubam o resultado
+
+- **Efeito sem verbo**: partículas "porque fica bonito". Corte.
+- **Receita transplantada**: usar a membrana elástica numa aula de contabilidade porque deu certo na de odontologia. Volte à seção 1.
+- **Mecanismo inventado**: animar um processo que o original não descreve (ou descreve diferente). Pergunte ao autor.
+- **Realismo desigual**: um objeto realista ao lado de um esquemático mal resolvido chama atenção para o erro.
+- **Tudo é "uau"**: sem slides calmos, nada impressiona.
+- **Esquecer o pior caso**: sem internet, no PDF, com movimento reduzido, num projetor fraco (fontes ≥ 20 px, contraste).
+
+---
+
+## Exercícios de raciocínio (assuntos diferentes, soluções diferentes)
+
+**Finanças — "juros compostos".** Verbo: acumular e acelerar. O difícil: a curva parece reta no começo. Ideia: moedas (instâncias 3D) empilhando por ano, a pilha dos juros sobre juros em outra cor, câmera que recua conforme cresce; o clique adianta 10 anos. Alternativa 2D: gráfico que se desenha com o eixo reescalando. Escolha pelo público.
+
+**Biologia — "mitose".** Fio condutor: a mesma célula. Verbo: transformar e separar. Ideia: célula translúcida (fresnel) com cromossomos (tubos), cada clique uma fase; fusos como linhas que puxam; a membrana estrangula na citocinese (superfície deformada).
+
+**Engenharia — "flambagem de pilar".** Verbo: falhar. O difícil: a falha é súbita. Ideia: pilar 3D com carga que cresce (seta e número), deformação lateral pequena que dispara de repente; comparar pilar curto × longo lado a lado.
+
+**Direito — "fases do processo".** Sem objeto físico: o fio é o documento. Ideia: o processo como uma folha que percorre um trilho (sx-reel adaptado), ganhando carimbos e prazos; o recurso volta uma etapa com movimento de retorno.
+
+**Pitch — "tração".** Verbo: crescer e provar. Ideia: o número que gira até o valor (odômetro), o gráfico que se transforma no próximo (morph), clientes como pontos que acendem num mapa. Aqui o 3D quase nunca é a resposta.
+
+**Química — "solubilidade".** Verbo: difundir. Ideia: simulação 2D de partículas que se espalham num copo; temperatura no clique muda a velocidade e a quantidade dissolvida.
+
+Repare: nenhuma dessas usa o lençol, a pinça ou o dente. O que se repete é o raciocínio: pergunta → verbo → meio → fio → alternativas → primitivas → referência → ver.

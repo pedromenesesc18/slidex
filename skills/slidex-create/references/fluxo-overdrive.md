@@ -4,6 +4,8 @@ O processo que transformou "Acidentes na Endodontia" e "Isolamento Absoluto" (PD
 
 **Princípio:** extravagância a serviço do conteúdo. Nenhum fato novo entra; cada efeito mostra uma ideia que **já está** no original (a razão, a definição, a ordem, o cuidado). Efeito sem ideia por trás sai.
 
+**O coração do fluxo é inventar, não copiar.** Leia `slidex-design/references/pensamento-cinematico.md` antes de tudo: cada assunto pede movimento e 3D próprios. As receitas são exemplos de execução para consultar *depois* de ter a ideia.
+
 ## 1. Ler o material (inventário)
 
 ```bash
@@ -20,9 +22,15 @@ Pergunte: **qual objeto ou sistema atravessa a aula?** (o dente; o kit lençol +
 - **Mundo 3D persistente** (`sx-world`) quando a aula fala das partes e de como se juntam: as peças aparecem separadas nos slides de material e se montam nos slides de técnica — o público reconhece o que viu antes. Template: `templates/world/mundo.js`.
 - **Objeto-guia por capítulo** (`data-scene` em cada abertura) quando a aula é uma sequência de etapas sobre o mesmo objeto.
 
-## 3. Mapear cada slide a uma receita
+## 3. Inventar a solução de cada slide
 
-Use a tabela de `slidex-design/references/receitas.md` (conteúdo → receita). Escreva em `DIRECAO.md`, slide a slide: o que o original diz, a receita, o que acontece em cada clique, a transição. Regras:
+Para cada slide, siga `pensamento-cinematico.md` e escreva em `DIRECAO.md`:
+1. **O que o público precisa entender** (frase do original) e **o que é difícil** de entender lendo.
+2. **O verbo** do slide (proteger, montar, quebrar, fluir, comparar, ordenar, alertar, revelar…).
+3. **Três ideias** com meios diferentes (3D, simulação, SVG por estado, vídeo, câmera, tipografia) e a escolhida, com o porquê (explica? é fiel? é reconhecível? cabe no ritmo? sobrevive offline/PDF?).
+4. **As primitivas** que vai combinar (forma, movimento, encenação) e o que acontece em cada clique.
+5. A transição e a ligação com o slide anterior.
+Só então consulte `receitas.md` para a técnica de execução parecida, se houver. Regras:
 - **Um "uau" por seção**; entre eles, slides limpos.
 - Transições escolhidas pelo sentido (portal pelos anéis da capa para "entrar" no assunto; cubo entre duas vitrines; zoom no alerta; desfoque para o vídeo; morph do título entre slides irmãos).
 - Mantenha a identidade do original (cores, motivos como os anéis da capa) num palco escuro; o tema dá tipografia e tokens.

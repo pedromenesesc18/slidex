@@ -108,7 +108,7 @@ Corrija e rode o QA de novo. Repita até zerar erros e não haver problema visua
 
 ## Modo overdrive (impressionar)
 
-Quando o usuário pede extravagância, "uau", "impressionar", "nível keynote", ou transformar uma apresentação simples numa experiência: siga `references/fluxo-overdrive.md` (comando `/slidex:overdrive`). Ele acrescenta ao fluxo acima o fio condutor 3D, o mapa conteúdo → receita, o ciclo ver → corrigir com `scripts/frames.mjs`, os portões (`snapshot`, `clickthrough`, offline) e as perguntas de validação ao autor.
+Quando o usuário pede extravagância, "uau", "impressionar", "nível keynote", ou transformar uma apresentação simples numa experiência: siga `references/fluxo-overdrive.md` (comando `/slidex:overdrive`). O centro é inventar a solução de cada assunto com `slidex-design/references/pensamento-cinematico.md`, não copiar efeitos de outros decks. Ele acrescenta ao fluxo acima o fio condutor 3D, o mapa conteúdo → receita, o ciclo ver → corrigir com `scripts/frames.mjs`, os portões (`snapshot`, `clickthrough`, offline) e as perguntas de validação ao autor.
 
 ## Editar um deck Slidex existente
 

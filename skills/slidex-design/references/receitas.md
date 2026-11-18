@@ -1,10 +1,14 @@
-# Receitas de "uau" — código real que já funcionou
+# Receitas — exemplos de execução (não cardápio)
 
-Cada receita saiu de um deck entregue e aprovado (aulas de Endodontia e de Isolamento Absoluto). O código está em `receitas/`; os componentes que viraram genéricos estão no engine (`cinematic.md`). Use como ponto de partida: copie, troque o objeto do tema, ajuste e **veja** (`scripts/frames.mjs`).
+> **Leia antes `pensamento-cinematico.md`.** A solução de cada slide nasce do assunto: da pergunta "o que, se o público visse acontecer, tornaria isto óbvio?". Estas receitas são respostas que já demos a assuntos específicos (Endodontia, Isolamento Absoluto). Servem para aprender a **técnica de execução** (como montar um mundo persistente, uma membrana com física, um mecanismo SVG por passo) e as armadilhas — não para transplantar o efeito para outro assunto.
 
-## Do conteúdo à receita
+O código está em `receitas/`; os componentes genéricos estão no engine (`cinematic.md`).
 
-| O conteúdo do slide | Receita | Arquivo / recurso |
+## Como os exemplos nasceram (raciocínio → execução)
+
+A tabela mostra o caminho de cada exemplo: o tipo de conteúdo, a solução que **aquele assunto** pediu e onde está o código. Para outro assunto, refaça o raciocínio; a técnica é que se reaproveita.
+
+| O conteúdo do slide | O que fizemos naquele assunto | Arquivo / recurso |
 |---|---|---|
 | Um objeto ou sistema que atravessa a aula (kit, produto, órgão, máquina) | **Mundo 3D persistente**: cada slide é uma tomada; a transição é um voo de câmera; as peças se montam e se separam | `templates/world/mundo.js` (genérico) · `receitas/isolamento-mundo.js` (molar + lençol + grampo + arco + pinça) |
 | Etapas de um processo, uma por capítulo | **Objeto-guia por capítulo**: a mesma cena 3D em cada abertura, mostrando a etapa | `receitas/objeto-guia-dente.js` (`data-etapa`) |

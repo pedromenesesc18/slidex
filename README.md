@@ -37,7 +37,7 @@ Requisitos: Node 18+. Para o QA visual e a exportação em PDF, Playwright (`npm
 
 ### Modo overdrive
 
-`/slidex:overdrive` transforma uma apresentação simples numa aula que impressiona, sem inventar conteúdo: um mundo 3D contínuo atrás da aula (cada slide é uma tomada; a troca de slide é um voo de câmera), simulações físicas e mecanismos que acontecem a cada clique, vídeo cortado por capítulos, vitrine, carrossel 3D e passo a passo rolante. O fluxo (`skills/slidex-create/references/fluxo-overdrive.md`) inclui o ciclo ver → corrigir com quadros ao vivo e os portões de qualidade. Ferramentas:
+`/slidex:overdrive` transforma uma apresentação simples numa aula que impressiona, sem inventar conteúdo: um mundo 3D contínuo atrás da aula (cada slide é uma tomada; a troca de slide é um voo de câmera), simulações físicas e mecanismos que acontecem a cada clique, vídeo cortado por capítulos, vitrine, carrossel 3D e passo a passo rolante. O centro do modo é um jeito de pensar, não um cardápio de efeitos: `skills/slidex-design/references/pensamento-cinematico.md` ensina a inventar a animação certa para cada assunto (a pergunta que o efeito responde, o verbo do slide, o meio, o fio condutor, alternativas, primitivas, referência real, ver e corrigir). O fluxo (`skills/slidex-create/references/fluxo-overdrive.md`) inclui o ciclo ver → corrigir com quadros ao vivo e os portões de qualidade. Ferramentas:
 
 | Script | Para quê |
 |---|---|
