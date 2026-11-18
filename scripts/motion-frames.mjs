@@ -89,9 +89,19 @@ inventory.forEach((a) => {
 });
 
 // 5. Quadros: tempos pedidos + assentado.
-for (const t of [...times, Math.ceil(settled) + 50]) {
-  await page.evaluate((t) => window.__sxFrozen.forEach((a) => { a.currentTime = t; }), t);
-  await page.waitForTimeout(60);
+const settledT = Math.ceil(settled) + 50;
+for (const t of [...times, settledT]) {
+  if (t === settledT) {
+    // The settled frame finishes the animations for real, so their completion callbacks run
+    // (e.g. SVG arrowheads restored after a draw). Seeking alone leaves them pending.
+    await page.evaluate(() => window.__sxFrozen.forEach((a) => {
+      if (a.effect && a.effect.getTiming().iterations !== Infinity) a.finish(); else a.currentTime = 0;
+    }));
+    await page.waitForTimeout(150);
+  } else {
+    await page.evaluate((t) => window.__sxFrozen.forEach((a) => { a.currentTime = t; }), t);
+    await page.waitForTimeout(60);
+  }
   await page.screenshot({ path: path.join(out, `t${String(t).padStart(4, '0')}.png`) });
 }
 await browser.close();
