@@ -1,4 +1,6 @@
 // Receita Slidex (exemplo de calibração fora das aulas de odontologia). Leia receitas.md antes de adaptar.
+// CONTEÚDO DO EXEMPLO — não copie: capital, taxa e prazo (R$ 1.000 a 10% ao ano) são números de
+//   exemplo; num deck real eles vêm do material, e só eles. A TÉCNICA está no bloco abaixo.
 // Juros compostos — colunas do saldo ano a ano (capital · juros simples · juros sobre juros) num canvas 2D.
 // O que explica é a ESCALA: enquanto as colunas sobem, o eixo y reescala (a câmera recua) e as
 // colunas antigas encolhem; a reta tracejada dos juros simples achata e a faixa laranja domina.

@@ -1,4 +1,29 @@
-<!-- Receita Slidex: trecho real de deck (CSS do <style> + HTML do slide). Adapte nomes, cores e textos. -->
+<!-- Receita Slidex: trecho real de deck (CSS do <style> + HTML do slide). Adapte nomes, cores e textos.
+
+  TÉCNICA (reaproveitável)
+  · O estado do slide (data-state, acumulado pelos data-step) dirige cada peça do SVG por CSS.
+  · transform-box: view-box nas peças que se movem (transform-origin em px do viewBox).
+  · Rotação contínua de um instrumento: traço tracejado com stroke-dashoffset em laço, ou um
+    zigue-zague que desliza dentro de um clipPath (parafuso, rosca).
+  · Pulso alternado entre duas setas: a mesma animação com atraso negativo de meio período.
+  · Ruptura: o trecho se separa (translate) + faísca (escala 0,3 → 1,6 com opacidade).
+  · Escavar ou preencher: clip-path: inset(...) animado; caminho que se desenha: pathLength="1"
+    + stroke-dashoffset 1 → 0.
+  · Erro × certo no mesmo desenho: o mesmo instrumento muda de posição pelo estado; a marca do erro
+    some quando o estado "certo" entra.
+  · Líquido que sobe e mancha que cresce: clip-path com @keyframes + scale com transform-origin.
+  · PDF e movimento reduzido: .sx-print / .sx-reduced desligam transições e animações; o estado
+    final de cada slide tem de ser legível sozinho.
+  · Cor do que muda nunca igual ao fundo (um vermelho sobre outro vermelho sumiu).
+
+  CONTEÚDO DO EXEMPLO — não copie
+  Os textos, rótulos, números e causas da aula de origem foram trocados por marcadores «…» de
+  propósito: na calibração, quem leu esta receita levou junto os fatos daquela aula (um modo de
+  falha com setas de forças, a causa mecânica dele, uma distância em mm) para uma aula que não dizia
+  nada disso. O que estava aqui eram três slides de uma aula de Endodontia: dois modos de falha de
+  um instrumento lado a lado, um erro de trajeto × o caminho certo, e um limite de distância com o
+  erro de passar dele. No seu deck, cada palavra, número, seta de força e causa vem do SEU
+  original; uma diferença que ele não afirma vira pergunta ao autor, não animação. -->
 <style>
     /* Simulações em SVG: o estado do slide (data-state) dirige cada peça */
     .sim * { transition: transform 1s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.5s ease, stroke 0.5s ease, stroke-dashoffset 1.2s cubic-bezier(0.65, 0, 0.35, 1), clip-path 1s cubic-bezier(0.65, 0, 0.35, 1); }
@@ -9,82 +34,83 @@
     @keyframes faisca { 0% { opacity: 0; transform: scale(0.3); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.6); } }
     .sx-print .sim *, .sx-reduced .sim * { transition: none !important; animation: none !important; }
 
-    /* 19 · 3 mm: agulha a 3 mm × agulha presa no ápice com pressão */
-    .sim-3mm .fluxo { animation: fluxo 0.9s linear infinite; }
-    .sim-3mm.sx-active .irr { animation: sobe 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.5s both; }
-    .sim-3mm .pressao, .sim-3mm .rotulo-erro, .sim-3mm .desce { opacity: 0; }
-    .sim-3mm .mancha { transform-origin: 380px 724px; transform: scale(0); transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.6s; }
-    .sim-3mm[data-state~="erro"] .agulha { transform: translateY(170px); }
-    .sim-3mm[data-state~="erro"] :is(.cota, .fluxo) { opacity: 0; }
-    .sim-3mm[data-state~="erro"] .pressao { opacity: 1; }
-    .sim-3mm[data-state~="erro"] .desce { opacity: 1; transition-delay: 0.5s; }
-    .sim-3mm[data-state~="erro"] .mancha { transform: scale(1); }
-    .sim-3mm[data-state~="erro"] .rotulo-erro { opacity: 1; transition-delay: 1.3s; }
-    .sim-3mm .desce { animation: fluxo 0.7s linear infinite reverse; }
-    .sim-3mm .texto-erro { color: var(--sx-inverse-text); }
+    /* C · Limite de distância: instrumento no limite × instrumento além dele (o erro) */
+    .sim-limite .fluxo { animation: fluxo 0.9s linear infinite; }
+    .sim-limite.sx-active .liquido { animation: sobe 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.5s both; }
+    .sim-limite .forca, .sim-limite .rotulo-erro, .sim-limite .desce { opacity: 0; }
+    .sim-limite .mancha { transform-origin: 380px 724px; transform: scale(0); transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.6s; }
+    .sim-limite[data-state~="erro"] .instrumento { transform: translateY(170px); }
+    .sim-limite[data-state~="erro"] :is(.cota, .fluxo) { opacity: 0; }
+    .sim-limite[data-state~="erro"] .forca { opacity: 1; }
+    .sim-limite[data-state~="erro"] .desce { opacity: 1; transition-delay: 0.5s; }
+    .sim-limite[data-state~="erro"] .mancha { transform: scale(1); }
+    .sim-limite[data-state~="erro"] .rotulo-erro { opacity: 1; transition-delay: 1.3s; }
+    .sim-limite .desce { animation: fluxo 0.7s linear infinite reverse; }
+    .sim-limite .texto-erro { color: var(--sx-inverse-text); }
 
-    /* 9 · Fadiga e torção: a lima gira até fraturar */
-    .fratura-sim .gira { animation: fluxo 0.6s linear infinite; }
+    /* A · Dois modos de falha lado a lado: o instrumento gira até romper */
+    .falha-sim .gira { animation: fluxo 0.6s linear infinite; }
     @keyframes rosca { to { transform: translateY(80px); } }
-    .fratura-sim .rosca { animation: rosca 0.55s linear infinite; }
-    .fratura-sim .ciclo-t { animation: pulsa 1.1s ease-in-out infinite; }
-    .fratura-sim .ciclo-c { animation: pulsa 1.1s ease-in-out -0.55s infinite; }
-    .fratura-sim .faisca { opacity: 0; transform-origin: var(--fx) var(--fy); }
-    .sx-slide[data-state~="fadiga"] .fadiga .lima-b { transform: translate(10px, 10px); }
-    .sx-slide[data-state~="fadiga"] .fadiga .lima-b .gira { animation: none; }
-    .sx-slide[data-state~="fadiga"] .fadiga :is(.ciclo-t, .ciclo-c) { animation: none; opacity: 0.22; }
-    .sx-slide[data-state~="fadiga"] .fadiga .faisca { animation: faisca 0.7s ease-out 0.15s both; }
-    .torcao .trecho { transform-origin: 260px 302px; transition-duration: 0.8s; }
-    .torcao .trecho { vector-effect: non-scaling-stroke; }
-    .sx-slide[data-state~="torcao"] .torcao .trecho { transform: scale(0.12, 1.5); stroke: #1f2433; stroke-width: 10px; }
-    .sx-slide[data-state~="torcao"] .torcao .sobe { transform: translateY(-58px); transition-delay: 0.85s; }
-    .sx-slide[data-state~="torcao"] .torcao .faisca { animation: faisca 0.7s ease-out 0.85s both; }
+    .falha-sim .rosca { animation: rosca 0.55s linear infinite; }
+    .falha-sim .pulso-1 { animation: pulsa 1.1s ease-in-out infinite; }
+    .falha-sim .pulso-2 { animation: pulsa 1.1s ease-in-out -0.55s infinite; }
+    .falha-sim .faisca { opacity: 0; transform-origin: var(--fx) var(--fy); }
+    .sx-slide[data-state~="falha-a"] .modo-a .parte-b { transform: translate(10px, 10px); }
+    .sx-slide[data-state~="falha-a"] .modo-a .parte-b .gira { animation: none; }
+    .sx-slide[data-state~="falha-a"] .modo-a :is(.pulso-1, .pulso-2) { animation: none; opacity: 0.22; }
+    .sx-slide[data-state~="falha-a"] .modo-a .faisca { animation: faisca 0.7s ease-out 0.15s both; }
+    .modo-b .trecho { transform-origin: 260px 302px; transition-duration: 0.8s; }
+    .modo-b .trecho { vector-effect: non-scaling-stroke; }
+    .sx-slide[data-state~="falha-b"] .modo-b .trecho { transform: scale(0.12, 1.5); stroke: #1f2433; stroke-width: 10px; }
+    .sx-slide[data-state~="falha-b"] .modo-b .sobe { transform: translateY(-58px); transition-delay: 0.85s; }
+    .sx-slide[data-state~="falha-b"] .modo-b .faisca { animation: faisca 0.7s ease-out 0.85s both; }
 
-    /* 11 · Degrau: a lima reta não acompanha a curva */
-    .degrau-sim .lima-reta { transform: translateY(0); }
-    .degrau-sim .gira { animation: fluxo 0.6s linear infinite; }
-    .degrau-sim .cavado { clip-path: inset(0 0 100% 0); }
-    .degrau-sim .patencia { stroke-dasharray: 1; stroke-dashoffset: 1; }
-    .degrau-sim .apice { opacity: 0; transform-origin: 498px 678px; transform: scale(0.2); }
-    .sx-slide[data-state~="erro"] .degrau-sim .lima-reta { transform: translateY(170px); }
-    .sx-slide[data-state~="erro"] .degrau-sim .cavado { clip-path: inset(0); }
-    .sx-slide[data-state~="certo"] .degrau-sim .lima-reta { transform: translateY(-120px); opacity: 0; }
-    .sx-slide[data-state~="certo"] .degrau-sim :is(.cavado, .rotulo-degrau) { opacity: 0; }
-    .sx-slide[data-state~="certo"] .degrau-sim .patencia { stroke-dashoffset: 0; transition-delay: 0.3s; }
-    .sx-slide[data-state~="certo"] .degrau-sim .apice { opacity: 1; transform: scale(1); transition-delay: 1.3s; }
+    /* B · Erro de trajeto × caminho certo: o instrumento reto não acompanha a curva */
+    .trajeto-sim .reta { transform: translateY(0); }
+    .trajeto-sim .gira { animation: fluxo 0.6s linear infinite; }
+    .trajeto-sim .desvio { clip-path: inset(0 0 100% 0); }
+    .trajeto-sim .caminho { stroke-dasharray: 1; stroke-dashoffset: 1; }
+    .trajeto-sim .alvo { opacity: 0; transform-origin: 498px 678px; transform: scale(0.2); }
+    .sx-slide[data-state~="erro"] .trajeto-sim .reta { transform: translateY(170px); }
+    .sx-slide[data-state~="erro"] .trajeto-sim .desvio { clip-path: inset(0); }
+    .sx-slide[data-state~="certo"] .trajeto-sim .reta { transform: translateY(-120px); opacity: 0; }
+    .sx-slide[data-state~="certo"] .trajeto-sim :is(.desvio, .rotulo-desvio) { opacity: 0; }
+    .sx-slide[data-state~="certo"] .trajeto-sim .caminho { stroke-dashoffset: 0; transition-delay: 0.3s; }
+    .sx-slide[data-state~="certo"] .trajeto-sim .alvo { opacity: 1; transform: scale(1); transition-delay: 1.3s; }
 
 </style>
 
-  <!-- 09 · Fadiga × torção -->
+  <!-- A · Dois modos de falha lado a lado -->
   <section class="sx-slide">
-    <h2 class="sx-title" data-anim="rise">Fadiga cíclica ou torção: a curva ou a ponta presa</h2>
+    <h2 class="sx-title" data-anim="rise">«Título do original»</h2>
     <div class="sx-compare">
-      <div class="sx-card causa fadiga" data-anim="left" data-delay="100">
-        <div class="foto esquema-fundo fratura-sim sim">
-          <svg class="sx-diagram" viewBox="0 0 520 380" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Esquema: lima girando no trecho curvo do canal, com setas de tensão no lado externo e de compressão no lado interno da curva">
+      <div class="sx-card causa modo-a" data-anim="left" data-delay="100">
+        <div class="foto esquema-fundo falha-sim sim">
+          <svg class="sx-diagram" viewBox="0 0 520 380" preserveAspectRatio="xMidYMid meet" role="img" aria-label="«Descrição do esquema A, com as palavras do original»">
             <defs>
               <marker id="seta-v" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#c62f2f"/></marker>
               <marker id="seta-c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#5b6475"/></marker>
             </defs>
             <path d="M180 -20 C 180 170, 210 260, 360 340" stroke="#f3e7c9" stroke-width="120" stroke-linecap="round" fill="none"/>
             <path d="M180 -20 C 180 170, 210 260, 360 340" stroke="#c8414b" stroke-width="26" stroke-linecap="round" fill="none"/>
-            <g class="lima-a vb"><path class="gira" d="M180 -20 C 180 122.5, 196.9 208.8, 265.2 274.2" stroke="#8b94a6" stroke-width="8" stroke-dasharray="12 7" fill="none"/></g>
-            <g class="lima-b vb"><path class="gira" d="M265.2 274.2 C 288 296, 316.5 315.5, 352 334" stroke="#8b94a6" stroke-width="8" stroke-dasharray="12 7" fill="none"/></g>
+            <g class="parte-a vb"><path class="gira" d="M180 -20 C 180 122.5, 196.9 208.8, 265.2 274.2" stroke="#8b94a6" stroke-width="8" stroke-dasharray="12 7" fill="none"/></g>
+            <g class="parte-b vb"><path class="gira" d="M265.2 274.2 C 288 296, 316.5 315.5, 352 334" stroke="#8b94a6" stroke-width="8" stroke-dasharray="12 7" fill="none"/></g>
             <path d="M136 30 A 44 13 0 1 0 224 30" stroke="#5b6475" stroke-width="4" fill="none" marker-end="url(#seta-c)"/>
-            <g class="ciclo-c"><path d="M318 168 L 252 204" stroke="#c62f2f" stroke-width="5" marker-end="url(#seta-v)"/><text class="sx-label-sm" x="326" y="160" style="fill:#3a2a12">compressão</text></g>
-            <g class="ciclo-t"><path d="M186 240 L 112 266" stroke="#c62f2f" stroke-width="5" marker-end="url(#seta-v)"/><text class="sx-label-sm" x="20" y="292" style="fill:#3a2a12">tensão</text></g>
-            <text class="sx-label-sm" x="250" y="38" style="fill:#3a2a12">gira</text>
+            <!-- Setas de força só se o SEU original nomeia as forças; senão, apague os dois grupos .pulso-* -->
+            <g class="pulso-2"><path d="M318 168 L 252 204" stroke="#c62f2f" stroke-width="5" marker-end="url(#seta-v)"/><text class="sx-label-sm" x="326" y="160" style="fill:#3a2a12">«força 2»</text></g>
+            <g class="pulso-1"><path d="M186 240 L 112 266" stroke="#c62f2f" stroke-width="5" marker-end="url(#seta-v)"/><text class="sx-label-sm" x="20" y="292" style="fill:#3a2a12">«força 1»</text></g>
+            <text class="sx-label-sm" x="250" y="38" style="fill:#3a2a12">«ação»</text>
             <g class="faisca vb" style="--fx:265px;--fy:274px" stroke="#c62f2f" stroke-width="4" stroke-linecap="round"><path d="M265 248 V236 M265 300 V312 M239 274 H227 M291 274 H303 M247 256 L239 248 M283 292 L291 300 M283 256 L291 248 M247 292 L239 300"/></g>
-            <g data-step="1" data-state="fadiga" data-anim="fade" data-delay="700"><circle cx="265" cy="274" r="26" fill="none" stroke="#c62f2f" stroke-width="5"/><path d="M200 344 L 246 294" stroke="#c62f2f" stroke-width="3"/><text class="sx-label-sm" x="40" y="366" style="fill:#a12525;font-weight:700">fratura sem deformar</text></g>
+            <g data-step="1" data-state="falha-a" data-anim="fade" data-delay="700"><circle cx="265" cy="274" r="26" fill="none" stroke="#c62f2f" stroke-width="5"/><path d="M200 344 L 246 294" stroke="#c62f2f" stroke-width="3"/><text class="sx-label-sm" x="40" y="366" style="fill:#a12525;font-weight:700">«rótulo do original»</text></g>
           </svg>
         </div>
-        <div class="sx-h3">Fadiga cíclica</div>
-        <p>Repetidos ciclos de tensão e compressão na liga enquanto ela rotaciona na área curva ou atrésica do canal.</p>
+        <div class="sx-h3">«Modo A»</div>
+        <p>«Definição de A, literal do original.»</p>
       </div>
       <div class="sx-vs" data-anim="fade" data-delay="300">ou</div>
-      <div class="sx-card causa torcao" data-anim="right" data-delay="100">
-        <div class="foto esquema-fundo fratura-sim sim">
-          <svg class="sx-diagram" viewBox="0 0 520 380" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Esquema: ponta da lima presa na parede do canal enquanto o resto do instrumento continua girando">
+      <div class="sx-card causa modo-b" data-anim="right" data-delay="100">
+        <div class="foto esquema-fundo falha-sim sim">
+          <svg class="sx-diagram" viewBox="0 0 520 380" preserveAspectRatio="xMidYMid meet" role="img" aria-label="«Descrição do esquema B, com as palavras do original»">
             <defs><marker id="seta-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#5b6475"/></marker></defs>
             <path d="M150 -10 L370 -10 L300 300 Q260 360 220 300 Z" fill="#f3e7c9" stroke="#cbb98c" stroke-width="3"/>
             <path d="M245 -10 L275 -10 L264 330 L256 330 Z" fill="#c8414b"/>
@@ -95,59 +121,59 @@
             </g>
             <polygon points="250,300 272,300 261,334" fill="#3d4452"/>
             <g class="faisca vb" style="--fx:261px;--fy:298px" stroke="#c62f2f" stroke-width="4" stroke-linecap="round"><path d="M261 276 V266 M237 298 H226 M285 298 H296 M244 282 L236 274 M278 282 L286 274"/></g>
-            <g data-step="2" data-state="torcao" data-anim="fade" data-delay="900"><path d="M150 284 L 238 278" stroke="#c62f2f" stroke-width="3"/><text class="sx-label-sm" x="20" y="262" style="fill:#a12525;font-weight:700">deforma</text><text class="sx-label-sm" x="20" y="290" style="fill:#a12525;font-weight:700">e fratura</text></g>
+            <g data-step="2" data-state="falha-b" data-anim="fade" data-delay="900"><path d="M150 284 L 238 278" stroke="#c62f2f" stroke-width="3"/><text class="sx-label-sm" x="20" y="262" style="fill:#a12525;font-weight:700">«rótulo do</text><text class="sx-label-sm" x="20" y="290" style="fill:#a12525;font-weight:700">original»</text></g>
             <circle cx="261" cy="318" r="24" fill="none" stroke="#c62f2f" stroke-width="5"/>
             <path d="M210 34 A 50 14 0 1 0 310 34" stroke="#5b6475" stroke-width="4" fill="none" marker-end="url(#seta-t)"/>
-            <text class="sx-label-sm" x="332" y="44" style="fill:#3a2a12">o resto gira</text>
+            <text class="sx-label-sm" x="332" y="44" style="fill:#3a2a12">«o que se move»</text>
             <path d="M290 322 L 330 330" stroke="#c62f2f" stroke-width="3"/>
-            <text class="sx-label-sm" x="336" y="338" style="fill:#3a2a12">ponta presa</text>
+            <text class="sx-label-sm" x="336" y="338" style="fill:#3a2a12">«o que para»</text>
           </svg>
         </div>
-        <div class="sx-h3">Torção</div>
-        <p>A ponta da lima embrica enquanto o resto do instrumento continua a rodar.</p>
+        <div class="sx-h3">«Modo B»</div>
+        <p>«Definição de B, literal do original.»</p>
       </div>
     </div>
-    <aside class="sx-notes">Ao entrar, as duas limas giram; na fadiga, as setas de tensão e compressão se alternam (os ciclos). Clique 1: a lima fratura na curva (fadiga cíclica). Clique 2: a ponta presa, o trecho acima dela destorce (fica vermelho) e a lima fratura (torção). Os rótulos "fratura sem deformar" × "deforma e fratura" NÃO estavam no PDF original e dependem de o professor confirmar. Sem essa confirmação, use só os termos do original (ciclos na curva × ponta presa enquanto o resto gira). Fadiga cíclica: repetidos ciclos de tensão e compressão na liga quando ela rotaciona na área curva/atrésica do canal. Torção: embricamento da ponta da lima enquanto o resto do instrumento continua a rodar. Termos para definir para a turma: "atrésica", "embricamento". Pergunte: qual das duas o canal curvo favorece?</aside>
+    <aside class="sx-notes">Técnica: ao entrar, os dois instrumentos giram (traço tracejado em laço; à direita, rosca deslizando no clipPath); à esquerda, duas setas pulsam alternadas. Clique 1 (estado falha-a): a parte de baixo se separa e a faísca marca o ponto. Clique 2 (estado falha-b): o trecho de baixo se achata, a parte de cima sobe e a faísca marca o ponto. Cada rótulo, seta de força e diferença entre os dois lados tem de estar no seu original; o que ele não afirma vira pergunta ao autor.</aside>
   </section>
 
-  <!-- 11 · Degrau / desvio -->
+  <!-- B · Erro de trajeto × caminho certo -->
   <section class="sx-slide">
     <div class="sx-cols sx-cols-40">
       <figure class="clinica" data-anim="fade">
-        <div class="foto esquema-fundo degrau-sim sim" style="height:760px;aspect-ratio:570/798">
-          <svg class="sx-diagram" viewBox="0 0 570 798" role="img" aria-label="Simulação: canal curvo; no clique, uma lima reta forçada não acompanha a curva e escava um degrau na parede; no clique seguinte, a lima acompanha a curva até o ápice (patência)">
+        <div class="foto esquema-fundo trajeto-sim sim" style="height:760px;aspect-ratio:570/798">
+          <svg class="sx-diagram" viewBox="0 0 570 798" role="img" aria-label="«Descrição: o instrumento reto não acompanha a curva e cria o desvio; depois, o caminho certo até o alvo — com as palavras do original»">
             <path d="M250 -30 L250 330 C 255 450, 320 560, 440 640" stroke="#cbb98c" stroke-width="156" stroke-linecap="round" fill="none"/>
             <path d="M250 -30 L250 330 C 255 450, 320 560, 440 640" stroke="#f3e7c9" stroke-width="150" stroke-linecap="round" fill="none"/>
             <path d="M250 -30 L250 330 C 255 450, 320 560, 440 640 L 505 683" stroke="#c8414b" stroke-width="28" fill="none"/>
-            <path class="cavado vb" d="M236 388 L236 488 Q250 512 264 488 L264 410 Z" fill="#d9c49a" stroke="#c62f2f" stroke-width="3"/>
-            <path class="patencia" pathLength="1" d="M250 -30 L250 330 C 255 450, 320 560, 440 640 L 498 678" stroke="#3d4452" stroke-width="7" fill="none" stroke-linecap="round"/>
-            <circle class="apice vb" cx="498" cy="678" r="12" fill="#23347f"/>
-            <g class="lima-reta vb">
+            <path class="desvio vb" d="M236 388 L236 488 Q250 512 264 488 L264 410 Z" fill="#d9c49a" stroke="#c62f2f" stroke-width="3"/>
+            <path class="caminho" pathLength="1" d="M250 -30 L250 330 C 255 450, 320 560, 440 640 L 498 678" stroke="#3d4452" stroke-width="7" fill="none" stroke-linecap="round"/>
+            <circle class="alvo vb" cx="498" cy="678" r="12" fill="#23347f"/>
+            <g class="reta vb">
               <rect x="243" y="-80" width="14" height="400" fill="#8b94a6"/>
               <path class="gira" d="M250 -80 V 316" stroke="#5b6475" stroke-width="5" stroke-dasharray="12 7"/>
               <polygon points="243,320 257,320 250,338" fill="#3d4452"/>
             </g>
-            <g data-step="1" data-state="erro" data-anim="fade" data-delay="900"><g class="rotulo-degrau"><path d="M150 452 L 236 452" stroke="#c62f2f" stroke-width="3"/><text class="sx-label-sm" x="34" y="461" style="fill:#a12525;font-weight:700">degrau</text></g></g>
-            <g data-step="2" data-anim="fade" data-delay="1300"><text class="sx-label-sm" x="300" y="752" style="fill:#23347f;font-weight:700">patência</text></g>
+            <g data-step="1" data-state="erro" data-anim="fade" data-delay="900"><g class="rotulo-desvio"><path d="M150 452 L 236 452" stroke="#c62f2f" stroke-width="3"/><text class="sx-label-sm" x="34" y="461" style="fill:#a12525;font-weight:700">«o erro»</text></g></g>
+            <g data-step="2" data-anim="fade" data-delay="1300"><text class="sx-label-sm" x="300" y="752" style="fill:#23347f;font-weight:700">«o certo»</text></g>
           </svg>
         </div>
       </figure>
       <div class="sx-stack-lg">
-        <h2 class="sx-title" data-anim="rise" data-delay="150">Degrau: o canal ganha um desvio</h2>
-        <p class="sx-lead" data-anim="fade" data-delay="300">Uma irregularidade ou desvio no canal radicular, geralmente causado por instrumentação inadequada ou acesso incorreto.</p>
-        <div class="sx-callout" data-step="2" data-state="certo"><strong>Como evitar</strong>Movimento correto da lima e patência do canal.</div>
+        <h2 class="sx-title" data-anim="rise" data-delay="150">«Título do original»</h2>
+        <p class="sx-lead" data-anim="fade" data-delay="300">«Definição literal do original.»</p>
+        <div class="sx-callout" data-step="2" data-state="certo"><strong>«Rótulo do original»</strong>«Como evitar, literal do original.»</div>
       </div>
     </div>
-    <aside class="sx-notes">Instrumentação, acidente 2: criação de degrau ou desvio. Clique 1: a lima reta, forçada, não acompanha a curva e escava a parede: o degrau. Clique 2: a prevenção, movimento correto da lima e patência do canal; a lima acompanha a curva até o ápice. Termo para definir: "patência".</aside>
+    <aside class="sx-notes">Técnica: clique 1 (estado erro), o instrumento reto desce, não acompanha a curva e o desvio é escavado (clip-path inset 100% → 0). Clique 2 (estado certo), o instrumento sai, a marca do erro some e o caminho certo se desenha até o alvo (pathLength 1, stroke-dashoffset 1 → 0). A causa do erro e a prevenção são as do seu original.</aside>
   </section>
 
-  <!-- 19 · 3 mm: simulação -->
-  <section class="sx-slide sx-bg-inverse escuro sim-3mm">
+  <!-- C · Limite de distância: dentro do limite × além dele -->
+  <section class="sx-slide sx-bg-inverse escuro sim-limite">
     <div class="sx-row" style="gap:104px;align-items:center;justify-content:center;flex:1">
       <div class="foto esquema-fundo sim" style="height:860px;aspect-ratio:760/860;flex:none" data-anim="fade">
-        <svg class="sx-diagram" viewBox="0 0 760 860" role="img" aria-label="Simulação: agulha de irrigação a 3 mm do ápice, o irrigante fica no canal; no clique, a agulha presa no ápice e com pressão leva o irrigante aos tecidos periapicais">
+        <svg class="sx-diagram" viewBox="0 0 760 860" role="img" aria-label="«Descrição: o instrumento no limite e o líquido contido; no clique, além do limite e o líquido passa — com as palavras do original»">
           <defs>
-            <pattern id="osso" width="64" height="64" patternUnits="userSpaceOnUse">
+            <pattern id="textura" width="64" height="64" patternUnits="userSpaceOnUse">
               <rect width="64" height="64" fill="#eadfca"/>
               <path d="M8 14c6-6 16-4 18 4s-8 12-14 8-8-8-4-12z M38 40c5-4 13-2 14 4s-6 9-11 6-6-6-3-10z M42 6c3-2 8 0 8 3s-4 5-7 4-3-5-1-7z" fill="none" stroke="#d8c8aa" stroke-width="3"/>
             </pattern>
@@ -156,40 +182,39 @@
               <stop offset="0.6" stop-color="#f2a33a" stop-opacity="0.75"/>
               <stop offset="1" stop-color="#d9475c" stop-opacity="0.15"/>
             </radialGradient>
-            <clipPath id="ate-agulha"><rect x="0" y="-20" width="760" height="582"/></clipPath>
+            <clipPath id="ate-instrumento"><rect x="0" y="-20" width="760" height="582"/></clipPath>
           </defs>
-          <rect width="760" height="860" fill="url(#osso)"/>
+          <rect width="760" height="860" fill="url(#textura)"/>
           <path d="M210 -10 C 216 260, 300 590, 352 700 Q 380 750 408 700 C 460 590, 544 260, 550 -10 Z" fill="#f3e7c9" stroke="#b9a57a" stroke-width="6"/>
           <path d="M352 -10 C 355 250, 372 560, 376 724 L 384 724 C 388 560, 405 250, 408 -10 Z" fill="#f6d6d0"/>
           <g class="mancha vb"><path d="M380 716 C 470 700, 585 735, 575 790 C 566 842, 470 858, 380 850 C 280 858, 180 840, 178 790 C 176 738, 290 702, 380 716 Z" fill="url(#mancha-g)"/></g>
-          <g clip-path="url(#ate-agulha)"><path class="irr" d="M352 -10 C 355 250, 372 560, 376 724 L 384 724 C 388 560, 405 250, 408 -10 Z" fill="#ffd23f" fill-opacity="0.85"/></g>
-          <path class="desce irr-todo" d="M352 -10 C 355 250, 372 560, 376 724 L 384 724 C 388 560, 405 250, 408 -10 Z" fill="#ffd23f" fill-opacity="0.85" stroke="none"/>
+          <g clip-path="url(#ate-instrumento)"><path class="liquido" d="M352 -10 C 355 250, 372 560, 376 724 L 384 724 C 388 560, 405 250, 408 -10 Z" fill="#ffd23f" fill-opacity="0.85"/></g>
+          <path class="desce liquido-todo" d="M352 -10 C 355 250, 372 560, 376 724 L 384 724 C 388 560, 405 250, 408 -10 Z" fill="#ffd23f" fill-opacity="0.85" stroke="none"/>
           <path class="fluxo" d="M380 536 V 0" stroke="#fff" stroke-opacity="0.8" stroke-width="4" stroke-dasharray="14 22" fill="none"/>
           <path class="desce" d="M380 0 V 740" stroke="#c62f2f" stroke-opacity="0.7" stroke-width="4" stroke-dasharray="14 22" fill="none"/>
-          <g class="agulha vb">
+          <g class="instrumento vb">
             <rect x="374" y="-40" width="12" height="582" rx="5" fill="#a9b1c1"/>
             <rect x="376" y="-40" width="3" height="570" fill="#eef1f6"/>
             <rect x="383" y="512" width="3" height="16" fill="#3d4452"/>
           </g>
-          <g class="pressao" fill="none" stroke="#c62f2f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M352 16 L380 40 L408 16 M352 52 L380 76 L408 52"/></g>
+          <g class="forca" fill="none" stroke="#c62f2f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M352 16 L380 40 L408 16 M352 52 L380 76 L408 52"/></g>
           <g class="cota" stroke="#23347f" stroke-width="3" fill="none">
             <path d="M392 542 H 486 M392 724 H 486" stroke-dasharray="6 6"/>
             <path d="M470 546 V 720 M456 542 H 484 M456 724 H 484"/>
-            <text x="494" y="644" style="fill:#23347f;stroke:none;font:700 40px var(--sx-font-body)">3 mm</text>
+            <text x="494" y="644" style="fill:#23347f;stroke:none;font:700 40px var(--sx-font-body)">«N un.»</text>
           </g>
           <g class="rotulo-erro">
             <rect x="452" y="598" width="290" height="58" rx="12" fill="#c62f2f"/>
-            <text x="597" y="637" text-anchor="middle" style="fill:#fff;font:700 32px var(--sx-font-body)">extravasamento</text>
+            <text x="597" y="637" text-anchor="middle" style="fill:#fff;font:700 32px var(--sx-font-body)">«o erro»</text>
             <path d="M500 656 L 440 744" stroke="#c62f2f" stroke-width="3"/>
           </g>
         </svg>
       </div>
       <div class="sx-stack-lg" style="max-width:720px">
-        <div class="sx-stat"><span class="sx-accent-text" data-anim="zoom">3</span><span style="font-size:0.42em;letter-spacing:-0.02em;margin-left:0.25em">mm</span></div>
-        <h2 class="sx-stat-label" data-anim="rise" data-delay="300">Irrigue a 3<h2 class="sx-stat-label" data-anim="rise" data-delay="300">Irrigue a 3 mm aquém do ápice radicular.</h2>nbsp;mm aquém<br>do ápice radicular.</h2>
-        <p class="sx-lead texto-erro" data-step data-state="erro">Agulha presa no ápice e pressão: o irrigante passa aos tecidos periapicais.</p>
+        <div class="sx-stat"><span class="sx-accent-text" data-anim="zoom">«N»</span><span style="font-size:0.42em;letter-spacing:-0.02em;margin-left:0.25em">«un.»</span></div>
+        <h2 class="sx-stat-label" data-anim="rise" data-delay="300">«A frase do limite, literal do original.»</h2>
+        <p class="sx-lead texto-erro" data-step data-state="erro">«O erro, literal do original.»</p>
       </div>
     </div>
-    <aside class="sx-notes">Agora a prevenção. O cuidado-chave para não extravasar: irrigar a 3 mm aquém do ápice radicular. Na simulação, com a agulha a 3 mm o irrigante fica dentro do canal. Clique: o que não fazer, agulha presa no ápice e irrigação com pressão; o irrigante passa para os tecidos periapicais. Ligue com os cuidados do próximo slide: baixa pressão, agulha com saída lateral, não manter a agulha presa no canal.</aside>
+    <aside class="sx-notes">Técnica: ao entrar, o líquido sobe até o instrumento (clip-path com @keyframes) e o fluxo corre (tracejado em laço); a cota mostra o limite. Clique (estado erro): o instrumento desce além do limite, a cota some, as marcas de força aparecem, o líquido passa e a mancha cresce do ponto de saída; o rótulo do erro entra por último. O número, a unidade e o que acontece além do limite vêm só do seu original; sem número no original, não há cota.</aside>
   </section>
-

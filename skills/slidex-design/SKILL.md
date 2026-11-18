@@ -20,7 +20,7 @@ Arquivos de referência (leia sob demanda, não todos de uma vez):
 | `references/motion.md` | Ao coreografar animações, builds (passos) e transições, incluindo morph |
 | `references/cinematic.md` | Para momentos "uau": 3D, mundo 3D persistente, vista explodida, câmera que entra na imagem, simulações por passo, vídeo por capítulos, holofote, carrossel 3D, passo a passo rolante, parallax, portal |
 | `references/pensamento-cinematico.md` | **Antes de qualquer momento "uau"**: como inventar o movimento/3D certo para o assunto (pergunta → verbo → meio → fio condutor → alternativas → primitivas → referência real → ver) |
-| `references/receitas.md` | Exemplos de execução de decks aprovados (código em `references/receitas/`) e armadilhas — consulte depois de ter a ideia, não como cardápio |
+| `references/receitas.md` | Exemplos de execução de decks aprovados (código em `references/receitas/`) e armadilhas — consulte depois de ter a ideia, não como cardápio. Cada receita separa a TÉCNICA (reaproveitável) do CONTEÚDO DO EXEMPLO (textos, números e causas da aula de origem: não copie) |
 | `references/visuals.md` | Ao criar fluxogramas, diagramas, gráficos, fórmulas, ícones ou imagens |
 | `references/narrative.md` | Ao estruturar o roteiro: pitch, lançamento de produto, aula densa |
 | `references/themes.md` | Ao escolher tema ou adaptar cores/fontes de uma marca |
@@ -38,7 +38,7 @@ O engine fica em `../../engine/` (relativo a esta skill) e os temas em `../../th
 7. **Motion com propósito.** Animação revela ordem e causalidade — nunca enfeita. Entradas rápidas (≤ 900 ms), easing de desaceleração, escalonamento curto e não uniforme. Defina o protagonista de cada slide; o resto apoia ou fica parado. Um efeito "uau" por seção, não por slide. Veja `references/motion.md` e `references/craft.md`.
 8. **Cor com função.** Um acento por tema, usado para *o que importa* (a barra vencedora, o termo-chave, o passo atual). O resto fica neutro. Ênfase por peso, tamanho e cor sólida; texto em gradiente é exceção rara (um número de impacto num deck `keynote`).
 9. **Legível do fundo da sala.** Corpo ≥ 30 px, legendas ≥ 22 px, rótulos curtos sobre imagem ≥ 20 px no canvas. Contraste ≥ 4,5:1 para texto normal. O QA mede os dois.
-10. **Dados são sagrados.** Nunca invente números, datas, citações ou fontes. Se o material do usuário não traz o dado, use texto qualitativo ou marque `[confirmar]` e avise.
+10. **Dados são sagrados.** Nunca invente números, datas, citações ou fontes. Se o material do usuário não traz o dado, use texto qualitativo ou marque `[confirmar]` e avise. Tabela de números do material (dose, limite, referência): transcrita célula a célula, conferida numa segunda passada contra o original e mostrada literal com o componente de tabela (`components.md`). Critério de escolha entre alternativas também é dado: só o que o material diz.
 
 ## Anti-padrões (o "visual de IA" que devemos evitar)
 

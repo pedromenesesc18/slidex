@@ -1,4 +1,14 @@
-<!-- Receita Slidex: trecho real de deck (CSS do <style> + HTML do slide). Adapte nomes, cores e textos. -->
+<!-- Receita Slidex: trecho real de deck (CSS do <style> + HTML do slide). Adapte nomes, cores e textos.
+
+  TÉCNICA (reaproveitável)
+  · data-camera="estado: x% y% zoom" leva a câmera para dentro da imagem no passo do estado.
+  · Anéis e rótulos com borda e escala compensadas pelo zoom (calc(… / var(--sx-zoom, 1))).
+  · Quando a câmera chega (.sx-dived), título, texto e marca do capítulo esmaecem e o fundo do
+    slide muda de cor; os anéis entram com atraso, depois da câmera.
+
+  CONTEÚDO DO EXEMPLO — não copie
+  A radiografia, o achado ("fragmentos"), o título e as notas são da aula de Endodontia. Os anéis
+  marcam só o que o SEU original aponta na imagem dele. -->
 <style>
     /* Câmera que entra na imagem (4, 8): a foto mergulha até o achado; o resto sai de cena */
     .anel { border-width: calc(5px / var(--sx-zoom, 1)); }
@@ -28,6 +38,6 @@
         <p class="sx-lead esmaece" data-anim="fade" data-delay="300">Onde estão os fragmentos?</p>
       </div>
     </div>
-    <aside class="sx-notes">Instrumentação, acidente 1: fratura do instrumento. Pergunte antes do clique: onde estão os fragmentos? No clique, a câmera entra na radiografia e os três objetos radiopacos ficam marcados. As duas causas, fadiga cíclica e torção, estão no próximo slide.</aside>
+    <aside class="sx-notes">Instrumentação, acidente 1: fratura do instrumento. Pergunte antes do clique: onde estão os fragmentos? No clique, a câmera entra na radiografia e os três objetos radiopacos ficam marcados. As causas estão no próximo slide.</aside>
   </section>
 

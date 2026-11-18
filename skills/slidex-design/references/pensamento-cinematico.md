@@ -36,13 +36,21 @@ Todo conteúdo tem um verbo escondido. O verbo decide o movimento.
 - **quebrar, falhar, romper** → tensão que cresce, deformação, ruptura, fragmento
 - **fluir, escoar, espalhar, difundir** → partículas, fluxo, mancha que cresce
 - **transformar, converter** → um estado que vira outro (morph, cor, forma)
-- **comparar, escolher** → dois lados simultâneos, a diferença destacada
+- **comparar** → dois lados simultâneos, a diferença destacada
+- **escolher, decidir, indicar** → a parte do objeto que o critério olha acende e a alternativa chega; ou uma árvore que cresce um ramo por clique; ou um portão por critério (a peça passa ou é barrada). Só com os critérios que o original dá (veja abaixo)
+- **girar, mostrar a forma** → a peça gira no próprio eixo e a forma que só aparece em movimento (hélice, conicidade, assimetria) se revela
 - **acumular, crescer, compor juros** → algo que empilha e acelera
 - **ordenar, seguir etapas** → avanço com memória do que veio antes (rolo, trilho)
 - **alertar, proibir** → interrupção do ritmo da aula (cor, som visual, carimbo)
-- **revelar, achar, diagnosticar** → câmera que se aproxima do detalhe que estava ali
+- **revelar, achar, diagnosticar** → câmera que se aproxima do detalhe que estava ali; num objeto, a parte de que cada item fala acende enquanto o resto esmaece
 
 Se o verbo é "listar", procure o verbo de cada item: "três razões" quase sempre são três eventos diferentes.
+
+**O verbo vem do slide, não do template nem da receita.** O mundo 3D do template traz "montar" (peças separadas → montadas) só como exemplo, e o topo dele tem esqueletos de outros verbos. Nas calibrações, "montar" puxou slides cujo verbo era *revelar* (cada indicação acendendo a parte do dente a que se refere) e *girar* (a lima mostrando a hélice). Escreva o verbo antes de abrir o template; num mesmo mundo, cada slide tem o seu.
+
+**Escolher entre alternativas sem inventar o critério.** Quando o original apresenta opções (técnicas, tratamentos, planos), a regra que manda escolher uma delas é conteúdo técnico, não encenação. Monte primeiro a tabela "alternativa · critério literal do original · página" (`fluxo-overdrive.md` §4). Encene só as alternativas que têm critério, com as palavras do autor. A que não tem critério fica à vista, fora da decisão ("o original não diz quando indicar"), e vira pergunta. Uma hierarquia que você deduziu (itens do mesmo nível pendurados num ramo) também é pergunta. O critério se mostra **no objeto**: a parte que ele olha acende e só então a alternativa chega. Um quadro de prós e contras é o último recurso.
+
+**Números que o público vai usar** (dose, limite, tempo, valor de referência) não viram efeito no lugar do número. A tabela literal, transcrita célula a célula e conferida, fica legível no slide e no PDF; a encenação dos números (barras, contagem desenhada em unidades do assunto) vai ao lado e usa só os valores transcritos.
 
 ## 3. Escolha o meio pelo que precisa ser visto
 
@@ -111,6 +119,9 @@ Nenhuma ideia está pronta antes de ser vista no meio e no fim do movimento (`sc
 - **Efeito sem verbo**: partículas "porque fica bonito". Corte.
 - **Receita transplantada**: usar a membrana elástica numa aula de contabilidade porque deu certo na de odontologia. Volte à seção 1.
 - **Mecanismo inventado**: animar um processo que o original não descreve (ou descreve diferente). Pergunte ao autor.
+- **Critério inventado**: uma árvore de decisão ou um "quando usar" que o autor não escreveu, para fechar uma comparação que ele deixou aberta. Alternativa sem critério vira pergunta.
+- **Fato da receita**: a técnica de uma receita veio junto com um fato da aula de origem (um modo de falha, uma medida, uma causa) que o seu material não diz. Toda frase, rótulo, número e causa do slide sai do **seu** original; o que a receita mostra é só a técnica.
+- **Verbo do template**: "montar" em todo slide do mundo porque é o exemplo do template.
 - **Realismo desigual**: um objeto realista ao lado de um esquemático mal resolvido chama atenção para o erro.
 - **Tudo é "uau"**: sem slides calmos, nada impressiona.
 - **Esquecer o pior caso**: sem internet, no PDF, com movimento reduzido, num projetor fraco (fontes ≥ 20 px, contraste).
@@ -133,6 +144,8 @@ Nenhuma ideia está pronta antes de ser vista no meio e no fim do movimento (`sc
 **Pitch — "tração" (com os números no material).** Verbo: crescer e provar. Ideia: o número do autor que gira até o valor (odômetro), o gráfico que se transforma no próximo (morph), clientes como pontos que acendem num mapa. Aqui o 3D quase nunca é a resposta.
 
 **Abertura de curso — "por que fazer este curso?" (sem números).** Verbo: convidar. O material é feito de perguntas retóricas, listas curtas e fotos. As perguntas ficam perguntas (grandes, sozinhas, sem resposta inventada); o "uau" vem do objeto do autor (o instrumento que está na capa e no logo vira o fio da aula, um módulo por peça), não de dados que não existem. Lista sem mecanismo fica tipográfica, um item por clique.
+
+**Engenharia civil — "qual fundação usar".** Verbo: decidir. O original lista quatro tipos e dá critério para três ("solo firme raso" → sapata; "camada resistente profunda" → estaca; "carga alta e solo fraco" → radier); o quarto vem só com vantagens. Ideia: o mesmo corte do terreno; cada critério acende a camada de solo que ele olha e a fundação correspondente desce até ela. O quarto tipo fica ao lado, sem ramo, com "o material não diz quando indicar", e vai para as perguntas. Não se escreve "use o quarto quando…".
 
 **Química — "solubilidade".** Verbo: difundir. Ideia: simulação 2D de partículas que se espalham num copo; temperatura no clique muda a velocidade e a quantidade dissolvida.
 

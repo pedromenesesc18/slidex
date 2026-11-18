@@ -1,4 +1,9 @@
 // Receita Slidex (exemplo real, de um deck entregue). Leia receitas.md antes de adaptar.
+// TÉCNICA (reaproveitável): uma cena 3D por abertura de capítulo (data-etapa), perfil de revolução
+//   (LatheGeometry) com cúspides deformadas, instrumento que desce até uma profundidade, líquido e
+//   material que preenchem a partir de uma ponta, cota ao lado do objeto.
+// CONTEÚDO DO EXEMPLO — não copie: as etapas, a profundidade da agulha (COTA_MM) e o que cada
+//   etapa mostra são da aula de Endodontia. Sem a medida no SEU original, não há cota.
 // O vidro com fresnel e a polpa vermelha são DESTE assunto (o interior do dente é a aula). O seu
 // material vem do seu assunto: opaco, traço, pontos, metal (cinematic.md, "O material vem do assunto").
 // Dente 3D que conta a aula — cena procedural (sem modelos externos) para o engine Slidex.
@@ -6,7 +11,7 @@
 //   0 capa: o dente vivo, varredura de "radiografia"
 //   1 abertura: a broca com cursor desce até o teto da câmara
 //   2 instrumentação: a lima desce e limpa o canal
-//   3 irrigação: a agulha para a 3 mm do ápice; o irrigante reflui para cima
+//   3 irrigação: a agulha para na cota do exemplo (COTA_MM antes da ponta); o irrigante reflui
 //   4 obturação: o material preenche o canal a partir do ápice
 Slidex.scene('dente', (api) => {
   const { THREE, scene, camera, host, pointer } = api;
@@ -15,6 +20,7 @@ Slidex.scene('dente', (api) => {
   // ---------------------------------------------------------------- forma
   const APEX = -5.05;              // forame apical (y)
   const MM = 0.4;                  // ~22 mm de dente em ~9 unidades
+  const COTA_MM = 3;               // medida DA AULA DE ORIGEM; a sua vem do seu original (ou não existe)
   const bend = (y) => { const k = Math.min(1, Math.max(0, (-1.5 - y) / 3.7)); return 0.32 * k * k; };
   const cusps = (x, y, z, from, amp) => {
     if (y <= from) return y;
@@ -152,22 +158,22 @@ Slidex.scene('dente', (api) => {
     const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.3, 1.0, 24), new THREE.MeshStandardMaterial({ color: '#8fb4ff', roughness: 0.4, transparent: true, opacity: 0.85 }));
     hub.position.y = 7.9;
     tool.add(needle, hub);
-    toolFrom = 11; toolTo = APEX + 3 * MM;
+    toolFrom = 11; toolTo = APEX + COTA_MM * MM;
   }
   if (tool) { tool.visible = false; tooth.add(tool); }
 
-  // Cota "3 mm" ao lado do ápice (irrigação)
+  // Cota ao lado do ápice (irrigação): COTA_MM do exemplo
   let cota = null;
   if (etapa === 3) {
     cota = new THREE.Group();
     const m = new THREE.LineBasicMaterial({ color: '#ffd23f', transparent: true });
-    const x = 1.15; const y0 = APEX; const y1 = APEX + 3 * MM;
+    const x = 1.15; const y0 = APEX; const y1 = APEX + COTA_MM * MM;
     const pts = [[x, y0, x, y1], [x - 0.18, y0, x + 0.18, y0], [x - 0.18, y1, x + 0.18, y1]];
     pts.forEach(([a, b, c, d]) => cota.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(a, b, 0.6), new THREE.Vector3(c, d, 0.6)]), m)));
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96;
     const ctx = cv.getContext('2d');
     ctx.fillStyle = '#ffd23f'; ctx.font = '700 64px "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", sans-serif';
-    ctx.textBaseline = 'middle'; ctx.fillText('3 mm', 8, 50);
+    ctx.textBaseline = 'middle'; ctx.fillText(`${COTA_MM} mm`, 8, 50);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
     const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
     label.scale.set(1.6, 0.6, 1); label.position.set(x + 1.05, (y0 + y1) / 2, 0.6);

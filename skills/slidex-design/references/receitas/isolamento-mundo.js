@@ -1,4 +1,12 @@
 // Receita Slidex (exemplo real, de um deck entregue). Leia receitas.md antes de adaptar.
+// TÉCNICA (reaproveitável): tomadas com deslocamento de lente e voo de câmera; peças com estado
+//   separada ↔ montada e tweens; lençol como malha deformada na CPU; sequências por clique; foco
+//   por peça (fora de foco some); cena de um instrumento que segura, abre, leva e solta; relógio
+//   resolvido no primeiro quadro; estado final informativo para o PDF.
+// CONTEÚDO DO EXEMPLO — não copie: as peças (molar, lençol, grampo, arco, pinça), a ordem de
+//   montagem de cada técnica (notação + / –), as medidas e a pinça modelada da foto do autor são
+//   da aula de Isolamento Absoluto. O palco escuro e o metal com reflexo também são daquele
+//   assunto. O verbo deste mundo é "montar"; o do seu slide pode ser outro.
 // Mundo 3D persistente da aula: molar, lençol de borracha, grampo e arco.
 // Cada slide escolhe uma tomada com data-shot; a câmera voa entre elas e as peças
 // se montam ou se separam (vista explodida). Técnicas: o kit se monta na ordem de cada técnica.

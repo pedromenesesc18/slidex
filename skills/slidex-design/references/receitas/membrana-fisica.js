@@ -1,4 +1,10 @@
 // Receita Slidex (exemplo real, de um deck entregue). Leia receitas.md antes de adaptar.
+// TÉCNICA (reaproveitável): corda/lençol pela equação da onda, presa nas pontas e no objeto;
+//   partículas com gravidade que colidem com a curva e dão impulso aos nós; um modo por passo;
+//   resolução min(2, devicePixelRatio); laço só com o slide visível; Slidex.busy por passo;
+//   estado assentado no PDF e no movimento reduzido.
+// CONTEÚDO DO EXEMPLO — não copie: o que sobe (saliva), o que cai (irrigante, lima) e onde fica
+//   são da aula de Isolamento Absoluto. Os eventos do seu slide vêm do SEU original.
 // Por que isolar? — corte com o lençol elástico entre o campo operatório (acima) e a boca (abaixo).
 // O lençol é uma corda simulada (equação da onda): tudo o que bate nele o faz ondular.
 // Passo 1: saliva e microrganismos sobem e batem por baixo. Passo 2: irrigante cai e fica por cima.

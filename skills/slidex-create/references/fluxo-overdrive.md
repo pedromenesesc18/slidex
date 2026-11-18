@@ -13,12 +13,23 @@ python3 scripts/extract-pdf-images.py <original.pdf> <deck>/_material      # ima
 node scripts/video-prep.mjs <video> <deck>/assets/<nome>.mp4                   # se houver vídeo
 ```
 - Leia todas as páginas do PDF (Read com `pages`). Transcreva o texto literal por slide em `outline.md`. PDF "achatado" (cada página é uma imagem só, do tamanho da página): não há imagens de conteúdo para extrair; o texto vem da camada de OCR (`pdftotext -layout`) e as figuras se recortam da página.
+- **O texto do `pdftotext` não é o texto do slide: confira contra a página renderizada.** Modelos do Canva guardam blocos escondidos (branco no branco, coberto por uma imagem, fora da página): uma aula trouxe "Experienced Team / Patient-Centered Approach…" em inglês, que não aparece no slide. Transcreva o que você **vê** na página (`paginas.png`, Read com `pages`) e use o `pdftotext` só para copiar a grafia exata. Um bloco que está no `pdftotext` e não está na imagem: ache a caixa com `pdftotext -f N -l N -bbox-layout <pdf> -` e olhe esse trecho da página (`pdftoppm -f N -l N -r 72 -x X -y Y -W L -H A`, em pt). Se ele não aparece, não entra no deck nem nas notas: anote em `DIRECAO.md` como "texto invisível (p. N): não entra".
+- **Tabela e números em imagem** (doses, limites, valores de referência, horários, preços): veja "Tabelas e números" na §4. No inventário, marque cada uma, mesmo que o alerta não apareça: uma tabela de doses saiu classificada como "desenho", sem nenhum alerta.
 - **`imagens.json`, uma entrada por imagem:** página, **caixa na página e ordem de leitura**, resolução, `tipo` (foto, desenho, forma chapada, filete), duplicatas (`duplicata_de`), colagens (com as caixas de corte sugeridas) e **alertas**: dado de paciente, rosto, marca d'água, crédito de terceiro, logotipo. São suspeitas, não veredito: confirme cada uma olhando a imagem inteira (não só a página, onde o recorte esconde partes). Detecção completa pede `tesseract` (OCR) e `opencv-python-headless<5`; sem eles o script avisa o que não conferiu e a checagem vira olhar.
 - **A folha de contato mostra só fotos e desenhos** (`--todas` mostra tudo). Num PDF do Canva, as dezenas de cartões e filetes extraídos são formas vetoriais, não imagens a usar. Mas o classificador já chamou de "forma" uma radiografia superexposta e instrumentos finos sobre fundo branco: se uma página mostra uma foto que não está no contato, rode `--todas`.
 - **Ordem e posição:** os nomes seguem a **ordem de leitura** da página (de cima para baixo, da esquerda para a direita): `p04-005` está antes/à esquerda de `p04-006`. Cada entrada traz `bbox` (pt, na página), `ordem`, `visivel` e `recorte` (a parte que o slide mostra). Quando o autor mostrou só uma parte ou girou a imagem, use **`<nome>-slide.<ext>`**: é a imagem como aparece no slide; o resto do arquivo (`area_escondida`) não entra. Um antes/depois invertido é erro de conteúdo (aconteceu) — confira com a página.
 - **Dado de paciente (`dados_paciente`, magenta no contato):** nome, nascimento, prontuário, CPF, telefone, indicante lidos por OCR, com as faixas e `no_slide` = fora / parcial / dentro. *Fora*: use o `-slide`. *Parcial/dentro*: recorte ou tarja **no arquivo** (CSS não basta: a imagem inteira vai no HTML e no PDF).
 - **Rostos:** `rosto` (confiança ≥ 0,75) ou `rosto?`, com a caixa e a faixa dos olhos. Fotos de dentes e radiografias são filtradas, mas confirme olhando. `blur-region.py --eyes` só desfoca olhos dentro de um rosto detectado (sem rosto, recusa e pede a faixa x,y,w,h); `--previa` mostra as faixas antes.
 - **Marca d'água × crédito × logotipo:** marca d'água (grade do Canva, banco de imagens) não se projeta; **crédito** (@perfil, "Sobrenome, A.", "(Autor, 2007)", site) fica visível e vai para a lista de permissões; **logotipo** do autor fica, de fabricante só onde o autor pôs; **texto denso** (página de livro, tela de app) pede atenção a direitos; **quadro de vídeo** (1280×720) pode ser banco sem marca. **PDF achatado** (o resumo avisa): o texto vem de `pdftotext -layout` e as figuras se recortam da página com `pdftoppm -x -y -W -H`.
+- **O que os alertas já deixaram passar (procure olhando, em cada imagem inteira):**
+  - **Camada de marca d'água do Canva** (uma imagem "Canva" transparente sobre a página, repetida em várias páginas): o alerta cai na camada, mas o elemento de banco é a imagem **sob** ela. Cruze as caixas (`bbox`): toda imagem coberta pela camada é de banco e não se projeta, mesmo saindo "limpa" no contato.
+  - **Banco dentro de colagem** ("depositphotos" repetido num dos quatro painéis) e marca d'água fraca (letras cinza-claras atrás do objeto): amplie cada painel.
+  - **Créditos** em assinatura ou letra cursiva ("Marcel Caetano" cinco vezes na radiografia), institucionais ("Departamento de Odontologia PUC Minas", texto branco sobre a foto), marca de curso no meio da foto e crédito na **área escondida pelo recorte**: valem como crédito (ficam visíveis, vão para a lista de permissões).
+  - **Logotipo de fabricante** em embalagem (classificado como foto ou desenho): decisão explícita (fica só onde o autor pôs; pergunte se é patrocínio).
+  - **Captura de tela e quadro de vídeo** fora de 1280×720: cursor do mouse, "×" de visualizador, logotipo de busca de imagens. Pergunte a fonte.
+  - **Faixa de texto ilegível** no pé ou no topo de radiografia (data, hora, sensor, nome): trate como dado de paciente e tire no arquivo.
+  - **Duplicata quase idêntica:** `duplicata_de` já juntou caixas que só diferem na letra da etiqueta (M × FM). Antes de retirar, compare as duas imagens lado a lado; diferença de conteúdo, por menor que seja, não é duplicata.
+- **OCR em português:** os alertas e a conferência de texto em imagem leem melhor com o pacote `por` (`tesseract --list-langs`; instale `tesseract-ocr-por` se faltar). Mesmo com ele, OCR é suspeita, não transcrição.
 - **Resolução:** < 400 px borra se ampliar; não exiba uma imagem maior que ~1,5× o tamanho original (fotos de 155–326 px apareceram a 1,8× e borraram no projetor). Peça o original em alta.
 - **Recorte:** corte só o que é claramente separado; confira o resultado (a pinça perdeu as pontas num recorte "seguro"). `--split-collages` grava as partes das colagens. Foto de página de livro: use só o recorte que o autor mostrou.
 - Vídeo: a folha de contato e as legendas dentro do vídeo dão os capítulos (nomes, inícios).
@@ -50,6 +61,7 @@ Para cada item, decida **preservar / encenar / refazer**:
 2. O original é genérico (template do Canva, cores sem função)? → escolha a direção (`direction.md`). Com mundo 3D ou simulações, `keynote` (palco escuro) é um bom ponto de partida.
 3. **3D não obriga palco escuro.** Num fundo claro, use material sólido ou fosco, com sombra e contorno, em vez de vidro brilhante; ou dê ao mundo 3D uma seção escura própria, com o resto claro. Escuro imposto a um original claro e bem desenhado é pergunta ao autor, não decisão.
 4. Qualquer palco: compense o projetor fraco — corpo ≥ 28 px, rótulos ≥ 22 px, contraste ≥ 7:1 no texto corrido, nada de cinza médio sobre o fundo.
+5. **Aula com medidas e doses:** confira os algarismos da fonte escolhida. Um zero cortado (Atkinson Hyperlegible) virou "Ø", diâmetro, em "20 mm" e "160x95". Quando o zero cortado é o desenho padrão da fonte, CSS não o desliga: troque a fonte do corpo (ou só a dos números e medidas) por uma de zero aberto. Nenhum lint pega isso.
 
 Identidade do autor que um lint reprova (título em serifa itálica, caixa alta): `data-autor` isenta o **texto**, não o estilo. Mantenha só se faz parte da identidade do original, com `data-lint-ignore="regra"` e um comentário dizendo por quê.
 
@@ -60,13 +72,13 @@ Pergunte: **qual objeto ou sistema atravessa a aula?** (o dente; o kit; o produt
 - **Não → objeto-guia por capítulo** (`data-scene` em cada abertura): seções independentes, cada uma com seu objeto, sem precisar da memória espacial do slide anterior.
 - **Sem fio natural**: soluções locais por seção. Não force um mundo.
 
-**Material e linguagem visual pelo assunto.** Escolha a aparência do objeto pelo que ele é e pelo que o slide precisa mostrar, não pelo exemplo que você leu: vidro translúcido com borda brilhante serve para "ver dentro" e é **uma** opção entre várias — osso pede fosco e poroso; metal, reflexo; radiografia, escala de cinza e negativo; dados, pontos ou voxels; tecido, cor opaca com luz suave; papel, a própria página. Se o seu mundo está ficando parecido com o das receitas (dente de vidro com polpa vermelha), pare e pergunte se foi o assunto que pediu ou o exemplo.
+**Material e linguagem visual pelo assunto.** Escolha a aparência do objeto pelo que ele é e pelo que o slide precisa mostrar, não pelo exemplo que você leu: vidro translúcido com borda brilhante serve para "ver dentro" e é **uma** opção entre várias — osso pede fosco e poroso; metal, reflexo; radiografia, escala de cinza e negativo; dados, pontos ou voxels; tecido, cor opaca com luz suave; papel, a própria página. Se o seu mundo está ficando parecido com o das receitas (dente de vidro com polpa vermelha), pare e pergunte se foi o assunto que pediu ou o exemplo. A exceção é o objeto real do autor ser assim (o dente de resina translúcido das fotos dele): aí foi o assunto que pediu, e você registra isso em `DIRECAO.md`.
 
 ## 4. Inventar a solução de cada slide
 
 Para cada slide, siga `pensamento-cinematico.md` e escreva em `DIRECAO.md`:
 1. **O que o público precisa entender** (frase do original) e **o que é difícil** de entender lendo.
-2. **O verbo** do slide (proteger, montar, quebrar, fluir, comparar, ordenar, alertar, revelar…).
+2. **O verbo** do slide (proteger, montar, quebrar, fluir, comparar, ordenar, alertar, revelar, girar, decidir…). Ele vem do slide, não do template: `mundo.js` traz "montar" como exemplo só porque é o mais curto, e nas calibrações puxou "montar" para slides cujo verbo era *revelar* (cada item acende a parte do objeto a que se refere) e *girar* (a hélice e a conicidade aparecem com a peça girando no próprio eixo). O topo do template tem esqueletos de outros verbos (projetar, cortar, percorrer, abrir, acumular, transformar); escreva o verbo em `DIRECAO.md` **antes** de abrir o template e troque o bloco "estado + tweens" pelo do verbo. Num mesmo mundo, cada slide pode ter um verbo diferente.
 3. **Três ideias** com meios diferentes (3D, simulação, SVG por estado, vídeo, câmera, tipografia) e a escolhida, com o porquê (explica? é fiel? é reconhecível? cabe no ritmo? sobrevive offline/PDF?).
 4. **As primitivas** que vai combinar (forma, movimento, encenação) e o que acontece em cada clique.
 5. A transição e a ligação com o slide anterior.
@@ -78,6 +90,30 @@ Só então consulte `receitas.md` para a técnica de execução parecida, se hou
 - **Títulos**: o original manda. Rótulos do original ("Como prevenir?") ficam; um título-afirmação só entra se a frase já estiver no original (promovida do corpo) — e é listado. Não escreva conclusões que o autor não escreveu.
 - Transições escolhidas pelo sentido (portal pelos anéis da capa para "entrar" no assunto; cubo entre duas vitrines; zoom no alerta; desfoque para o vídeo; morph do título entre slides irmãos).
 - Correções de texto do original (ortografia, "Porquê" → "Por que") são permitidas e listadas; títulos novos curtos também ("Na prática") — listados.
+
+### Decidir entre alternativas (indicação, escolha de técnica, diagnóstico)
+
+Material que apresenta várias opções (técnicas, tratamentos, planos, produtos) tenta você a desenhar uma árvore de decisão "que o autor deixou implícita". Essa árvore é um fato técnico: o critério que manda escolher A em vez de B só entra se estiver no original. Antes de desenhar, escreva em `DIRECAO.md` uma tabela:
+
+| Alternativa | Critério que o original dá para escolhê-la (literal) | Página |
+|---|---|---|
+| A | "«o critério, nas palavras do autor»" | p. 5 |
+| B | *nenhum: o original dá vantagens e custo, não indicação* | p. 7 |
+
+Regras:
+- **Só critérios do original.** Encene cada alternativa com o critério literal que o autor deu, com as palavras dele. Não acrescente limiar, ordem de preferência nem "se X, então Y" que ele não escreveu.
+- **Alternativa sem critério vira pergunta.** Ela fica fora da decisão, à vista: aparece ao lado, sem ramo, com a frase "o original não diz quando indicar". Na lista de perguntas: "em que situação vocês indicam B?". Não encaixe B no ramo que parece mais provável.
+- **Hierarquia implícita também é pergunta.** Itens que o original põe no mesmo nível e que você pendurou num ramo (ex.: dois itens de uma lista pendurados como sub-ramos de um terceiro) são decisão de leitura: liste-a.
+- **Encenação:** o critério é algo que se **vê no objeto**. A parte que o critério olha acende (a parede, a câmara, a raiz, o trecho do gráfico) e a alternativa chega em seguida. Também funcionam uma árvore que cresce um ramo por clique ou um portão por critério, em que a peça passa ou é barrada. Use o objeto da aula: uma tabela de prós e contras é a última opção.
+- **Slide-síntese de decisão** (reunir num slide critérios que o original espalha por vários) é slide novo: entra na contagem, no mapa página → slide (§9) e na lista de perguntas.
+
+### Tabelas e números (conteúdo crítico)
+
+Dose máxima, limite, concentração, tempo, valor de referência: um algarismo errado é erro de conteúdo grave, pior que qualquer defeito visual. Para cada tabela ou bloco de números do original (texto ou imagem):
+1. **Transcreva célula a célula** num arquivo (`_qa/tabela-pNN.tsv`), da imagem ampliada (recorte a tabela e leia por linha; OCR, se houver, é rascunho a conferir). Mantenha unidades, casas decimais, vírgula/ponto, faixas ("2 a 3"), notas e asteriscos como estão. Não arredonde, não converta, não complete célula vazia.
+2. **Confira numa segunda passada**, célula por célula, contra a imagem: leia a tabela inteira de novo, na ordem das colunas, e marque cada célula conferida. Célula ilegível: `[confirmar]` no slide e pergunta ao autor, nunca um palpite.
+3. **No slide**, use o componente de tabela do engine (veja `components.md`), com tamanhos de projeção, e marque o texto com `data-autor`. A tabela literal fica legível no slide e no PDF. Uma encenação dos números (barras, contagem desenhada em unidades do assunto) pode vir **ao lado**, nunca no lugar da tabela, e usa só os valores transcritos.
+4. **Pergunte a fonte da tabela** (livro, bula, diretriz, ano), para o rodapé, e peça ao autor que confira a transcrição: "transcrevi a tabela da p. N; confere?" vai na lista de perguntas.
 
 ### Gênero: abertura de curso, pitch, apresentação institucional
 
@@ -96,7 +132,7 @@ Dividir é o caso comum; aqui é o contrário (61 páginas de quase só imagem).
 - **Juntar:** páginas com o mesmo título ou a mesma ideia (o título repetido em três páginas é um slide com passos); etapas do mesmo caso (radiografia inicial → odontometria → obturação, na ordem do autor, um passo por clique); vitrines (instrumentos, exemplos do mesmo erro: vitrine com holofote ou grade que acende um por vez); pares de comparação (antes × depois, sub × superexposição, filme × sensor).
 - **Retirar:** só o que não pode ser projetado (banco com marca, pessoa pública sem licença, dado de paciente que não se recorta) e duplicatas exatas — essas, conferidas (duplicata entre duas etapas de um caso pode ser erro do autor: pergunte). Nunca retire imagem clínica do autor que tem conteúdo.
 - **Quando parar:** cada slide continua com **uma** ideia. Não junte casos diferentes só porque se parecem; não junte imagens que precisam ser vistas grandes (o achado radiográfico pede tela inteira e câmera). A redução é consequência, não meta.
-- Escreva em `DIRECAO.md` o mapa página → slide e liste a contagem ("61 → 43") como pergunta.
+- Escreva em `DIRECAO.md` o mapa página → slide (formato na §9) e liste a contagem ("61 → 43") como pergunta.
 
 ### Desenho com geometria (anatomia, instrumentos): `scripts/geometria.py`
 
@@ -113,16 +149,25 @@ O contorno é o `d` do caminho, um polígono, `index.html::.classe[n]` ou `geo.j
 
 **Perguntas de espaço viram pergunta ao autor.** Quando a medida diz "não cabe" — a broca "paralela ao longo eixo" com a ponta na câmara sai pelo terço incisal (o mínimo que cabe é 11–21° do eixo, conforme o ponto de entrada), o canal com a parede mínima termina antes do ápice, a pose de 45° não diz para que lado — não ajuste em silêncio: desenhe a opção que cabe e liste "pedido X · possível Y · desenhei Z". Confira também a proporção contra a foto ou a referência (incisivo ~3,4 : 1, não 5 : 1): nenhum portão mede isso.
 
+**Anatomia em 3D: a malha nasce dos perfis que o `geometria.py` conferiu.** Nenhum portão lê malha (`svg-geometry` e `geometria.py` só veem SVG e polígonos), então o 3D não se desenha à parte. Duas aulas fizeram assim, e foi o que pegou os erros:
+1. **Uma fonte só.** Um script em `<deck>/_qa/geo/` gera contornos e internos (com `geometria.py eixo`/`interno` e, para recortes e uniões, shapely) e grava dois arquivos: `geo.json`, que o `checar` lê (`geo.json::inc.canal` é a chave aninhada `{"inc": {"canal": …}}`), e `assets/geo.js` (`window.GEO = {…}`), que o SVG e o mundo leem. Um `_qa/geo/checar.sh` roda todos os `geometria.py checar` e falha se algum falhar; rode-o depois de cada mudança.
+2. **Do perfil à malha.** Peça em corte (fatia com espessura): `Shape` com os mesmos polígonos → `ExtrudeGeometry`. Peça de revolução: o script amostra o perfil `r(y)`, grava os pontos no `geo.json` e gera também o polígono da seção (os dois lados, ±r) para o `checar`; o mundo monta o `LatheGeometry` com esses pontos. Canal, núcleo e instrumento seguem o mesmo caminho, com o perfil interno.
+3. **Perfil que já nasceu no JS:** replique-o em Python, gere a seção e cheque. Foi a réplica que achou um degrau no canal, com parede de 0,3 px entre o cone e o canal. Depois passe a fonte para o script, para a réplica não ficar desatualizada.
+4. **Confira os cortes no 3D.** Capture com `frames` a tomada com a face do corte de frente (fatia ou `clippingPlanes` + tampa) e compare com o PNG do `checar`: o que está dentro fica dentro, no eixo, sem degrau, nas mesmas proporções.
+O deck passa a ser fonte → build → HTML: o desenho só muda no script (o SVG entra no HTML por um build com marcadores, ou é lido de `window.GEO`), nunca no HTML gerado.
+
 ## 5. Construir (do maior risco para o menor)
 
 ```bash
 node scripts/new-deck.mjs <deck> --theme <o tema decidido na etapa 2> --title "…"
-cp templates/world/mundo.js <deck>/assets/         # se houver mundo
+cp templates/world/mundo.js <deck>/assets/         # se houver mundo: troque o verbo de exemplo ("montar") pelo de cada slide (§4)
 ```
 1. O mundo 3D (ou objeto-guia) e as tomadas de capa e fim.
 2. As simulações e mecanismos (um `assets/*.js` ou SVG+CSS por receita); a geometria dos desenhos pelo `geometria.py`.
 3. Os slides de texto, vitrine, carrossel, passo a passo, vídeo.
-Engine e componentes: `slidex-design/references/cinematic.md`. Código de referência: `receitas/`. Um elemento que precisa voltar a aparecer dentro de um slide usa `visibility: inherit`, nunca `visible` (com `visible` ele vaza por cima dos outros slides).
+Engine e componentes: `slidex-design/references/cinematic.md`. Código de referência: `receitas/`. Um elemento que precisa voltar a aparecer dentro de um slide usa `visibility: inherit`, nunca `visible` (com `visible` ele vaza por cima dos outros slides). Não mude o posicionamento do que o engine cria: uma regra `.sx-slide > :not(.sx-notes) { position: relative }` tirou do lugar a tomada impressa do 3D (`img.sx-world-shot`) em todos os slides do mundo.
+
+**Motor do deck:** o `new-deck` copia o engine para `<deck>/slidex/`, e o bundle embute essa cópia. Se o plugin mudou durante o trabalho, recopie engine e temas (`cp -r <plugin>/engine/. <deck>/slidex/ && cp -r <plugin>/themes/. <deck>/slidex/themes/`) e rode os portões de novo.
 
 ## 6. Ver → corrigir (o ciclo que faz a qualidade)
 
@@ -132,7 +177,7 @@ node scripts/frames.mjs <deck> 5:0:900 5:0:2400 5:0:fim --grid pinca.png        
 node scripts/frames.mjs <deck> 5:0:fim 8:2:fim --reduced --grid reduzido.png     # o mesmo em movimento reduzido
 node scripts/frames.mjs <deck> 21:0:900 --from 18                                # caminho longo: slides opacos antes do mundo
 ```
-`fim` espera a duração que o 3D/simulação declarou (`api.busy` / `Slidex.busy`). O quadro aos ~900 ms da entrada mostra se a coreografia "já aconteceu" (rodou escondida atrás do slide opaco anterior). O rótulo de cada quadro diz quando a captura começou de fato. Teste também o apresentador apressado (`--gap 300`: clique no meio da coreografia; nada pode sumir nem congelar pela metade). Capture primeiro os slides com duração declarada — são os que o resto do QA não vê.
+`fim` espera a duração que o 3D/simulação declarou (`api.busy` / `Slidex.busy`). O quadro aos ~900 ms da entrada mostra se a coreografia "já aconteceu" (rodou escondida atrás do slide opaco anterior). O rótulo de cada quadro diz quando a captura começou de fato. Teste também o apresentador apressado (`--gap 300`: clique no meio da coreografia; nada pode sumir nem congelar pela metade). Capture primeiro os slides com duração declarada — são os que o resto do QA não vê. Rodadas longas (`frames` com muitos alvos, `snapshot` de deck com 3D e cópias por passo, que passa de 2–3 min) rodam em segundo plano pela ferramenta do ambiente; um `&` no shell morre quando o comando termina.
 
 Procure, nesta ordem: anatomia e geometria (o que está dentro fica dentro e no eixo; trajeto pelo caminho certo; lesão no lugar certo) · desenhos de passos diferentes que viram um objeto só · objeto cortado ou perto demais · texto sobre objeto · fonte < 20 px · peça translúcida cortando a cena · animação que já aconteceu (relógio) · cor do que muda igual ao fundo · deformação/diferença que não se vê · objeto que não parece o real (compare com a foto do usuário). Corrija e capture de novo; 2–4 rodadas por slide "uau" é o normal.
 
@@ -142,7 +187,9 @@ Procure, nesta ordem: anatomia e geometria (o que está dentro fica dentro e no 
 - **Ângulo impossível e instrumento atravessando:** broca paralela ao eixo cortando a borda incisal; broca de `<use>` com a haste atravessando a furca (o `svg-geometry` não lê `<use>`); canal perfurando a parede perto do ápice; lima descendo através do esmalte. Rode `geometria.py broca`/`checar` e olhe o PNG.
 - **Texto cortado e coberto:** `<text>` de SVG saindo do `viewBox`; título que quebrou em 2 linhas com a 2ª sob os cartões.
 - **Simulação com resultado absurdo:** caminho saindo do objeto pelo osso, alvo inalcançável que "inunda" a imagem toda. Confira o sentido de cada passo contra o original.
-- **Clique apressado em canvas:** o passo anterior congelado pela metade (termine o passo anterior antes de começar o novo).
+- **Clique apressado em canvas e no 3D:** o passo anterior congelado pela metade, ou um tween com atraso descartado quando o passo seguinte zera a lista (uma linha ficou apagada no passo 6). O alvo de cada passo é o estado **completo** do passo: toda propriedade que o passo novo não agenda vai direto ao valor dele. Teste com `--gap 300`.
+- **Texto e desenho que só somem no PDF por passo** (`data-print="passos"`): as cópias do slide não têm `id`, então um script que acha o SVG por `#id` deixa a cópia vazia (a régua em mm sumiu em 6 de 7 páginas); um rótulo do 3D cuja visibilidade vem do estado do mundo (global) some em todas as páginas. Use classes e `querySelectorAll`, e ligue o rótulo ao passo do slide por CSS (`[data-step]`). Passos numerados misturados com passos sem número viram passos a mais (4 viraram 7): numere todos.
+- **Objeto fino e fundo escuro sob o título:** a lima ou a seringa cruzando uma palavra, e o título escuro sobre um filme escuro que o 3D marca como fundo, passaram com 0 avisos. Olhe o título em cada quadro do mundo.
 - **Antes/depois e ordem:** compare com a página original, não com o nome do arquivo.
 - **Imagem ampliada além do original:** borrada no projetor e no PDF.
 
@@ -158,26 +205,38 @@ node scripts/export-pdf.mjs <deck> --out <nome>.pdf          # --notes: apostila
 node scripts/bundle.mjs <deck> --out <nome>.html && node scripts/clickthrough.mjs <nome>.html   # o arquivo único também offline
 ```
 Portões novos: `svg-text-clipped` (erro: texto cortado pelo `viewBox`), `image-upscale` (peça o original quando a imagem passa de 1,5× o tamanho natural), `print-only-cut` (o PDF é diagramado com `@media print`; o `export-pdf` também avisa), `print-step-hides-text` (o passo impresso esconde texto do autor) e vazamento entre slides no `clickthrough`. O 3D é medido em **todos os passos** e nos extremos do giro da câmera. Na geometria, uma abertura de propósito leva `data-geo="abertura"`; isente com `data-lint-ignore="svg-geometry"` só um desenho que mostra o erro de propósito (a perfuração que o slide ensina).
-Para cada mecanismo por passo, decida o que o PDF mostra (`data-print-step` ou `data-print="passos"`): o último passo de um processo costuma ter perdido a causa — e um `data-print-step` cedo demais pode esconder texto do autor dos passos seguintes. O HTML único embute Three.js, vídeo e as fontes (rode o bundle com internet; um vídeo de 3 min em 720p ≈ 30 MB → HTML ≈ 40 MB). A pasta do deck depende de internet para as fontes; o HTML único, não.
+Para cada mecanismo por passo, decida o que o PDF mostra (`data-print-step` ou `data-print="passos"`): o último passo de um processo costuma ter perdido a causa — e um `data-print-step` cedo demais pode esconder texto do autor dos passos seguintes. O mesmo vale para um slide que troca valores no mesmo lugar (um visor que mostra os números do caso A e depois os do caso B): impresso, só o último caso aparece e a comparação some. Use `data-print="passos"`. O HTML único embute Three.js, vídeo e as fontes (rode o bundle com internet; um vídeo de 3 min em 720p ≈ 30 MB → HTML ≈ 40 MB). A pasta do deck depende de internet para as fontes; o HTML único, não.
 
 **Abra o PDF e olhe cada página.** O layout de tela encolhe as imagens com flex; o PDF não — uma foto saiu cortada só no PDF. Confira também: vitrine/destaque que ficou apagado no PDF, texto esmaecido (opacidade) ilegível, slide 3D com passos que perdeu a etapa do meio. Os portões são o piso, não o teto: o 3D e o canvas só se aprovam olhando os quadros da etapa 6.
 
 ## 8. Validar com o autor (perguntas que sempre aparecem)
 
-Pergunte **só o que muda o resultado**, juntas, no fim de cada entrega:
-- **Leitura do conteúdo**: notações (o que "+" e "–" significam), ordem das etapas, correspondência entre listas (as técnicas do slide são as do vídeo? qual é qual?).
-- **Realismo e espaço**: o objeto 3D parece o que vocês usam? (peça foto de referência se não houver). As poses que não cabem no desenho (`geometria.py`: pedido × possível × desenhado).
-- **Substituições**: imagens trocadas (marca d'água, banco, anúncio), recortes, títulos novos, rótulos que nomeiam diferenças, a contagem de slides (condensado ou dividido).
-- **Pessoas e direitos**: quem é cada pessoa nas fotos (é o autor?), o que foi desfocado, créditos de terceiros (há permissão?), pessoa pública.
-- **Palco**: se o tema não seguiu o original, por quê (pergunta, não fato consumado).
-- **Grafia** de nomes vindos de vídeo/legenda.
-- **Originais**: imagens em alta resolução, capturas de tela do produto, o vídeo que no PDF virou um quadro.
+Pergunte **só o que muda o resultado**, juntas, no fim de cada entrega, sempre no mesmo formato: numeradas em sequência, **agrupadas por tipo nesta ordem** (pule o grupo vazio), cada uma com a página do original e o que você fez enquanto isso ("pedido X · desenhei Y").
+1. **Contagem e estrutura:** "N páginas → M slides" com o mapa (§9); slides novos (síntese, decisão); junções, divisões, páginas retiradas; ordem alterada.
+2. **Leitura do conteúdo:** notações (o que "+" e "–" significam), ordem das etapas, correspondência entre listas (as técnicas do slide são as do vídeo? qual é qual?), alternativas sem critério e hierarquias implícitas (§4, "Decidir entre alternativas"), termos sem explicação, cada tabela transcrita ("confere?") e a fonte dela.
+3. **Desenho e realismo:** o objeto 3D parece o que vocês usam? (peça foto de referência se não houver); as poses que não cabem no desenho (`geometria.py`: pedido × possível × desenhado); proporções.
+4. **Texto:** correções feitas ("antes → depois"), títulos novos, rótulos que nomeiam diferenças, grafia de nomes vindos de vídeo ou legenda.
+5. **Imagens substituídas:** marca d'água, banco, anúncio, recortes, imagens retiradas e o que entrou no lugar.
+6. **Pessoas e direitos:** quem é cada pessoa nas fotos (é o autor?), o que foi desfocado, créditos de terceiros (há permissão?), logotipo de fabricante (é patrocínio?), pessoa pública.
+7. **Originais:** imagens em alta resolução (as que passaram de ~1,5×), capturas de tela do produto, o vídeo que no PDF virou um quadro.
+8. **Palco:** se o tema não seguiu o original, por quê (pergunta, não fato consumado).
+
+**Mais de um autor:** a assinatura fica exatamente como no original (todos os nomes, na mesma ordem) e as perguntas vão a todos ("aos professores").
+
 Sem o autor disponível (execução agendada): **fiel no conteúdo, ambicioso na encenação**. Nada de fato novo, rótulo técnico novo ou mecanismo que o original não descreve — isso vira pergunta. Mas a encenação vai até onde o assunto pede: não reduza a ambição visual por falta de aprovação. Registre cada decisão em `DIRECAO.md` e liste as validações pendentes na entrega.
 
 ## 9. Entregar
 
-Entregue os arquivos com a ferramenta de envio de arquivos do ambiente (ou diga os caminhos): HTML único (abre offline, `F` tela cheia, setas), PDF (com as tomadas do 3D), visão geral (contact sheet). Resumo curto: o que impressiona slide a slide, o que mudou do original (e o que ficou dele), perguntas pendentes. Commit só do plugin; o deck do usuário fica fora do repositório.
+Entregue os arquivos com a ferramenta de envio de arquivos do ambiente (ou diga os caminhos): HTML único (abre offline, `F` tela cheia, setas), PDF (com as tomadas do 3D), visão geral (contact sheet). Commit só do plugin; o deck do usuário fica fora do repositório.
+
+**Formato da entrega (o mesmo em toda aula).** `DIRECAO.md` termina com estas duas seções, e o resumo ao usuário as repete:
+- **Mapa página → slide**, com todas as páginas do original e todos os slides do deck, numa linha:
+  `1→1 · 2→2 · 4+5→4 · 7→6,7 (dividida) · (novo)→20 · 12→— (retirada: banco com marca d'água) · …`
+  e a contagem em destaque: **"N páginas → M slides"**. O PDF tem mais páginas que slides quando há `data-print="passos"`: diga isso à parte ("PDF de K páginas: os slides 9 e 11 saem uma página por passo"), sem misturar com a contagem.
+- **Perguntas ao autor**, agrupadas como na §8.
+
+O resumo, nesta ordem: arquivos; contagem e mapa; o que impressiona, slide a slide; o que mudou do original e o que ficou dele; as perguntas agrupadas.
 
 ## Custo (referência)
 
-Medido numa execução completa deste fluxo (aula de 23 slides, mundo 3D + 2 simulações em canvas, 5 rodadas ver → corrigir, num agente com contexto limpo): cerca de 31 min e US$ 13–15. Na calibração com quatro materiais em paralelo (16 a 61 páginas), cada aula levou de 23 a 55 min e cerca de US$ 7–13. Cada rodada de ajuste com o autor soma US$ 1–3; uma aula com 3–5 rodadas fica em US$ 20–30. O custo cresce com o tamanho da conversa, não da aula: rode o overdrive numa sessão nova ou num agente, não no fim de uma conversa longa. Se o ambiente mostrar o uso da sessão, registre no fim em `<deck>/_qa/custo.md` (tokens de entrada, saída e cache, custo, rodadas).
+Medido em agente com contexto limpo, uma aula por agente e quatro em paralelo: na calibração 3, quatro aulas custaram US$ 43,50; na calibração 4, quatro aulas (13 a 49 páginas) custaram US$ 48,60. Isso dá cerca de **US$ 10–13 por aula** e **40–55 min** cada, com 5 a 9 rodadas ver → corrigir. Cada rodada de ajuste com o autor soma US$ 1–3; uma aula com 3–5 rodadas fica em US$ 20–30. O custo cresce com o tamanho da conversa, não da aula: rode o overdrive numa sessão nova ou num agente, não no fim de uma conversa longa. Se o ambiente mostrar o uso da sessão, registre no fim em `<deck>/_qa/custo.md` (tokens de entrada, saída e cache, custo, rodadas).

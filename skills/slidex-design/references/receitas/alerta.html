@@ -1,4 +1,18 @@
-<!-- Receita Slidex: trecho real de deck (CSS do <style> + HTML do slide). Adapte nomes, cores e textos. -->
+<!-- Receita Slidex: trecho real de deck (CSS do <style> + HTML do slide). Adapte nomes, cores e textos.
+
+  TÉCNICA (reaproveitável)
+  · Faixas zebradas (repeating-linear-gradient) que entram de lados opostos; ícone próprio que
+    chacoalha (keyframes com rotação amortecida); um item por clique.
+  · Num item proibido: risco desenhado por ::after com scaleX e carimbo que cai (escala 2,4 → 1
+    com rotação), os dois atrasados até o item entrar.
+  · Palavra-ação com scaleX elástico que VOLTA a 1 (senão encosta na palavra seguinte).
+  · .sx-print mostra o risco e o carimbo no estado final.
+
+  CONTEÚDO DO EXEMPLO — não copie
+  Os quatro cuidados, o produto proibido e o carimbo "NÃO" são da aula de Isolamento Absoluto.
+  O carimbo só cabe se o SEU original proíbe algo; a palavra que estica, só se o verbo dele for
+  esse. Um alerta do seu original pode pedir outra encenação: numa aula, o triângulo e o título
+  em itálico do próprio autor bastaram. -->
 <style>
     /* 10 · Atenção */
     .atencao { --sx-bg: #0b0a05; }

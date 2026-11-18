@@ -2,6 +2,8 @@
 
 Para desenhos com algo dentro de algo (canal na raiz, polpa no dente, vaso no órgão) e ferramentas retas que entram numa forma (broca, lima, agulha). A regra é a de `receitas.md` ("o que está dentro nasce do contorno"); o script é o instrumento. Ajuda completa: `python3 scripts/geometria.py --help`.
 
+**Conteúdo do exemplo — não copie:** os contornos e as medidas abaixo são entrada e saída do script num exemplo, não anatomia de referência. O seu contorno vem do seu original (ou da referência que o autor indicar), e as medidas que entram no slide são as do material.
+
 Fluxo: contorno (do original ou desenhado) → `eixo` → `interno` → `broca` para cada pose que o texto pede → `checar` em tudo que foi desenhado à mão → **olhe o PNG** → cole o `d` no mesmo `<svg>` (as coordenadas são as do caminho de entrada).
 
 ## 1. Molar com duas raízes: eixos, canais e câmara

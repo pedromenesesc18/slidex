@@ -6,6 +6,8 @@
 
 O código está em `receitas/`; os componentes genéricos estão no engine (`cinematic.md`).
 
+**Técnica × conteúdo do exemplo.** Cada arquivo de `receitas/` começa com dois blocos: **TÉCNICA** (o que se reaproveita: a máquina de estados, a física, o truque de CSS, a armadilha) e **CONTEÚDO DO EXEMPLO — não copie** (o que era da aula de origem: textos, rótulos, números, causas, ordens, nomes, materiais). Na calibração, a técnica veio limpa, mas os **fatos** vieram junto: um modo de falha com setas de forças, a causa mecânica dele e uma distância em mm entraram (ou quase) numa aula cujo original não dizia nada disso. Antes de usar uma receita, leia só a técnica; depois de montar o slide, confira cada palavra, número, seta de força e causa contra o **seu** original. Em `simulacoes-svg.html`, o texto da aula de origem já foi trocado por marcadores «…».
+
 ## Como os exemplos nasceram (raciocínio → execução)
 
 A tabela mostra o caminho de cada exemplo: o tipo de conteúdo, a solução que **aquele assunto** pediu e onde está o código. Para outro assunto, refaça o raciocínio; a técnica é que se reaproveita.
@@ -16,13 +18,15 @@ A tabela mostra o caminho de cada exemplo: o tipo de conteúdo, a solução que 
 | Etapas de um processo, uma por capítulo | **Objeto-guia por capítulo**: a mesma cena 3D em cada abertura, mostrando a etapa | `receitas/objeto-guia-dente.js` (`data-etapa`) |
 | Lista de razões / benefícios / funções | **Simulação física**: cada razão vira um evento que o público vê acontecer | `receitas/membrana-fisica.js` + `.html` (lençol elástico, partículas, lima que cai) |
 | Instrumento com posições, tamanhos, ajustes | **Mecanismo em SVG por passo**: a peça gira/desce e o efeito aparece | `receitas/mecanismo-perfurador.html` |
-| Definição de um acidente / mecanismo de falha | **Simulação certo × errado** em SVG, dirigida por `data-state` | `receitas/simulacoes-svg.html` (fadiga × torção, degrau, irrigação a 3 mm) |
+| Definição de um acidente / mecanismo de falha | **Simulação certo × errado** em SVG, dirigida por `data-state` | `receitas/simulacoes-svg.html` (dois modos de falha lado a lado; erro de trajeto × caminho certo; limite de distância e o erro de passar dele; rótulos trocados por «marcadores») |
 | Catálogo agrupado (modelos, tipos) | **Vitrine com holofote**, um grupo destacado por clique | `.sx-spotlight` + `data-step` (engine) |
 | Variações especiais, uma a uma | **Carrossel 3D** | `.sx-carousel` (engine) |
 | Passo a passo, protocolo, checklist ordenado | **Passo a passo rolante** (número gigante + barra) | `.sx-reel` (engine) |
 | Técnicas = ordens diferentes de montar as mesmas peças | **Sequências no mundo 3D**, uma por clique | `SEQUENCIAS` no template / `TECNICAS` na receita |
 | Foto clínica, radiografia, imagem com um achado | **Câmera que entra na imagem** + marca que aparece quando a câmera chega | `data-camera` (engine) · `receitas/camera-mergulho.html` |
 | Vídeo de demonstração | **Vídeo por capítulos** (um trecho por clique) | `scripts/video-prep.mjs` + `video[data-chapters]` · `receitas/video-capitulos.html` |
+| Escolha entre alternativas (indicação, técnica, diagnóstico) | **Sem receita.** O critério é conteúdo: só os do original; alternativa sem critério vira pergunta; a parte do objeto que o critério olha acende | `slidex-create/references/fluxo-overdrive.md` §4 "Decidir entre alternativas" |
+| Tabela de números (dose, limite, referência) | **A tabela literal**, transcrita célula a célula e conferida; encenação só ao lado | componente de tabela do engine (`components.md`) · fluxo §4 "Tabelas e números" |
 | Alerta, contraindicação, "nunca faça" | **Slide de alerta**: faixas, ícone que chacoalha, carimbo "NÃO", palavra que estica | `receitas/alerta.html` |
 | Capa e encerramento | O mundo se monta na capa; volta montado e girando no fim; o motivo visual do original (anéis, círculos) pulsando | `receitas/isolamento-mundo.js` (tomadas `capa`/`final`) |
 | **Fora da odontologia (finanças).** Crescimento que acelera (juros compostos, tração, população) — a curva parece reta no começo | **Colunas empilhadas por ano com a câmera (escala) recuando**: um clique = +10 anos; o eixo y reescala enquanto as colunas sobem; capital + juros simples numa cor (com a reta tracejada), juros sobre juros em outra | `receitas/juros-compostos.html` + `.js` (canvas 2D, rótulos em HTML) |
@@ -41,7 +45,7 @@ Um "uau" por seção, no máximo (`lint: cinematic-density`). Entre eles, slides
 - **Relógio parado**: o mundo não renderiza atrás de slides opacos; `clock` congela. Marque `'agora'` no `onSlide` e resolva o tempo no primeiro quadro (senão a animação "já aconteceu").
 - **Texto sobre o objeto**: enquadre com `shift` (lente), deixe um lado livre para o texto; título grande na capa e no fim pede objeto deslocado ~0,5.
 - **Base que vira "vaso"**: gengiva/suporte grande demais domina a cena quando o lençol encolhe; reduza e apague com o estado.
-- **Objeto real tem de parecer real**: a pinça genérica (X de tesoura, depois V simples) foi recusada por quem usa a pinça. Pegue a **foto de referência do usuário** e liste as peças visíveis (bicos com pontas dobradas e estriadas, articulação com parafuso, mola, trava, cabo em anel) antes de modelar. Mostre a ação real (pinça segura pelos furos, aperta, abre o grampo, desce, solta).
+- **Objeto real tem de parecer real** (lição da aula de isolamento; as peças da pinça são daquele objeto): a pinça genérica (X de tesoura, depois V simples) foi recusada por quem usa a pinça. Pegue a **foto de referência do usuário** e liste as peças visíveis (bicos com pontas dobradas e estriadas, articulação com parafuso, mola, trava, cabo em anel) antes de modelar. Mostre a ação real (pinça segura pelos furos, aperta, abre o grampo, desce, solta).
 - **Coreografia escondida**: `data-shot` em slide opaco só move a câmera. Montar, quebrar e encher só começam num slide `data-world`; senão rodam atrás do slide opaco e o público vê o fim (o template já faz isso).
 - **Declare a duração**: `api.busy(segundos)` quando a cena começa um movimento. O `motion-frames` e o `frames … :fim` não enxergam o 3D sem isso. `api.busy(0)` também vale ("este passo não move nada").
 - **QA de todos os passos e da órbita**: o `?print` gera `img.sx-world-qa` por passo e, com `api.onPose`, nos extremos do giro e do ponteiro (veja `cinematic.md`). Processo em 3D no PDF: `data-print="passos"` no slide `data-world` (uma tomada por passo).
@@ -50,7 +54,7 @@ Um "uau" por seção, no máximo (`lint: cinematic-density`). Entre eles, slides
 
 ## Simulação física (membrana)
 
-Corda/lençol como equação da onda (cada nó: aceleração = tensão × (vizinhos − 2·si) − amortecimento − mola de volta), presa nas pontas e no objeto; partículas com gravidade que colidem com a curva interpolada e dão impulso aos nós (`kick`). Um modo por passo (`slide.dataset.step`): emissor de partículas, gotas que grudam e acompanham a onda, objeto rígido que quica e assenta. Canvas com resolução = tamanho × `min(2, devicePixelRatio)` (nunca 2× fixo: em 1080p é desperdício e pesa no QA); laço só com o slide visível; `Slidex.busy(ms)` ao começar o movimento de cada passo (o QA lê); rótulos de preferência em HTML posicionado sobre o canvas (o lint mede contraste só no HTML; no canvas mede só o tamanho, mín. 20 px); PDF e movimento reduzido desenham um **estado assentado** com o resíduo de cada passo.
+Corda/lençol como equação da onda (cada nó: aceleração = tensão × (vizinhos − 2·si) − amortecimento − mola de volta), presa nas pontas e no objeto; partículas com gravidade que colidem com a curva interpolada e dão impulso aos nós (`kick`). Um modo por passo (`slide.dataset.step`): emissor de partículas, gotas que grudam e acompanham a onda, objeto rígido que quica e assenta. Canvas com resolução = tamanho × `min(2, devicePixelRatio)` (nunca 2× fixo: em 1080p é desperdício e pesa no QA); laço só com o slide visível; `Slidex.busy(ms)` ao começar o movimento de cada passo (o QA lê); rótulos de preferência em HTML posicionado sobre o canvas (o lint mede contraste só no HTML; no canvas mede só o tamanho, mín. 20 px); PDF **e** movimento reduzido (não só o `?print`) desenham um **estado assentado** com o resíduo de cada passo.
 
 ## Mecanismo em SVG por passo
 
@@ -65,7 +69,7 @@ Vale igual para simulação em canvas: o QA lê as formas que ela desenha (desen
 
 ## Simulação certo × errado (SVG)
 
-O estado do slide dirige tudo (`data-step data-state="erro"` num rótulo). Rotação de lima/broca: traço tracejado com `stroke-dashoffset` em loop, ou zigue-zague periódico deslizando num `clipPath` (parafuso). Fratura: o fragmento se separa na direção da tangente + faísca. Cor do que muda nunca igual ao fundo (vermelho sobre canal vermelho sumiu). Rótulos curtos que nomeiam a diferença **com as palavras do original** ("ciclos na curva" × "ponta presa, o resto gira"). Nesse exemplo, os rótulos "fratura sem deformar" × "deforma e fratura" e a deformação antes da quebra **não estavam no PDF**: entraram como pergunta ao professor. Uma diferença que o original não afirma não vira animação sem o autor confirmar.
+O estado do slide dirige tudo (`data-step data-state="erro"` num rótulo). Rotação de um instrumento: traço tracejado com `stroke-dashoffset` em loop, ou zigue-zague periódico deslizando num `clipPath` (parafuso). Ruptura: o fragmento se separa na direção da tangente + faísca. Cor do que muda nunca igual ao fundo (vermelho sobre vermelho sumiu). Rótulos curtos que nomeiam a diferença **com as palavras do seu original**. Na aula de origem, dois rótulos e uma deformação antes da ruptura **não estavam no PDF**: entraram como pergunta ao professor. Uma diferença que o original não afirma, uma seta de força que ele não nomeia ou uma medida que ele não dá não viram animação sem o autor confirmar.
 
 ## Vitrine, carrossel, passo a passo, vídeo
 

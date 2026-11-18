@@ -19,7 +19,7 @@ No Claude Code:
 /plugin install slidex@slidex
 ```
 
-Requisitos: Node 18+. Para o QA visual e a exportação em PDF, Playwright (`npm i -D playwright && npx playwright install chromium`). Para extrair PPTX, `pip install python-pptx`. Para PDF/DOCX, `pdftotext` (poppler) e `pandoc`. No modo overdrive (opcionais): `tesseract` e `opencv-python-headless<5` para os alertas das imagens, `shapely` para unir e suavizar formas no `geometria.py`, Pillow para as provas visuais.
+Requisitos: Node 18+. Para o QA visual e a exportação em PDF, Playwright (`npm i -D playwright && npx playwright install chromium`). Para extrair PPTX, `pip install python-pptx`. Para PDF/DOCX, `pdftotext` (poppler) e `pandoc`. No modo overdrive (opcionais): `tesseract` (com o pacote de português, `tesseract-ocr-por`) e `opencv-python-headless<5` para os alertas das imagens, `shapely` para unir e suavizar formas no `geometria.py`, Pillow para as provas visuais.
 
 ## Uso
 
@@ -37,7 +37,7 @@ Requisitos: Node 18+. Para o QA visual e a exportação em PDF, Playwright (`npm
 
 ### Modo overdrive
 
-`/slidex:overdrive` transforma uma apresentação simples numa aula que impressiona, sem inventar conteúdo: um mundo 3D contínuo atrás da aula (cada slide é uma tomada; a troca de slide é um voo de câmera), simulações físicas e mecanismos que acontecem a cada clique, vídeo cortado por capítulos, vitrine, carrossel 3D e passo a passo rolante. O centro do modo é um jeito de pensar, não um cardápio de efeitos: `skills/slidex-design/references/pensamento-cinematico.md` ensina a inventar a animação certa para cada assunto (a pergunta que o efeito responde, o verbo do slide, o meio, o fio condutor, alternativas, primitivas, referência real, ver e corrigir). O fluxo (`skills/slidex-create/references/fluxo-overdrive.md`) inclui o inventário com privacidade e direito de imagem, o que preservar de um original já bem desenhado, o gênero abertura de curso/pitch, como condensar material de muitas imagens, o ciclo ver → corrigir com quadros ao vivo e os portões de qualidade. Ferramentas:
+`/slidex:overdrive` transforma uma apresentação simples numa aula que impressiona, sem inventar conteúdo: um mundo 3D contínuo atrás da aula (cada slide é uma tomada; a troca de slide é um voo de câmera), simulações físicas e mecanismos que acontecem a cada clique, vídeo cortado por capítulos, vitrine, carrossel 3D e passo a passo rolante. O centro do modo é um jeito de pensar, não um cardápio de efeitos: `skills/slidex-design/references/pensamento-cinematico.md` ensina a inventar a animação certa para cada assunto (a pergunta que o efeito responde, o verbo do slide, o meio, o fio condutor, alternativas, primitivas, referência real, ver e corrigir). O fluxo (`skills/slidex-create/references/fluxo-overdrive.md`) inclui o inventário com privacidade e direito de imagem, o que preservar de um original já bem desenhado, o gênero abertura de curso/pitch, como condensar material de muitas imagens, como encenar uma decisão entre alternativas sem inventar critério, tabelas de números como conteúdo crítico, o ciclo ver → corrigir com quadros ao vivo, os portões de qualidade e a entrega padronizada (mapa página → slide e perguntas ao autor agrupadas por tipo). As receitas separam a técnica reaproveitável do conteúdo da aula de origem. Custo de referência: cerca de US$ 10–13 e 40–55 min por aula de 13 a 49 páginas, num agente com contexto limpo. Ferramentas:
 
 | Script | Para quê |
 |---|---|

@@ -1,4 +1,15 @@
-<!-- Receita Slidex: trecho real de deck (CSS do <style> + HTML do slide). Adapte nomes, cores e textos. -->
+<!-- Receita Slidex: trecho real de deck (CSS do <style> + HTML do slide). Adapte nomes, cores e textos.
+
+  TÉCNICA (reaproveitável)
+  · Roda com transform-box: view-box e transform-origin em px do viewBox; rotação por data-step.
+  · Animação que re-dispara a cada passo: nomes de @keyframes diferentes por passo (soco1…soco5,
+    mesmo conteúdo).
+  · O efeito (o furo) aparece por data-state acumulado, com atraso igual ao tempo do golpe.
+  · Lista ao lado sincronizada: o item do passo atual se destaca.
+
+  CONTEÚDO DO EXEMPLO — não copie
+  Os grupos de dentes, a ordem e os tamanhos dos furos são da aula de Isolamento Absoluto (e as
+  notas já pedem conferir com o instrumento real). Itens, ordem e medidas vêm do SEU original. -->
 <style>
     /* 4 · Perfurador */
     .perfurador .palco { display: flex; align-items: center; gap: 64px; }
