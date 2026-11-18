@@ -8,8 +8,12 @@ Sem ele, cai para as cascatas Haar (frontal + perfil, sem equalização), menos 
 Cada candidato passa por filtros contra os falsos positivos do material odontológico:
 - cor de dente/dentina (matiz mediano amarelado ≥ 30°): corte de dente, cavidade de acesso,
   foto intraoral (os condutos viram "olhos");
+  com confiança baixa, também dente + gengiva (matiz espalhado entre rosa e amarelo);
 - cinza (radiografia, tomografia): só passa com confiança muito alta;
-- desenho chapado (cartum): poucas variações de tom dentro da caixa.
+- desenho chapado (cartum): poucas variações de tom dentro da caixa;
+- olhos no limite da imagem (só queixo/testa no quadro: não identifica).
+Limiares medidos nas imagens de 6 PDFs de aula (183 imagens, 15 com pessoas): YuNet acertou
+15/15 com 0 falsos; a reserva Haar perde perfil/máscara e confunde mais.
 
 Saída: [{'caixa': [x, y, w, h], 'conf': 0–1, 'olhos': [[x, y], [x, y]] ou None,
          'faixa_olhos': [x, y, w, h], 'fonte': 'yunet' | 'haar'}]

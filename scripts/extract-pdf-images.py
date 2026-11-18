@@ -519,8 +519,8 @@ def _patient_boxes(lines, size):
     kinds = [k for _, k in hits]
     strong = [k for k in kinds if k != 'data']
     if not strong and len(kinds) < 2:
-        return [], []
-    bands = []
+        return [], [], []
+    bands, raw = [], [ln['box'] for ln, _ in hits]
     for ln, _ in hits:
         x0, y0, x1, y1 = ln['box']
         lh = max(8, ln['h'])
@@ -534,7 +534,16 @@ def _patient_boxes(lines, size):
                 break
         else:
             bands.append(band)
-    return bands, found
+    return bands, found, raw
+
+
+def _plain_bg(im):
+    """Fração da cor mais comum (fundo liso de logotipo/marca)."""
+    if np is None:
+        return 0.0
+    a = np.asarray(flatten(scaled(im.convert('RGBA'), 200 / max(im.size)))).astype(int) // 16
+    k = a[..., 0] * 256 + a[..., 1] * 16 + a[..., 2]
+    return float(np.bincount(k.ravel()).max() / k.size)
 
 
 def text_alerts(im, lines, tipo='foto'):
@@ -545,9 +554,9 @@ def text_alerts(im, lines, tipo='foto'):
     dense = len(words) >= 30
     if dense:
         out['texto_denso'] = len(words)
-    bands, found = _patient_boxes(lines, im.size)
+    bands, found, raw = _patient_boxes(lines, im.size)
     if bands:
-        out['dados_paciente'] = {'caixas': bands, 'lido': found[:8]}
+        out['dados_paciente'] = {'caixas': bands, 'linhas': raw, 'lido': found[:8]}
     else:  # data solta (exame? nascimento?): não é marca d'água; confira o que está ao lado
         dates = [m.group(0) for ln in lines for m in DATE_RE.finditer(ln['text'])]
         if dates:
@@ -572,11 +581,11 @@ def text_alerts(im, lines, tipo='foto'):
                 credit.append(' '.join(letters))
         for m in BRAND_RE.finditer(t):
             logo.append(m.group(0))
-        m = re.search(r'([A-Z][A-Za-z-]{1,})\s?[®™]', t)  # Marca®
+        m = re.search(r'([A-Z][A-Za-z-]{2,})\s?[®™]', t)  # Marca®
         if m and ln['conf'] >= 60:  # ® solto: o OCR lê pontos e círculos como ®
             logo.append(m.group(0))
     # texto grande e isolado (poucas palavras, letra ≥ 8 % do lado menor): logotipo?
-    if not dense and not bands and tipo == 'desenho':
+    if not dense and not bands and tipo == 'desenho' and _plain_bg(im) >= 0.5:
         big = [ln for ln in lines if ln['rot'] in (0, 's') and ln['conf'] >= 80
                and ln['h'] >= 0.12 * min(im.size) and sum(ch.isalpha() for ch in ln['text']) >= 4]
         if big and len(words) <= 4:
@@ -946,20 +955,21 @@ def main():
     out_items[:] = [dict([('file', it.pop('file'))] + list(it.items())) for it in out_items]
     ordered = [(it, im, fp) for it, (_, im, fp) in zip(out_items, ordered)]
 
-    # PDF achatado: em (quase) toda página, uma imagem cobre a página inteira e é o conteúdo
+    # PDF achatado: em (quase) toda página, a ÚNICA imagem de conteúdo cobre a página inteira
+    # (fundo repetido do Canva com fotos por cima não conta: a página tem outras imagens)
     flat_pages = set()
+    full = lambda it: bool(it.get('bbox_visivel') and it.get('pagina_pt')) and \
+        it['bbox_visivel'][2] * it['bbox_visivel'][3] >= 0.9 * it['pagina_pt'][0] * it['pagina_pt'][1]
     if pls:
-        for it in out_items:
-            bx, ps = it.get('bbox_visivel'), it.get('pagina_pt')
-            if bx and ps and bx[2] * bx[3] >= 0.9 * ps[0] * ps[1] and it['tipo'] in CHECKED:
-                flat_pages.add(it['page'])
+        for page in by_page:
+            content = [it for it in out_items if it['page'] == page and it['tipo'] in CHECKED]
+            if len(content) == 1 and full(content[0]):
+                flat_pages.add(page)
     n_pages = len(pls) if pls else 0
-    achatado = bool(n_pages) and len(flat_pages) >= max(1, 0.8 * n_pages) and \
-        sum(1 for it in out_items if it['tipo'] in CHECKED and it['page'] not in flat_pages) <= 0.2 * n_pages
+    achatado = bool(n_pages) and len(flat_pages) >= max(1, 0.8 * n_pages)
     if achatado:
         for it in out_items:
-            if it['page'] in flat_pages and it.get('bbox_visivel') and \
-                    it['bbox_visivel'][2] * it['bbox_visivel'][3] >= 0.9 * it['pagina_pt'][0] * it['pagina_pt'][1]:
+            if it['page'] in flat_pages and it['tipo'] in CHECKED and full(it):
                 it['tipo'] = 'página inteira'
 
     # duplicatas
@@ -1003,8 +1013,9 @@ def main():
             if 'texto_denso' in ta and not page_img:
                 it['texto_denso'] = ta['texto_denso']
             dp = it.get('dados_paciente')
-            if dp and it.get('recorte'):
-                dp['fora_do_recorte'] = all(_inside(b, it['recorte']) < 0.05 for b in dp['caixas'])
+            if dp and it.get('recorte'):  # o texto lido aparece no slide? (linha cortada = parcial)
+                ins = [_inside(b, it['recorte']) for b in dp['linhas']]
+                dp['no_slide'] = 'fora' if max(ins) < 0.05 else ('parcial' if min(ins) < 0.95 else 'dentro')
         if np is not None and big and not page_img and 'texto_denso' not in it:  # página de livro não é colagem
             boxes = collage_boxes(im)
             if boxes:
@@ -1161,10 +1172,13 @@ def main():
         if 'dados_paciente' in it:
             dp = it['dados_paciente']
             boxes = ' '.join(','.join(map(str, b)) for b in dp['caixas'])
-            fora = dp.get('fora_do_recorte')
-            pos = (' FORA da parte visível no slide (o Canva esconde, mas o arquivo tem): use '
-                   f"{it.get('arquivo_slide', 'o recorte')} ou recorte a imagem" if fora else
-                   ' DENTRO da parte visível: cubra no arquivo (recorte ou tarja)')
+            ns = dp.get('no_slide', 'dentro')
+            slide = it.get('arquivo_slide', 'o recorte visível')
+            pos = {'fora': f' FORA da parte visível no slide (o Canva esconde, mas o arquivo tem tudo): use {slide}, '
+                           'que já vem sem essa região, e confira olhando',
+                   'parcial': f' PARCIALMENTE visível no slide (linha cortada pelo recorte do autor): mesmo em {slide} '
+                              'sobra texto; recorte mais ou cubra no arquivo',
+                   'dentro': ' DENTRO da parte visível: recorte ou cubra no arquivo (tarja)'}[ns]
             print(f"  !! {f}{where}{also}: DADO DE PACIENTE ({'; '.join(dp['lido'][:4])}) na região x0,y0,x1,y1 "
                   f"{boxes}.{pos}. Esconder com CSS não basta (o HTML embute o arquivo inteiro). Não é marca d'água.")
         if is_small(it):

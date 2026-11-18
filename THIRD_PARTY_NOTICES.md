@@ -42,3 +42,7 @@ O Impeccable, por sua vez, cita conteúdo derivado de [platform-design-skills](h
 ## Imagens de exemplo
 
 - `examples/efeitos/assets/mona-lisa.jpg`: *Mona Lisa*, Leonardo da Vinci, domínio público, via Wikimedia Commons (arquivo “Mona Lisa, by Leonardo da Vinci, from C2RMF retouched.jpg”).
+
+## Modelo de detecção de rostos
+
+- `scripts/modelos/face_detection_yunet_2023mar.onnx`: YuNet, do OpenCV Zoo (https://github.com/opencv/opencv_zoo), licença MIT. Usado por `scripts/rostos.py` para achar rostos em fotos (privacidade de pacientes). Detalhes e SHA-256 em `scripts/modelos/LEIA.md`.
