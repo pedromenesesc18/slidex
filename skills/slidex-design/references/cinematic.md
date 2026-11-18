@@ -14,6 +14,11 @@ Exemplo vivo de cada uma: `examples/efeitos/index.html`.
 | Objeto 3D girando, que se desmonta no clique | `data-scene` + `Slidex.scene()` + `onStep` |
 | Câmera que entra numa foto/radiografia até o achado | `data-camera` + `data-state` num passo |
 | Um mundo 3D contínuo; a troca de slide é um voo de câmera | `.sx-world` + `data-world` + `data-shot` + `onSlide` |
+| Vídeo de demonstração, um trecho por clique | `video[data-chapters]` + `[data-chapter-go]` + `[data-sound]` |
+| Vitrine com luz que segue o mouse | `.sx-spotlight` |
+| Modelos especiais, um à frente por clique | `.sx-carousel` |
+| Passo a passo com número gigante | `.sx-reel` |
+| Do tipo de conteúdo à receita completa (com código) | `receitas.md` |
 | Simulação de um mecanismo (o certo × o errado) | SVG + `data-state` + CSS |
 | Vista explodida sem 3D (camadas em imagem/SVG) | passo com `data-state` + CSS `.sx-reacts` |
 | Personagem/produto que segue o cursor | `video[data-scrub="pointer"]` |
@@ -189,6 +194,46 @@ Para mostrar um mecanismo (o que acontece se…), desenhe o esquema em SVG e dei
 - Estados se acumulam (o passo 2 ainda tem `erro`): regras do passo seguinte vêm depois no CSS e sobrescrevem.
 - Desligue tudo no PDF e com movimento reduzido: `.sx-print .sim *, .sx-reduced .sim * { transition: none !important; animation: none !important; }` (o estado final aparece direto).
 - Assentamento: uma simulação pode passar de 1,5 s (até ~2,3 s) porque conta uma sequência de causa e efeito; diga isso nas notas.
+
+## Vídeo por capítulos (`data-chapters`)
+
+Um vídeo de demonstração vira capítulos: cada clique toca um trecho e para no fim dele.
+
+```html
+<video src="assets/tecnicas.mp4" poster="assets/tecnicas-poster.jpg" muted playsinline preload="auto"
+       data-chapters="0|38.6|100.3|138.5|171.6"></video>
+<ol class="capitulos">
+  <li data-chapter-go="1">Stibbs<small>Grampo – Arco + Lençol</small></li>
+  <li data-chapter-go="2">Ingraham<small>Lençol + Grampo – Arco</small></li> …
+</ol>
+<button data-sound aria-pressed="false">Som</button>
+```
+
+- `data-chapters` = inícios dos trechos + o fim do vídeo; o engine cria os cliques (não ponha outros `data-step` no slide). Passo k = capítulo k tocando. Clicar no meio de um capítulo pula para o próximo; voltar estaciona no início do capítulo anterior. A classe do capítulo atual sai de `.slide[data-step="k"]`.
+- `[data-chapter-go="k"]` vai direto ao capítulo k; `[data-sound]` liga/desliga o áudio (`aria-pressed`). Som começa desligado: a trilha cortaria no fim de cada capítulo.
+- Prepare o arquivo com `scripts/video-prep.mjs` (tira tarjas, acha cortes e legendas, 720p, pôster). No PDF fica o pôster.
+- Ponha nos botões a ligação com a teoria (a notação do slide anterior), não só o nome.
+
+## Holofote (`.sx-spotlight`)
+
+`<section class="sx-slide sx-spotlight">`: uma luz suave segue o ponteiro (o engine escreve `--sx-mx/--sx-my`; ociosa, deriva sozinha). Ajuste com `--sx-spot` (cor) e `--sx-spot-size`. Bom para vitrines de peças e catálogos, com um grupo destacado por clique (`.slide[data-step="k"] .grupo:not(.gk) { opacity: .18 }`).
+
+## Carrossel 3D (`.sx-carousel`)
+
+```html
+<div class="sx-carousel">
+  <div class="sx-carousel-item"><img src="assets/a.png" alt="…"><b>00</b></div> …
+</div>
+```
+Um item à frente por clique (o engine cria os cliques e marca `.is-front`); entra girando. Ajuste `--sx-step-angle` (40deg: vizinhos visíveis dos lados), `--sx-carousel-radius` (760px), `--sx-item-w/h`. No PDF aparece o último item.
+
+## Passo a passo rolante (`.sx-reel`)
+
+```html
+<h2 class="sx-sr">Passo a passo</h2>
+<div class="sx-reel" data-label="Passo a passo"><ol><li>Anestesia</li><li>Seleção e teste do grampo</li> …</ol></div>
+```
+O engine monta o número gigante que rola (01, 02…), a janela com o passo atual nítido e os vizinhos apagados, e a barra de progresso; um passo por clique. Altura com `--sx-reel-h` (340px). `.sx-sr` dá um título para leitores de tela e para o QA sem aparecer.
 
 ## Portal (mergulho numa lente)
 

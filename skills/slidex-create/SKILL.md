@@ -106,6 +106,10 @@ Corrija e rode o QA de novo. Repita até zerar erros e não haver problema visua
 - Se o usuário vai compartilhar o HTML: `node SLIDEX/scripts/bundle.mjs <pasta-do-deck>` gera um único `.bundle.html` com tudo embutido.
 - Resuma para o usuário: caminho do deck, como abrir (abrir `index.html` no navegador), atalhos (→/Espaço avança, ← volta, **O** visão geral, **N** notas, **F** tela cheia), roteiro final em 1 linha por slide, padrões que você assumiu, qualquer dado marcado `[confirmar]` e o próximo passo sugerido (normalmente `/slidex:critique`).
 
+## Modo overdrive (impressionar)
+
+Quando o usuário pede extravagância, "uau", "impressionar", "nível keynote", ou transformar uma apresentação simples numa experiência: siga `references/fluxo-overdrive.md` (comando `/slidex:overdrive`). Ele acrescenta ao fluxo acima o fio condutor 3D, o mapa conteúdo → receita, o ciclo ver → corrigir com `scripts/frames.mjs`, os portões (`snapshot`, `clickthrough`, offline) e as perguntas de validação ao autor.
+
 ## Editar um deck Slidex existente
 
 Mudança pontual (trocar um dado, um slide, uma cor): leia o `index.html`, aplique preservando o estilo, rode o QA e mostre o resultado.

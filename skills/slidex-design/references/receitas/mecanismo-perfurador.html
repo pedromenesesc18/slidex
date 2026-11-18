@@ -1,0 +1,81 @@
+<!-- Receita Slidex: trecho real de deck (CSS do <style> + HTML do slide). Adapte nomes, cores e textos. -->
+<style>
+    /* 4 · Perfurador */
+    .perfurador .palco { display: flex; align-items: center; gap: 64px; }
+    .perfurador svg { width: 740px; height: 740px; flex: none; }
+    .perfurador .palco { flex: 1; min-height: 0; }
+    .roda { transform-box: view-box; transform-origin: 380px 470px; transition: transform 1.1s cubic-bezier(0.34, 1.3, 0.64, 1); }
+    .perfurador[data-step="2"] .roda { transform: rotate(-72deg); }
+    .perfurador[data-step="3"] .roda { transform: rotate(-144deg); }
+    .perfurador[data-step="4"] .roda { transform: rotate(-216deg); }
+    .perfurador[data-step="5"] .roda { transform: rotate(-288deg); }
+    .pino { transform-box: view-box; }
+    @keyframes soco1 { 0%, 55% { transform: translateY(0); } 72% { transform: translateY(96px); } 100% { transform: translateY(0); } }
+    @keyframes soco2 { 0%, 55% { transform: translateY(0); } 72% { transform: translateY(96px); } 100% { transform: translateY(0); } }
+    @keyframes soco3 { 0%, 55% { transform: translateY(0); } 72% { transform: translateY(96px); } 100% { transform: translateY(0); } }
+    @keyframes soco4 { 0%, 55% { transform: translateY(0); } 72% { transform: translateY(96px); } 100% { transform: translateY(0); } }
+    @keyframes soco5 { 0%, 55% { transform: translateY(0); } 72% { transform: translateY(96px); } 100% { transform: translateY(0); } }
+    .perfurador[data-step="1"] .pino { animation: soco1 1.3s cubic-bezier(0.5, 0, 0.2, 1); }
+    .perfurador[data-step="2"] .pino { animation: soco2 1.3s cubic-bezier(0.5, 0, 0.2, 1); }
+    .perfurador[data-step="3"] .pino { animation: soco3 1.3s cubic-bezier(0.5, 0, 0.2, 1); }
+    .perfurador[data-step="4"] .pino { animation: soco4 1.3s cubic-bezier(0.5, 0, 0.2, 1); }
+    .perfurador[data-step="5"] .pino { animation: soco5 1.3s cubic-bezier(0.5, 0, 0.2, 1); }
+    .furo { transform-box: fill-box; transform-origin: center; transform: scale(0); transition: transform 0.6s cubic-bezier(0.34, 1.8, 0.64, 1) 0.95s; }
+    .perfurador[data-state~="f1"] .furo-1, .perfurador[data-state~="f2"] .furo-2, .perfurador[data-state~="f3"] .furo-3, .perfurador[data-state~="f4"] .furo-4, .perfurador[data-state~="f5"] .furo-5 { transform: scale(1); }
+    .tamanhos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+    .tamanhos li { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 18px; padding: 18px 24px; border-radius: 18px; font-size: 38px; font-weight: 550; transition: background-color 0.4s ease, opacity 0.4s ease, transform 0.5s cubic-bezier(0.34, 1.4, 0.64, 1); }
+    .tamanhos .d { justify-self: center; border-radius: 50%; background: #0b1220; box-shadow: 0 0 0 3px var(--latex); }
+    .perfurador[data-step="1"] .t1, .perfurador[data-step="2"] .t2, .perfurador[data-step="3"] .t3, .perfurador[data-step="4"] .t4, .perfurador[data-step="5"] .t5 { background: #10305e; transform: translateX(-12px); box-shadow: inset 0 0 0 2px var(--ciano); }
+
+</style>
+
+  <!-- 04 · Perfurador -->
+  <section class="sx-slide perfurador" data-shot="perfurador" data-transition="slide">
+    <h2 class="sx-title" data-anim="rise">Perfurador</h2>
+    <div class="palco">
+      <svg viewBox="110 -80 900 900" role="img" aria-label="Simulação do perfurador: o disco gira até o furo de cada grupo de dentes e o pino perfura o lençol" data-anim="fade" data-delay="150">
+        <defs>
+          <radialGradient id="aco" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#f6f8fb"/><stop offset="0.55" stop-color="#b9c3d0"/><stop offset="1" stop-color="#6d7889"/></radialGradient>
+          <linearGradient id="aco2" x1="0" x2="1"><stop offset="0" stop-color="#8d98a8"/><stop offset="0.5" stop-color="#eef2f6"/><stop offset="1" stop-color="#8d98a8"/></linearGradient>
+          <radialGradient id="furo-g"><stop offset="0.6" stop-color="#05080e"/><stop offset="1" stop-color="#2a3442"/></radialGradient>
+        </defs>
+        <rect x="690" y="90" width="290" height="700" rx="26" fill="#1670e6"/>
+        <rect x="690" y="90" width="290" height="700" rx="26" fill="url(#aco2)" opacity="0.08"/>
+        <g fill="#040a14">
+          <circle class="furo furo-1" cx="835" cy="170" r="10"/>
+          <circle class="furo furo-2" cx="835" cy="300" r="13"/>
+          <circle class="furo furo-3" cx="835" cy="440" r="17"/>
+          <circle class="furo furo-4" cx="835" cy="580" r="22"/>
+          <circle class="furo furo-5" cx="835" cy="710" r="28"/>
+        </g>
+        <g class="roda">
+          <circle cx="380" cy="470" r="236" fill="none" stroke="#5c6778" stroke-width="12" stroke-dasharray="3 5"/>
+          <circle cx="380" cy="470" r="230" fill="url(#aco)"/>
+          <circle cx="380" cy="470" r="160" fill="none" stroke="rgba(0,0,0,0.12)" stroke-width="2"/>
+          <g fill="url(#furo-g)">
+            <circle cx="380" cy="310" r="10"/>
+            <circle cx="532.2" cy="420.6" r="13"/>
+            <circle cx="474" cy="599.4" r="17"/>
+            <circle cx="286" cy="599.4" r="22"/>
+            <circle cx="227.8" cy="420.6" r="28"/>
+          </g>
+          <circle cx="380" cy="470" r="46" fill="url(#aco2)" stroke="#6d7889" stroke-width="3"/>
+          <path d="M346 470 H414" stroke="#4a5363" stroke-width="8" stroke-linecap="round"/>
+        </g>
+        <g class="pino">
+          <rect x="280" y="-70" width="200" height="110" rx="24" fill="url(#aco2)"/>
+          <rect x="371" y="30" width="18" height="160" rx="4" fill="url(#aco2)"/>
+          <path d="M371 190 L389 190 L380 210 Z" fill="#8d98a8"/>
+        </g>
+      </svg>
+      <ol class="tamanhos">
+        <li class="t1" data-step data-state="f1"><span class="d" style="width:20px;height:20px"></span>Incisivos inferiores</li>
+        <li class="t2" data-step data-state="f2"><span class="d" style="width:26px;height:26px"></span>Incisivos superiores</li>
+        <li class="t3" data-step data-state="f3"><span class="d" style="width:34px;height:34px"></span>Caninos e pré‑molares</li>
+        <li class="t4" data-step data-state="f4"><span class="d" style="width:44px;height:44px"></span>Molares</li>
+        <li class="t5" data-step data-state="f5"><span class="d" style="width:56px;height:56px"></span>Dentes com grampos</li>
+      </ol>
+    </div>
+    <aside class="sx-notes">O perfurador: um disco com furos de tamanhos diferentes. A cada clique, o disco gira até o furo do grupo de dentes e o pino perfura o lençol (à direita): incisivos inferiores, incisivos superiores, caninos e pré-molares, molares e dentes com grampos. Confira a ordem dos tamanhos com o seu perfurador.</aside>
+  </section>
+

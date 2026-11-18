@@ -8,6 +8,8 @@ Empurre um momento do deck além do que o público espera de uma apresentação.
 
 Este é o playbook com mais chance de errar. Leia `slidex-design/references/cinematic.md` e a seção "Ambição na medida" de `craft.md` antes.
 
+Para transformar o deck **inteiro** (não um momento), use o fluxo completo em `slidex-create/references/fluxo-overdrive.md` e as receitas de `slidex-design/references/receitas.md`.
+
 ## Quando usar
 
 - O usuário pediu um momento "uau", "estilo Apple", "nível keynote", "algo que ninguém viu".

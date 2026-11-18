@@ -1,0 +1,40 @@
+<!-- Receita Slidex: trecho real de deck (CSS do <style> + HTML do slide). Adapte nomes, cores e textos. -->
+<style>
+    /* 2 · Por que isolar: simulação física */
+    .fisica { position: relative; width: 1040px; height: 760px; border-radius: 28px; overflow: hidden; background: linear-gradient(180deg, #0a1a30 0%, #0a1a30 52%, #2a0f1c 52%, #3b1424 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); flex: none; }
+    .fisica canvas { display: block; width: 100%; height: 100%; }
+    .fisica .zona { position: absolute; left: 28px; font: 600 22px/1 var(--sx-font-body); letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.5); }
+    .razoes { display: flex; flex-direction: column; gap: 22px; width: 560px; }
+    .razao { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 22px; padding: 26px 30px; border-radius: 24px; background: var(--sx-surface); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06); transition: transform 0.6s cubic-bezier(0.34, 1.4, 0.64, 1), background-color 0.5s ease, box-shadow 0.5s ease, opacity 0.5s ease; }
+    .razao .n { font: 700 64px/1 var(--sx-font-display); color: var(--ciano); letter-spacing: -0.04em; }
+    .razao p { margin: 0; font-size: 32px; line-height: 1.25; }
+    .porque[data-step="1"] .r1, .porque[data-step="2"] .r2, .porque[data-step="3"] .r3 { transform: translateX(-18px) scale(1.04); background: #10305e; box-shadow: inset 0 0 0 2px var(--ciano), 0 30px 80px -30px rgba(34, 211, 238, 0.5); }
+    .porque:is([data-step="1"], [data-step="2"], [data-step="3"]) .razao:not(.ativa) { opacity: 0.5; }
+    .porque[data-step="1"] .r1, .porque[data-step="2"] .r2, .porque[data-step="3"] .r3 { opacity: 1 !important; }
+    .sx-print .porque .razao { opacity: 1 !important; }
+
+</style>
+
+  <!-- 02 · Por que isolar? -->
+  <section class="sx-slide porque" data-shot="porque" data-transition="portal">
+    <h2 class="sx-title" data-anim="rise">Por que isolar?</h2>
+    <div class="sx-row" style="gap:56px;align-items:center;flex:1">
+      <div class="fisica" data-anim="zoom" data-delay="150">
+        <canvas id="sim-porque" width="2080" height="1520" aria-label="Simulação: o lençol separa o campo operatório da boca; saliva não sobe, irrigante não desce e a lima que cai fica sobre o lençol"></canvas>
+        <span class="zona" style="top:28px">Campo operatório</span>
+        <span class="zona" style="bottom:28px">Boca</span>
+      </div>
+      <div class="razoes" data-anim="stagger" data-stagger="left" data-delay="300">
+        <div class="razao r1"><span class="n">01</span><p>Minimiza a contaminação</p></div>
+        <div class="razao r2"><span class="n">02</span><p>Minimiza acidentes com solução irrigadora</p></div>
+        <div class="razao r3"><span class="n">03</span><p>Evita aspiração de limas</p></div>
+      </div>
+    </div>
+    <span class="marca" data-step data-state="contamina"></span>
+    <span class="marca" data-step data-state="irriga"></span>
+    <span class="marca" data-step data-state="lima"></span>
+    <aside class="sx-notes">O lençol é uma barreira entre a boca e o campo operatório. Clique 1: saliva e microrganismos sobem e batem no lençol (contaminação). Clique 2: o irrigante cai no campo e fica acima do lençol (acidente com solução irrigadora). Clique 3: a lima escapa, cai e fica sobre o lençol, não vai para a garganta (aspiração de limas).</aside>
+  </section>
+
+
+<script src="assets/fisica.js"></script>  <!-- = membrana-fisica.js -->

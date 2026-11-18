@@ -18,7 +18,8 @@ Arquivos de referência (leia sob demanda, não todos de uma vez):
 | `references/physical-motion.md` | Movimento físico (molas, interrupção, profundidade) — cenas 3D, parallax, morph |
 | `references/motion-vocabulary.md` | Glossário de animação em pt-BR com o jeito Slidex de fazer cada coisa |
 | `references/motion.md` | Ao coreografar animações, builds (passos) e transições, incluindo morph |
-| `references/cinematic.md` | Para momentos "uau": 3D, vista explodida, parallax, vídeo guiado pelo mouse, portal, imagem anotada, odômetro, mosaico |
+| `references/cinematic.md` | Para momentos "uau": 3D, mundo 3D persistente, vista explodida, câmera que entra na imagem, simulações por passo, vídeo por capítulos, holofote, carrossel 3D, passo a passo rolante, parallax, portal |
+| `references/receitas.md` | Do conteúdo à receita de "uau", com código real de decks aprovados em `references/receitas/` e as armadilhas que já aconteceram |
 | `references/visuals.md` | Ao criar fluxogramas, diagramas, gráficos, fórmulas, ícones ou imagens |
 | `references/narrative.md` | Ao estruturar o roteiro: pitch, lançamento de produto, aula densa |
 | `references/themes.md` | Ao escolher tema ou adaptar cores/fontes de uma marca |

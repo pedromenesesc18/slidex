@@ -1,0 +1,58 @@
+# Receitas de "uau" — código real que já funcionou
+
+Cada receita saiu de um deck entregue e aprovado (aulas de Endodontia e de Isolamento Absoluto). O código está em `receitas/`; os componentes que viraram genéricos estão no engine (`cinematic.md`). Use como ponto de partida: copie, troque o objeto do tema, ajuste e **veja** (`scripts/frames.mjs`).
+
+## Do conteúdo à receita
+
+| O conteúdo do slide | Receita | Arquivo / recurso |
+|---|---|---|
+| Um objeto ou sistema que atravessa a aula (kit, produto, órgão, máquina) | **Mundo 3D persistente**: cada slide é uma tomada; a transição é um voo de câmera; as peças se montam e se separam | `templates/world/mundo.js` (genérico) · `receitas/isolamento-mundo.js` (molar + lençol + grampo + arco + pinça) |
+| Etapas de um processo, uma por capítulo | **Objeto-guia por capítulo**: a mesma cena 3D em cada abertura, mostrando a etapa | `receitas/objeto-guia-dente.js` (`data-etapa`) |
+| Lista de razões / benefícios / funções | **Simulação física**: cada razão vira um evento que o público vê acontecer | `receitas/membrana-fisica.js` + `.html` (lençol elástico, partículas, lima que cai) |
+| Instrumento com posições, tamanhos, ajustes | **Mecanismo em SVG por passo**: a peça gira/desce e o efeito aparece | `receitas/mecanismo-perfurador.html` |
+| Definição de um acidente / mecanismo de falha | **Simulação certo × errado** em SVG, dirigida por `data-state` | `receitas/simulacoes-svg.html` (fadiga × torção, degrau, irrigação a 3 mm) |
+| Catálogo agrupado (modelos, tipos) | **Vitrine com holofote**, um grupo destacado por clique | `.sx-spotlight` + `data-step` (engine) |
+| Variações especiais, uma a uma | **Carrossel 3D** | `.sx-carousel` (engine) |
+| Passo a passo, protocolo, checklist ordenado | **Passo a passo rolante** (número gigante + barra) | `.sx-reel` (engine) |
+| Técnicas = ordens diferentes de montar as mesmas peças | **Sequências no mundo 3D**, uma por clique | `SEQUENCIAS` no template / `TECNICAS` na receita |
+| Foto clínica, radiografia, imagem com um achado | **Câmera que entra na imagem** + marca que aparece quando a câmera chega | `data-camera` (engine) · `receitas/camera-mergulho.html` |
+| Vídeo de demonstração | **Vídeo por capítulos** (um trecho por clique) | `scripts/video-prep.mjs` + `video[data-chapters]` · `receitas/video-capitulos.html` |
+| Alerta, contraindicação, "nunca faça" | **Slide de alerta**: faixas, ícone que chacoalha, carimbo "NÃO", palavra que estica | `receitas/alerta.html` |
+| Capa e encerramento | O mundo se monta na capa; volta montado e girando no fim; o motivo visual do original (anéis, círculos) pulsando | `receitas/isolamento-mundo.js` (tomadas `capa`/`final`) |
+
+Um "uau" por seção, no máximo (`lint: cinematic-density`). Entre eles, slides limpos: o contraste é o que faz o uau aparecer.
+
+## Mundo 3D persistente
+
+**Como funciona:** `<div class="sx-world" data-scene="mundo">` atrás do deck; slides com `data-world` ficam transparentes; `data-shot` em **todos** os slides (inclusive os opacos, para a câmera continuar voando). `onSlide({ slide, step, instant })` escolhe tomada, estado das peças e sequência.
+
+**Peças:** cada uma com posição montada e separada; um número `a ∈ [0,1]` por peça com tweens. Peças de revolução: `LatheGeometry` com perfil; tecido/lençol: `PlaneGeometry` deformada na CPU (furo que estica sobre a coroa, borda que cai sem arco, ondulação ao pousar), `computeVertexNormals()` só quando muda.
+
+**Armadilhas (todas aconteceram):**
+- **Câmera perto demais**: com deslocamento de lente e perspectiva, a peça corta na borda. Comece longe (distância ≈ 2–3× o tamanho do conjunto) e aproxime vendo os quadros.
+- **Translucidez escreve profundidade**: peça "esmaecida" a 14% virou uma faixa escura cortando a cena. Fora de foco = `visible = false`; `depthWrite` só com opacidade ~1.
+- **Relógio parado**: o mundo não renderiza atrás de slides opacos; `clock` congela. Marque `'agora'` no `onSlide` e resolva o tempo no primeiro quadro (senão a animação "já aconteceu").
+- **Texto sobre o objeto**: enquadre com `shift` (lente), deixe um lado livre para o texto; título grande na capa e no fim pede objeto deslocado ~0,5.
+- **Base que vira "vaso"**: gengiva/suporte grande demais domina a cena quando o lençol encolhe; reduza e apague com o estado.
+- **Objeto real tem de parecer real**: a pinça genérica (X de tesoura, depois V simples) foi recusada por quem usa a pinça. Pegue a **foto de referência do usuário** e liste as peças visíveis (bicos com pontas dobradas e estriadas, articulação com parafuso, mola, trava, cabo em anel) antes de modelar. Mostre a ação real (pinça segura pelos furos, aperta, abre o grampo, desce, solta).
+- **PDF**: cada slide `data-world` recebe a imagem da própria tomada (último passo); faça o estado final de cada tomada informativo (ex.: pinça encaixando o grampo).
+
+## Simulação física (membrana)
+
+Corda/lençol como equação da onda (cada nó: aceleração = tensão × (vizinhos − 2·si) − amortecimento − mola de volta), presa nas pontas e no objeto; partículas com gravidade que colidem com a curva interpolada e dão impulso aos nós (`kick`). Um modo por passo (`slide.dataset.step`): emissor de partículas, gotas que grudam e acompanham a onda, objeto rígido que quica e assenta. Canvas 2× para nitidez; laço só com o slide visível; PDF e movimento reduzido desenham um **estado assentado** com o resíduo de cada passo.
+
+## Mecanismo em SVG por passo
+
+Roda/peça com `transform-box: view-box; transform-origin` em px do viewBox; rotação por passo com `.slide[data-step="k"]`; uma animação que precisa **re-disparar a cada passo** (o pino que desce) usa nomes de `@keyframes` diferentes por passo (`soco1`…`soco5`, mesmo conteúdo). O efeito (furo no lençol) aparece com `data-state` acumulado e atraso igual ao tempo do golpe.
+
+## Simulação certo × errado (SVG)
+
+O estado do slide dirige tudo (`data-step data-state="erro"` num rótulo). Rotação de lima/broca: traço tracejado com `stroke-dashoffset` em loop, ou zigue-zague periódico deslizando num `clipPath` (parafuso). Fratura: o fragmento se separa na direção da tangente + faísca; **deformação visível** antes da quebra quando a diferença está nela (torção × fadiga). Cor do que muda nunca igual ao fundo (vermelho sobre canal vermelho sumiu). Rótulos curtos que nomeiam a diferença ("fratura sem deformar" × "deforma e fratura") — e confirme com o professor.
+
+## Vitrine, carrossel, passo a passo, vídeo
+
+Componentes do engine (veja `cinematic.md`): `.sx-spotlight`, `.sx-carousel`, `.sx-reel`, `video[data-chapters]`. O vídeo: rode `scripts/video-prep.mjs`, ache os trechos pela folha de contato e pelas legendas do próprio vídeo, e ponha os nomes **com a ordem/notação do slide anterior** nos botões de capítulo (liga o vídeo à teoria). Som começa desligado (corta no fim de cada capítulo); botão `[data-sound]`.
+
+## Alerta
+
+Fundo quase preto amarelado, duas faixas zebradas entrando de lados opostos, ícone próprio (não use ícone com marca d'água), título em amarelo, um item por clique; o "não" ganha risco vermelho desenhado e carimbo que cai (escala 2,4 → 1 com rotação). Palavra-ação que se mexe (esticar → `scaleX` elástico que **volta a 1**, senão encosta na palavra seguinte).

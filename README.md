@@ -32,7 +32,20 @@ Requisitos: Node 18+. Para o QA visual e a exportação em PDF, Playwright (`npm
 /slidex:refine distill ./minha-aula "slides 4 a 9"
 /slidex:polish ./minha-aula
 /slidex:export ./minha-aula pdf
+/slidex:overdrive ./materiais/aula-simples.pdf ./aula-uau
 ```
+
+### Modo overdrive
+
+`/slidex:overdrive` transforma uma apresentação simples numa aula que impressiona, sem inventar conteúdo: um mundo 3D contínuo atrás da aula (cada slide é uma tomada; a troca de slide é um voo de câmera), simulações físicas e mecanismos que acontecem a cada clique, vídeo cortado por capítulos, vitrine, carrossel 3D e passo a passo rolante. O fluxo (`skills/slidex-create/references/fluxo-overdrive.md`) inclui o ciclo ver → corrigir com quadros ao vivo e os portões de qualidade. Ferramentas:
+
+| Script | Para quê |
+|---|---|
+| `scripts/extract-pdf-images.py` | Imagens do PDF original com transparência, folhas de contato, avisos de resolução e marca d'água |
+| `scripts/video-prep.mjs` | Vídeo: tira tarjas, acha cortes, folha de contato, 720p leve com pôster |
+| `scripts/frames.mjs` | Quadros ao vivo de qualquer slide/passo/instante (3D, vídeo, física), offline |
+| `scripts/clickthrough.mjs` | Passa a aula inteira, normal e com movimento reduzido, sem internet |
+| `templates/world/mundo.js` | Mundo 3D persistente genérico (peças, tomadas, sequências) |
 
 Ou simplesmente peça: *"crie um pitch de 10 slides a partir deste documento"*, *"deixe essa aula menos poluída"*, *"critique meu deck"*. As skills `slidex-create`, `slidex-design` e `slidex-refine` são ativadas automaticamente.
 

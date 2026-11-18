@@ -1,0 +1,33 @@
+<!-- Receita Slidex: trecho real de deck (CSS do <style> + HTML do slide). Adapte nomes, cores e textos. -->
+<style>
+    /* Câmera que entra na imagem (4, 8): a foto mergulha até o achado; o resto sai de cena */
+    .anel { border-width: calc(5px / var(--sx-zoom, 1)); }
+    .anel > span { scale: calc(1 / var(--sx-zoom, 1)); transform-origin: left center; }
+    .anel.esq > span { transform-origin: right center; }
+    .esmaece { transition: opacity 0.6s ease; }
+    .sx-slide:has(.sx-dived) :is(.esmaece, .sx-chapter) { opacity: 0; }
+    .mergulho .sx-chapter { transition: opacity 0.6s ease; }
+    .sx-slide.mergulho { transition: background-color 0.9s ease; }
+    .sx-slide.mergulho:has(.sx-dived) { background-color: var(--moldura); }
+
+</style>
+
+  <!-- 08 · Fratura do instrumento -->
+  <section class="sx-slide mergulho">
+    <div class="sx-cols sx-cols-60">
+      <figure class="clinica" data-anim="zoom">
+        <div class="foto" style="width:100%;aspect-ratio:399/303" data-camera="dentro: 43% 57% 1.4">
+          <img src="assets/fratura-rx.jpg" alt="Radiografia com fragmento de lima no canal">
+          <div class="anel esq" style="--x:36%;--y:51%;--d:200px" data-step="1" data-state="dentro" data-anim="lock" data-delay="1000"><span>fragmentos</span></div>
+          <div class="anel" style="--x:20%;--y:66%;--d:110px" data-step="1" data-anim="lock" data-delay="1100"></div>
+          <div class="anel" style="--x:66%;--y:53%;--d:110px" data-step="1" data-anim="lock" data-delay="1200"></div>
+        </div>
+      </figure>
+      <div class="sx-stack-lg">
+        <h2 class="sx-title esmaece" data-anim="rise" data-delay="150">Fratura do instrumento: duas causas</h2>
+        <p class="sx-lead esmaece" data-anim="fade" data-delay="300">Onde estão os fragmentos?</p>
+      </div>
+    </div>
+    <aside class="sx-notes">Instrumentação, acidente 1: fratura do instrumento. Pergunte antes do clique: onde estão os fragmentos? No clique, a câmera entra na radiografia e os três objetos radiopacos ficam marcados. As duas causas, fadiga cíclica e torção, estão no próximo slide.</aside>
+  </section>
+
