@@ -143,7 +143,7 @@ python3 scripts/geometria.py eixo    <contorno> --png _qa/eixo.png            # 
 python3 scripts/geometria.py interno <contorno> --fracao 0.3:0.1 --parede 6 --png _qa/canal.png
 python3 scripts/geometria.py interno <contorno> --partes 2,3,4 --fracao-parte 2=0.5 --trecho-parte 2=0.45:0.85 --entrar 70 --unir   # câmara + canais
 python3 scripts/geometria.py broca   <contorno> --ponta x,y --entrada x,y --angulo eixo --raio 4    # "paralela ao longo eixo" cabe?
-python3 scripts/geometria.py checar  <dente> <canal-desenhado-à-mão> --parede 5 [--exceto x,y,raio]   # exceto: o forame, a entrada
+python3 scripts/geometria.py checar  <dente> <canal-desenhado-à-mão> --parede 5   # mesmo critério do snapshot: forame/entrada pela ponta ok, parede lateral = perfuração, fora do eixo reprova
 ```
 O contorno é o `d` do caminho, um polígono, `index.html::.classe[n]` ou `geo.json::chave`. A saída é `d` para colar no mesmo `<svg>`, um PNG para **olhar** e, com `--json`, tudo em JSON. Exemplos com saída real: `slidex-design/references/receitas/geometria-anatomica.md`.
 

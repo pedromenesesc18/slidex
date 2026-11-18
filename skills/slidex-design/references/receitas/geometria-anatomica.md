@@ -68,6 +68,6 @@ O `svg-geometry` do snapshot já deixou passar um canal assim (o trecho de fora 
 python3 scripts/geometria.py checar "index.html::.dente[1]" "<canal deslocado 16 px>" --parede 2
 #  fora do externo: 10.39% da área · 21.3% do contorno · ✗ sai do externo na região x 536–560, y 156–242
 ```
-Onde o interno sai **de propósito** (o forame no ápice, a entrada da cavidade de acesso), diga onde: `--exceto x,y,raio` (repita para cada saída). Tudo que é anatomia desenhada à mão passa por `checar`.
+O `checar` usa **o mesmo critério do snapshot** (`svg-geometry`): saída pela ponta (forame, entrada pela coroa) e dente que emerge do osso são aceitos sem `--exceto`; saída pela parede lateral é perfuração, mesmo perto do ápice; pino ou canal **fora do eixo** (≥ 15% da largura local) reprova. `--suporte` para osso/base, `--estrito` exige tudo dentro, `--longe-de` mede raiz × canal, `--json -` escreve o JSON na saída padrão; `--exceto x,y,raio` ainda marca uma saída de propósito fora da ponta. No SVG: `data-geo="suporte"` (osso/base), `data-geo="abertura"`, `data-geo="cena"` (desenho dirigido por script). Tudo que é anatomia desenhada à mão passa por `checar`.
 
 **Sem shapely**, tudo funciona menos `--unir`/`--suavizar` (as faixas saem separadas, com aviso) e a área exata do `checar` (estimada por amostragem). `pip install shapely` resolve.

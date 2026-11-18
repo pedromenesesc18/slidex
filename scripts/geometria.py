@@ -11,16 +11,20 @@ broca até "parecer certo", meça se ela cabe.
                                                     [--fracao-parte 2=0.5] [--trecho-parte 2=0.4:1] [--entrar 70] [--unir]
     python3 scripts/geometria.py broca   <CONTORNO> --entrada x,y [--ponta x,y] --angulo eixo|eixo+45|<graus> [--raio 4]
                                                     [--abertura CONTORNO] [--alvo CONTORNO] [--profundidade px]
-    python3 scripts/geometria.py checar  <EXTERNO> <INTERNO> [--parede 6] [--exceto x,y,raio]
+    python3 scripts/geometria.py checar  <EXTERNO> <INTERNO> [--parede 6] [--suporte] [--longe-de CONTORNO]
+                                                    [--exceto x,y,raio] [--estrito]
 
-Comuns: --png prova.png (desenha o resultado para você OLHAR), --json saida.json (tudo em JSON),
+Comuns: --png prova.png (desenha o resultado para você OLHAR), --json saida.json (tudo em JSON;
+--json - escreve só o JSON na saída padrão e o relatório vai para stderr),
 --passo px (resolução do fatiamento), --direcao baixo|cima|direita|esquerda|auto|<graus>.
 
 CONTORNO pode ser:
   - o próprio caminho:            'M230 120 C 230 60 280 40 … Z'   (M, L, H, V, C, S, Q, T, A, Z; absolutos e relativos)
   - um polígono:                  '10,10 200,10 200,300 10,300'
-  - um <path>/<polygon> de arquivo: index.html::.dente  ·  index.html::.dente[3] (3ª ocorrência)  ·  desenho.svg::#raiz
-  - uma chave de JSON:            assets/geo.json::incisivo.dente
+  - um <path>/<polygon> de arquivo: index.html::.dente  ·  index.html::.dente[3] (3ª ocorrência; os índices
+                                  começam em 1, como no `listar`)  ·  desenho.svg::#raiz
+  - uma chave de JSON:            assets/geo.json::incisivo.dente  (caminho aninhado: {"incisivo": {"dente": "M…"}};
+                                  uma chave com ponto no nome, {"incisivo.dente": …}, também vale)
 As coordenadas são as do próprio caminho (sem os transform dos pais): o resultado cola no mesmo <svg>.
 
 O que cada comando faz:
@@ -28,7 +32,9 @@ O que cada comando faz:
            com as larguras medidas na perpendicular ao eixo local. Onde a forma se divide (furca),
            nasce uma parte por ramo (coroa → raiz M e raiz D). Para cada parte: comprimento, largura, alongamento
            (comprimento ÷ largura; ≥ 2 = "alongada", como uma raiz), o ângulo do longo eixo e o
-           caminho d da linha central (com o ápice).
+           caminho d da linha central (com o ápice). No --json, cada parte traz também `pontos`: a
+           linha central suavizada, reamostrada a cada --reamostrar px (padrão 4), com o comprimento
+           de arco s e a largura em cada ponto, e `comprimento_arco` — para animar algo AO LONGO dela.
   interno  Estrutura interna (canal, polpa, núcleo, veia) como faixa em volta do eixo: largura =
            fração da largura local (perfil a:b vai de a no começo a b no fim), com PAREDE MÍNIMA dos
            dois lados. Onde a parede mínima não cabe, a faixa afina até fechar; o relatório diz
@@ -42,8 +48,14 @@ O que cada comando faz:
            saindo pelo terço incisal.) Devolve o menor desvio, para cada lado, que cabe, e o
            caminho/transform para desenhar. Com --alvo, diz quanto a ponta precisa avançar para
            chegar lá. Sai com código 3 quando não cabe.
-  checar   Para um desenho já feito à mão: quanto do INTERNO sai do EXTERNO e a menor parede
-           (distância entre os contornos), com os pontos que violam --parede (código 3 se falha).
+  checar   Para um desenho já feito à mão: quanto do INTERNO sai do EXTERNO, a menor parede e o
+           julgamento do snapshot. O julgamento é o MESMO do svg-geometry (geoCriterio de
+           lint-rules.mjs, rodado pelo node): saída pela ponta (forame, entrada pela coroa) e
+           dente que emerge do osso são aceitos; saída pela parede lateral (perfuração, mesmo perto
+           do ápice), para um vão (furca), canal encostado na parede e canal/pino FORA DO EIXO da
+           parte (desvio da linha média ≥ 15% da largura local) reprovam. --parede exige parede
+           mínima; --longe-de C, distância até outra estrutura (raiz × canal); --suporte, o externo
+           é base (osso); --estrito, nada sai. Código 3 se falha.
 
 Ângulos: graus no sentido do SVG (0° = para a direita, 90° = para baixo, positivo = horário na
 tela, igual a rotate()). 'eixo' = paralelo ao longo eixo, apontando para dentro do contorno;

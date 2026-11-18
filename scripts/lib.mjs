@@ -68,9 +68,10 @@ export function parseArgs(argv) {
 }
 
 export async function openDeck(page, file, query) {
-  await page.goto(deckUrl(file, query), { waitUntil: 'networkidle' }).catch(async () => {
-    await page.goto(deckUrl(file, query), { waitUntil: 'load' });
-  });
+  // Heavy 3D decks can take > 30 s to 'load' on a busy machine: no timeout and never reload
+  // (a timeout used to reload the whole deck); then a short wait for the network to settle.
+  await page.goto(deckUrl(file, query), { waitUntil: 'load', timeout: 0 });
+  await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
   await page.evaluate(() => (window.Slidex ? window.Slidex.ready() : document.fonts.ready));
   await page.waitForTimeout(250);
 }
