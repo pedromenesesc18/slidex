@@ -48,7 +48,7 @@ Um "uau" por seção, no máximo (`lint: cinematic-density`). Entre eles, slides
 
 ## Simulação física (membrana)
 
-Corda/lençol como equação da onda (cada nó: aceleração = tensão × (vizinhos − 2·si) − amortecimento − mola de volta), presa nas pontas e no objeto; partículas com gravidade que colidem com a curva interpolada e dão impulso aos nós (`kick`). Um modo por passo (`slide.dataset.step`): emissor de partículas, gotas que grudam e acompanham a onda, objeto rígido que quica e assenta. Canvas 2× para nitidez; laço só com o slide visível; `Slidex.busy(ms)` ao começar o movimento de cada passo (o QA lê); rótulos de preferência em HTML posicionado sobre o canvas (o lint mede contraste só no HTML; no canvas mede só o tamanho, mín. 20 px); PDF e movimento reduzido desenham um **estado assentado** com o resíduo de cada passo.
+Corda/lençol como equação da onda (cada nó: aceleração = tensão × (vizinhos − 2·si) − amortecimento − mola de volta), presa nas pontas e no objeto; partículas com gravidade que colidem com a curva interpolada e dão impulso aos nós (`kick`). Um modo por passo (`slide.dataset.step`): emissor de partículas, gotas que grudam e acompanham a onda, objeto rígido que quica e assenta. Canvas com resolução = tamanho × `min(2, devicePixelRatio)` (nunca 2× fixo: em 1080p é desperdício e pesa no QA); laço só com o slide visível; `Slidex.busy(ms)` ao começar o movimento de cada passo (o QA lê); rótulos de preferência em HTML posicionado sobre o canvas (o lint mede contraste só no HTML; no canvas mede só o tamanho, mín. 20 px); PDF e movimento reduzido desenham um **estado assentado** com o resíduo de cada passo.
 
 ## Mecanismo em SVG por passo
 
