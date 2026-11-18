@@ -72,6 +72,8 @@ const inventory = await page.evaluate((n) => {
       kind: a.constructor.name,                 // Animation = engine/WAAPI; CSSAnimation; CSSTransition
       delay: t.delay, duration: Number(t.duration) || 0,
       loop: t.iterations === Infinity,
+      // Justified loops: data-loop="motivo" on the element or an ancestor.
+      loopWhy: el && el.closest && el.closest('[data-loop]') ? el.closest('[data-loop]').dataset.loop || 'sim' : '',
       easing: t.easing !== 'linear' ? t.easing : (kf[0] && kf[0].easing) || 'linear',
       props,
       blur: kf.map((f) => /blur\((\d+)/.exec(f.filter || '')).filter(Boolean).map((m) => Number(m[1])),
@@ -96,7 +98,7 @@ for (let i = 2; i < gaps.length; i++) {
   if (gaps[i] === gaps[i - 1] && gaps[i] === gaps[i - 2]) { warn.push(`escalonamento uniforme: intervalos de ${gaps[i]} ms`); break; }
 }
 inventory.forEach((a) => {
-  if (a.loop && a.slide === n) warn.push(`loop infinito em ${a.el} (precisa de motivo)`);
+  if (a.loop && a.slide === n && !a.loopWhy) warn.push(`loop infinito em ${a.el} (precisa de motivo: declare data-loop="o que o loop mostra" no elemento)`);
   if (a.blur.some((b) => b >= 20)) warn.push(`blur animado de ${Math.max(...a.blur)} px em ${a.el} (teto: < 20 px)`);
   if (a.props.some((p) => /^(width|height|top|left|right|bottom|margin|padding)/.test(p))) warn.push(`propriedade de layout animada em ${a.el}: ${a.props.join(', ')}`);
   if (/ease-in\b|cubic-bezier\(0\.[4-9]\d*, 0(\.0\d*)?, 1, 1\)/.test(a.easing)) warn.push(`curva que começa devagar em ${a.el}: ${a.easing}`);

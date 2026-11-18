@@ -461,6 +461,15 @@
         : el.hasAttribute('data-step') ? (el.querySelector('[data-anim]') ? 'fade' : 'rise') : 'fade');
     const delay = Number(el.dataset.delay || 0) + extraDelay;
     const duration = Number(el.dataset.duration || DEFAULT_DURATION[type] || 800);
+    if (type === 'css') {
+      // The deck's own CSS animates it (`.x.sx-in { animation: … }`): just (re)trigger the class.
+      // Every other type cancels the element's animations — including CSS ones — and runs its own.
+      el.classList.remove('sx-in');
+      void el.offsetWidth;
+      if (delay) el.style.animationDelay = `${delay}ms`;
+      el.classList.add('sx-in');
+      return;
+    }
     el.getAnimations().forEach((a) => a.cancel());
 
     if (REDUCED) {
@@ -860,7 +869,7 @@
       const camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.1, 200);
       const inst = {
         host, slide, renderer, scene, camera, THREE, global,
-        frames: [], steps: [], enters: [], slideFns: [], key: '', step: 0, t0: performance.now(), visible: false,
+        frames: [], steps: [], enters: [], slideFns: [], labels: [], key: '', step: 0, t0: performance.now(), visible: false,
         css: (name) => getComputedStyle(slide || deck).getPropertyValue(name).trim(),
       };
       const api = {
@@ -881,6 +890,11 @@
         get print() { return PRINT; },
         // Declare how long the motion just started lasts (seconds), for QA timing.
         busy: (sec) => busy(sec * 1000),
+        // HTML label pinned to a 3D object: label(el, object3D, { offset: [x, y, z] }).
+        // The engine projects the object every frame and sets el's left/top (slide px) and
+        // --sx-label-x/-y; your CSS anchors it (translate, a leader line…). Measured by the lint
+        // like any HTML text; put data-on-world + an opaque plate on labels that sit ON the object.
+        label: (el, obj, opts = {}) => { if (el && obj) inst.labels.push({ el, obj, offset: opts.offset || [0, 0, 0] }); },
       };
       host._sxScene = inst;
       sizeScene(inst);
@@ -917,6 +931,33 @@
     inst.last = now;
     inst.frames.forEach((fn) => fn(t, now, dt));
     inst.renderer.render(inst.scene, inst.camera);
+    if (inst.labels.length && !PRINT) placeLabels(inst, inst.global ? slides[current] : inst.slide);
+  }
+
+  let labelV;
+  function placeLabels(inst, slide) {
+    if (!slide) return;
+    const T = inst.THREE;
+    labelV = labelV || new T.Vector3();
+    const W = slide.offsetWidth || 1920;
+    const H = slide.offsetHeight || 1080;
+    const box = inst.global ? null : inst.host;
+    inst.labels.forEach((l) => {
+      if (!slide.contains(l.el)) return;
+      l.obj.updateWorldMatrix(true, false);
+      labelV.set(...l.offset).applyMatrix4(l.obj.matrixWorld).project(inst.camera);
+      // NDC → px of the canvas → px of the slide (a scene inside a slide is offset by its host).
+      const cw = box ? box.offsetWidth : W;
+      const ch = box ? box.offsetHeight : H;
+      let x = (labelV.x + 1) / 2 * cw;
+      let y = (1 - labelV.y) / 2 * ch;
+      if (box) { let n = box; while (n && n !== slide) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } }
+      l.el.style.left = `${x.toFixed(1)}px`;
+      l.el.style.top = `${y.toFixed(1)}px`;
+      l.el.style.setProperty('--sx-label-x', `${x.toFixed(1)}px`);
+      l.el.style.setProperty('--sx-label-y', `${y.toFixed(1)}px`);
+      l.el.classList.toggle('sx-label-behind', labelV.z > 1);
+    });
   }
 
   function sceneTick(now) {
@@ -944,6 +985,14 @@
   // of its own shot (last step) as its first child.
   function stageShots(inst) {
     const now = performance.now();
+    // The world host is hidden in print (clientWidth 0 → 800×450 default): render the stills at
+    // the slide's own size, so the PDF and the pixel QA get full resolution.
+    const W = slides[0].offsetWidth || 1920;
+    const H = slides[0].offsetHeight || 1080;
+    inst.renderer.setPixelRatio(1);
+    inst.renderer.setSize(W, H, false);
+    inst.camera.aspect = W / H;
+    inst.camera.updateProjectionMatrix();
     model.forEach((m) => {
       if (!m.slide.hasAttribute('data-world')) return;
       inst.key = '';
@@ -953,6 +1002,17 @@
       img.className = 'sx-world-shot';
       img.alt = '';
       img.src = inst.renderer.domElement.toDataURL('image/png');
+      // QA mask: the same frame without floor/shadows/backdrops (object.userData.fundo = true),
+      // so text over the floor is not "text over the object".
+      const fundo = [];
+      inst.scene.traverse((o) => { if (o.userData && o.userData.fundo && o.visible) fundo.push(o); });
+      if (fundo.length) {
+        fundo.forEach((o) => { o.visible = false; });
+        inst.renderer.render(inst.scene, inst.camera);
+        img.dataset.qaMask = inst.renderer.domElement.toDataURL('image/png');
+        fundo.forEach((o) => { o.visible = true; });
+      }
+      placeLabels(inst, m.slide);
       m.slide.prepend(img);
     });
   }

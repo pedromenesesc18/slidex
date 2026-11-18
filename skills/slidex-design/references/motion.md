@@ -34,6 +34,7 @@ O engine anima com a Web Animations API, sem dependências. Toda entrada termina
 | `grow` | Barras de gráfico crescem (horizontal; vertical dentro de `.sx-columns` ou com `data-axis="y"`) |
 | `lock` | Retícula que "trava" no alvo — caixas de detecção (`sx-box`) |
 | `tiles` | Mosaico de blocos que se desfaz revelando o conteúdo (num contêiner, não num `<img>`). `data-cols` |
+| `css` | A animação é do **seu** CSS: o engine só (re)põe a classe `sx-in` (`.minha.sx-in { animation: queda .6s … }`). Use quando a coreografia é própria (queda, trajetória, várias fases) |
 
 Modificadores: `data-delay="300"` (ms, somado ao atraso automático da transição), `data-duration="1200"`.
 
@@ -49,6 +50,10 @@ Elementos com `data-step` ficam escondidos até o apresentador avançar. Cada cl
 - Voltar (←) esconde o último step; voltar de outro slide mostra o slide completo.
 
 **Armadilha:** passos sem número recebem números depois do maior número explícito do slide. Se você numerou algum passo, numere todos.
+
+**Armadilha 2:** o engine **cancela as animações do próprio elemento** do passo (inclusive as de CSS) e aplica a entrada dele (`rise` por padrão). Um `@keyframes` posto em `.x.sx-in` no elemento `data-step` some sem erro. Ou anime os **filhos** (`.x.sx-in .peca { animation: … }`), ou declare `data-anim="css"` no elemento do passo.
+
+**Loop com motivo:** um laço infinito (fluxo que corre, pulso de alerta) precisa dizer o que mostra: `data-loop="o pus escoa pelo acesso"`. O `motion-frames` só aceita laço assim.
 
 Passos também podem mudar o **estado** do slide (`data-state`) ou um **valor** (`data-track` + `data-values`): vista explodida, zoom de câmera, vídeo que avança até uma marca, cena 3D que se desmonta. Veja `cinematic.md`.
 

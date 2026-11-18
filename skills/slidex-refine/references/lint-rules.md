@@ -166,6 +166,9 @@ Não existem no detector original; nascem dos princípios da `slidex-design` e d
 - **`elementsFromPoint` no `?print`.** Os slides ficam um embaixo do outro numa página alta; role cada slide para a janela (`slide.scrollIntoView()`) antes de amostrar.
 - **Texto de SVG.** Tamanho real = `parseFloat(getComputedStyle(t).fontSize) * t.getScreenCTM().a`. O snapshot hoje pula `svg` na checagem de tamanho.
 - **Escopo do "CSS do deck".** Para as regras `design-system-*`, compare o valor computado com o valor que o engine e o tema dariam sozinhos: clone o slide num documento só com `slidex.css` + tema, ou leia as regras do `<style>` do deck via `document.styleSheets` e cheque quais casam com o elemento.
+- **Texto do autor (`data-autor`).** Implementado: texto dentro de `[data-autor]` (o literal do material original) não conta travessões, e `marketing-buzzword`/`kicker-above-heading` viram info ou somem. O agente nunca deve reescrever o autor para passar no portão.
+- **`tight-leading` implementado:** < 48 px, ≥ 2 linhas, razão < 1,25 — ou < 1,12 em rótulos e títulos de display (≥ 28 px, peso ≥ 600).
+- **`chapter-collision` implementado:** a mensagem separa as causas — conteúdo que não cabe na altura × conteúdo que cabe mas começa alto demais (padding-top).
 - **Isenções.** Antes de registrar um achado, suba de `el` até o `.sx-slide` procurando `data-lint-ignore` que contenha o id; confira se o irmão anterior do elemento isento é um nó de comentário.
 - **Limite por slide.** O snapshot corta os próprios achados em 12 por slide (`slice(0, 12)`) **antes** de acrescentar os do lint, que não têm limite. Ordene a lista final por nível (error → warn → info) e corte depois de juntar, para nem os sinais `[IA]` esconderem um `overflow` nem o console virar um muro.
 

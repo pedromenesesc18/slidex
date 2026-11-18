@@ -102,9 +102,12 @@ export function lintDeck() {
         fontsSeen.set(fam.toLowerCase(), fam);
         if (isHeading(el, cs)) maxHeading = Math.max(maxHeading, size);
         else if (words(text) >= 6) bodySize = Math.max(bodySize, size);
-        emDashes += (text.match(/—/g) || []).length;
+        // Text the author wrote (data-autor on it or on an ancestor) is not "AI cadence":
+        // the slop signals become info instead of pushing the agent to rewrite the author.
+        const autor = !!el.closest('[data-autor]');
+        if (!autor) emDashes += (text.match(/—/g) || []).length;
         const buzz = text.match(BUZZ);
-        if (buzz) add(i, 'marketing-buzzword', 'slop', 'warn', `jargão genérico (“${buzz[0]}”): diga o que a coisa faz, com número ou exemplo`);
+        if (buzz) add(i, 'marketing-buzzword', 'slop', autor ? 'info' : 'warn', autor ? `“${buzz[0]}” é do autor (data-autor): mantido` : `jargão genérico (“${buzz[0]}”): diga o que a coisa faz, com número ou exemplo — se a palavra é do autor, marque data-autor`);
       }
 
       // gradient-text
@@ -165,7 +168,7 @@ export function lintDeck() {
       if (next && w <= 8 && (cs.textTransform === 'uppercase' || ls / size >= 0.08)) {
         const ncs = getComputedStyle(next);
         if (visible(next, ncs) && isHeading(next, ncs) && parseFloat(ncs.fontSize) >= size * 2) {
-          add(i, 'kicker-above-heading', 'slop', 'warn', `rótulo acima do título: ${label(el)} — apague e deixe o título falar; para orientação use data-chapter`);
+          if (!el.closest('[data-autor]')) add(i, 'kicker-above-heading', 'slop', 'warn', `rótulo acima do título: ${label(el)} — apague e deixe o título falar; para orientação use data-chapter`);
         }
       }
 
@@ -183,7 +186,10 @@ export function lintDeck() {
       const lh = cs.lineHeight === 'normal' ? size * 1.2 : parseFloat(cs.lineHeight);
       const r = el.getBoundingClientRect();
       const rows = lines(el);
-      if (size < 48 && rows.length >= 2 && lh / size < 1.25) add(i, 'tight-leading', 'quality', 'warn', `entrelinha ${(lh / size).toFixed(2)} apertada: ${label(el)} (use ≥ 1,35)`);
+      // Display labels/headings (≥ 28 px, weight ≥ 600) read fine tighter than running text.
+      const displayish = size >= 28 && Number(cs.fontWeight) >= 600;
+      const minLead = displayish ? 1.12 : 1.25;
+      if (size < 48 && rows.length >= 2 && lh / size < minLead) add(i, 'tight-leading', 'quality', 'warn', `entrelinha ${(lh / size).toFixed(2)} apertada: ${label(el)} (use ≥ ${displayish ? '1,15 em rótulo/título' : '1,35'})`);
       if (size < 48 && rows.length >= 2 && r.width / (size * 0.5) > 85) add(i, 'line-length', 'quality', 'info', `linha com ~${Math.round(r.width / (size * 0.5))} caracteres: ${label(el)} — limite a ~60–75`);
       if (cs.textAlign === 'justify' && rows.length >= 2) add(i, 'justified-text', 'quality', 'warn', `texto justificado: ${label(el)} — alinhe à esquerda`);
 
@@ -245,7 +251,15 @@ export function lintDeck() {
         if (r.width * r.height > 0.4 * s.width * s.height) return false;   // fundo/imagem de tela cheia
         return r.width > 0 && r.left < c.right - 2 && r.right > c.left + 2 && r.top < c.bottom - 2 && r.bottom > c.top + 2;
       });
-      if (hit) add(i, 'chapter-collision', 'quality', 'error', `marca de capítulo em cima de ${label(hit)} — o conteúdo não cabe na altura do slide`);
+      if (hit) {
+        // Two different causes: content taller than the slide (it pushed the title up), or the
+        // slide's own top padding was reduced and the title climbed into the mark.
+        const s = slide.getBoundingClientRect();
+        const overflow = [...slide.children].some((k) => !k.matches('.sx-notes, .sx-chapter, .sx-world-shot, [data-bleed]') && k.getBoundingClientRect().bottom > s.bottom + 2);
+        add(i, 'chapter-collision', 'quality', 'error', overflow
+          ? `marca de capítulo em cima de ${label(hit)} — o conteúdo não cabe na altura do slide: corte, divida ou reduza`
+          : `marca de capítulo em cima de ${label(hit)} — o conteúdo cabe, mas começa alto demais: aumente o padding-top do slide (≥ ~110 px) ou alinhe o conteúdo mais abaixo`);
+      }
     }
 
     // nested cards
@@ -295,7 +309,7 @@ export function lintDeck() {
   const bgs = slides.map((s) => hsl(rgba(getComputedStyle(s).backgroundColor)));
   const cream = bgs.filter(([h, s, l]) => h >= 28 && h <= 60 && s >= 0.15 && l >= 0.86 && l <= 0.97).length;
   if (cream >= Math.max(2, slides.length / 3)) pushDeck({ level: 'warn', rule: 'cream-palette', category: 'slop', msg: `${cream} slides com fundo creme/bege — o “tom de bom gosto” padrão de IA` });
-  if (emDashes >= 8) pushDeck({ level: 'info', rule: 'em-dash-overuse', category: 'slop', msg: `${emDashes} travessões (—) no texto visível — cadência de IA; troque por ponto, vírgula ou dois-pontos` });
+  if (emDashes >= 8) pushDeck({ level: 'info', rule: 'em-dash-overuse', category: 'slop', msg: `${emDashes} travessões (—) no texto visível fora de [data-autor] — cadência de IA; troque por ponto, vírgula ou dois-pontos (texto do autor: marque data-autor)` });
   if (aphorisms >= 3) pushDeck({ level: 'info', rule: 'aphoristic-cadence', category: 'slop', msg: `${aphorisms} títulos no molde “Não é X. É Y.” — varie a construção` });
   const chapterless = slides.length >= 12 && !document.querySelector('[data-chapter]');
   if (chapterless) pushDeck({ level: 'info', rule: 'wayfinding', category: 'quality', msg: `${slides.length} slides sem capítulos — marque aberturas de seção com data-chapter` });
@@ -342,7 +356,7 @@ export function lintPixels() {
     const shot = slide.querySelector('img.sx-world-shot');
     if (shot && shot.complete && shot.naturalWidth) {
       ctx.clearRect(0, 0, W, H);
-      ctx.drawImage(shot, 0, 0, W, H);
+      ctx.drawImage(shot._qaMask || shot, 0, 0, W, H);   // mask without userData.fundo objects
       const d = ctx.getImageData(0, 0, W, H).data;
       let opaque = 0;
       for (let k = 3; k < d.length; k += 4) if (d[k] > 242) opaque++;

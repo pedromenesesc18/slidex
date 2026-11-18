@@ -149,7 +149,7 @@ const report = await page.evaluate(() => {
     };
     const clone = readable(slide);
     const words = (clone.textContent || '').trim().split(/\s+/).filter(Boolean).length;
-    if (words > 120) issues.push({ level: 'warn', type: 'dense', msg: `${words} palavras — divida em mais slides ou mova para as notas` });
+    if (words > 120) issues.push({ level: 'warn', type: 'dense', msg: `${words} palavras — sintetize, divida ou leve o detalhe para as notas (sai no PDF de apoio: export-pdf --notes)` });
     else if (words > 80) issues.push({ level: 'info', type: 'dense', msg: `${words} palavras — confira se está denso demais` });
 
     const visual = slide.querySelector('img, svg, video, canvas, .sx-stat, .sx-bars, .sx-columns');
@@ -172,7 +172,11 @@ const lint = await page.evaluate(lintDeck);
 report.forEach((r, i) => { r.issues.push(...(lint.slides[i] || [])); });
 // What is drawn, not laid out: 3D world stills (text over the object, object cut at the edge),
 // text drawn on canvases, and cinematic density.
-await page.evaluate(() => Promise.all([...document.querySelectorAll('img.sx-world-shot')].map((im) => im.decode().catch(() => null))));
+await page.evaluate(() => Promise.all([...document.querySelectorAll('img.sx-world-shot')].map((im) => {
+  const jobs = [im.decode().catch(() => null)];
+  if (im.dataset.qaMask) { const m = new Image(); m.src = im.dataset.qaMask; im._qaMask = m; jobs.push(m.decode().catch(() => null)); }
+  return Promise.all(jobs);
+})));
 const pix = await page.evaluate(lintPixels);
 report.forEach((r, i) => { r.issues.push(...(pix.slides[i] || [])); });
 const deckIssues = lint.deck;

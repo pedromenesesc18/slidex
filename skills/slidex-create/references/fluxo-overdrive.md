@@ -1,6 +1,6 @@
 # Fluxo overdrive — de uma apresentação simples a uma aula que impressiona
 
-O processo que transformou dois PDFs simples do Canva (aulas de odontologia) em decks com mundo 3D contínuo, simulações físicas, mecanismos por clique e vídeo por capítulos — e que o autor aprovou ("é esse o resultado que eu busco"). Siga na ordem. Cada etapa tem um artefato verificável. Trabalhe só dentro da pasta do deck (capturas, testes, rascunhos em `<deck>/_qa/`): um glob fora dela pega arquivos de outros decks.
+O processo que transformou PDFs simples do Canva em decks com mundo 3D contínuo, simulações físicas, mecanismos por clique e vídeo por capítulos — e que o autor aprovou ("é esse o resultado que eu busco"). Siga na ordem. Cada etapa tem um artefato verificável. Trabalhe só dentro da pasta do deck (capturas, testes, rascunhos em `<deck>/_qa/`): um glob fora dela pega arquivos de outros decks.
 
 **Princípio:** extravagância a serviço do conteúdo. Nenhum fato novo entra; cada efeito mostra uma ideia que **já está** no original (a razão, a definição, a ordem, o cuidado). Efeito sem ideia por trás sai.
 
@@ -34,11 +34,13 @@ Para cada slide, siga `pensamento-cinematico.md` e escreva em `DIRECAO.md`:
 5. A transição e a ligação com o slide anterior.
 Só então consulte `receitas.md` para a técnica de execução parecida, se houver. Regras:
 - **Um "uau" por seção**; entre eles, slides limpos (`lint: cinematic-density` avisa 4 slides pesados seguidos e seções carregadas).
-- **Densidade**: lista com mais de 5 itens ou slide com mais de 60 palavras → divida, revele por passo ou leve o detalhe para as notas. Num palco escuro com 3D, texto denso é o primeiro a sumir no projetor.
+- **Densidade**: lista com mais de 5 itens ou slide com mais de 60 palavras → sintetize, divida ou leve o detalhe para as notas. Levar o detalhe do autor para as notas **é fiel**: nada se perde, ele sai no PDF de apoio (`export-pdf.mjs --notes`). Dividir multiplica slides e muda a duração da aula: divida só quando cada parte tem uma ideia própria, e liste para o autor ("23 → 41 slides" é uma pergunta, não uma decisão).
+- **Blocos de evidência** (estudos, artigos, dados): não faça um slide-cartão por estudo — a sequência de cartões iguais cansa e o texto fica pequeno. Faça **um slide-síntese** (o que a evidência diz, em uma frase do autor + uma tabela curta: estudo · desenho · achado) e leve método e resultado de cada estudo para as notas. Se cada estudo tem uma conclusão diferente, encene a comparação (os achados se alinhando, um selo por nível de evidência), não a ficha.
+- **Texto do autor nos lints**: marque o texto literal do original com `data-autor` (no elemento ou no slide). Os sinais "[IA]" (jargão, travessões, rótulo acima do título) viram informação ali: nunca reescreva o autor para passar no portão.
 - **Títulos**: o original manda. Rótulos do original ("Como prevenir?") ficam; um título-afirmação só entra se a frase já estiver no original (promovida do corpo) — e é listado. Não escreva conclusões que o autor não escreveu.
 - Transições escolhidas pelo sentido (portal pelos anéis da capa para "entrar" no assunto; cubo entre duas vitrines; zoom no alerta; desfoque para o vídeo; morph do título entre slides irmãos).
 - **Tema**: o overdrive usa `keynote` (palco escuro) quando há mundo 3D ou simulações — o 3D com luz e reflexo precisa de fundo escuro, e isso **sobrepõe** a regra "sala clara pede tema claro" (`direction.md`). Compense o projetor fraco: corpo ≥ 28 px, rótulos ≥ 22 px, contraste ≥ 7:1 no texto corrido, nada de cinza médio sobre o fundo. Sem 3D nem simulação, siga a regra normal (`aula` para aula, claro/escuro pela sala).
-- Mantenha a identidade do original (cores, motivos como os anéis da capa); o tema dá tipografia e tokens.
+- Mantenha a identidade do original (cores, motivos como os anéis da capa); o tema dá os tokens. Se a fonte do original é do Google Fonts (Poppins, Lato…) e faz parte da identidade, pode mantê-la: `@import` no `<style>` do deck e `--sx-font-display`/`--sx-font-body` — o bundle a embute. Registre a escolha.
 - Correções de texto do original (ortografia, "Porquê" → "Por que") são permitidas e listadas; títulos novos curtos também ("Na prática") — listados.
 
 ## 4. Construir (do maior risco para o menor)
@@ -60,7 +62,7 @@ node scripts/frames.mjs <deck> 5:0:900 5:0:2400 5:0:fim --grid pinca.png        
 node scripts/frames.mjs <deck> 5:0:fim 8:2:fim --reduced --grid reduzido.png     # o mesmo em movimento reduzido
 node scripts/frames.mjs <deck> 21:0:900 --from 18                                # caminho longo: slides opacos antes do mundo
 ```
-`fim` espera a duração que o 3D/simulação declarou (`api.busy` / `Slidex.busy`). O quadro aos ~900 ms da entrada mostra se a coreografia "já aconteceu" (rodou escondida atrás do slide opaco anterior).
+`fim` espera a duração que o 3D/simulação declarou (`api.busy` / `Slidex.busy`). O quadro aos ~900 ms da entrada mostra se a coreografia "já aconteceu" (rodou escondida atrás do slide opaco anterior). O rótulo de cada quadro diz quando a captura começou de fato. Teste também o apresentador apressado (`--gap 300`: clique no meio da coreografia; nada pode sumir). Capture primeiro os slides com duração declarada — são os que o resto do QA não vê.
 Procure, nesta ordem: objeto cortado ou perto demais · texto sobre objeto · fonte < 20 px · peça translúcida cortando a cena · animação que já aconteceu (relógio) · cor do que muda igual ao fundo · deformação/diferença que não se vê · objeto que não parece o real (compare com a foto do usuário). Corrija e capture de novo; 2–4 rodadas por slide "uau" é o normal.
 
 ## 6. Portões de qualidade (todos verdes antes de entregar)
@@ -71,7 +73,7 @@ node scripts/snapshot.mjs <deck>          # 0 erros, 0 avisos: layout, fonte, co
                                           #   texto pequeno no canvas (canvas-tiny-text), densidade de efeitos (cinematic-density)
 node scripts/clickthrough.mjs <deck>      # normal e movimento reduzido, SEM rede (nem fontes): todos os passos, 3D, vídeos, fontes
 node scripts/motion-frames.mjs <deck> <n> <passo>   # orçamentos com o tempo declarado do 3D/canvas; simulações até ~2,3 s, justifique nas notas
-node scripts/export-pdf.mjs <deck> --out <nome>.pdf
+node scripts/export-pdf.mjs <deck> --out <nome>.pdf          # --notes: apostila com as notas depois de cada slide
 node scripts/bundle.mjs <deck> --out <nome>.html && node scripts/clickthrough.mjs <nome>.html   # o arquivo único também offline
 ```
 O HTML único embute Three.js, vídeo e as fontes (rode o bundle com internet; um vídeo de 3 min em 720p ≈ 30 MB → HTML ≈ 40 MB). A pasta do deck depende de internet para as fontes; o HTML único, não. Os portões são o piso, não o teto: o 3D e o canvas só se aprovam olhando os quadros da etapa 5.

@@ -8,6 +8,10 @@
   if (!cv) return;
   const slide = cv.closest('.sx-slide');
   const ctx = cv.getContext('2d');
+  // Resolução interna = tamanho na tela × min(2, devicePixelRatio). Um 2× fixo é desperdício em
+  // 1080p e, no QA (captura em escala reduzida), derrubava o renderer junto com o WebGL.
+  const R = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(1040 * R); cv.height = Math.round(760 * R);
   const S = cv.width / 1040;               // desenho em unidades de 1040×760
   const W = 1040; const H = 760;
   const Y0 = 395;                           // altura do lençol em repouso (colo do dente)

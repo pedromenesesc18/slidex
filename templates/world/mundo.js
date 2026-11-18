@@ -16,6 +16,10 @@
 //  - Slide opaco com data-shot só move a câmera; a coreografia (montar, quebrar, encher) só
 //    começa quando um slide data-world aparece. Senão ela acontece escondida.
 //  - Declare a duração do movimento com api.busy(segundos): o QA não enxerga o 3D sozinho.
+//  - Cada coreografia parte do que está NA TELA (tweens com de = null): um clique no meio de outra
+//    não zera peças. Teste o apressado: frames.mjs … --gap 300.
+//  - Chão, sombra e fundo: obj.userData.fundo = true — o QA de pixels não conta como objeto.
+//  - Rótulos: HTML com api.label(el, objeto) (o engine projeta e posiciona), nunca texto na textura.
 //  - Enquadre com deslocamento de lente (shift), não movendo o objeto: texto de um lado, objeto do outro.
 //  - Afaste a câmera mais do que parece: perspectiva + shift aumentam e cortam a peça na borda.
 //  - Instrumento de verdade (pinça, ferramenta, produto): modele a partir da FOTO de referência
@@ -51,15 +55,24 @@ Slidex.scene('mundo', (api) => {
   Object.values(PECAS).forEach((p) => scene.add(p.obj));
 
   // ---------------------------------------------------------------- tomadas (uma por slide)
-  // pos/at da câmera; shift = deslocamento de lente (>0 leva o objeto para a ESQUERDA da tela,
-  // <0 para a direita); orbit = giro ocioso; foco = peças em destaque (as outras somem);
+  // tom(azimute°, elevação°, distância, alvo, shift, extra): câmera em órbita do alvo.
+  // DISTÂNCIA: objeto inteiro com texto ao lado ≈ 2,5–3 × a maior dimensão do conjunto
+  // (fov 32: 2,5× ocupa ~45% da altura); detalhe ≈ 1–1,5 × a peça. Comece longe e aproxime vendo
+  // os quadros: o snapshot acusa objeto cortado (world-edge) e texto sobre ele (world-occlusion).
+  // shift = deslocamento de lente (>0 leva o objeto para a ESQUERDA da tela, <0 para a direita);
+  // orbit = giro ocioso; foco = peças em destaque (as outras somem);
   // estado = 'montado' | 'separado' | 'sequencias' (uma montagem por clique).
+  const TAM = 4.6;                                          // maior dimensão do conjunto montado
+  const tom = (az, el, dist, at, shift, extra = {}) => {
+    const a = (az * Math.PI) / 180; const e = (el * Math.PI) / 180;
+    return { pos: [at[0] + dist * Math.cos(e) * Math.sin(a), at[1] + dist * Math.sin(e), at[2] + dist * Math.cos(e) * Math.cos(a)], at, shift, ...extra };
+  };
   const TOMADAS = {
-    capa: { pos: [8, 5, 9], at: [0, 0.8, 0], shift: -0.5, orbit: 0.12, estado: 'montado', entrada: true },
-    pecas: { pos: [9, 7, 12], at: [0, 2.2, 0], shift: 0.45, orbit: 0.05, estado: 'separado' },
-    meio: { pos: [5, 4, 6.5], at: [0, 2.4, 0], shift: 0.45, orbit: 0.05, estado: 'separado', foco: ['meio', 'base'] },
-    sequencias: { pos: [10, 7.5, 12.5], at: [0, 1.6, 0], shift: -0.5, orbit: 0.08, estado: 'sequencias' },
-    final: { pos: [8, 5, 9], at: [0, 0.8, 0], shift: -0.5, orbit: 0.16, estado: 'montado' },
+    capa: tom(40, 22, TAM * 3.0, [0, 1.4, 0], -0.5, { orbit: 0.12, estado: 'montado', entrada: true }),
+    pecas: tom(35, 25, TAM * 3.2, [0, 2.2, 0], 0.45, { orbit: 0.05, estado: 'separado' }),
+    meio: tom(35, 28, TAM * 1.6, [0, 2.4, 0], 0.45, { orbit: 0.05, estado: 'separado', foco: ['meio', 'base'] }),
+    sequencias: tom(38, 28, TAM * 3.4, [0, 1.8, 0], -0.5, { orbit: 0.08, estado: 'sequencias' }),
+    final: tom(40, 22, TAM * 3.0, [0, 1.4, 0], -0.5, { orbit: 0.16, estado: 'montado' }),
   };
   // Uma sequência por clique: etapas em ordem; peças na mesma etapa vão juntas.
   const SEQUENCIAS = [
@@ -67,6 +80,14 @@ Slidex.scene('mundo', (api) => {
     [['meio', 'topo'], ['base']],
     [['base', 'meio', 'topo']],
   ];
+
+  // ---------------------------------------------------------------- rótulos HTML presos às peças
+  // No deck: <span class="rotulo" data-rotulo="topo" data-on-world>Topo</span> dentro do slide
+  // (position: absolute no seu CSS). O engine projeta a peça a cada quadro e põe left/top.
+  document.querySelectorAll('[data-rotulo]').forEach((el) => {
+    const p = PECAS[el.dataset.rotulo];
+    if (p) api.label(el, p.obj, { offset: [0, 0.9, 0] });
+  });
 
   // ---------------------------------------------------------------- estado + tweens
   const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
