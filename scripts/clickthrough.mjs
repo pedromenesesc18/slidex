@@ -13,6 +13,11 @@
 //     internet para as fontes e o HTML único as embute.
 // Família sem @font-face que não existe nesta máquina (fonte de sistema) só gera aviso.
 //
+// Vazamento entre slides (ao vivo): em cada passo (no modo de movimento reduzido, sem transições),
+// nenhum elemento de um slide que NÃO está ativo pode estar pintado na tela. Um filho com
+// `visibility: visible` dentro de um slide escondido (o slide usa visibility: hidden) aparece por
+// cima de todos os outros slides: FALHA, com o slide de origem e o elemento.
+//
 //   node scripts/clickthrough.mjs <deck ou arquivo.html> [--online]
 import { readFileSync } from 'node:fs';
 import { loadPlaywright, launchBrowser, resolveDeck, parseArgs } from './lib.mjs';
@@ -57,6 +62,36 @@ async function fontReport(remoteFontUrls) {
   }
   return out;
 }
+// Roda na página: elementos de slides inativos que estão pintados na janela.
+function leaks() {
+  const slides = [...document.querySelectorAll('.sx-deck > .sx-slide')];
+  const active = Slidex.slides ? Slidex.slides[Slidex.index] : document.querySelector('.sx-slide.sx-active');
+  const W = innerWidth; const H = innerHeight;
+  const out = [];
+  slides.forEach((s, k) => {
+    if (s === active || s.classList.contains('sx-active') || s.classList.contains('sx-leaving')) return;
+    const scs = getComputedStyle(s);
+    if (scs.display === 'none' || (scs.clipPath && scs.clipPath !== 'none')) return;   // o motor recorta o slide inteiro
+    for (const el of s.querySelectorAll('*')) {
+      if (el.closest('.sx-notes, script, style, template')) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility !== 'visible' || cs.display === 'none' || cs.display === 'contents') continue;
+      let op = 1; for (let n = el; n && n !== document.documentElement; n = n.parentElement) op *= Number(getComputedStyle(n).opacity);
+      if (op < 0.05) continue;
+      const r = el.getBoundingClientRect();
+      const w = Math.min(r.right, W) - Math.max(r.left, 0); const h = Math.min(r.bottom, H) - Math.max(r.top, 0);
+      if (w < 8 || h < 8) continue;
+      const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+      const paints = own || /^(IMG|VIDEO|CANVAS|SVG|svg)$/.test(el.tagName) || getComputedStyle(el).backgroundColor.replace(/\s/g, '') !== 'rgba(0,0,0,0)' || cs.backgroundImage !== 'none';
+      if (!paints) continue;
+      const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).slice(0, 2).join('.') : '';
+      out.push({ from: k + 1, el: `<${el.tagName.toLowerCase()}${cls ? '.' + cls : ''}>${(el.textContent || '').trim().slice(0, 30) ? ` “${(el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 30)}”` : ''}` });
+      break;                                     // um elemento por slide basta
+    }
+  });
+  return out;
+}
+
 const { chromium } = loadPlaywright();
 const browser = await launchBrowser(chromium, { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let fail = false;
@@ -87,6 +122,15 @@ for (const reduced of ['no-preference', 'reduce']) {
   }
   const total = await page.evaluate(() => Slidex.count);
   let clicks = 0; let last = '';
+  const leaked = new Map();
+  const checkLeaks = async (where) => {
+    for (const l of await page.evaluate(leaks)) {
+      const key = `${l.from}|${l.el}`;
+      if (!leaked.has(key)) leaked.set(key, { ...l, on: new Set() });
+      leaked.get(key).on.add(where);
+    }
+  };
+  if (reduced === 'reduce') await checkLeaks(1);
   for (;;) {
     await page.keyboard.press('ArrowRight'); clicks++;
     await page.waitForTimeout(250);
@@ -94,6 +138,15 @@ for (const reduced of ['no-preference', 'reduce']) {
     const st = await page.evaluate(() => `${Slidex.index + 1}/${Slidex.step}`);
     if (st === last || clicks > 2000) break;
     last = st;
+    // sem transições no modo reduzido: o estado de cada passo já é o assentado
+    if (reduced === 'reduce') await checkLeaks(Number(st.split('/')[0]));
+  }
+  if (leaked.size) {
+    fail = true;
+    for (const l of leaked.values()) {
+      const on = [...l.on].sort((a, b) => a - b);
+      console.log(`FALHA · vazamento entre slides: ${l.el} do slide ${l.from} aparece por cima do slide ${on.slice(0, 6).join(', ')}${on.length > 6 ? ` e de mais ${on.length - 6}` : ''} — um filho com visibility: visible fura o visibility: hidden do slide inativo; use visibility: inherit (ou opacity) para esconder/mostrar dentro do slide`);
+    }
   }
   const info = await page.evaluate(() => ({
     index: Slidex.index + 1,

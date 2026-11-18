@@ -293,6 +293,49 @@ export function lintDeck() {
       }
     }
 
+    // Raster shown bigger than it is: px on the 1920×1080 slide ÷ natural px, as object-fit
+    // scales it. Blurred on the projector and in the PDF.
+    slide.querySelectorAll('img').forEach((im) => {
+      if (im.matches('.sx-world-shot, .sx-world-qa') || im.closest('.sx-notes, [data-lint-ignore~="image-upscale"]') || !im.naturalWidth || !im.complete) return;
+      const src = im.currentSrc || im.src || '';
+      if (/\.svg(\?|#|$)|^data:image\/svg/i.test(src)) return;
+      const ics = getComputedStyle(im);
+      if (ics.display === 'none' || ics.visibility === 'hidden' || effOpacity(im) < 0.1) return;
+      const rr = im.getBoundingClientRect();
+      const sx0 = sr.width ? 1920 / sr.width : 1;                     // slide px (print may scale the page)
+      const w = rr.width * sx0; const h = rr.height * sx0;
+      if (w < 48 || h < 48) return;
+      const fx = w / im.naturalWidth; const fy = h / im.naturalHeight;
+      const fit = ics.objectFit;
+      const k = fit === 'cover' ? Math.max(fx, fy) : fit === 'contain' || fit === 'scale-down' ? Math.min(fx, fy) : fit === 'none' ? 1 : Math.max(fx, fy);
+      const nm = decodeURIComponent(src.split(/[?#]/)[0].split('/').pop() || '').slice(0, 40) || 'imagem embutida';
+      const msg = `imagem ampliada ${k.toFixed(1).replace('.', ',')}× além do original: “${nm}” (${im.naturalWidth}×${im.naturalHeight} px exibida em ${Math.round(w)}×${Math.round(h)} no slide de 1920×1080)`;
+      if (k > 1.5) add(i, 'image-upscale', 'quality', 'warn', `${msg} — fica borrada no projetor e no PDF: peça o original em alta, ou exiba menor (≤ 1,2×)`);
+      else if (k > 1.2) add(i, 'image-upscale', 'quality', 'info', `${msg} — confira a nitidez na tela grande`);
+    });
+
+    // SVG text cut by its own viewport: an <svg> clips at its box ("fim da obturação" with
+    // text-anchor="end" near x=0 shows as "1 de obturação"). The HTML clip checks do not see it.
+    slide.querySelectorAll('svg text').forEach((t) => {
+      if (t.closest('defs, symbol, marker, pattern, clipPath, mask, .sx-notes, [data-clip-ok]') || !(t.textContent || '').trim()) return;
+      const tcs = getComputedStyle(t);
+      if (tcs.display === 'none' || tcs.visibility === 'hidden' || effOpacity(t) < 0.1) return;
+      const tr = t.getBoundingClientRect();
+      if (tr.width < 2 || tr.height < 2) return;
+      let svgEl = t.ownerSVGElement;
+      // the outermost clipping viewport (nested <svg> clip too)
+      for (let s = svgEl; s; s = s.parentElement && s.parentElement.closest('svg')) {
+        if (getComputedStyle(s).overflow === 'visible') continue;
+        const vr = s.getBoundingClientRect();
+        const cut = Math.max(vr.left - tr.left, tr.right - vr.right, vr.top - tr.top, tr.bottom - vr.bottom);
+        if (cut > Math.max(2, 0.12 * Math.min(tr.height, parseFloat(tcs.fontSize) * (t.getScreenCTM() ? Math.hypot(t.getScreenCTM().a, t.getScreenCTM().b) : 1)))) {
+          const sl = s.getAttribute('aria-label') || s.getAttribute('class') || '';
+          add(i, 'svg-text-clipped', 'quality', 'error', `texto do SVG cortado pela borda do próprio svg (${Math.round(cut)} px de fora): <text> “${t.textContent.trim().replace(/\s+/g, ' ').slice(0, 40)}” em <svg${sl ? ` “${sl.slice(0, 36)}”` : ''}> — mova o texto, mude o text-anchor, alargue o viewBox ou ponha overflow: visible no svg (se cabe no slide)`);
+          break;
+        }
+      }
+    });
+
     // nested cards
     slide.querySelectorAll('.sx-card .sx-card, .sx-callout .sx-card, .sx-card .sx-callout').forEach((el) => {
       add(i, 'nested-cards', 'slop', 'warn', `card dentro de card: ${label(el)} — achate com espaço e tipografia`);
