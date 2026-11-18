@@ -118,6 +118,8 @@
     if (m < 3) lima = null;
     if (m === 3 && !lima) lima = { x: 230, y: -40, vx: 30, vy: 0, a: 0.5, w: 2.4 };
     if (instant || REDUCED || PRINT) settle(m);
+    // Duração declarada para o QA (motion-frames, frames … :fim): o canvas é invisível para getAnimations().
+    else if (window.Slidex && Slidex.busy) Slidex.busy(m === 3 ? 2200 : 1800);
   }
   // Estado assentado (PDF, movimento reduzido, salto): resíduos visíveis de cada passo
   function settle(m) {

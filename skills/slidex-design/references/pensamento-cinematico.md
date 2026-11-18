@@ -16,12 +16,16 @@ Antes de pensar em 3D ou animação, responda por escrito, para cada slide impor
 
 A resposta da pergunta 3 é o efeito. Se não houver resposta boa, o slide fica simples — e isso é uma decisão, não uma falha.
 
-| O original diz | O difícil de entender | O que tornaria óbvio (o que fizemos) |
+| O original diz | O difícil de entender | O que tornaria óbvio |
 |---|---|---|
-| "Minimiza a contaminação" | Por que um pedaço de borracha protege? | Ver saliva subir e **bater** numa barreira que cede e devolve |
-| "Fadiga cíclica" × "torção" | A diferença entre duas fraturas que parecem iguais no raio X | Ver uma quebrar **sem deformar** e a outra **se deformar antes** de quebrar |
-| "Grampo – Arco + Lençol" | O que a notação quer dizer na mão do dentista | Ver as mesmas peças **se montarem em ordens diferentes** |
-| "Irrigue a 3 mm aquém do ápice" | O que acontece se não fizer | Ver o irrigante ficar no canal… e, no clique, **passar** para os tecidos |
+| "A vacina treina o sistema imune" | Por que algo inofensivo protege depois? | Ver o mesmo invasor chegar duas vezes: na primeira o exército demora; na segunda ele já está lá |
+| "Juros compostos" | A curva parece reta no começo | Ver a pilha dos juros sobre juros, de outra cor, ultrapassar a do capital |
+| "Ordem de montagem A–B–C × B–A–C" | O que a notação quer dizer na mão de quem monta | Ver as mesmas peças se montarem em ordens diferentes, uma ordem por clique |
+| "Não ultrapasse o limite X" | O que acontece se ultrapassar | Ver o sistema funcionar dentro do limite… e, no clique, passar dele e falhar |
+
+**Mostre só o que o original afirma.** A coluna da direita encena a frase da esquerda; ela não acrescenta mecanismo. Se a diferença que você quer mostrar (uma deformação, uma cor, uma velocidade) não está no material, ela vira **pergunta ao autor**, não animação. Um rótulo como "deforma antes de quebrar" é um fato técnico: só entra com o original ou o autor dizendo isso.
+
+**Quando o material é o de um exemplo.** As receitas (`receitas.md`) nasceram de duas aulas reais. Se o material que você recebeu for uma delas, não abra a receita antes de ter escrito suas três alternativas por slide; compare depois e fique com a melhor — inclusive a sua. Para calibrar o plugin, use materiais que não estão nas receitas.
 
 ## 2. Ache o verbo do slide
 
@@ -51,7 +55,7 @@ Se o verbo é "listar", procure o verbo de cada item: "três razões" quase semp
 | Um achado numa imagem real | **Câmera** (`data-camera`) | Leva o olho para onde o professor apontaria |
 | Uma ideia, um número, uma frase-chave | **Tipografia e ritmo** | Às vezes o "uau" é o silêncio de um slide limpo |
 
-**Escada de fidelidade:** esquema → esquemático com profundidade → simulado → realista. Suba só o que a afirmação exige. O dente da aula de endodontia é translúcido e estilizado porque mostra o canal; a pinça precisou ser realista porque o público a usa todo dia e reconhece o erro na hora.
+**Escada de fidelidade:** esquema → esquemático com profundidade → simulado → realista. Suba só o que a afirmação exige. Um órgão pode ser translúcido e estilizado quando o que importa é o que está dentro; um instrumento do dia a dia (a pinça da aula de isolamento) precisou ser realista porque o público a usa todo dia e reconhece o erro na hora.
 
 ## 4. Procure o fio condutor
 

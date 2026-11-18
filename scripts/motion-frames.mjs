@@ -5,6 +5,9 @@
 //
 // passo 0 (padrão) = entrada do slide vindo do anterior; passo k = o k-ésimo clique dentro do slide.
 // Saída: <deck>/.slidex/motion/s<N>-p<k>/ com PNGs por instante e inventory.json com avisos.
+// 3D e canvas não aparecem em getAnimations(): o tempo deles vem do que a cena/simulação
+// declara (api.busy(s) na cena, Slidex.busy(ms) no canvas). Sem declaração, o script avisa
+// que o número medido ignora esse movimento.
 import path from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -21,7 +24,7 @@ const out = path.resolve(args.out || path.join(path.dirname(file), '.slidex', 'm
 mkdirSync(out, { recursive: true });
 
 const { chromium } = loadPlaywright();
-const browser = await launchBrowser(chromium);
+const browser = await launchBrowser(chromium, { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({
   viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 0.5,
   reducedMotion: reduced ? 'reduce' : 'no-preference',
@@ -40,6 +43,15 @@ await page.waitForTimeout(300);
 // 2. O clique.
 if (k === 0 && n === 1) await page.evaluate(() => Slidex.goto(0));
 else await page.keyboard.press('ArrowRight');
+
+// 2b. O que o 3D/canvas declarou (e se há 3D/canvas vivo neste slide).
+await page.waitForTimeout(50);
+const live = await page.evaluate((n) => {
+  const slide = Slidex.slides[n - 1];
+  const world = slide.hasAttribute('data-world') && !!document.querySelector('.sx-world canvas');
+  const canvases = [...slide.querySelectorAll('canvas')].length;
+  return { busy: Slidex.busyFor || 0, world, canvases };
+}, n);
 
 // 3. Congela tudo o que é WAAPI/CSS e inventaria.
 const inventory = await page.evaluate((n) => {
@@ -71,11 +83,13 @@ writeFileSync(path.join(out, 'inventory.json'), JSON.stringify(inventory, null, 
 // 4. Avisos mecânicos (o julgamento de sensação continua sendo seu, nos PNGs).
 const warn = [];
 const finite = inventory.filter((a) => !a.loop);
-const settled = Math.max(0, ...finite.map((a) => a.delay + a.duration));
+const settledCss = Math.max(0, ...finite.map((a) => a.delay + a.duration));
+const settled = Math.max(settledCss, live.busy);
+if ((live.world || live.canvases) && !live.busy) warn.push(`slide com ${live.world ? 'mundo 3D' : `${live.canvases} canvas`} sem duração declarada (api.busy / Slidex.busy): o tempo medido ignora o movimento dele`);
 const mine = finite.filter((a) => a.slide === n && a.kind === 'Animation');
 const firstStart = Math.min(...mine.map((a) => a.delay));
 if (k > 0 && firstStart > 150) warn.push(`passo começa em ${firstStart} ms (resposta ao clique deve ser imediata)`);
-if (settled > 1500) warn.push(`assenta em ${Math.round(settled)} ms (rotina ≤ 1500; abertura ≤ 2500)`);
+if (settled > (k === 0 ? 2500 : 1500)) warn.push(`assenta em ${Math.round(settled)} ms${live.busy > settledCss ? ` (3D/canvas declarou ${live.busy} ms)` : ''} (rotina ≤ 1500; abertura ≤ 2500; simulação até ~2300 com motivo nas notas)`);
 const starts = [...new Set(mine.map((a) => a.delay))].sort((a, b) => a - b);
 const gaps = starts.slice(1).map((d, i) => d - starts[i]);
 for (let i = 2; i < gaps.length; i++) {
@@ -98,6 +112,9 @@ for (const t of [...times, settledT]) {
       if (a.effect && a.effect.getTiming().iterations !== Infinity) a.finish(); else a.currentTime = 0;
     }));
     await page.waitForTimeout(150);
+    // 3D/canvas correm em tempo real (não congelam): espere o resto do que declararam.
+    const rest = await page.evaluate(() => Slidex.busyFor || 0);
+    if (rest) await page.waitForTimeout(rest + 200);
   } else {
     await page.evaluate((t) => window.__sxFrozen.forEach((a) => { a.currentTime = t; }), t);
     await page.waitForTimeout(60);
@@ -106,7 +123,7 @@ for (const t of [...times, settledT]) {
 }
 await browser.close();
 
-console.log(`slide ${n}, passo ${k}${reduced ? ' (reduzido)' : ''}: ${inventory.length} animações, assenta em ~${Math.round(settled)} ms`);
+console.log(`slide ${n}, passo ${k}${reduced ? ' (reduzido)' : ''}: ${inventory.length} animações CSS/WAAPI (~${Math.round(settledCss)} ms)${live.busy ? ` + 3D/canvas declarado ${live.busy} ms` : ''} → assenta em ~${Math.round(settled)} ms`);
 inventory.forEach((a) => console.log(`  s${a.slide} ${a.el.slice(0, 48).padEnd(48)} ${String(a.delay).padStart(5)} +${String(a.duration).padStart(5)}${a.loop ? ' ∞' : ''}  ${a.props.join(',')}  ${a.easing}`));
 warn.forEach((w) => console.log(`  ! ${w}`));
 console.log(`→ ${out}`);

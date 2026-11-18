@@ -65,6 +65,7 @@ O engine fica em `../../engine/` (relativo a esta skill) e os temas em `../../th
 | Lançamento de produto, demo, keynote, tech | `keynote` | Palco escuro, cinematográfico, Funnel Display + Funnel Sans, acento azul + laranja |
 | Pitch para investidor, empreendedorismo, negócios, vendas | `pitch` | Editorial sobre branco, Bricolage Grotesque pesada + DM Sans, acento laranja-vermelho |
 | Aula, curso, treinamento, conteúdo teórico denso | `aula` | Calmo, alta legibilidade: Literata (romana) nos títulos + Atkinson Hyperlegible Next, acento verde-petróleo |
+| Aula em modo overdrive com mundo 3D ou simulações | `keynote` | O 3D pede palco escuro; isso sobrepõe "sala clara pede tema claro". Compense o projetor (corpo ≥ 28 px, contraste ≥ 7:1) — veja `slidex-create/references/fluxo-overdrive.md` |
 
 Antes de escolher, leia `references/direction.md`: o tema é um ponto de partida, não um mundo visual. Decks importantes merecem uma direção própria (registrada em `DIRECAO.md` na pasta do deck).
 

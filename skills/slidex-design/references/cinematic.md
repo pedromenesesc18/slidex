@@ -158,9 +158,11 @@ Slidex.scene('mundo', ({ THREE, scene, camera, onSlide, onFrame, damp, pointer, 
 
 - `onSlide(fn({ index, slide, step, instant }))`: chamado a cada troca de slide e de passo (só para o mundo persistente). Leia `slide.dataset.*` para decidir a tomada e o estado; `step` dirige o que acontece dentro do slide (ex.: a cada clique, o kit se monta numa ordem diferente).
 - `data-world` no slide = fundo transparente (o mundo aparece). Slides sem `data-world` cobrem o mundo; ele só é renderizado quando algum slide com `data-world` está na tela ou saindo.
+- **Slide opaco com `data-shot`:** só leve a câmera para a tomada; a coreografia (montar, quebrar, encher) começa quando um slide `data-world` aparece (`slide.hasAttribute('data-world')`). Senão ela roda escondida e o público vê o fim. O template faz isso.
+- **Duração para o QA:** `api.busy(segundos)` quando a cena começa um movimento (fim da última peça, voo da câmera). Simulações em canvas usam `Slidex.busy(ms)`. `motion-frames` soma esse tempo e `frames … :fim` espera por ele; sem declaração, o QA mede só o CSS e avisa.
 - **Enquadramento com texto:** desloque o objeto na tela sem mudar a câmera, com deslocamento de lente: depois de `updateProjectionMatrix()`, `camera.projectionMatrix.elements[8] = s` (s > 0 leva o objeto para a esquerda; s < 0, para a direita) e recalcule `projectionMatrixInverse`. O texto fica de um lado, o objeto do outro.
 - **Vista explodida como fio condutor:** um estado `a ∈ [0, 1]` por peça (0 separada, 1 montada) com tweens; os slides de material focam uma peça (as outras esmaecem com `opacity`), e um slide posterior monta tudo — o público reconhece as peças que viu antes.
-- **PDF/QA:** não há mundo atrás das páginas impressas; o engine chama `onSlide(..., instant: true)` para cada slide com `data-world`, renderiza e insere a imagem como fundo daquele slide (`.sx-world-shot`). Faça o estado final de cada tomada ser bonito.
+- **PDF/QA:** não há mundo atrás das páginas impressas; o engine chama `onSlide(..., instant: true)` para cada slide com `data-world`, renderiza e insere a imagem como fundo daquele slide (`.sx-world-shot`). Faça o estado final de cada tomada ser bonito. O `snapshot` olha os pixels dessa imagem: texto sobre o objeto (`world-occlusion`) e objeto cortado na borda (`world-edge`).
 - Movimento reduzido: `instant` vem `true`; pule direto para a tomada e pare órbitas.
 - Desempenho: uma malha deformada na CPU (ex.: um lençol de 130×130) com `computeVertexNormals()` só quando muda.
 
@@ -233,7 +235,7 @@ Um item à frente por clique (o engine cria os cliques e marca `.is-front`); ent
 <h2 class="sx-sr">Passo a passo</h2>
 <div class="sx-reel" data-label="Passo a passo"><ol><li>Anestesia</li><li>Seleção e teste do grampo</li> …</ol></div>
 ```
-O engine monta o número gigante que rola (01, 02…), a janela com o passo atual nítido e os vizinhos apagados, e a barra de progresso; um passo por clique. Altura com `--sx-reel-h` (340px). `.sx-sr` dá um título para leitores de tela e para o QA sem aparecer.
+O engine monta o número gigante que rola (01, 02…), a janela com o passo atual nítido e os vizinhos apagados, e a barra de progresso; um passo por clique. Altura com `--sx-reel-h` (340px). `.sx-sr` dá um título para leitores de tela e para o QA sem aparecer. No PDF a lista desenrola: todos os passos numerados (tamanho com `--sx-reel-print`, padrão 40).
 
 ## Portal (mergulho numa lente)
 
@@ -340,5 +342,5 @@ Os filhos se sobrepõem; cada passo traz o próximo por cima, mantendo título e
 
 - **Numeração de passos:** passos sem número recebem números **depois** do maior número explícito do slide. Num slide que mistura elementos sincronizados (caixa + texto do mesmo passo), numere todos explicitamente.
 - **PDF/QA mostram o estado final** (último passo). Projete esse estado para ser legível.
-- **Sem internet:** Three.js e KaTeX vêm de CDN. Para apresentar offline, abra o deck uma vez com internet ou avise o usuário.
+- **Sem internet:** o Three.js é local (`slidex/vendor/three.src.js`) e o HTML único embute ele, os vídeos e as fontes. Ainda dependem de rede: KaTeX e o `GLTFLoader` (CDN), e as fontes na **pasta** do deck. Para apresentar offline, entregue o HTML único gerado com internet e confira com `clickthrough` (bloqueia toda a rede).
 - **Desempenho:** parallax, 3D e vídeo pausam fora do slide visível. Mesmo assim, evite mais de 2–3 slides pesados seguidos.

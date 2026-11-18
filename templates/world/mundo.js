@@ -13,6 +13,9 @@
 //  - Peça fora de foco SOME (visible=false); translúcida ela escreve profundidade e corta a cena.
 //  - O relógio da cena só anda quando o mundo renderiza (slides opacos param o render):
 //    marque animações com 'agora' em onSlide e resolva o tempo no primeiro quadro.
+//  - Slide opaco com data-shot só move a câmera; a coreografia (montar, quebrar, encher) só
+//    começa quando um slide data-world aparece. Senão ela acontece escondida.
+//  - Declare a duração do movimento com api.busy(segundos): o QA não enxerga o 3D sozinho.
 //  - Enquadre com deslocamento de lente (shift), não movendo o objeto: texto de um lado, objeto do outro.
 //  - Afaste a câmera mais do que parece: perspectiva + shift aumentam e cortam a peça na borda.
 //  - Instrumento de verdade (pinça, ferramenta, produto): modele a partir da FOTO de referência
@@ -78,16 +81,26 @@ Slidex.scene('mundo', (api) => {
   const camPos = new THREE.Vector3(...tomada.pos); const camAt = new THREE.Vector3(...tomada.at);
   let shift = tomada.shift; let giro = 0; let agoraPendente = false;
 
+  // nomeVisto = a última tomada que o público VIU (slide data-world). Slides opacos só levam a
+  // câmera (ela chega pronta); a coreografia espera o slide do mundo aparecer — senão ela roda
+  // escondida atrás do slide opaco e, quando o mundo surge, "já aconteceu".
+  let nomeVisto = null;
   api.onSlide(({ slide, step, instant }) => {
     const nome = slide.dataset.shot || nomeTomada;
-    const entrando = nome !== nomeTomada;
     nomeTomada = nome; tomada = TOMADAS[nome] || tomada;
+    const visivel = slide.hasAttribute('data-world');
+    if (!visivel) {                                                       // opaco: só a câmera voa
+      if (instant) { camPos.set(...tomada.pos); camAt.set(...tomada.at); shift = tomada.shift; }
+      return;
+    }
+    const entrando = nome !== nomeVisto;
+    nomeVisto = nome;
     tweens = []; pendentes = [];
     Object.keys(PECAS).forEach((k) => { focoAlvo[k] = !tomada.foco || tomada.foco.includes(k) ? 1 : 0; });
     const todas = Object.keys(PECAS);
     if (tomada.estado === 'montado' && tomada.entrada && entrando) {
       todas.forEach((k) => { W[k] = 0; });
-      todas.forEach((k, i) => vai(k, 1, 0.5 + i * 0.7, 1.2));          // a capa se monta sozinha
+      todas.forEach((k, i) => vai(k, 1, 0.35 + i * 0.5, 1.0));         // a capa se monta sozinha (≤ 2,5 s)
     } else if (tomada.estado === 'montado') {
       todas.forEach((k) => vai(k, 1, 0, 1.2));
     } else if (tomada.estado === 'separado') {
@@ -100,7 +113,13 @@ Slidex.scene('mundo', (api) => {
       fimDeTudo();
       Object.assign(foco, focoAlvo);
       camPos.set(...tomada.pos); camAt.set(...tomada.at); shift = tomada.shift;
-    } else agoraPendente = true;                                          // o tempo começa no próximo quadro
+    } else {
+      agoraPendente = true;                                               // o tempo começa no próximo quadro
+      // Duração declarada para o QA (motion-frames/frames): fim da última peça, e o voo da
+      // câmera (~3 constantes de tempo do damp) quando a tomada muda.
+      const fim = Math.max(0, ...pendentes.map((p) => p.atraso + p.dur));
+      api.busy(Math.max(fim, entrando ? 1.7 : 0));
+    }
   });
 
   const v3 = new THREE.Vector3(); const alvoPos = new THREE.Vector3(); const alvoAt = new THREE.Vector3();

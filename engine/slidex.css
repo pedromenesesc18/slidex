@@ -372,7 +372,7 @@ html:not(.sx-print) .sx-slide:not(.sx-static) :is([data-anim], [data-step], [dat
   height: 2px;
   background: linear-gradient(90deg, var(--sx-accent), color-mix(in oklab, var(--sx-accent) 15%, transparent));
 }
-.sx-steps h4 { font-family: var(--sx-font-display); font-size: 46px; font-weight: var(--sx-title-weight); letter-spacing: -0.015em; line-height: 1.1; }
+.sx-steps h4 { font-family: var(--sx-font-display); font-size: 46px; font-weight: var(--sx-title-weight); letter-spacing: -0.015em; line-height: 1.3; }
 .sx-steps p { font-size: 30px; color: var(--sx-text-muted); line-height: 1.45; }
 
 /* Timeline */
@@ -977,7 +977,7 @@ html:not(.sx-print) .sx-slide:not(.sx-static) :is([data-anim], [data-step], [dat
 .sx-reel-num { height: var(--h); overflow: hidden; font: 800 calc(var(--h) * 0.88)/var(--h) var(--sx-font-display); letter-spacing: -0.045em; color: var(--sx-accent);
   -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); }
 .sx-reel-num span { display: block; height: var(--h); }
-.sx-reel-num > div, .sx-reel-window > :is(ol, ul) { transition: transform 1s cubic-bezier(0.34, 1.2, 0.64, 1); transform: translateY(calc(var(--i, 0) * -1 * var(--h))); }
+.sx-reel-num > div, .sx-reel-window > :is(ol, ul) { transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1); transform: translateY(calc(var(--i, 0) * -1 * var(--h))); }
 .sx-reel-window { height: var(--h); overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 25%, #000 75%, transparent); mask-image: linear-gradient(transparent, #000 25%, #000 75%, transparent); }
 .sx-reel-window > :is(ol, ul) { list-style: none; margin: 0; padding: 0; }
 .sx-reel-window li { height: var(--h); display: flex; align-items: center; font: 650 76px/1.05 var(--sx-font-display); letter-spacing: -0.03em; opacity: 0.25; transition: opacity 0.6s ease; }
@@ -992,6 +992,13 @@ html:not(.sx-print) .sx-slide:not(.sx-static) :is([data-anim], [data-step], [dat
 [data-chapter-go] { cursor: pointer; }
 [data-sound][aria-pressed="true"] { background: var(--sx-accent); color: var(--sx-on-accent, #000); }
 
+/* PDF/handout: the reel unrolls — every item visible, numbered, nothing behind the mask. */
+.sx-print .sx-reel { grid-template-columns: 1fr; gap: 0; align-content: center; }
+.sx-print .sx-reel-num, .sx-print .sx-reel-bar { display: none; }
+.sx-print .sx-reel-window { height: auto; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+.sx-print .sx-reel-window > :is(ol, ul) { transform: none !important; counter-reset: sx-reel; display: grid; gap: 14px; }
+.sx-print .sx-reel-window li { height: auto; opacity: 1; font-size: clamp(30px, calc(var(--sx-reel-print, 40) * 1px), 56px); line-height: 1.2; counter-increment: sx-reel; }
+.sx-print .sx-reel-window li::before { content: counter(sx-reel, decimal-leading-zero); flex: none; width: 2.2em; color: var(--sx-accent); font-weight: 800; }
 .sx-print :is(.sx-carousel-ring, .sx-carousel-item, .sx-reel-num > div, .sx-reel-window > ol, .sx-reel-window > ul, .sx-reel-bar i) { transition: none !important; animation: none !important; }
 .sx-reduced :is(.sx-carousel-ring, .sx-reel-num > div, .sx-reel-window > ol, .sx-reel-window > ul) { transition-duration: 0.25s; animation: none; }
 /* Visually hidden, still read by screen readers and the QA title check */

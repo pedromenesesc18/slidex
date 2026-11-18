@@ -9,7 +9,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { loadPlaywright, launchBrowser, resolveDeck, parseArgs, openDeck } from './lib.mjs';
-import { lintDeck } from './lint-rules.mjs';
+import { lintDeck, lintPixels, CANVAS_TEXT_RECORDER } from './lint-rules.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const file = resolveDeck(args._[0]);
@@ -28,12 +28,13 @@ function parseRange(spec, total) {
 }
 
 const { chromium } = loadPlaywright();
-const browser = await launchBrowser(chromium);
+const browser = await launchBrowser(chromium, { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: scale });
 const consoleErrors = [];
 page.on('pageerror', (e) => consoleErrors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
 
+await page.addInitScript(CANVAS_TEXT_RECORDER);
 await openDeck(page, file, args.theme ? `?print&theme=${encodeURIComponent(args.theme)}` : '?print');
 
 const report = await page.evaluate(() => {
@@ -169,6 +170,11 @@ const report = await page.evaluate(() => {
 // Design lint (Impeccable-style anti-patterns + typographic quality), on the rendered deck.
 const lint = await page.evaluate(lintDeck);
 report.forEach((r, i) => { r.issues.push(...(lint.slides[i] || [])); });
+// What is drawn, not laid out: 3D world stills (text over the object, object cut at the edge),
+// text drawn on canvases, and cinematic density.
+await page.evaluate(() => Promise.all([...document.querySelectorAll('img.sx-world-shot')].map((im) => im.decode().catch(() => null))));
+const pix = await page.evaluate(lintPixels);
+report.forEach((r, i) => { r.issues.push(...(pix.slides[i] || [])); });
 const deckIssues = lint.deck;
 
 const only = parseRange(args.slides, report.length);

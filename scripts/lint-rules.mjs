@@ -303,3 +303,160 @@ export function lintDeck() {
   window.scrollTo(0, 0);
   return { slides: out, deck };
 }
+
+// ---------------------------------------------------------------- 3D / canvas / density
+// The DOM lint above is blind to what is DRAWN: the persistent 3D world and canvas
+// simulations. lintPixels() looks at the pixels of the world still that ?print stages on each
+// data-world slide (img.sx-world-shot) and at the text that simulations draw on canvases
+// (recorded by CANVAS_TEXT_RECORDER, installed before the deck's scripts run).
+// Self-contained like lintDeck (runs inside page.evaluate).
+export function lintPixels() {
+  const slides = Array.from(document.querySelectorAll('.sx-slide'));
+  const out = slides.map(() => []);
+  const deck = [];
+  const ignoreList = (el) => new Set(((el && el.dataset.lintIgnore) || '').split(/\s+/).filter(Boolean));
+  const deckIgnore = ignoreList(document.documentElement);
+  const add = (i, rule, level, msg) => {
+    if (deckIgnore.has(rule) || ignoreList(slides[i]).has(rule)) return;
+    if (!out[i].some((x) => x.msg === msg)) out[i].push({ level, rule, category: 'quality', type: rule, msg });
+  };
+  const label = (el) => {
+    const t = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 44);
+    return `<${el.tagName.toLowerCase()}>${t ? ` “${t}”` : ''}`;
+  };
+  const W = 480; const H = 270;   // analysis grid: 1 cell = 4×4 px of the 1920×1080 slide
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  const opaqueBg = (el, slide) => {
+    for (let n = el; n && n !== slide; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      const m = /rgba?\(([^)]+)\)/.exec(cs.backgroundColor);
+      const a = m ? (m[1].split(',')[3] !== undefined ? Number(m[1].split(',')[3]) : 1) : 0;
+      if (a > 0.75 || (cs.backgroundImage && cs.backgroundImage !== 'none') || /blur/.test(cs.backdropFilter || '')) return true;
+    }
+    return false;
+  };
+
+  slides.forEach((slide, i) => {
+    // 1. Text over the 3D object / object cut at the slide edge (persistent world).
+    const shot = slide.querySelector('img.sx-world-shot');
+    if (shot && shot.complete && shot.naturalWidth) {
+      ctx.clearRect(0, 0, W, H);
+      ctx.drawImage(shot, 0, 0, W, H);
+      const d = ctx.getImageData(0, 0, W, H).data;
+      let opaque = 0;
+      for (let k = 3; k < d.length; k += 4) if (d[k] > 242) opaque++;
+      const mask = new Uint8Array(W * H);
+      if (opaque > W * H * 0.97) {
+        // The scene paints its own background: object = differs from the border's median color.
+        const border = [];
+        for (let x = 0; x < W; x += 4) { border.push(x * 4, ((H - 1) * W + x) * 4); }
+        const med = [0, 1, 2].map((c) => { const v = border.map((o) => d[o + c]).sort((a, b) => a - b); return v[v.length >> 1]; });
+        for (let p = 0; p < W * H; p++) {
+          const o = p * 4;
+          mask[p] = Math.abs(d[o] - med[0]) + Math.abs(d[o + 1] - med[1]) + Math.abs(d[o + 2] - med[2]) > 60 ? 1 : 0;
+        }
+      } else for (let p = 0; p < W * H; p++) mask[p] = d[p * 4 + 3] > 90 ? 1 : 0;
+
+      const sr = slide.getBoundingClientRect();
+      const fx = W / sr.width; const fy = H / sr.height;
+      Array.from(slide.querySelectorAll('h1, h2, h3, h4, p, li, figcaption, blockquote, .sx-display, .sx-title, .sx-kicker, .sx-stat, span, strong, em, small, a, label, dt, dd'))
+        .filter((el) => !el.closest('.sx-notes, svg, [aria-hidden="true"], [data-on-world]'))
+        .filter((el) => Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim()))
+        .forEach((el) => {
+          const cs = getComputedStyle(el);
+          if (cs.visibility === 'hidden' || Number(cs.opacity) < 0.05 || opaqueBg(el, slide)) return;
+          const range = document.createRange(); range.selectNodeContents(el);
+          let hit = 0; let area = 0;
+          Array.from(range.getClientRects()).forEach((r) => {
+            const x0 = Math.max(0, Math.floor((r.left - sr.left) * fx)); const x1 = Math.min(W, Math.ceil((r.right - sr.left) * fx));
+            const y0 = Math.max(0, Math.floor((r.top - sr.top) * fy)); const y1 = Math.min(H, Math.ceil((r.bottom - sr.top) * fy));
+            for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { area++; hit += mask[y * W + x]; }
+          });
+          if (area > 20 && hit / area > 0.1) {
+            add(i, 'world-occlusion', 'warn', `texto sobre o objeto 3D (${Math.round((hit / area) * 100)}% da linha): ${label(el)} — afaste com o shift da tomada, mude a coluna, ou ponha o texto numa placa (fundo opaco)`);
+          }
+        });
+
+      // Object touching an edge: a run of object pixels on the border that is not the whole
+      // edge (a floor/backdrop spanning the edge is intentional).
+      const edges = {
+        topo: (t) => mask[t], base: (t) => mask[(H - 1) * W + t],
+        esquerda: (t) => mask[t * W], direita: (t) => mask[t * W + W - 1],
+      };
+      const touched = [];
+      Object.entries(edges).forEach(([name, at]) => {
+        const len = name === 'topo' || name === 'base' ? W : H;
+        let on = 0;
+        for (let t = 0; t < len; t++) on += at(t);
+        const frac = on / len;
+        if (frac > 0.04 && frac < 0.85) touched.push(`${name} ${Math.round(frac * 100)}%`);
+      });
+      let cover = 0; for (let p = 0; p < W * H; p++) cover += mask[p];
+      cover /= W * H;
+      if (touched.length) {
+        // A close-up (object fills the frame, or bleeds on 2+ sides) or a floor at the base is
+        // framing; an object mostly in frame that loses one side is an accident (the crown cut
+        // at the top in a wide shot).
+        const accident = touched.length === 1 && !touched[0].startsWith('base') && cover < 0.35;
+        add(i, 'world-edge', accident ? 'warn' : 'info', `objeto 3D toca a borda (${touched.join(', ')}; ocupa ${Math.round(cover * 100)}% do quadro) na tomada "${slide.dataset.shot || '?'}": ${accident ? 'parece cortado sem querer — afaste a câmera ou aumente o shift' : 'enquadramento fechado; confira se o corte é intencional'} (isenção: data-lint-ignore="world-edge")`);
+      }
+    }
+
+    // 2. Text drawn on canvases (simulations): size in slide pixels.
+    (window.__sxCanvasText || []).forEach((rec) => {
+      if (!slide.contains(rec.canvas)) return;
+      const r = rec.canvas.getBoundingClientRect();
+      if (!r.width || !rec.canvas.width) return;
+      const px = rec.size * rec.scale * (r.width / rec.canvas.width);
+      if (px < 20) add(i, 'canvas-tiny-text', 'warn', `texto desenhado no canvas com ${px.toFixed(1)} px (mín. 20): “${rec.text.slice(0, 40)}” — aumente, ou ponha o rótulo em HTML sobre o canvas (o lint mede contraste só no HTML)`);
+    });
+  });
+
+  // 3. Cinematic density: "uau" slides per section, and heavy slides in a row.
+  const heavySel = '[data-scene], canvas, .sx-parallax, [data-scrub], .sx-hero-type, .sx-before-after, .sx-swap, [data-anim="tiles"], [data-camera], video[data-chapters], .sx-carousel';
+  const heavy = slides.map((s) => {
+    const why = [];
+    const own = s.querySelector(heavySel);
+    if (own) why.push(own.matches('canvas') ? 'canvas' : own.tagName === 'VIDEO' ? 'vídeo' : (own.className && typeof own.className === 'string' ? own.className.split(' ')[0] : '') || [...own.attributes].map((a) => a.name).find((n) => n.startsWith('data-')) || own.tagName.toLowerCase());
+    if (/portal|cube/.test(s.dataset.transition || '')) why.push(`transição ${s.dataset.transition}`);
+    if (s.hasAttribute('data-world') && s.querySelector('[data-step]')) why.push('mundo 3D com passos');
+    return why;
+  });
+  let section = 0; let start = 0; const sections = [];
+  slides.forEach((s, i) => {
+    if (i && (s.hasAttribute('data-chapter') || s.classList.contains('sx-bg-accent'))) { section++; start = i; }
+    (sections[section] = sections[section] || { start, list: [] }).list.push(i);
+  });
+  sections.forEach((sec) => {
+    const wow = sec.list.filter((i) => heavy[i].length);
+    if (wow.length > 1 && wow.length > Math.ceil(sec.list.length / 3)) {
+      add(wow[0], 'cinematic-density', 'info', `seção com ${wow.length} slides "uau" em ${sec.list.length} (slides ${wow.map((i) => i + 1).join(', ')}): um por seção; entre eles, slides limpos`);
+    }
+  });
+  let run = [];
+  slides.forEach((s, i) => {
+    if (heavy[i].length) run.push(i); else run = [];
+    if (run.length === 3 || run.length === 4) add(i, 'cinematic-density', run.length === 4 ? 'warn' : 'info', `${run.length} slides pesados seguidos (${run.map((k) => `${k + 1}: ${heavy[k].join(' + ')}`).join(' · ')}): dê um respiro entre eles`);
+  });
+  return { slides: out, deck };
+}
+
+// Installed with page.addInitScript before the deck loads: records text drawn on 2D canvases.
+export const CANVAS_TEXT_RECORDER = `(() => {
+  const rec = window.__sxCanvasText = [];
+  const seen = new Set();
+  const P = CanvasRenderingContext2D.prototype;
+  ['fillText', 'strokeText'].forEach((fn) => {
+    const orig = P[fn];
+    P[fn] = function (text, ...rest) {
+      try {
+        const m = /(\\d+(?:\\.\\d+)?)px/.exec(this.font || '');
+        const t = this.getTransform ? this.getTransform() : { a: 1, b: 0 };
+        const key = (this.canvas.__sxId = this.canvas.__sxId || Math.random()) + '|' + text + '|' + this.font;
+        if (m && !seen.has(key) && rec.length < 2000) { seen.add(key); rec.push({ canvas: this.canvas, text: String(text), size: Number(m[1]), scale: Math.hypot(t.a, t.b) }); }
+      } catch (e) {}
+      return orig.call(this, text, ...rest);
+    };
+  });
+})();`;

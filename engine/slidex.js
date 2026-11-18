@@ -879,6 +879,8 @@
         onSlide: (fn) => inst.slideFns.push(fn),
         get step() { return inst.step; },
         get print() { return PRINT; },
+        // Declare how long the motion just started lasts (seconds), for QA timing.
+        busy: (sec) => busy(sec * 1000),
       };
       host._sxScene = inst;
       sizeScene(inst);
@@ -1148,11 +1150,20 @@
     return total;
   }
 
+  // ---------------------------------------------------------------- busy (QA timing contract)
+  // 3D and canvas motion is invisible to document.getAnimations(). Scenes and simulations
+  // declare how long the motion they just started lasts — api.busy(seconds) in a scene,
+  // Slidex.busy(ms) anywhere — and motion-frames/frames read Slidex.busyFor.
+  // Reset on every slide/step change; whoever starts motion declares it again.
+  let busyUntil = 0;
+  const busy = (ms) => { busyUntil = Math.max(busyUntil, performance.now() + Math.max(0, Number(ms) || 0)); };
+
   // ---------------------------------------------------------------- navigation
   function goto(index, opts = {}) {
     index = Math.max(0, Math.min(slides.length - 1, index));
     const { stepTo = 0, instant = false } = opts;
     finishTransition();
+    busyUntil = 0;
     if (index === current) {
       step = Math.min(stepTo, model[index].steps);
       setSlideState(model[index], step, false);
@@ -1190,6 +1201,7 @@
     const m = model[current];
     if (step < m.steps) {
       finishTransition();
+      busyUntil = 0;
       step += 1;
       playGroup(m, step, 0);
       applyStepEffects(m, step, false);
@@ -1204,6 +1216,7 @@
     const m = model[current];
     if (step > 0) {
       (m.groups[step] || []).forEach(hide);
+      busyUntil = 0;
       step -= 1;
       applyStepEffects(m, step, false);
       updateUI();
@@ -1495,5 +1508,8 @@
     overview: toggleOverview,
     ready: () => Promise.all([mathReady, scenesReady, document.fonts ? document.fonts.ready : null]),
     scene: registerScene,
+    // Canvas simulations: Slidex.busy(ms) when a step starts motion; QA reads busyFor.
+    busy,
+    get busyFor() { return Math.max(0, Math.round(busyUntil - performance.now())); },
   };
 })();

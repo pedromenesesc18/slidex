@@ -1,6 +1,6 @@
 # Fluxo overdrive — de uma apresentação simples a uma aula que impressiona
 
-O processo que transformou "Acidentes na Endodontia" e "Isolamento Absoluto" (PDFs simples do Canva) em decks com mundo 3D contínuo, simulações físicas, mecanismos por clique e vídeo por capítulos — e que o autor aprovou ("é esse o resultado que eu busco"). Siga na ordem. Cada etapa tem um artefato verificável.
+O processo que transformou dois PDFs simples do Canva (aulas de odontologia) em decks com mundo 3D contínuo, simulações físicas, mecanismos por clique e vídeo por capítulos — e que o autor aprovou ("é esse o resultado que eu busco"). Siga na ordem. Cada etapa tem um artefato verificável. Trabalhe só dentro da pasta do deck (capturas, testes, rascunhos em `<deck>/_qa/`): um glob fora dela pega arquivos de outros decks.
 
 **Princípio:** extravagância a serviço do conteúdo. Nenhum fato novo entra; cada efeito mostra uma ideia que **já está** no original (a razão, a definição, a ordem, o cuidado). Efeito sem ideia por trás sai.
 
@@ -13,14 +13,16 @@ python3 scripts/extract-pdf-images.py <original.pdf> <deck>/_material      # ima
 node scripts/video-prep.mjs <video> <deck>/assets/<nome>.mp4                   # se houver vídeo
 ```
 - Leia todas as páginas do PDF (Read com `pages`). Transcreva o texto literal por slide em `outline.md`.
-- Para cada imagem: de onde veio, resolução (< 400 px borra se ampliar), **marca d'água** (Canva, banco de imagens → substitua por desenho, 3D ou simulação; nunca projete marca d'água), recorte (corte só o que é claramente separado; confira o resultado: a pinça perdeu as pontas num recorte "seguro").
+- Para cada imagem: de onde veio, resolução (< 400 px borra se ampliar), **marca d'água** (Canva, banco de imagens → substitua por desenho, 3D ou simulação; nunca projete marca d'água), recorte (corte só o que é claramente separado; confira o resultado: a pinça perdeu as pontas num recorte "seguro"). O `imagens.json` traz suspeitas de marca d'água, colagens (com as caixas de corte sugeridas) e rostos; confirme cada uma olhando o `contato.png`.
+- **Foto de paciente identificável** (rosto, olhos, tatuagem, nome em prontuário ou radiografia): o padrão é **desfocar os olhos** (`python3 scripts/blur-region.py <in> <out> --eyes` ou `x,y,w,h`), no deck e no PDF, e listar para o autor confirmar. Nunca projete o rosto de um paciente sem o autor dizer que pode.
 - Vídeo: a folha de contato e as legendas dentro do vídeo dão os capítulos (nomes, inícios).
 
 ## 2. Achar o fio condutor
 
-Pergunte: **qual objeto ou sistema atravessa a aula?** (o dente; o kit lençol + grampo + arco; o produto; o órgão). Ele vira:
-- **Mundo 3D persistente** (`sx-world`) quando a aula fala das partes e de como se juntam: as peças aparecem separadas nos slides de material e se montam nos slides de técnica — o público reconhece o que viu antes. Template: `templates/world/mundo.js`.
-- **Objeto-guia por capítulo** (`data-scene` em cada abertura) quando a aula é uma sequência de etapas sobre o mesmo objeto.
+Pergunte: **qual objeto ou sistema atravessa a aula?** (o dente; o kit; o produto; o órgão). Depois: **o público ganha com continuidade espacial entre os slides?** — ver que o slide seguinte acontece no mesmo lugar, mais perto, mais fundo, ou com as mesmas peças em outra ordem.
+- **Sim → mundo 3D persistente** (`sx-world`): uma cena atrás da aula, uma tomada por slide, a câmera voa entre elas. Serve tanto para peças que se juntam (vista explodida → montada) quanto para etapas no mesmo objeto (a câmera desce da coroa ao ápice). Template: `templates/world/mundo.js`.
+- **Não → objeto-guia por capítulo** (`data-scene` em cada abertura): seções independentes, cada uma com seu objeto, sem precisar da memória espacial do slide anterior.
+- **Sem fio natural**: soluções locais por seção. Não force um mundo.
 
 ## 3. Inventar a solução de cada slide
 
@@ -31,9 +33,12 @@ Para cada slide, siga `pensamento-cinematico.md` e escreva em `DIRECAO.md`:
 4. **As primitivas** que vai combinar (forma, movimento, encenação) e o que acontece em cada clique.
 5. A transição e a ligação com o slide anterior.
 Só então consulte `receitas.md` para a técnica de execução parecida, se houver. Regras:
-- **Um "uau" por seção**; entre eles, slides limpos.
+- **Um "uau" por seção**; entre eles, slides limpos (`lint: cinematic-density` avisa 4 slides pesados seguidos e seções carregadas).
+- **Densidade**: lista com mais de 5 itens ou slide com mais de 60 palavras → divida, revele por passo ou leve o detalhe para as notas. Num palco escuro com 3D, texto denso é o primeiro a sumir no projetor.
+- **Títulos**: o original manda. Rótulos do original ("Como prevenir?") ficam; um título-afirmação só entra se a frase já estiver no original (promovida do corpo) — e é listado. Não escreva conclusões que o autor não escreveu.
 - Transições escolhidas pelo sentido (portal pelos anéis da capa para "entrar" no assunto; cubo entre duas vitrines; zoom no alerta; desfoque para o vídeo; morph do título entre slides irmãos).
-- Mantenha a identidade do original (cores, motivos como os anéis da capa) num palco escuro; o tema dá tipografia e tokens.
+- **Tema**: o overdrive usa `keynote` (palco escuro) quando há mundo 3D ou simulações — o 3D com luz e reflexo precisa de fundo escuro, e isso **sobrepõe** a regra "sala clara pede tema claro" (`direction.md`). Compense o projetor fraco: corpo ≥ 28 px, rótulos ≥ 22 px, contraste ≥ 7:1 no texto corrido, nada de cinza médio sobre o fundo. Sem 3D nem simulação, siga a regra normal (`aula` para aula, claro/escuro pela sala).
+- Mantenha a identidade do original (cores, motivos como os anéis da capa); o tema dá tipografia e tokens.
 - Correções de texto do original (ortografia, "Porquê" → "Por que") são permitidas e listadas; títulos novos curtos também ("Na prática") — listados.
 
 ## 4. Construir (do maior risco para o menor)
@@ -51,20 +56,25 @@ Engine e componentes: `slidex-design/references/cinematic.md`. Código de refer�
 
 Para cada slide com movimento, capture o **meio** e o **fim** da ação e olhe de verdade:
 ```bash
-node scripts/frames.mjs <deck> 5:0:1300 5:0:2400 5:0:3400 --grid pinca.png
+node scripts/frames.mjs <deck> 5:0:900 5:0:2400 5:0:fim --grid pinca.png        # chega pelo teclado, como o apresentador
+node scripts/frames.mjs <deck> 5:0:fim 8:2:fim --reduced --grid reduzido.png     # o mesmo em movimento reduzido
+node scripts/frames.mjs <deck> 21:0:900 --from 18                                # caminho longo: slides opacos antes do mundo
 ```
+`fim` espera a duração que o 3D/simulação declarou (`api.busy` / `Slidex.busy`). O quadro aos ~900 ms da entrada mostra se a coreografia "já aconteceu" (rodou escondida atrás do slide opaco anterior).
 Procure, nesta ordem: objeto cortado ou perto demais · texto sobre objeto · fonte < 20 px · peça translúcida cortando a cena · animação que já aconteceu (relógio) · cor do que muda igual ao fundo · deformação/diferença que não se vê · objeto que não parece o real (compare com a foto do usuário). Corrija e capture de novo; 2–4 rodadas por slide "uau" é o normal.
 
 ## 6. Portões de qualidade (todos verdes antes de entregar)
 
 ```bash
-node scripts/snapshot.mjs <deck>          # 0 erros, 0 avisos (inclui chapter-collision, fonte, entrelinha, contraste)
-node scripts/clickthrough.mjs <deck>      # normal e movimento reduzido, offline: todos os passos, 3D e vídeos
-node scripts/motion-frames.mjs <deck> <n> <passo>   # orçamentos; simulações podem passar de 1,5 s (até ~2,3 s), justifique nas notas
+node scripts/snapshot.mjs <deck>          # 0 erros, 0 avisos: layout, fonte, contraste, chapter-collision e o que é DESENHADO:
+                                          #   texto sobre o objeto 3D (world-occlusion), objeto cortado na borda (world-edge),
+                                          #   texto pequeno no canvas (canvas-tiny-text), densidade de efeitos (cinematic-density)
+node scripts/clickthrough.mjs <deck>      # normal e movimento reduzido, SEM rede (nem fontes): todos os passos, 3D, vídeos, fontes
+node scripts/motion-frames.mjs <deck> <n> <passo>   # orçamentos com o tempo declarado do 3D/canvas; simulações até ~2,3 s, justifique nas notas
 node scripts/export-pdf.mjs <deck> --out <nome>.pdf
 node scripts/bundle.mjs <deck> --out <nome>.html && node scripts/clickthrough.mjs <nome>.html   # o arquivo único também offline
 ```
-O HTML único embute Three.js e vídeo (um vídeo de 3 min em 720p ≈ 30 MB → HTML ≈ 40 MB).
+O HTML único embute Three.js, vídeo e as fontes (rode o bundle com internet; um vídeo de 3 min em 720p ≈ 30 MB → HTML ≈ 40 MB). A pasta do deck depende de internet para as fontes; o HTML único, não. Os portões são o piso, não o teto: o 3D e o canvas só se aprovam olhando os quadros da etapa 5.
 
 ## 7. Validar com o autor (perguntas que sempre aparecem)
 
@@ -74,12 +84,12 @@ Pergunte **só o que muda o resultado**, juntas, no fim de cada entrega:
 - **Substituições**: imagens trocadas (marca d'água), recortes, títulos novos, rótulos que nomeiam diferenças.
 - **Grafia** de nomes vindos de vídeo/legenda.
 - **Originais**: imagens em alta resolução, o vídeo que no PDF virou um quadro.
-Sem o autor disponível (execução agendada): decida de forma conservadora, registre cada decisão em `DIRECAO.md` e liste as validações pendentes na entrega.
+Sem o autor disponível (execução agendada): **fiel no conteúdo, ambicioso na encenação**. Nada de fato novo, rótulo técnico novo ou mecanismo que o original não descreve — isso vira pergunta. Mas a encenação vai até onde o assunto pede: não reduza a ambição visual por falta de aprovação. Registre cada decisão em `DIRECAO.md` e liste as validações pendentes na entrega.
 
 ## 8. Entregar
 
-`SendUserFile`: HTML único (abre offline, `F` tela cheia, setas), PDF (com as tomadas do 3D), visão geral (contact sheet). Resumo curto: o que impressiona slide a slide, o que mudou do original, perguntas pendentes. Commit só do plugin; o deck do usuário fica fora do repositório.
+Entregue os arquivos com a ferramenta de envio de arquivos do ambiente (ou diga os caminhos): HTML único (abre offline, `F` tela cheia, setas), PDF (com as tomadas do 3D), visão geral (contact sheet). Resumo curto: o que impressiona slide a slide, o que mudou do original, perguntas pendentes. Commit só do plugin; o deck do usuário fica fora do repositório.
 
 ## Custo (referência)
 
-Medido nas aulas deste fluxo: veja `fluxo-overdrive-custo.md` quando existir (registre ao final de cada execução: tokens de entrada, saída e cache, custo e número de rodadas de correção, via `list_events` com `kinds: ["result"]`).
+Medido numa execução completa deste fluxo (aula de 23 slides, mundo 3D + 2 simulações em canvas, 5 rodadas ver → corrigir, num agente com contexto limpo): cerca de 31 min e US$ 13–15. Cada rodada de ajuste com o autor soma US$ 1–3; uma aula com 3–5 rodadas fica em US$ 20–30. O custo cresce com o tamanho da conversa, não da aula: rode o overdrive numa sessão nova ou num agente, não no fim de uma conversa longa. Se o ambiente mostrar o uso da sessão, registre no fim em `<deck>/_qa/custo.md` (tokens de entrada, saída e cache, custo, rodadas).

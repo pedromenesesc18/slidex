@@ -1,5 +1,7 @@
 # Receitas — exemplos de execução (não cardápio)
 
+> **Se o material que você recebeu é uma destas aulas**, não abra a receita dela antes de escrever suas próprias alternativas (`pensamento-cinematico.md` §1). Para calibrar o plugin, use outro material.
+>
 > **Leia antes `pensamento-cinematico.md`.** A solução de cada slide nasce do assunto: da pergunta "o que, se o público visse acontecer, tornaria isto óbvio?". Estas receitas são respostas que já demos a assuntos específicos (Endodontia, Isolamento Absoluto). Servem para aprender a **técnica de execução** (como montar um mundo persistente, uma membrana com física, um mecanismo SVG por passo) e as armadilhas — não para transplantar o efeito para outro assunto.
 
 O código está em `receitas/`; os componentes genéricos estão no engine (`cinematic.md`).
@@ -39,11 +41,14 @@ Um "uau" por seção, no máximo (`lint: cinematic-density`). Entre eles, slides
 - **Texto sobre o objeto**: enquadre com `shift` (lente), deixe um lado livre para o texto; título grande na capa e no fim pede objeto deslocado ~0,5.
 - **Base que vira "vaso"**: gengiva/suporte grande demais domina a cena quando o lençol encolhe; reduza e apague com o estado.
 - **Objeto real tem de parecer real**: a pinça genérica (X de tesoura, depois V simples) foi recusada por quem usa a pinça. Pegue a **foto de referência do usuário** e liste as peças visíveis (bicos com pontas dobradas e estriadas, articulação com parafuso, mola, trava, cabo em anel) antes de modelar. Mostre a ação real (pinça segura pelos furos, aperta, abre o grampo, desce, solta).
+- **Coreografia escondida**: `data-shot` em slide opaco só move a câmera. Montar, quebrar e encher só começam num slide `data-world`; senão rodam atrás do slide opaco e o público vê o fim (o template já faz isso).
+- **Declare a duração**: `api.busy(segundos)` quando a cena começa um movimento. O `motion-frames` e o `frames … :fim` não enxergam o 3D sem isso.
+- **Polígono com entalhe** (`Shape`/`ExtrudeGeometry`: osso em volta das raízes, chapa com recorte): os pontos seguem a ordem do contorno, sem cruzar; um polígono que se cruza é preenchido errado pela triangulação e cobre o que devia aparecer. Renderize a peça sozinha uma vez antes de montar a cena.
 - **PDF**: cada slide `data-world` recebe a imagem da própria tomada (último passo); faça o estado final de cada tomada informativo (ex.: pinça encaixando o grampo).
 
 ## Simulação física (membrana)
 
-Corda/lençol como equação da onda (cada nó: aceleração = tensão × (vizinhos − 2·si) − amortecimento − mola de volta), presa nas pontas e no objeto; partículas com gravidade que colidem com a curva interpolada e dão impulso aos nós (`kick`). Um modo por passo (`slide.dataset.step`): emissor de partículas, gotas que grudam e acompanham a onda, objeto rígido que quica e assenta. Canvas 2× para nitidez; laço só com o slide visível; PDF e movimento reduzido desenham um **estado assentado** com o resíduo de cada passo.
+Corda/lençol como equação da onda (cada nó: aceleração = tensão × (vizinhos − 2·si) − amortecimento − mola de volta), presa nas pontas e no objeto; partículas com gravidade que colidem com a curva interpolada e dão impulso aos nós (`kick`). Um modo por passo (`slide.dataset.step`): emissor de partículas, gotas que grudam e acompanham a onda, objeto rígido que quica e assenta. Canvas 2× para nitidez; laço só com o slide visível; `Slidex.busy(ms)` ao começar o movimento de cada passo (o QA lê); rótulos de preferência em HTML posicionado sobre o canvas (o lint mede contraste só no HTML; no canvas mede só o tamanho, mín. 20 px); PDF e movimento reduzido desenham um **estado assentado** com o resíduo de cada passo.
 
 ## Mecanismo em SVG por passo
 
@@ -51,7 +56,7 @@ Roda/peça com `transform-box: view-box; transform-origin` em px do viewBox; rot
 
 ## Simulação certo × errado (SVG)
 
-O estado do slide dirige tudo (`data-step data-state="erro"` num rótulo). Rotação de lima/broca: traço tracejado com `stroke-dashoffset` em loop, ou zigue-zague periódico deslizando num `clipPath` (parafuso). Fratura: o fragmento se separa na direção da tangente + faísca; **deformação visível** antes da quebra quando a diferença está nela (torção × fadiga). Cor do que muda nunca igual ao fundo (vermelho sobre canal vermelho sumiu). Rótulos curtos que nomeiam a diferença ("fratura sem deformar" × "deforma e fratura") — e confirme com o professor.
+O estado do slide dirige tudo (`data-step data-state="erro"` num rótulo). Rotação de lima/broca: traço tracejado com `stroke-dashoffset` em loop, ou zigue-zague periódico deslizando num `clipPath` (parafuso). Fratura: o fragmento se separa na direção da tangente + faísca. Cor do que muda nunca igual ao fundo (vermelho sobre canal vermelho sumiu). Rótulos curtos que nomeiam a diferença **com as palavras do original** ("ciclos na curva" × "ponta presa, o resto gira"). Nesse exemplo, os rótulos "fratura sem deformar" × "deforma e fratura" e a deformação antes da quebra **não estavam no PDF**: entraram como pergunta ao professor. Uma diferença que o original não afirma não vira animação sem o autor confirmar.
 
 ## Vitrine, carrossel, passo a passo, vídeo
 

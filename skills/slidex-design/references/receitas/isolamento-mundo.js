@@ -205,6 +205,13 @@ Slidex.scene('isolamento', (api) => {
   function setFocus(list) { ['arc', 'sheet', 'clamp', 'tooth'].forEach((k) => { focusT[k] = !list || list.includes(k) ? 1 : (k === 'tooth' ? 0.4 : 0); }); }
 
   api.onSlide(({ slide, step, instant }) => {
+    // Slide opaco (sem data-world): a câmera voa para a tomada, mas nada se monta — a
+    // coreografia espera o público ver o mundo (senão ela roda escondida e "já aconteceu").
+    if (!slide.hasAttribute('data-world')) {
+      shot = SHOTS[slide.dataset.shot] || shot;
+      if (instant) { camPos.set(...shot.pos); camAt.set(...shot.at); shift = shot.shift; }
+      return;
+    }
     const name = slide.dataset.shot || shotName;
     const entering = name !== shotName;
     shotName = name; shot = SHOTS[name] || SHOTS.capa;

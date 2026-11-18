@@ -41,10 +41,12 @@ Requisitos: Node 18+. Para o QA visual e a exportação em PDF, Playwright (`npm
 
 | Script | Para quê |
 |---|---|
-| `scripts/extract-pdf-images.py` | Imagens do PDF original com transparência, folhas de contato, avisos de resolução e marca d'água |
+| `scripts/extract-pdf-images.py` | Imagens do PDF original com transparência, folhas de contato, avisos de resolução, marca d'água, colagens e rostos |
+| `scripts/blur-region.py` | Desfoca regiões de uma imagem (olhos de paciente identificável) |
 | `scripts/video-prep.mjs` | Vídeo: tira tarjas, acha cortes, folha de contato, 720p leve com pôster |
-| `scripts/frames.mjs` | Quadros ao vivo de qualquer slide/passo/instante (3D, vídeo, física), offline |
-| `scripts/clickthrough.mjs` | Passa a aula inteira, normal e com movimento reduzido, sem internet |
+| `scripts/frames.mjs` | Quadros ao vivo de qualquer slide/passo/instante (3D, vídeo, física), chegando pelo teclado; `--reduced`, `:fim` |
+| `scripts/clickthrough.mjs` | Passa a aula inteira, normal e com movimento reduzido, sem rede nenhuma (confere também as fontes) |
+| `scripts/snapshot.mjs` | Portão de layout e design; também olha os pixels do 3D (texto sobre o objeto, objeto cortado) e o texto dos canvas |
 | `templates/world/mundo.js` | Mundo 3D persistente genérico (peças, tomadas, sequências) |
 
 Ou simplesmente peça: *"crie um pitch de 10 slides a partir deste documento"*, *"deixe essa aula menos poluída"*, *"critique meu deck"*. As skills `slidex-create`, `slidex-design` e `slidex-refine` são ativadas automaticamente.
