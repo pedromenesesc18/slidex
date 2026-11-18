@@ -19,6 +19,21 @@
 //    e posição por estado; um passo recolore ou reorganiza o conjunto.
 //  - TRANSFORMAR / DEFORMAR: malha deformada na CPU (posições recalculadas por quadro) ou
 //    morphTargets entre duas formas do mesmo objeto.
+//  - REVELAR / DESTACAR (inspecionar uma parte por passo): MATERIAL PRÓPRIO por parte e uma chave
+//    por parte no estado (0 apagada · 1 acesa); no onFrame, m.emissive.copy(corDestaque) e
+//    m.emissiveIntensity = 0.6 * v (ou cor/opacidade das outras caindo) — sem mover nada:
+//      const destaque = { tubete: 0, rolha: 0 };   // alvo(): destaque.rolha = step === 2 ? 1 : 0
+//      PARTES.rolha.material.emissive.set('#ffb000'); PARTES.rolha.material.emissiveIntensity = 0.6 * destaque.rolha;
+//  - GIRAR (no próprio eixo, para mostrar o outro lado ou a hélice): a peça dentro de um Group
+//    com a origem NO EIXO da peça; gire o grupo (grupo.rotation.y = 2π·v), nunca a malha fora do
+//    eixo (ela "orbita" em vez de girar). Peça de revolução deitada: rotation.z = π/2 no grupo de
+//    fora, giro no grupo de dentro.
+//  - CORTE 3/4 (ver por dentro sem perder a forma): dois clippingPlanes no material
+//    (clipIntersection: true) tiram um quarto; duas "tampas" (planos do contorno da seção, ou
+//    a mesma geometria com side: BackSide em cor sólida) fecham as faces cortadas:
+//      renderer.localClippingEnabled = true;
+//      const cortes = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0), new THREE.Plane(new THREE.Vector3(0, 0, -1), 0)];
+//      const mat = new THREE.MeshStandardMaterial({ color, clippingPlanes: cortes, clipIntersection: true, side: THREE.DoubleSide });
 // O material também é do assunto: vidro com fresnel quando o interior importa, opaco fosco quando
 // a forma importa, traço/desenho (linhas, toon) quando é um esquema, pontos quando é dado medido.
 // Não repita "objeto translúcido com interior colorido" porque ele aparece num exemplo.
@@ -38,7 +53,9 @@
 //  - Declare a duração do movimento com api.busy(segundos): o QA não enxerga o 3D sozinho.
 //  - Cada coreografia parte do que está NA TELA (tweens com de = null): um clique no meio de outra
 //    não zera peças nem congela a anterior pela metade — o alvo de cada passo é o estado COMPLETO
-//    daquele passo (todas as peças), não só o que o passo novo mexe. Teste: frames.mjs … --gap 300.
+//    daquele passo (todas as chaves: alvo(tomada, passo)), não só o que o passo novo mexe; os
+//    ramos só dão a coreografia e a VARREDURA leva o resto ao alvo. No ramo instantâneo (salto,
+//    PDF, reduzido), tudo vai ao alvo e api.busy(0). Teste: frames.mjs … --gap 300.
 //  - Abertura do deck: onSlide recebe opening = true (a capa monta mesmo sem mudar de tomada);
 //    instant vem true no PDF, no movimento reduzido e quando o link abre direto noutro slide (#7).
 //  - Foco por peça = material PRÓPRIO por peça: opacidade num material compartilhado apaga junto
@@ -50,6 +67,9 @@
 //    ?print; o QA de pixels confere texto encoberto e borda também nesses extremos.
 //  - Chão, sombra e fundo: obj.userData.fundo = true — o QA de pixels não conta como objeto.
 //  - Rótulos: HTML com api.label(el, objeto) (o engine projeta e posiciona), nunca texto na textura.
+//    O offset gira com a peça (eixos dela); { world: true } o lê nos eixos do mundo (peça deitada).
+//    Visibilidade do rótulo por passo: CSS do slide ([data-step], [data-state]) ou o estado do
+//    mundo no onFrame — no PDF por passo, cada página guarda o rótulo como ele estava na tomada dela.
 //  - Enquadre com deslocamento de lente (shift), não movendo o objeto: texto de um lado, objeto do outro.
 //  - Afaste a câmera mais do que parece: perspectiva + shift aumentam e cortam a peça na borda.
 //  - Instrumento de verdade (pinça, ferramenta, produto): modele a partir da FOTO de referência
@@ -126,17 +146,35 @@ Slidex.scene('mundo', (api) => {
   // (position: absolute no seu CSS). O engine projeta a peça a cada quadro e põe left/top.
   document.querySelectorAll('[data-rotulo]').forEach((el) => {
     const p = PECAS[el.dataset.rotulo];
-    if (p) api.label(el, p.obj, { offset: [0, 0.9, 0] });
+    // world: true = o deslocamento nos eixos do MUNDO (acima = +y) a partir da origem da peça;
+    // sem ele, o offset gira com a peça (o 'meio' está deitado: [0, 0.9, 0] da malha apontaria
+    // para a câmera). px: [dx, dy] desloca depois da projeção, em px do slide.
+    if (p) api.label(el, p.obj, { offset: [0, 0.9, 0], world: true });
   });
 
   // ---------------------------------------------------------------- estado + tweens
+  // ESTADO COMPLETO por tomada e passo: alvo(tomada, passo) devolve o valor de TODAS as chaves
+  // (cada peça), não só das que o passo mexe. Os ramos do onSlide só escolhem a COREOGRAFIA
+  // (atraso, duração, ordem) de algumas chaves; a VARREDURA no fim leva toda chave que nenhum ramo
+  // agendou ao valor do alvo. Assim um clique apressado (no meio da coreografia anterior, que é
+  // cancelada) nunca deixa uma peça pela metade, e um ramo especial que esquece uma chave não a
+  // congela (ex.: a linha que só aparecia com atraso ficava apagada).
   const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
   const W = {}; Object.keys(PECAS).forEach((k) => { W[k] = 1; });      // 0 separada · 1 montada
   const foco = {}; const focoAlvo = {}; Object.keys(PECAS).forEach((k) => { foco[k] = 1; focoAlvo[k] = 1; });
+  const alvo = (t, step) => {
+    const a = {};
+    Object.keys(PECAS).forEach((k) => {
+      if (t.estado === 'montado') a[k] = 1;
+      else if (t.estado === 'separado') a[k] = 0;
+      else if (t.estado === 'sequencias') a[k] = step > 0 && (SEQUENCIAS[step - 1] || []).some((etapa) => etapa.includes(k)) ? 1 : 0;
+      else a[k] = W[k];
+    });
+    return a;
+  };
   let tweens = []; let relogio = 0; let pendentes = [];
   const vai = (peca, para, atraso, dur) => pendentes.push({ peca, para, atraso, dur });
   const agenda = () => { pendentes.forEach((p) => tweens.push({ peca: p.peca, de: null, para: p.para, t0: relogio + p.atraso, dur: p.dur })); pendentes = []; };
-  const fimDeTudo = () => { agenda(); tweens.forEach((t) => { W[t.peca] = t.para; }); tweens = []; };
 
   let tomada = TOMADAS.capa; let nomeTomada = 'capa';
   const camPos = new THREE.Vector3(...tomada.pos); const camAt = new THREE.Vector3(...tomada.at);
@@ -163,31 +201,34 @@ Slidex.scene('mundo', (api) => {
     const entrando = nome !== nomeVisto;
     nomeVisto = nome;
     if (opening) { camPos.set(...tomada.pos); camAt.set(...tomada.at); shift = tomada.shift; }   // abre já na tomada
-    tweens = []; pendentes = [];
+    tweens = []; pendentes = [];                                          // a coreografia anterior acaba aqui…
     Object.keys(PECAS).forEach((k) => { focoAlvo[k] = !tomada.foco || tomada.foco.includes(k) ? 1 : 0; });
+    const fim = alvo(tomada, step);                                       // …e o estado completo deste passo manda
+    if (instant) {                                                        // salto, PDF, movimento reduzido
+      Object.assign(W, fim);
+      Object.assign(foco, focoAlvo);
+      camPos.set(...tomada.pos); camAt.set(...tomada.at); shift = tomada.shift;
+      api.busy(0);                                                        // declarado: nada se move
+      return;
+    }
+    // COREOGRAFIA (troque pela do seu verbo): só o "como" de algumas chaves.
     const todas = Object.keys(PECAS);
     if (tomada.estado === 'montado' && tomada.entrada && (entrando || opening)) {
       todas.forEach((k) => { W[k] = 0; });
       todas.forEach((k, i) => vai(k, 1, 0.35 + i * 0.5, 1.0));         // a capa se monta sozinha (≤ 2,5 s)
-    } else if (tomada.estado === 'montado') {
-      todas.forEach((k) => vai(k, 1, 0, 1.2));
-    } else if (tomada.estado === 'separado') {
-      todas.forEach((k) => vai(k, 0, 0, 1.3));
-    } else if (tomada.estado === 'sequencias') {
-      todas.forEach((k) => vai(k, 0, 0, step === 0 ? 1.0 : 0.55));
-      if (step > 0) (SEQUENCIAS[step - 1] || []).forEach((etapa, i) => etapa.forEach((k) => vai(k, 1, 0.75 + i * 1.2, 1.1)));
+    } else if (tomada.estado === 'sequencias' && step > 0) {
+      todas.forEach((k) => vai(k, 0, 0, 0.55));                          // desmonta o que está na tela…
+      (SEQUENCIAS[step - 1] || []).forEach((etapa, i) => etapa.forEach((k) => vai(k, 1, 0.75 + i * 1.2, 1.1)));   // …e monta na ordem
     }
-    if (instant) {                                                        // salto, PDF, movimento reduzido
-      fimDeTudo();
-      Object.assign(foco, focoAlvo);
-      camPos.set(...tomada.pos); camAt.set(...tomada.at); shift = tomada.shift;
-    } else {
-      agoraPendente = true;                                               // o tempo começa no próximo quadro
-      // Duração declarada para o QA (motion-frames/frames): fim da última peça, e o voo da
-      // câmera (~3 constantes de tempo do damp) quando a tomada muda.
-      const fim = Math.max(0, ...pendentes.map((p) => p.atraso + p.dur));
-      api.busy(Math.max(fim, entrando ? 1.7 : 0));                       // 0 também é declaração
-    }
+    // VARREDURA: toda chave sem coreografia vai ao estado completo do passo (parte do que está na tela).
+    todas.forEach((k) => {
+      if (!pendentes.some((p) => p.peca === k) && Math.abs(W[k] - fim[k]) > 1e-3) vai(k, fim[k], 0, 1.2);
+    });
+    agoraPendente = true;                                                 // o tempo começa no próximo quadro
+    // Duração declarada para o QA (motion-frames/frames): fim da última peça, e o voo da
+    // câmera (~3 constantes de tempo do damp) quando a tomada muda.
+    const dura = Math.max(0, ...pendentes.map((p) => p.atraso + p.dur));
+    api.busy(Math.max(dura, entrando ? 1.7 : 0));                         // 0 também é declaração
   });
 
   // QA (?print): a câmera nos extremos do movimento ao vivo. pose = { giro: ±1, x: ±0.5, y: ±0.5 }.

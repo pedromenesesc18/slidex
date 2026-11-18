@@ -5,10 +5,16 @@
 //
 // --notes: depois de cada slide com .sx-notes, uma página com o título e as notas (apostila do
 // apresentador). Levar o detalhe do autor para as notas não o perde: ele sai neste PDF.
+//
+// Avisa: o que só no PDF sai cortado (@media print), o que o engine achou nas cópias por passo
+// (data-print="passos": desenho/canvas feito por script que saiu vazio em alguma página, CSS por
+// id que as cópias não têm, passos numerados misturados com passos sem número — Slidex.printIssues)
+// e motor do deck diferente do plugin.
 
 import path from 'node:path';
 import { loadPlaywright, launchBrowser, resolveDeck, parseArgs, openDeck } from './lib.mjs';
 import { layoutProbe, printOnlyCuts } from './lint-rules.mjs';
+import { deckEngineNote } from './engine-check.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const file = resolveDeck(args._[0]);
@@ -19,6 +25,15 @@ const { chromium } = loadPlaywright();
 const browser = await launchBrowser(chromium);
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 await openDeck(page, file, '?print');
+const engineNote = deckEngineNote(file);
+if (engineNote) console.log(`aviso · ${engineNote}`);
+// Achados do engine nas páginas impressas (numeradas antes das páginas de notas).
+const printIssues = await page.evaluate(() => {
+  const list = window.Slidex && Slidex.printIssues ? Slidex.printIssues : [];
+  const slides = [...document.querySelectorAll('.sx-slide')];
+  list.forEach((x) => { const s = slides[x.page - 1]; if (s) s.dataset.sxPage = String(x.page); });
+  return list;
+});
 if (args.notes) {
   await page.evaluate(() => {
     const css = document.createElement('style');
@@ -47,6 +62,8 @@ await page.waitForTimeout(100);
 // O PDF é diagramado com mídia de impressão: avise o que só nele sai cortado (o snapshot mede a tela).
 const cuts = printOnlyCuts(screenLayout, await page.evaluate(layoutProbe));
 const pageNo = await page.evaluate(() => [...document.querySelectorAll('.sx-slide')].map((s, i) => i + 1));
+const finalPage = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.sx-slide')].map((s, i) => [s.dataset.sxPage, i + 1]).filter(([k]) => k)));
+printIssues.forEach((x) => console.log(`${x.level === 'warn' ? 'aviso' : 'nota '} · página ${finalPage[x.page] || x.page}: ${x.msg}`));
 cuts.forEach((list, i) => list.forEach((m) => console.log(`aviso · página ${pageNo[i]}: só no PDF: ${m}`)));
 await page.pdf({ path: out, width: '1920px', height: '1080px', printBackground: true, preferCSSPageSize: true });
 await browser.close();

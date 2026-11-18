@@ -213,6 +213,32 @@ A resposta correta aparece no clique seguinte.
 ```
 Colunas verticais: `.sx-columns > div > .sx-col[style="--v:60"] + .sx-col-label`. `--v` vai de 0 a 100 (escala relativa ao maior valor).
 
+### Tabela de dados (projeção)
+Para os **números do autor** (doses, valores de referência, comparações célula a célula): HTML de verdade, nunca imagem da tabela nem números redesenhados num gráfico que o autor não fez. Transcreva **célula a célula** e confira contra o original ampliado (o OCR erra dígito e vírgula; `0` cortado vira `Ø`).
+
+```html
+<!-- estrutura apenas: os valores vêm do material do autor, célula a célula -->
+<table class="sx-table" data-focus="|r3|c4|r3c4">
+  <caption>Fonte: p. N do material do autor</caption>
+  <thead>
+    <tr><th>Grandeza A <span class="sx-unit">unidade</span></th>
+        <th class="sx-num">Coluna 1 <span class="sx-unit">unidade</span></th>
+        <th class="sx-num">Coluna 2 <span class="sx-unit">unidade</span></th>
+        <th class="sx-num">Coluna 3 <span class="sx-unit">unidade</span></th></tr>
+  </thead>
+  <tbody>
+    <tr><th>valor</th><td class="sx-num">valor</td><td class="sx-num">valor</td><td class="sx-num">valor</td></tr>
+    …
+  </tbody>
+</table>
+```
+
+- **Tamanhos de projeção:** corpo 30 px (`sx-table-lg` 36 px, `sx-table-sm` 26 px — nunca abaixo de 26), cabeçalho ≥ 26 px com **entrelinha 1,35** (o `th` com 1,15 cai em `tight-leading`), legenda 22 px. Números com algarismos tabulares e à direita (`.sx-num`); **unidade no cabeçalho** (`.sx-unit`, abaixo do nome), não repetida em cada célula. Cabeçalho de linha em `<tbody><th>`.
+- **Tamanho máximo:** ~8 linhas × 5 colunas a 30 px num slide. Mais que isso: divida (uma tabela por grupo) ou leve a tabela inteira para o PDF de apoio e mostre no slide só as linhas que a fala usa.
+- **Destaque por passo** (`data-focus`, valores separados por `|`, um por passo, como `data-values`): `rN` = linha N do corpo, `cN` = coluna N (contando o cabeçalho de linha e o `colspan`), `rNcM` = uma célula; vários de uma vez com espaço (`r2 r3`); vazio = sem destaque. A tabela ganha `.has-focus` (o resto fica na cor atenuada do tema, **não** em opacidade baixa: continua legível no PDF) e a linha/célula, `.is-focus` (fundo de acento suave + barra à esquerda na linha). Para o PDF mostrar cada destaque, `data-print="passos"` no slide.
+- **Linhas que entram por clique:** `<tr data-step>` (entra com `rise`). Para o público comparar, prefira a tabela inteira na tela e o destaque andando.
+- Os números são **do autor, literais** (vírgula decimal, `<`, faixas "5–7"): a tabela não arredonda, não converte unidade, não calcula. O que faltar vira pergunta nas notas.
+
 ### Mídia
 ```html
 <figure class="sx-media" style="height:640px"><img src="assets/foto.jpg" alt="…"></figure>

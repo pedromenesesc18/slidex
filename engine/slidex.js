@@ -161,6 +161,7 @@
     const page = Array.from(deck.querySelectorAll('.sx-slide')).indexOf(slide) + 1;
     printIssues.push({ level, page, msg });
     (level === 'warn' ? console.warn : console.info)(`[slidex] página ${page}: ${msg}`);
+    return true;
   }
   // How much a script put in an element (descendants + text).
   function contentSize(e) { return e.querySelectorAll('*').length + e.textContent.trim().length; }
@@ -402,7 +403,7 @@
       const loose = stepEls.filter((e) => e.dataset.step === '' && !e.classList.contains('sx-marker'));
       if (explicit.length && loose.length) {
         const top = Math.max(...explicit.map(Number));
-        printIssue('warn', slide, `o slide mistura data-step numerado (${Array.from(new Set(explicit)).join(', ')}) e sem número (${loose.length}): os sem número viram os passos ${top + 1}–${top + loose.length}, DEPOIS de todos os numerados (${stepNumbers.length} cliques). Numere todos; os que entram juntos levam o mesmo número`);
+        printIssue('warn', slide, `o slide mistura data-step numerado (${Array.from(new Set(explicit)).join(', ')}) e sem número (${loose.length}): ${loose.length > 1 ? `os sem número viram os passos ${top + 1}–${top + loose.length}` : `o sem número vira o passo ${top + 1}`}, DEPOIS de todos os numerados (${stepNumbers.length} cliques). Numere todos; os que entram juntos levam o mesmo número`);
       }
     }
     // group index: 0 = on enter, k = k-th step
@@ -429,8 +430,9 @@
     const cameras = $$('[data-camera]', slide).map((el) => ({ el, shots: parseShots(el.dataset.camera) }));
     const widgets = $$('.sx-carousel, .sx-reel', slide);
     const chapters = $$('video[data-chapters]', slide);
+    const tables = $$('table[data-focus]', slide);
     return {
-      slide, index, groups, states, baseState, tracks, cameras, widgets, chapters,
+      slide, index, groups, states, baseState, tracks, cameras, widgets, chapters, tables,
       steps: stepNumbers.length,
       notes: slide.querySelector('.sx-notes'),
     };
@@ -718,6 +720,7 @@
     });
     sceneStep(m, s, instant);
     m.widgets.forEach((w) => setWidget(w, s));
+    m.tables.forEach((t) => tableFocus(t, s));
     m.chapters.forEach((v) => chapterGo(v, s, instant));
     if (notify && m.index === current) notifyGlobal(m, s, instant);
     m.cameras.forEach((c) => aimCamera(c, m.slide, instant));
@@ -787,6 +790,35 @@
     } else {
       el.setAttribute(prop, value);
     }
+  }
+
+  // ---------------------------------------------------------------- data table: focus by step
+  // <table class="sx-table" data-focus="|r2|r3 r4|c3|r2c3">: one value per step, | separated
+  // (like data-values): rN = body row N, cN = column N (1-based, counting colspan, header
+  // included), rNcM = one cell; several tokens = several at once; empty = no focus. The table
+  // gets .has-focus (the rest is quieted by CSS) and the focused rows/cells .is-focus.
+  function tableFocus(t, s) {
+    const vals = t.dataset.focus.split('|');
+    const spec = (vals[Math.min(s, vals.length - 1)] || '').trim();
+    const rows = $$(':scope > tbody > tr', t);
+    const cellAt = (tr, c) => {
+      let x = 0;
+      for (const cell of Array.from(tr.cells)) { x += cell.colSpan || 1; if (x >= c) return cell; }
+      return null;
+    };
+    $$('.is-focus', t).forEach((e) => e.classList.toggle('is-focus', false));
+    let any = false;
+    spec.split(/\s+/).filter(Boolean).forEach((tok) => {
+      const k = /^(?:r(\d+))?(?:c(\d+))?$/i.exec(tok);
+      if (!k || (!k[1] && !k[2])) return;
+      const r = Number(k[1] || 0);
+      const c = Number(k[2] || 0);
+      const mark = (e) => { if (e) { e.classList.add('is-focus'); any = true; } };
+      if (r && !c) mark(rows[r - 1]);
+      else if (c && !r) $$('tr', t).forEach((tr) => mark(cellAt(tr, c)));
+      else if (rows[r - 1]) mark(cellAt(rows[r - 1], c));
+    });
+    t.classList.toggle('has-focus', any);
   }
 
   // ---------------------------------------------------------------- carousel & reel
@@ -1828,7 +1860,8 @@
   function syncPrintCopies() {
     printGroups.forEach((g) => g.ids.forEach((r) => {
       const o = g.original.querySelector(`[data-sx-pc="${r.i}"]`);
-      if (!o || r.copyHtml == null) return;
+      // A canvas's drawing is not markup: it is checked below (empty pages), never copied.
+      if (!o || r.copyHtml == null || o.tagName === 'CANVAS') return;
       const attrs = drawAttrs(o);
       const changedAttrs = Object.keys(attrs).filter((k) => attrs[k] !== r.attrs[k]);
       const changedHtml = o.innerHTML !== r.html;
@@ -1843,7 +1876,7 @@
         changedAttrs.forEach((k) => x.setAttribute(k, attrs[k]));
         n++;
       });
-      if (n) printIssue('info', g.original, `#${r.id}: o que o script desenhou no original (por id) foi copiado para ${n} cópia(s) por passo — é o desenho do último passo; se ele muda com o passo, desenhe cada cópia com Slidex.onPrintCopy`);
+      if (n && !r.noted) r.noted = printIssue('info', g.original, `#${r.id}: o que o script desenhou no original (por id) foi copiado para ${n} cópia(s) por passo — é o desenho do último passo; se ele muda com o passo, desenhe cada cópia com Slidex.onPrintCopy`);
     }));
   }
   // Ink of a canvas (2D or WebGL with preserveDrawingBuffer), unreadable = assume drawn.

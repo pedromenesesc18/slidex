@@ -11,17 +11,22 @@
 // corre sempre (ampulheta, partículas de fundo) não tem duração: declare data-loop="o que o
 // movimento mostra" no canvas (ou num ancestral) e ele sai da conta, como um loop de CSS.
 // Slide 1, passo 0 = a ABERTURA do deck (Slidex.goto(0, { opening: true })), como ao abrir.
+// Os quadros usam o relógio virtual (qa-clock.mjs): no clique o tempo da página para e avança até
+// cada instante — CSS/WAAPI, 3D, canvas e timers juntos (antes o 3D corria em tempo real e
+// os quadros dele não batiam com o instante pedido).
 import path from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 import { loadPlaywright, launchBrowser, resolveDeck, openDeck, parseArgs } from './lib.mjs';
+import { CLOCK_INIT, hold, advance } from './qa-clock.mjs';
+import { deckEngineNote } from './engine-check.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const file = resolveDeck(args._[0]);
 const n = Number(args._[1] || 1);
 const k = Number(args._[2] || 0);
 const reduced = Boolean(args.reduced);
-const times = String(args.times || '0,150,400,800').split(',').map(Number);
+const times = String(args.times || '0,150,400,800').split(',').map(Number).filter((t) => t >= 0).sort((a, b) => a - b);
 const out = path.resolve(args.out || path.join(path.dirname(file), '.slidex', 'motion',
   `s${n}-p${k}${reduced ? '-reduced' : ''}`));
 mkdirSync(out, { recursive: true });
@@ -32,7 +37,10 @@ const page = await browser.newPage({
   viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 0.5,
   reducedMotion: reduced ? 'reduce' : 'no-preference',
 });
+await page.addInitScript(CLOCK_INIT);
 await openDeck(page, file, '');
+const engineNote = deckEngineNote(file);
+if (engineNote) console.log(`aviso · ${engineNote}`);
 
 // 1. Estado imediatamente anterior ao clique (sem animações pendentes da abertura).
 await page.evaluate(([n, k]) => {
@@ -43,7 +51,8 @@ await page.evaluate(([n, k]) => {
 }, [n, k]);
 await page.waitForTimeout(300);
 
-// 2. O clique.
+// 2. O clique (o tempo da página para logo antes: t = 0 é o clique).
+await hold(page);
 // Slide 1: a abertura do deck (engines antigos ignoram opening e entram voltando do 2).
 if (k === 0 && n === 1) await page.evaluate(() => Slidex.goto(0, { opening: true }));
 else await page.keyboard.press('ArrowRight');
@@ -62,9 +71,9 @@ const live = await page.evaluate((n) => {
 
 // 3. Congela tudo o que é WAAPI/CSS e inventaria.
 const inventory = await page.evaluate((n) => {
+  if (window.__sxClock) window.__sxClock.sync();
   const anims = document.getAnimations();
   anims.forEach((a) => a.pause());
-  window.__sxFrozen = anims;
   return anims.map((a) => {
     const el = a.effect.target;
     const slide = el && el.closest ? el.closest('.sx-slide') : null;
@@ -85,7 +94,8 @@ const inventory = await page.evaluate((n) => {
       props,
       blur: kf.map((f) => /blur\((\d+)/.exec(f.filter || '')).filter(Boolean).map((m) => Number(m[1])),
     };
-  }).filter((a) => a.slide > 0 && Math.abs(a.slide - n) <= 1);   // ignora a UI do engine e slides distantes
+  }).filter((a) => a.slide > 0 && Math.abs(a.slide - n) <= 1)     // ignora a UI do engine e slides distantes
+    .filter((a) => !a.loop || a.slide === n);                       // laço do slide vizinho (que sai) não é deste passo
 }, n);
 writeFileSync(path.join(out, 'inventory.json'), JSON.stringify(inventory, null, 2));
 
@@ -111,23 +121,12 @@ inventory.forEach((a) => {
   if (/ease-in\b|cubic-bezier\(0\.[4-9]\d*, 0(\.0\d*)?, 1, 1\)/.test(a.easing)) warn.push(`curva que começa devagar em ${a.el}: ${a.easing}`);
 });
 
-// 5. Quadros: tempos pedidos + assentado.
+// 5. Quadros: tempos pedidos + assentado, no relógio virtual (CSS, 3D, canvas e timers juntos).
 const settledT = Math.ceil(settled) + 50;
-for (const t of [...times, settledT]) {
-  if (t === settledT) {
-    // The settled frame finishes the animations for real, so their completion callbacks run
-    // (e.g. SVG arrowheads restored after a draw). Seeking alone leaves them pending.
-    await page.evaluate(() => window.__sxFrozen.forEach((a) => {
-      if (a.effect && a.effect.getTiming().iterations !== Infinity) a.finish(); else a.currentTime = 0;
-    }));
-    await page.waitForTimeout(150);
-    // 3D/canvas correm em tempo real (não congelam): espere o resto do que declararam.
-    const rest = await page.evaluate(() => Slidex.busyFor || 0);
-    if (rest) await page.waitForTimeout(rest + 200);
-  } else {
-    await page.evaluate((t) => window.__sxFrozen.forEach((a) => { a.currentTime = t; }), t);
-    await page.waitForTimeout(60);
-  }
+let at = 0;
+for (const t of [...times.filter((x) => x < settledT), settledT]) {
+  await advance(page, t - at);
+  at = t;
   await page.screenshot({ path: path.join(out, `t${String(t).padStart(4, '0')}.png`) });
 }
 await browser.close();

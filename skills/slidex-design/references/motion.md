@@ -49,7 +49,7 @@ Elementos com `data-step` ficam escondidos até o apresentador avançar. Cada cl
 - Filhos com `data-anim` dentro de um step animam quando o step é revelado.
 - Voltar (←) esconde o último step; voltar de outro slide mostra o slide completo.
 
-**Armadilha:** passos sem número recebem números depois do maior número explícito do slide. Se você numerou algum passo, numere todos.
+**Armadilha:** passos sem número recebem números depois do maior número explícito do slide. Se você numerou algum passo, numere todos. O engine avisa no `?print` (console e `Slidex.printIssues`, que o `export-pdf` imprime): "o slide mistura data-step numerado (1, 2, 3) e sem número (3): os sem número viram os passos 4–6".
 
 **Armadilha 2:** o engine **cancela as animações do próprio elemento** do passo (inclusive as de CSS) e aplica a entrada dele (`rise` por padrão). Um `@keyframes` posto em `.x.sx-in` no elemento `data-step` some sem erro. Ou anime os **filhos** (`.x.sx-in .peca { animation: … }`), ou declare `data-anim="css"` no elemento do passo.
 
@@ -58,6 +58,12 @@ Elementos com `data-step` ficam escondidos até o apresentador avançar. Cada cl
 **Duração de 3D e canvas (o QA não os enxerga):** quem começa movimento num passo declara quanto ele dura — `api.busy(segundos)` na cena, `Slidex.busy(ms)` no canvas. `Slidex.busy(0)` é uma declaração válida ("este passo não move o canvas"). O `motion-frames` lê `Slidex.busyDeclared` (ms do clique até o fim declarado; `null` = ninguém declarou) e `frames … :fim` espera o que falta.
 
 **Apressado (clique no meio de um passo):** canvas e 3D partem do que está **na tela** e levam **todas** as propriedades ao alvo completo do passo novo (`ALVOS[k]`, não só o que o passo k mexe). Animar só as propriedades do passo novo deixa as do anterior congeladas pela metade e saltando depois. Padrão em `receitas/juros-compostos.js`; teste com `frames.mjs … --gap 300`.
+
+No mundo 3D (`templates/world/mundo.js`) o padrão tem três partes: `alvo(tomada, passo)` devolve o valor de **todas** as chaves; os ramos do `onSlide` dão só a **coreografia** (atraso, duração, ordem) de algumas; a **varredura** no fim leva toda chave sem coreografia ao alvo, partindo do que está na tela. Assim um ramo especial que esquece uma chave (a linha da odontometria com atraso de 1,2 s, cancelada pelo clique apressado) não a deixa apagada. No ramo instantâneo (salto, PDF, reduzido) tudo vai ao alvo e `api.busy(0)`.
+
+**Quadros no instante certo (relógio virtual):** `frames.mjs` e `motion-frames.mjs` param o tempo da página no último clique e o avançam em passos exatos de 1/60 s até o instante pedido — CSS/WAAPI, 3D (`onFrame`), canvas (`requestAnimationFrame`, `performance.now`) e timers juntos (`scripts/qa-clock.mjs`). O quadro "900 ms" é o deck em 900 ms, mesmo com a GPU lenta do swiftshader: o 3D não anda em câmera lenta, o "fim" não mostra fantasmas e a captura demorada não muda o instante. O rótulo diz "t = 900 ms após o clique (relógio virtual)". Vídeo continua em tempo real. `frames --real` volta ao modo antigo (o rótulo mostra o intervalo real da captura). Um canvas que mede o tempo por `new Date()` não segue o relógio: use o tempo do `requestAnimationFrame`, `performance.now()` ou `Date.now()`.
+
+**Motor do deck × plugin:** o deck usa a cópia do engine em `slidex/` (feita pelo `new-deck`); se o plugin mudar depois, a cópia fica para trás sem aviso. O engine tem versão (`Slidex.version`, uma data) e `clickthrough`, `export-pdf`, `frames` e `motion-frames` avisam quando o `slidex/` do deck é diferente do `engine/` do plugin (versão e conteúdo), com o comando para atualizar (`cp -r <plugin>/engine/. <deck>/slidex/`). No HTML único, compara a versão embutida.
 
 **Abertura do deck:** a entrada do slide 1 (e a do mundo 3D, `opening: true`) toca ao abrir; o QA a refaz com `Slidex.goto(0, { opening: true })` — `motion-frames <deck> 1 0` e `frames <deck> 1:0:…` medem a abertura, não "voltar do slide 2". Abrir com `#7` ou em `?print`/movimento reduzido vai direto ao estado final.
 

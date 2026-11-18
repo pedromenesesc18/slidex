@@ -18,14 +18,27 @@
 // `visibility: visible` dentro de um slide escondido (o slide usa visibility: hidden) aparece por
 // cima de todos os outros slides: FALHA, com o slide de origem e o elemento.
 //
+// Dependências remotas conhecidas (KaTeX na cdnjs, GLTFLoader/Three na jsdelivr) que não carregam
+// sem rede: aviso com o efeito (fórmulas em TeX cru), não "Failed to load resource" sem URL.
+// Qualquer outro recurso que falha é erro, com a URL.
+// Motor: avisa quando o motor do deck (slidex/slidex.js) é diferente do plugin (engine-check.mjs).
+//
 //   node scripts/clickthrough.mjs <deck ou arquivo.html> [--online]
 import { readFileSync } from 'node:fs';
 import { loadPlaywright, launchBrowser, resolveDeck, parseArgs } from './lib.mjs';
+import { deckEngineNote } from './engine-check.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const file = resolveDeck(args._[0]);
 const singleFile = !/<script\b[^>]*\ssrc=["'][^"']*slidex\.js["']/i.test(readFileSync(file, 'utf8'));
 const FONT_HOSTS = /^https?:\/\/(fonts\.(googleapis|gstatic)\.com|fonts\.bunny\.net|api\.fontshare\.com|cdn\.fontshare\.com)\//i;
+// Remotos que o engine pede de propósito (o bundle não os embute): o efeito de faltarem.
+const KNOWN_REMOTE = [
+  { re: /^https?:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/KaTeX\//i, name: 'KaTeX (cdnjs)', effect: 'as fórmulas .sx-math ficam em TeX cru sem internet — troque por SVG/HTML se a aula for offline' },
+  { re: /^https?:\/\/cdn\.jsdelivr\.net\/npm\/three@/i, name: 'Three.js/GLTFLoader (jsdelivr)', effect: 'o que vem da CDN (GLTFLoader, modelos) não carrega sem internet' },
+];
+const engineNote = deckEngineNote(file);
+if (engineNote) console.log(`aviso · ${engineNote}`);
 
 // Roda na página: famílias usadas, quais têm @font-face/link remoto e quais estão disponíveis.
 async function fontReport(remoteFontUrls) {
@@ -99,10 +112,19 @@ for (const reduced of ['no-preference', 'reduce']) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 0.5, reducedMotion: reduced });
   const errs = [];
   const fontUrls = [];
+  const remote = new Map();
   page.on('request', (r) => { if (FONT_HOSTS.test(r.url())) fontUrls.push(r.url()); });
   page.on('pageerror', (e) => errs.push(e.message));
-  // Fonte remota bloqueada é avaliada no relatório de fontes, não como erro de console.
-  page.on('console', (m) => { if (m.type() === 'error' && !FONT_HOSTS.test(m.location().url || '')) errs.push(m.text()); });
+  // Fonte remota bloqueada é avaliada no relatório de fontes, não como erro de console; remoto
+  // conhecido vira aviso com o efeito; o resto é erro, com a URL que falhou.
+  page.on('console', (m) => {
+    if (m.type() !== 'error') return;
+    const url = m.location().url || '';
+    if (FONT_HOSTS.test(url)) return;
+    const known = KNOWN_REMOTE.find((k) => k.re.test(url));
+    if (known) { remote.set(known.name, known.effect); return; }
+    errs.push(/Failed to load resource/.test(m.text()) && url ? `${m.text()} (${url})` : m.text());
+  });
   if (!args.online) await page.route(/^(https?|wss?):/, (r) => r.abort());
   await page.goto(`file://${file}`);
   await page.evaluate(() => (window.Slidex && Slidex.ready ? Slidex.ready() : null));
@@ -154,6 +176,7 @@ for (const reduced of ['no-preference', 'reduce']) {
     scenes: document.querySelectorAll('[data-scene]').length,
     videos: [...document.querySelectorAll('video')].map((v) => v.readyState >= 1),
   }));
+  if (reduced === 'no-preference') remote.forEach((effect, name) => console.log(`aviso · ${name} não carrega${args.online ? '' : ' offline'}: ${effect}`));
   const ok = info.index === total && !errs.length && info.canvases >= info.scenes && info.videos.every(Boolean);
   if (!ok) fail = true;
   console.log(`${reduced === 'reduce' ? 'movimento reduzido' : 'normal'}: ${clicks - 1} cliques até o slide ${info.index}/${total} · 3D ${info.canvases}/${info.scenes} · vídeos prontos ${info.videos.filter(Boolean).length}/${info.videos.length} · erros: ${errs.length ? errs.join(' | ') : 'nenhum'}`);

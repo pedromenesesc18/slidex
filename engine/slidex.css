@@ -526,6 +526,49 @@ html:not(.sx-print) .sx-slide:not(.sx-static) :is([data-anim], [data-step], [dat
 .sx-columns .sx-col { width: 100%; height: calc(var(--v, 50) * 1%); border-radius: 12px 12px 0 0; background: var(--sx-accent); }
 .sx-columns .sx-col-label { font-size: 24px; color: var(--sx-text-muted); margin-bottom: -60px; }
 
+/* Data table for projection (.sx-table): the author's numbers, legible from the back row.
+   Body 30 px (never under 26), header 26 px with line-height 1.35, tabular figures, numbers
+   right-aligned (.sx-num), units in the header (.sx-unit). data-focus="|r2|c3|r2c3" highlights a
+   row / column / cell per step (engine); the rest is quieted by colour, not by opacity. */
+.sx-table {
+  border-collapse: collapse;
+  align-self: flex-start;           /* as wide as its columns, not the whole slide */
+  min-width: 50%;
+  font-size: 30px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--sx-text);
+}
+.sx-table.sx-table-lg { font-size: 36px; }
+.sx-table.sx-table-sm { font-size: 26px; }
+.sx-table :is(th, td) {
+  padding: 12px 26px;
+  text-align: left;
+  vertical-align: baseline;
+  border-bottom: 2px solid var(--sx-border);
+  transition: background-color 0.5s ease, color 0.5s ease, box-shadow 0.5s ease;
+}
+.sx-table thead th {
+  font-size: max(26px, 0.86em);
+  line-height: 1.35;
+  font-weight: 700;
+  color: var(--sx-text-muted);
+  vertical-align: bottom;
+  border-bottom: 3px solid color-mix(in oklab, var(--sx-text) 45%, transparent);
+}
+.sx-table tbody th { font-weight: 700; }
+.sx-table tbody tr:nth-child(even) > * { background: color-mix(in oklab, var(--sx-text) 4%, transparent); }
+.sx-table :is(th, td).sx-num, .sx-table .sx-num { text-align: right; white-space: nowrap; }
+.sx-table .sx-unit { display: block; font-size: max(22px, 0.8em); font-weight: 500; color: inherit; white-space: nowrap; }
+.sx-table caption { caption-side: bottom; text-align: left; font-size: 22px; line-height: 1.4; color: var(--sx-text-subtle); padding-top: 14px; }
+.sx-table.has-focus tbody tr:not(.is-focus) > :not(.is-focus) { color: var(--sx-text-subtle); }
+.sx-table tr.is-focus > *, .sx-table :is(th, td).is-focus {
+  background: color-mix(in oklab, var(--sx-accent) 16%, var(--sx-bg, transparent));
+  color: var(--sx-text);
+}
+.sx-table tr.is-focus > :first-child { box-shadow: inset 6px 0 var(--sx-accent); }
+.sx-print .sx-table :is(th, td), .sx-reduced .sx-table :is(th, td) { transition: none; }
+
 /* Media */
 .sx-media { border-radius: var(--sx-radius); overflow: hidden; background: var(--sx-surface); box-shadow: var(--sx-shadow); }
 .sx-media > :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; }
