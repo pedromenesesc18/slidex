@@ -1,4 +1,6 @@
 // Receita Slidex (exemplo real, de um deck entregue). Leia receitas.md antes de adaptar.
+// O vidro com fresnel e a polpa vermelha são DESTE assunto (o interior do dente é a aula). O seu
+// material vem do seu assunto: opaco, traço, pontos, metal (cinematic.md, "O material vem do assunto").
 // Dente 3D que conta a aula — cena procedural (sem modelos externos) para o engine Slidex.
 // <div class="sx-scene dente" data-scene="dente" data-etapa="0..4"></div>
 //   0 capa: o dente vivo, varredura de "radiografia"

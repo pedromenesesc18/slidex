@@ -31,7 +31,7 @@ Um "uau" por seção, no máximo (`lint: cinematic-density`). Entre eles, slides
 
 ## Mundo 3D persistente
 
-**Como funciona:** `<div class="sx-world" data-scene="mundo">` atrás do deck; slides com `data-world` ficam transparentes; `data-shot` em **todos** os slides (inclusive os opacos, para a câmera continuar voando). `onSlide({ slide, step, instant })` escolhe tomada, estado das peças e sequência.
+**Como funciona:** `<div class="sx-world" data-scene="mundo">` atrás do deck; slides com `data-world` ficam transparentes; `data-shot` nos slides do mundo; num slide opaco sem `data-shot`, o template já leva a câmera para a tomada do próximo slide que tem uma (ela chega pronta; ponha `data-shot` no opaco só para outra tomada). `onSlide({ slide, step, instant, opening })` escolhe tomada, estado das peças e sequência (`opening` = o deck acabou de abrir: a capa toca a entrada). O verbo não precisa ser "montar": projetar, cortar, percorrer, abrir, classificar têm esqueleto no topo do template.
 
 **Peças:** cada uma com posição montada e separada; um número `a ∈ [0,1]` por peça com tweens. Peças de revolução: `LatheGeometry` com perfil; tecido/lençol: `PlaneGeometry` deformada na CPU (furo que estica sobre a coroa, borda que cai sem arco, ondulação ao pousar), `computeVertexNormals()` só quando muda.
 
@@ -43,7 +43,8 @@ Um "uau" por seção, no máximo (`lint: cinematic-density`). Entre eles, slides
 - **Base que vira "vaso"**: gengiva/suporte grande demais domina a cena quando o lençol encolhe; reduza e apague com o estado.
 - **Objeto real tem de parecer real**: a pinça genérica (X de tesoura, depois V simples) foi recusada por quem usa a pinça. Pegue a **foto de referência do usuário** e liste as peças visíveis (bicos com pontas dobradas e estriadas, articulação com parafuso, mola, trava, cabo em anel) antes de modelar. Mostre a ação real (pinça segura pelos furos, aperta, abre o grampo, desce, solta).
 - **Coreografia escondida**: `data-shot` em slide opaco só move a câmera. Montar, quebrar e encher só começam num slide `data-world`; senão rodam atrás do slide opaco e o público vê o fim (o template já faz isso).
-- **Declare a duração**: `api.busy(segundos)` quando a cena começa um movimento. O `motion-frames` e o `frames … :fim` não enxergam o 3D sem isso.
+- **Declare a duração**: `api.busy(segundos)` quando a cena começa um movimento. O `motion-frames` e o `frames … :fim` não enxergam o 3D sem isso. `api.busy(0)` também vale ("este passo não move nada").
+- **QA de todos os passos e da órbita**: o `?print` gera `img.sx-world-qa` por passo e, com `api.onPose`, nos extremos do giro e do ponteiro (veja `cinematic.md`). Processo em 3D no PDF: `data-print="passos"` no slide `data-world` (uma tomada por passo).
 - **Polígono com entalhe** (`Shape`/`ExtrudeGeometry`: osso em volta das raízes, chapa com recorte): os pontos seguem a ordem do contorno, sem cruzar; um polígono que se cruza é preenchido errado pela triangulação e cobre o que devia aparecer. Renderize a peça sozinha uma vez antes de montar a cena.
 - **PDF**: cada slide `data-world` recebe a imagem da própria tomada (último passo); faça o estado final de cada tomada informativo (ex.: pinça encaixando o grampo).
 
@@ -73,6 +74,8 @@ Componentes do engine (veja `cinematic.md`): `.sx-spotlight`, `.sx-carousel`, `.
 ## Escala que recua (juros compostos) — exemplo fora da odontologia
 
 Feita para calibrar: o raciocínio completo (pergunta → verbo → meio → alternativas descartadas) está no comentário do topo de `juros-compostos.html`. O que explica é a **escala**, não a animação das colunas: o topo do eixo y é função direta do ano em curso (`composto(ano) × 1,16`, nunca menor que a coluna mais alta), então a coluna nova "bate no teto" e as antigas encolhem. Um piso de escala deixa a câmera parada de 0 a 10 anos, para a "reta" aparecer antes de ser desmentida. A comparação com juros simples fica dentro da própria coluna (reta tracejada na cor do texto: na cor da faixa ela some). Rótulos de eixo em HTML com opacidade pelo espaçamento em px (níveis 1k → 5k → 10k, cada um divide o seguinte); apagados viram `visibility: hidden` + `aria-hidden` (lint e contagem de palavras). Resolução `S = min(2, devicePixelRatio × escala do palco)`; passo por `MutationObserver` em `data-step` + `Slidex.busy(1500)`; `?print`, movimento reduzido e voltar um passo desenham o estado assentado. Números de exemplo rotulados no slide; num deck real, taxa e prazo vêm do material.
+
+**Padrão de passo para qualquer canvas (copie este, não só a ideia):** `st` = o que está na tela; `ALVOS[k]` = o estado **completo** do passo k (todas as propriedades); `QUANDO` = a janela (ms) em que cada propriedade anda dentro do passo. Avançar um passo: `de = { ...st }` e **todas** as propriedades vão de `de` a `ALVOS[k]` — o clique no meio de um passo continua do ponto em que a tela está, sem congelar o passo anterior pela metade (foi o defeito de uma simulação que animava só as propriedades do passo novo). Voltar, saltar, `?print` e reduzido: `Object.assign(st, ALVOS[k])`. Passo que não move o canvas: `Slidex.busy(0)`. Canvas que corre sempre: `data-loop="motivo"` nele. Uma instância por canvas (`querySelectorAll`, sem `id`): com `data-print="passos"` cada cópia do slide desenha o seu passo.
 
 ## Alerta
 

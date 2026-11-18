@@ -76,11 +76,12 @@ Slidex.scene('produto', ({ THREE, scene, camera, renderer, onFrame, onStep, poin
 ```
 
 - API: `THREE`, `scene`, `camera` (perspectiva), `renderer` (fundo transparente), `canvas`, `host`, `pointer`, `css('--var')`, `color('--var')` (cor do tema como `THREE.Color`), `onFrame(fn(t, now, dt))`, `onStep(fn(step, instant))`, `onEnter(fn(instant))` (o slide acabou de entrar: recomece a coreografia de entrada; `instant` = salto, PDF ou movimento reduzido, vá direto ao estado final), `damp(x, alvo, tau, dt)`, `step`, `print`, `reduced` (com movimento reduzido, pare rotações automáticas).
-- A cena só renderiza enquanto o slide está visível. No PDF/QA, recebe o último passo com `instant = true`: faça o estado final ser bonito.
+- A cena só renderiza enquanto o slide está visível. No PDF/QA, recebe o passo impresso (o último, `data-print-step`, ou o da cópia em `data-print="passos"`) com `instant = true`: faça esse estado ser bonito.
 - Modelos GLB: `const { GLTFLoader } = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js')` dentro do setup (a função pode ser `async`). Para o QA/PDF, avise que a cena carrega de forma assíncrona.
 - Desempenho: 1 cena por slide, geometrias simples, `MeshStandardMaterial`. Evite sombras em tempo real e transmissão.
 - Ideias para aula: molécula com ligações, órbitas, campo vetorial, sólidos geométricos que se decompõem, célula com organelas que se separam em passos.
-- **Objeto-guia da aula:** a mesma cena em várias aberturas de capítulo, com um atributo dizendo a etapa (`data-etapa="2"`, lido em `host.dataset`). O objeto volta a cada seção mostrando o que muda: o dente translúcido que recebe a broca, a lima, a agulha e a obturação; a célula em cada fase da mitose; o motor montado peça por peça. Geometria procedural (`LatheGeometry`, `TubeGeometry`) dispensa modelos externos. Um material de "vidro" barato: `ShaderMaterial` com brilho de borda (fresnel), `transparent`, `depthWrite: false`, e o conteúdo interno opaco desenhado antes (`renderOrder`).
+- **Objeto-guia da aula:** a mesma cena em várias aberturas de capítulo, com um atributo dizendo a etapa (`data-etapa="2"`, lido em `host.dataset`). O objeto volta a cada seção mostrando o que muda: a célula em cada fase da mitose; o motor montado peça por peça; a ponte que recebe carga e mostra onde trinca; o mapa de uma bacia que enche rio a rio; o volume de pontos que um algoritmo vai classificando. Geometria procedural (`LatheGeometry`, `TubeGeometry`, `ExtrudeGeometry`, `InstancedMesh`) dispensa modelos externos.
+- **O material vem do assunto, não do exemplo.** Escolha pelo que a aula precisa ver: **translúcido** (vidro com brilho de borda/fresnel, interior opaco desenhado antes) só quando o *interior* é o assunto; **opaco fosco** quando a forma e o encaixe importam; **traço/desenho** (linhas, `toon`, contorno) quando é um esquema ou um corte didático; **pontos/voxels** quando é dado medido (tomografia, nuvem de pontos); **metal/verniz** quando é produto. Duas aulas diferentes com o mesmo "objeto de vidro com núcleo colorido" são sinal de receita copiada. Vidro barato, se for o caso: `ShaderMaterial` com fresnel, `transparent`, `depthWrite: false`, conteúdo interno com `renderOrder` menor.
 
 ## Vista explodida e outros estados por passo
 
@@ -103,6 +104,7 @@ Um passo pode mudar o **estado** do slide em vez de só revelar um elemento:
 - `.sx-reacts` dá transição suave (1,1 s) a transform/opacity/filter/clip-path.
 - Use também para: destacar uma parte de um diagrama e apagar o resto, girar um objeto, trocar a cor de um gráfico, aproximar a "câmera" (`transform: scale()` num contêiner).
 - Marcador invisível de estado: `<i data-step data-state="zoom"></i>`.
+- Esconder por estado com `visibility: hidden` e mostrar com `visibility: visible` é seguro: o engine recorta os slides inativos (`clip-path`), então um filho `visible` não vaza por cima dos outros slides ao vivo.
 
 ### Trilhas: um valor por passo
 
@@ -144,9 +146,10 @@ O nível máximo de continuidade: **uma** cena 3D atrás da aula inteira. Cada s
 Slidex.scene('mundo', ({ THREE, scene, camera, onSlide, onFrame, damp, pointer, reduced, print }) => {
   const SHOTS = { capa: { pos: [8, 5, 9], at: [0, 0.4, 0] }, detalhe: { pos: [3, 2, 4], at: [0, 1, 0] } };
   let shot = SHOTS.capa; const p = new THREE.Vector3(...shot.pos);
-  onSlide(({ slide, step, instant }) => {            // toda troca de slide ou de passo
+  onSlide(({ slide, step, instant, opening }) => {   // toda troca de slide ou de passo
     shot = SHOTS[slide.dataset.shot] || shot;
     if (instant) p.set(...shot.pos);                 // salto, PDF, movimento reduzido
+    // opening: o deck acabou de abrir — toque a entrada da capa (montar, acender…)
   });
   onFrame((t, now, dt) => {
     p.set(damp(p.x, shot.pos[0], 0.55, dt), damp(p.y, shot.pos[1], 0.55, dt), damp(p.z, shot.pos[2], 0.55, dt));
@@ -156,15 +159,22 @@ Slidex.scene('mundo', ({ THREE, scene, camera, onSlide, onFrame, damp, pointer, 
 </script>
 ```
 
-- `onSlide(fn({ index, slide, step, instant }))`: chamado a cada troca de slide e de passo (só para o mundo persistente). Leia `slide.dataset.*` para decidir a tomada e o estado; `step` dirige o que acontece dentro do slide (ex.: a cada clique, o kit se monta numa ordem diferente).
+- `onSlide(fn({ index, slide, step, instant, opening }))`: chamado a cada troca de slide e de passo (só para o mundo persistente). Leia `slide.dataset.*` para decidir a tomada e o estado; `step` dirige o que acontece dentro do slide (ex.: a cada clique, o kit se monta numa ordem diferente).
+- **Abertura do deck:** a primeira tomada chega com `opening: true` e `instant: false` — a capa toca a entrada dela ao abrir, mesmo que o Three.js carregue depois do primeiro slide. `instant` vem `true` só no PDF, com movimento reduzido ou quando o link abre direto noutro slide/passo (`#7`): aí a câmera já está na tomada. Use `entrando || opening` para decidir a entrada (um slide opaco entre a capa e o slide 2 não muda a tomada vista). O QA refaz a abertura com `Slidex.goto(0, { opening: true })` (`motion-frames <deck> 1 0`, `frames <deck> 1:0:…`).
+- **O verbo é do assunto.** O template (`templates/world/mundo.js`) mostra "montar" (peças separada ↔ montada) por ser o mais curto; a máquina de tomadas serve a qualquer verbo e o comentário do topo dele tem o esqueleto de cada um: **projetar** (fonte → objeto → plano; a imagem no plano é a mesma geometria projetada), **cortar** (`clippingPlanes` + tampa no plano do corte, um plano por clique), **percorrer** (`CatmullRomCurve3` + marcador em `getPointAt(t)`, câmera seguindo), **abrir/perfurar** (`discard` no shader dentro do contorno + paredes extrudadas), **acumular/classificar** (`InstancedMesh`, cor/posição por estado), **deformar** (malha na CPU ou `morphTargets`).
+- **Estrutura interna nasce da externa:** canal, núcleo, fio, polpa saem do MESMO eixo/perfil da peça que os contém (o perfil encolhido, o tubo ao longo do eixo da raiz), nunca de uma curva desenhada à parte — assim não furam a parede. O template tem o exemplo (`LatheGeometry` da raiz e do canal com o mesmo `perfil(t)`).
+- **Foco por peça = material próprio por peça.** Esmaecer com `opacity` num material compartilhado apaga todas as peças que o usam.
 - `data-world` no slide = fundo transparente (o mundo aparece). Slides sem `data-world` cobrem o mundo; ele só é renderizado quando algum slide com `data-world` está na tela ou saindo.
-- **Slide opaco com `data-shot`:** só leve a câmera para a tomada; a coreografia (montar, quebrar, encher) começa quando um slide `data-world` aparece (`slide.hasAttribute('data-world')`). Senão ela roda escondida e o público vê o fim. O template faz isso.
+- **Slide opaco com `data-shot`:** só leve a câmera para a tomada; a coreografia (montar, quebrar, encher) começa quando um slide `data-world` aparece (`slide.hasAttribute('data-world')`). Senão ela roda escondida e o público vê o fim. O template faz isso, e num slide opaco **sem** `data-shot` leva a câmera para a tomada do próximo slide que tem uma (não é preciso repetir `data-shot` em todo slide opaco).
 - **Rótulo preso ao objeto:** `api.label(el, objeto3D, { offset: [x, y, z] })` — o engine projeta o ponto a cada quadro (e na tomada do PDF) e põe `left/top` (px do slide) e `--sx-label-x/-y` no elemento; seu CSS faz o resto (`position: absolute`, `translate`, fio-guia). Rótulo é HTML, nunca texto na textura: o lint mede tamanho e contraste. Rótulo que fica **em cima** do objeto leva placa opaca e `data-on-world` (o `world-occlusion` o ignora). Muitos níveis próximos (degraus, camadas): rótulos numa **coluna** ao lado, com fio até cada nível — empilhados no objeto eles se cobrem.
 - **Chão, sombra, fundo:** `obj.userData.fundo = true`. A tomada do PDF continua com eles; a máscara do QA (`world-occlusion`, `world-edge`) não os conta como objeto.
-- **Duração para o QA:** `api.busy(segundos)` quando a cena começa um movimento (fim da última peça, voo da câmera). Simulações em canvas usam `Slidex.busy(ms)`. `motion-frames` soma esse tempo e `frames … :fim` espera por ele; sem declaração, o QA mede só o CSS e avisa.
+- **Duração para o QA:** `api.busy(segundos)` quando a cena começa um movimento (fim da última peça, voo da câmera). Simulações em canvas usam `Slidex.busy(ms)`. `busy(0)` também é declaração ("este passo não move nada meu"). `motion-frames` soma esse tempo (`Slidex.busyDeclared`: ms do clique ao fim declarado) e `frames … :fim` espera por ele; sem declaração, o QA mede só o CSS e avisa. **Movimento que não termina** (a areia que escorre, partículas de fundo) não é `busy`: `data-loop="o que o movimento mostra"` no `<canvas>` (ou num ancestral), como num loop de CSS — o QA o tira da conta e mostra o motivo.
 - **Enquadramento com texto:** desloque o objeto na tela sem mudar a câmera, com deslocamento de lente: depois de `updateProjectionMatrix()`, `camera.projectionMatrix.elements[8] = s` (s > 0 leva o objeto para a esquerda; s < 0, para a direita) e recalcule `projectionMatrixInverse`. O texto fica de um lado, o objeto do outro.
 - **Vista explodida como fio condutor:** um estado `a ∈ [0, 1]` por peça (0 separada, 1 montada) com tweens; os slides de material focam uma peça (as outras esmaecem com `opacity`), e um slide posterior monta tudo — o público reconhece as peças que viu antes.
-- **PDF/QA:** não há mundo atrás das páginas impressas; o engine chama `onSlide(..., instant: true)` para cada slide com `data-world`, renderiza e insere a imagem como fundo daquele slide (`.sx-world-shot`). Faça o estado final de cada tomada ser bonito. O `snapshot` olha os pixels dessa imagem: texto sobre o objeto (`world-occlusion`) e objeto cortado na borda (`world-edge`).
+- **PDF/QA:** não há mundo atrás das páginas impressas; o engine chama `onSlide(..., instant: true)` para cada slide com `data-world`, renderiza e insere a imagem como fundo daquele slide (`img.sx-world-shot`, o passo impresso: o último ou `data-print-step`). Faça o estado final de cada tomada ser bonito. O `snapshot` olha os pixels dessa imagem: texto sobre o objeto (`world-occlusion`) e objeto cortado na borda (`world-edge`).
+- **QA de todos os passos:** no `?print`, cada slide `data-world` também recebe uma imagem escondida por passo, `<img class="sx-world-qa" data-step="k" hidden>` (meia resolução, com `data-qa-mask` quando há `userData.fundo`), para o QA de pixels conferir oclusão e borda em **cada** passo — a raiz cortada no passo 1 não aparece na tomada do último.
+- **QA da órbita e do ponteiro:** ao vivo a câmera gira (giro ocioso) e segue o mouse; o objeto pode encostar no título só nesses extremos. Registre `api.onPose(fn)`: no `?print` o engine chama `fn({ giro: ±1, x: ±0.5, y: ±0.5, name })` (os quatro cantos) e gera `img.sx-world-qa[data-pose]` no passo impresso; `fn(null)` volta ao normal. Na `fn`, ponha a câmera onde o seu `onFrame` a poria com `sin(giro) = pose.giro` e `pointer = pose` (o template faz isso com a mesma função `orbitar`).
+- **`data-print="passos"` vale para o mundo:** o engine copia o slide uma vez por passo e cada cópia recebe a tomada do seu passo (`onSlide` com `step = k`, `instant: true`). Para um processo em 3D (cortes axial → coronal → sagital, a segmentação passo a passo), o PDF mostra cada etapa. O `onSlide` precisa depender só de `slide.dataset.*` e `step` (não de ids, que a cópia não tem).
 - Movimento reduzido: `instant` vem `true`; pule direto para a tomada e pare órbitas.
 - Desempenho: uma malha deformada na CPU (ex.: um lençol de 130×130) com `computeVertexNormals()` só quando muda.
 
@@ -190,7 +200,7 @@ Num clique, a imagem viaja até ocupar a tela, centrada no achado; voltar faz o 
 
 ## Simulação em SVG por passo
 
-**No PDF:** `data-print-step="k"` imprime o passo k em vez do último; `data-print="passos"` imprime uma página por passo (só SVG/HTML; canvas e 3D ficam no slide original — use `data-print-step`). Escolha conscientemente: o estado final de um processo costuma ter perdido a causa.
+**No PDF:** `data-print-step="k"` imprime o passo k em vez do último; `data-print="passos"` imprime uma página por passo: SVG/HTML, o mundo 3D persistente (uma tomada por cópia), cenas dentro do slide (começam no passo da cópia) e canvas cujo script roda **uma instância por slide** (`querySelectorAll`, sem `id` — a cópia não tem ids) e lê `slide.dataset.step` no `?print` (veja `receitas/juros-compostos.js`). Escolha conscientemente: o estado final de um processo costuma ter perdido a causa.
 
 Para mostrar um mecanismo (o que acontece se…), desenhe o esquema em SVG e deixe o **estado do slide** dirigir as peças com CSS: `data-step data-state="erro"` num rótulo, e regras como `.sx-slide[data-state~="erro"] .agulha { transform: translateY(170px) }`.
 

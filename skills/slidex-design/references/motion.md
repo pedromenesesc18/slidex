@@ -22,7 +22,7 @@ O engine anima com a Web Animations API, sem dependências. Toda entrada termina
 | `left` / `right` | Colunas de comparação, entrada lateral |
 | `zoom` | Imagens, fórmulas, cards únicos |
 | `pop` | Elementos pequenos que "chegam" (selos, "vs", respostas, nós de diagrama). Sem quique |
-| `blur` | Títulos de impacto em capa/encerramento — foco cinematográfico |
+| `blur` | Títulos de impacto em capa/encerramento — foco cinematográfico (desfoque de 16 px, dentro do teto de < 20 px do QA) |
 | `reveal` | Título que é "desvelado" da esquerda para a direita (abertura de seção) |
 | `wipe` | Bloco que sobe de dentro de uma máscara |
 | `tilt` | Cartão/imagem que vem deitado em 3D e se levanta |
@@ -30,7 +30,7 @@ O engine anima com a Web Animations API, sem dependências. Toda entrada termina
 | `stagger` | No **pai**: os filhos entram em sequência. `data-stagger="pop"` muda a entrada dos filhos; `data-gap="120"` o primeiro intervalo; os seguintes encolhem (`data-decay`, padrão 0,82; `1` = uniforme, evite) |
 | `draw` | SVG: traços se desenham (fluxogramas, setas, gráficos de linha) |
 | `count` | Número sobe de 0 até `data-count` |
-| `roll` | Odômetro: cada dígito gira numa roda até o valor (anos, preços, medidas) |
+| `roll` | Odômetro: cada dígito gira numa roda até o valor (anos, preços, medidas). O engine monta a roda num `span.sx-roll` interno: o elemento pode ser `display: block` (número gigante) sem empilhar os dígitos |
 | `grow` | Barras de gráfico crescem (horizontal; vertical dentro de `.sx-columns` ou com `data-axis="y"`) |
 | `lock` | Retícula que "trava" no alvo — caixas de detecção (`sx-box`) |
 | `tiles` | Mosaico de blocos que se desfaz revelando o conteúdo (num contêiner, não num `<img>`). `data-cols` |
@@ -53,7 +53,13 @@ Elementos com `data-step` ficam escondidos até o apresentador avançar. Cada cl
 
 **Armadilha 2:** o engine **cancela as animações do próprio elemento** do passo (inclusive as de CSS) e aplica a entrada dele (`rise` por padrão). Um `@keyframes` posto em `.x.sx-in` no elemento `data-step` some sem erro. Ou anime os **filhos** (`.x.sx-in .peca { animation: … }`), ou declare `data-anim="css"` no elemento do passo.
 
-**Loop com motivo:** um laço infinito (fluxo que corre, pulso de alerta) precisa dizer o que mostra: `data-loop="o pus escoa pelo acesso"`. O `motion-frames` só aceita laço assim.
+**Loop com motivo:** um laço infinito (fluxo que corre, pulso de alerta) precisa dizer o que mostra: `data-loop="o pus escoa pelo acesso"`. O `motion-frames` só aceita laço assim. Vale também para **canvas que corre sempre** (a areia da ampulheta, partículas): `<canvas data-loop="a areia escorre o tempo todo">` tira o canvas da conta de duração dos passos (sem o aviso "sem duração declarada" a cada clique).
+
+**Duração de 3D e canvas (o QA não os enxerga):** quem começa movimento num passo declara quanto ele dura — `api.busy(segundos)` na cena, `Slidex.busy(ms)` no canvas. `Slidex.busy(0)` é uma declaração válida ("este passo não move o canvas"). O `motion-frames` lê `Slidex.busyDeclared` (ms do clique até o fim declarado; `null` = ninguém declarou) e `frames … :fim` espera o que falta.
+
+**Apressado (clique no meio de um passo):** canvas e 3D partem do que está **na tela** e levam **todas** as propriedades ao alvo completo do passo novo (`ALVOS[k]`, não só o que o passo k mexe). Animar só as propriedades do passo novo deixa as do anterior congeladas pela metade e saltando depois. Padrão em `receitas/juros-compostos.js`; teste com `frames.mjs … --gap 300`.
+
+**Abertura do deck:** a entrada do slide 1 (e a do mundo 3D, `opening: true`) toca ao abrir; o QA a refaz com `Slidex.goto(0, { opening: true })` — `motion-frames <deck> 1 0` e `frames <deck> 1:0:…` medem a abertura, não "voltar do slide 2". Abrir com `#7` ou em `?print`/movimento reduzido vai direto ao estado final.
 
 Passos também podem mudar o **estado** do slide (`data-state`) ou um **valor** (`data-track` + `data-values`): vista explodida, zoom de câmera, vídeo que avança até uma marca, cena 3D que se desmonta. Veja `cinematic.md`.
 

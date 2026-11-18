@@ -2,24 +2,27 @@
 """Desfoca (ou pixeliza) regiões retangulares de uma imagem, com borda suave.
 
     python3 scripts/blur-region.py <entrada> <saida> x,y,w,h [x,y,w,h ...] [--strength N] [--pixelate]
-    python3 scripts/blur-region.py <entrada> <saida> --eyes [x,y,w,h ...] [--strength N] [--pixelate]
+    python3 scripts/blur-region.py <entrada> <saida> --eyes [x,y,w,h ...] [--previa] [--strength N] [--pixelate]
 
 Para que serve: foto de paciente identificável (rosto com os olhos visíveis) não entra no
 deck sem decisão do autor. Pergunte ao autor; o padrão é cobrir os olhos com uma faixa
-desfocada (--eyes). Use só com a aprovação do autor e confira o resultado na imagem.
+desfocada. Confirme OLHANDO que é um rosto antes de desfocar (--eyes é sugestão, não
+veredito: use --previa) e confira o resultado na imagem.
 
 - x,y,w,h: canto superior esquerdo, largura e altura em pixels da imagem de ENTRADA
   (o imagens.json do extract-pdf-images.py já traz o "rosto" nesse formato).
-- --eyes: detecta os olhos (OpenCV com cascatas Haar: pip install "opencv-python-headless<5")
-  e desfoca uma faixa que cobre os dois olhos em cada rosto encontrado. Se nada for
-  detectado, o script para e pede a região manualmente.
+- --eyes: detecta os ROSTOS (scripts/rostos.py: YuNet do OpenCV; pip install
+  "opencv-python-headless<5") e desfoca uma faixa sobre os olhos de cada rosto. Olho fora
+  de rosto não conta (foto de dente não tem rosto). Sem rosto detectado, o script RECUSA e
+  pede a faixa x,y,w,h: confira olhando e passe a caixa à mão.
+- --previa: não desfoca; grava a saída com as faixas desenhadas (vermelho) para conferir.
 - --strength N: raio do desfoque gaussiano (ou tamanho do bloco com --pixelate). O padrão é
   forte, proporcional à região (a imagem é antes reduzida a blocos e depois desfocada, para
   não dar para "desfazer" o desfoque).
 - --pixelate: mosaico de blocos em vez de desfoque.
 - A região indicada fica 100 % coberta; a transição suave fica do lado de fora dela.
 
-Requer Pillow.
+Requer Pillow (e OpenCV para --eyes).
 """
 import re
 import sys
@@ -38,7 +41,7 @@ def usage(msg=None, code=1):
 
 
 def parse(argv):
-    pos, boxes, strength, pixelate, eyes = [], [], None, False, False
+    pos, boxes, strength, pixelate, eyes, preview = [], [], None, False, False, False
     it = iter(argv)
     for a in it:
         if a == '--strength':
@@ -52,6 +55,8 @@ def parse(argv):
             pixelate = True
         elif a == '--eyes':
             eyes = True
+        elif a == '--previa':
+            preview = True
         elif a.startswith('--'):
             usage(f'opção desconhecida: {a}')
         elif len(pos) < 2:
@@ -65,79 +70,22 @@ def parse(argv):
             usage(f'região inválida: {a!r} (use x,y,w,h em pixels)')
     if len(pos) < 2 or not (boxes or eyes):
         usage('informe entrada, saída e ao menos uma região x,y,w,h (ou --eyes)')
-    return Path(pos[0]), Path(pos[1]), boxes, strength, pixelate, eyes
+    return Path(pos[0]), Path(pos[1]), boxes, strength, pixelate, eyes, preview
 
 
-# ---------------------------------------------------------------- olhos (OpenCV)
-
-def _iou(a, b):
-    ax, ay, aw, ah = a
-    bx, by, bw, bh = b
-    ix = max(0, min(ax + aw, bx + bw) - max(ax, bx))
-    iy = max(0, min(ay + ah, by + bh) - max(ay, by))
-    return ix * iy / float(aw * ah + bw * bh - ix * iy)
-
+# ---------------------------------------------------------------- olhos (rostos.py)
 
 def eye_bands(im):
-    """Faixas (x, y, w, h) cobrindo os dois olhos de cada rosto detectado."""
-    try:
-        import cv2
-        import numpy as np
-        if not hasattr(cv2, 'CascadeClassifier'):
-            raise ImportError
-    except ImportError:
-        print('erro: --eyes precisa do OpenCV com cascatas Haar: pip install "opencv-python-headless<5"\n'
+    """[(faixa x, y, w, h, rosto)] cobrindo os olhos de cada rosto detectado. Olho só conta
+    DENTRO de um rosto: corte de dente, cavidade de acesso e foto intraoral não têm rosto
+    (os condutos pareciam "olhos" para a cascata de olhos sozinha)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import rostos
+    if rostos.detector() is None:
+        print('erro: --eyes precisa do OpenCV: pip install "opencv-python-headless<5"\n'
               '      (ou passe a faixa dos olhos manualmente como x,y,w,h)', file=sys.stderr)
         sys.exit(2)
-    rgba = im.convert('RGBA')
-    flat = Image.new('RGBA', im.size, (255, 255, 255, 255))
-    flat.alpha_composite(rgba)
-    g = cv2.equalizeHist(cv2.cvtColor(np.asarray(flat.convert('RGB')), cv2.COLOR_RGB2GRAY))
-    m = min(g.shape)
-    ms = max(24, int(m * 0.12))
-    path = cv2.data.haarcascades
-    det = lambda name, mn, size: [tuple(int(v) for v in r) for r in cv2.CascadeClassifier(
-        path + name).detectMultiScale(g, 1.1, mn, minSize=(size, size))]
-    f1 = det('haarcascade_frontalface_default.xml', 5, ms)
-    f2 = det('haarcascade_frontalface_alt2.xml', 5, ms)
-    eyes = det('haarcascade_eye.xml', 6, max(12, int(m * 0.04)))
-
-    bands, used = [], []
-    for f in f1 + f2:
-        fx, fy, fw, fh = f
-        if any(_iou(f, u) > 0.3 for u in used):
-            continue
-        # olho = centro na faixa 20–55 % da altura do rosto (abaixo disso costuma ser o nariz)
-        inside = [e for e in eyes if fx <= e[0] + e[2] / 2 <= fx + fw
-                  and fy + 0.2 * fh <= e[1] + e[3] / 2 <= fy + 0.55 * fh]
-        confirmed = inside or any(_iou(f, o) > 0.3 for o in (f2 if f in f1 else f1))
-        if not confirmed:
-            continue
-        used.append(f)
-        if inside:
-            eh = max(e[3] for e in inside)
-            y0 = min(e[1] for e in inside) - 0.3 * eh
-            y1 = max(e[1] + e[3] for e in inside) + 0.3 * eh
-        else:  # proporção típica do rosto: olhos entre 22 % e 50 % da altura da caixa
-            y0, y1 = fy + 0.22 * fh, fy + 0.50 * fh
-        if y1 - y0 < 0.18 * fh:
-            c = (y0 + y1) / 2
-            y0, y1 = c - 0.09 * fh, c + 0.09 * fh
-        x0, x1 = fx + 0.08 * fw, fx + 0.92 * fw  # largura do rosto: cobre o olho não detectado
-        bands.append((round(x0), round(y0), round(x1 - x0), round(y1 - y0)))
-
-    if not bands:  # sem rosto: par de olhos alinhados e de tamanho parecido
-        for i, a in enumerate(eyes):
-            for b in eyes[i + 1:]:
-                s = max(a[2], b[2])
-                if (0.6 < a[2] / b[2] < 1.6 and abs((a[1] + a[3] / 2) - (b[1] + b[3] / 2)) < 0.5 * s
-                        and s <= abs((a[0] + a[2] / 2) - (b[0] + b[2] / 2)) <= 4 * s):
-                    x0 = min(a[0], b[0]) - 0.4 * s
-                    x1 = max(a[0] + a[2], b[0] + b[2]) + 0.4 * s
-                    y0 = min(a[1], b[1]) - 0.3 * s
-                    y1 = max(a[1] + a[3], b[1] + b[3]) + 0.3 * s
-                    bands.append((round(x0), round(y0), round(x1 - x0), round(y1 - y0)))
-    return bands
+    return [(tuple(f['faixa_olhos']), f) for f in rostos.faces(im)], rostos.detector()
 
 
 # ---------------------------------------------------------------- desfoque
@@ -186,19 +134,34 @@ def obscure(im, box, strength=None, pixelate=False):
 
 
 def main():
-    src, dst, boxes, strength, pixelate, eyes = parse(sys.argv[1:])
+    src, dst, boxes, strength, pixelate, eyes, preview = parse(sys.argv[1:])
     im = Image.open(src)
     im.load()
     if im.mode not in ('RGB', 'RGBA', 'L'):
         im = im.convert('RGBA' if 'transparency' in im.info or im.mode in ('LA', 'PA') else 'RGB')
     if eyes:
-        found = eye_bands(im)
+        found, kind = eye_bands(im)
         if not found:
-            print('erro: --eyes não achou olhos/rosto nesta imagem. Passe a faixa manualmente (x,y,w,h em px '
-                  f'de {src.name}, {im.width}x{im.height}).', file=sys.stderr)
+            print(f'erro: --eyes não achou ROSTO nesta imagem (detector {kind}); nada foi desfocado. Olhos sem '
+                  'rosto não contam (foto de dente/radiografia não tem rosto). Se há uma pessoa, olhe a imagem e '
+                  f'passe a faixa dos olhos à mão: x,y,w,h em px de {src.name} ({im.width}x{im.height}).',
+                  file=sys.stderr)
             sys.exit(3)
-        print(f"olhos detectados: {' '.join(','.join(map(str, b)) for b in found)} (confira na saída)")
-        boxes = found + boxes
+        for b, f in found:
+            sure = 'rosto' if f['conf'] >= 0.75 else 'rosto? (confiança baixa)'
+            print(f"{sure} {','.join(map(str, f['caixa']))} conf {f['conf']:.2f} → faixa dos olhos {','.join(map(str, b))}")
+        boxes = [b for b, _ in found] + boxes
+    if preview:
+        prev = im.convert('RGB')
+        d = ImageDraw.Draw(prev)
+        for b in boxes:
+            x, y, w, h = b
+            d.rectangle([x, y, x + w - 1, y + h - 1], outline=(255, 0, 0), width=max(2, round(min(im.size) / 200)))
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        prev.save(dst, quality=92) if dst.suffix.lower() in ('.jpg', '.jpeg') else prev.save(dst)
+        print(f'prévia (nada desfocado) → {dst}: confira se cada faixa está sobre os olhos de uma pessoa; '
+              'depois rode sem --previa (ou passe as caixas certas à mão).')
+        return
     done = []
     for b in boxes:
         c = clamp(b, im.size)

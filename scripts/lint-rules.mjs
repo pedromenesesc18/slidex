@@ -56,6 +56,7 @@ export function lintDeck() {
     if (deckIgnore.has(rule) || ignoreList(slides[i]).has(rule)) return;
     if (!out[i].some((x) => x.rule === rule && x.msg === msg)) out[i].push({ level, rule, category, type: rule, msg });
   };
+  const effOpacity = (el) => { let o = 1; for (let n = el; n && n.nodeType === 1; n = n.parentElement) o *= Number(getComputedStyle(n).opacity); return o; };
   const isHeading = (el, cs) => el.matches('h1, h2, h3, .sx-display, .sx-title, .sx-h3, .sx-term, .sx-quote') || parseFloat(cs.fontSize) >= 60;
   const lines = (el) => {
     const range = document.createRange();
@@ -227,15 +228,45 @@ export function lintDeck() {
         if (pad < Math.max(8, size * 0.35)) add(i, 'cramped-padding', 'quality', 'warn', `texto encostado na borda: ${label(el)}`);
       }
 
-      // text painted under something opaque
-      const cx = r.left + Math.min(r.width / 2, 40);
-      const cy = r.top + r.height / 2;
-      if (r.width > 4 && r.height > 4 && cy > 0 && cy < window.innerHeight && !el.closest('.sx-hero-type')) {
-        const top = document.elementFromPoint(cx, cy);
-        if (top && top !== el && !el.contains(top) && !top.contains(el)) {
-          const tcs = getComputedStyle(top);
-          const opaque = rgba(tcs.backgroundColor)[3] > 0.9 || top.matches('img, video, canvas');
-          if (opaque && slide.contains(top) && !top.closest('.sx-tiles, .sx-carousel')) add(i, 'text-occlusion', 'quality', 'warn', `texto coberto por ${label(top)}: ${label(el)}`);
+      // text painted under something opaque: 5 points on every line of the element's own text
+      // (a 2-line title whose 2nd line runs under a card is caught, not only its first word).
+      if (r.width > 4 && r.height > 4 && !el.closest('.sx-hero-type') && effOpacity(el) > 0.1) {
+        const rowsR = [];
+        Array.from(el.childNodes).filter((n) => n.nodeType === 3 && n.textContent.trim()).forEach((n) => {
+          const rg = document.createRange(); rg.selectNodeContents(n);
+          Array.from(rg.getClientRects()).filter((q) => q.width > 2 && q.height > 2).forEach((q) => {
+            const row = rowsR.find((x) => Math.abs(x.top - q.top) < q.height * 0.5);
+            if (row) { row.left = Math.min(row.left, q.left); row.right = Math.max(row.right, q.right); } else rowsR.push({ top: q.top, bottom: q.bottom, left: q.left, right: q.right });
+          });
+        });
+        rowsR.sort((p, q) => p.top - q.top);
+        const covered = [];
+        // Text that ignores the pointer (labels over a 3D scene) is hit-tested for this pass only.
+        const pe = el.style.pointerEvents;
+        if (cs.pointerEvents === 'none') el.style.pointerEvents = 'auto';
+        rowsR.forEach((row, li) => {
+          let hits = 0; let by = null;
+          // 5 points across, at the middle and at the baseline of the line (a card that cuts
+          // only the bottom of the letters, or the descenders, is still a cut).
+          [0.5, 0.74, 0.88].forEach((v) => [0.08, 0.3, 0.5, 0.7, 0.92].forEach((f) => {
+            const cy = row.top + (row.bottom - row.top) * v;
+            if (cy < 0 || cy > window.innerHeight) return;
+            const stack = document.elementsFromPoint(row.left + (row.right - row.left) * f, cy);
+            for (const top of stack) {
+              if (top === el || el.contains(top) || top.contains(el)) break;      // reached the text: nothing opaque above
+              if (!slide.contains(top) || top.closest('.sx-tiles, .sx-carousel, .sx-notes')) continue;
+              const tcs = getComputedStyle(top);
+              if (tcs.visibility === 'hidden' || Number(tcs.opacity) < 0.5) continue;
+              if (rgba(tcs.backgroundColor)[3] > 0.9 || top.matches('img, video, canvas')) { hits++; by = by || top; break; }
+            }
+          }));
+          if (hits >= 2) covered.push({ li, hits, by });
+        });
+        el.style.pointerEvents = pe;
+        if (covered.length) {
+          const c = covered[0];
+          const which = rowsR.length > 1 ? ` (linha ${covered.map((x) => x.li + 1).join(', ')} de ${rowsR.length}${rowsR.length > 1 && isHeading(el, cs) ? ': o título quebrou e a linha de baixo entrou sob o elemento — encurte, solte o max-width ou desça o conteúdo' : ''})` : '';
+          add(i, 'text-occlusion', 'quality', 'warn', `texto coberto por ${label(c.by)}: ${label(el)}${which}`);
         }
       }
     });
@@ -689,8 +720,11 @@ export function lintGeometry() {
         rec.subs.forEach((u) => {
           for (let k = 0; k < u.pts.length - 1 + (u.closed ? 1 : 0); k++) {
             const p0 = u.pts[k]; const p1 = u.pts[(k + 1) % u.pts.length];
-            for (let t = 0; t < 4; t++) pts.push(toCss(rec.m, p0[0] + ((p1[0] - p0[0]) * t) / 4, p0[1] + ((p1[1] - p0[1]) * t) / 4));
+            const a0 = toCss(rec.m, p0[0], p0[1]); const a1 = toCss(rec.m, p1[0], p1[1]);
+            const nn = Math.min(40, Math.max(4, Math.ceil(Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) / 4)));
+            for (let t = 0; t < nn; t++) pts.push([a0[0] + ((a1[0] - a0[0]) * t) / nn, a0[1] + ((a1[1] - a0[1]) * t) / nn]);
           }
+          if (!u.closed && u.pts.length) pts.push(toCss(rec.m, u.pts[u.pts.length - 1][0], u.pts[u.pts.length - 1][1]));
         });
         if (pts.length < 2) return;
       }
@@ -771,9 +805,10 @@ export function lintGeometry() {
       ax.t.forEach((t, k) => { if (inside[k] && (atLow ? t < a1 - mg : t > a0 + mg)) behind++; });
       transversal = behind <= 0.2 * run.length;
     }
-    // A compact shape whose outside part is past an end of B's box opens through B's end face
-    // (the outline of an access cavity closing above the crown); an elongated one must cross.
-    return { ok: pastEnd && (ax.elong < 3 || transversal), atEnd: atLow || atHigh, transversal, pastEnd, behind, n: run.length };
+    // An unfilled compact outline whose outside part is past an end of B's box opens through B's
+    // end face (the dashed outline of an access cavity, closed above the crown). Anything else
+    // must cross: a filled blob bulging out of the crown (caries drawn outside) is the error.
+    return { ok: pastEnd && (transversal || (!A.filled && ax.elong < 3)), atEnd: atLow || atHigh, transversal, pastEnd, behind, n: run.length };
   };
 
   // ---- the checks, the same for both
@@ -781,7 +816,7 @@ export function lintGeometry() {
   // when it is the inner shape A; as the container B it stays whole (holes keep working).
   const partsOf = (S, idx) => {
     const P = S.pts; const n = P.length;
-    if (!S.closed || n < 20) return [Object.assign(S, { src: idx })];
+    if (n < 6) return [Object.assign(S, { src: idx })];
     const steps = P.map((p, k) => (k ? Math.hypot(p[0] - P[k - 1][0], p[1] - P[k - 1][1]) : 0));
     const med = steps.slice(1).sort((a, b) => a - b)[n >> 1] || 1;
     const cuts = [0]; steps.forEach((d, k) => { if (k && d > 4 * med + 2) cuts.push(k); });
@@ -790,7 +825,7 @@ export function lintGeometry() {
     const parts = [];
     for (let c = 0; c < cuts.length - 1; c++) {
       const pts = P.slice(cuts[c], cuts[c + 1]);
-      if (pts.length >= 8) parts.push(Object.assign({}, S, { pts, bb: bboxOf(pts), ax: null, key: null, src: idx, name: `${S.name} (parte ${c + 1} de ${cuts.length - 1})` }));
+      if (pts.length >= 3) parts.push(Object.assign({}, S, { pts, bb: bboxOf(pts), ax: null, key: null, src: idx, name: `${S.name} (parte ${c + 1} de ${cuts.length - 1})` }));
     }
     return parts.length > 1 ? parts : [Object.assign(S, { src: idx })];
   };
@@ -834,7 +869,7 @@ export function lintGeometry() {
           add(i, 'svg-geometry', 'warn', `${A.name} sai de ${B.name} em ${Math.round((1 - fr) * 100)}% do contorno, ${side}${loc}: o que está dentro tem de ficar dentro (entrar por uma ponta, como instrumento pela coroa ou lima além do ápice, é aceito)`);
           continue;
         }
-        if (instr && !tiny && nIn >= Math.max(8, 0.06 * A.pts.length) && bad.some((j) => !j.pastEnd && j.n >= 4)) {
+        if (instr && !tiny && nIn >= Math.max(8, 0.06 * A.pts.length) && bad.some((j) => !j.pastEnd && j.n >= Math.max(4, 0.1 * A.pts.length))) {
           add(i, 'svg-geometry', 'warn', `${A.name} atravessa ${B.name}: sai para um vão ou parede dentro da caixa de B (ex.: broca/lima passando da câmara para a furca)${loc} — um instrumento entra por uma ponta e para dentro`);
           continue;
         }

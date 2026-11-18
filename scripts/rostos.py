@@ -153,7 +153,7 @@ def eye_band(f):
         cy = (ay + by) / 2
         half = max(0.5 * iod, 0.2 * h) / 2 + 0.04 * h
         if iod >= 0.3 * w:  # de frente: acompanha os olhos
-            x0, x1 = min(ax, bx) - 0.45 * iod, max(ax, bx) + 0.45 * iod
+            x0, x1 = min(ax, bx) - 0.55 * iod, max(ax, bx) + 0.55 * iod
         else:  # virado/perfil: a largura toda do rosto
             x0, x1 = x + 0.04 * w, x + 0.96 * w
         x0, x1 = max(x0, x - 0.05 * w), min(x1, x + 1.05 * w)

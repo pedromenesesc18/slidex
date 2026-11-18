@@ -146,8 +146,14 @@ Slidex.scene('mundo', (api) => {
   // câmera (ela chega pronta); a coreografia espera o slide do mundo aparecer — senão ela roda
   // escondida atrás do slide opaco e, quando o mundo surge, "já aconteceu".
   let nomeVisto = null;
+  // Slide opaco sem data-shot: a câmera já vai para a tomada do PRÓXIMO slide que tem uma (chega
+  // pronta), sem repetir data-shot em todo slide opaco.
+  const proxima = (slide) => {
+    for (let n = slide.nextElementSibling; n; n = n.nextElementSibling) if (n.matches && n.matches('.sx-slide[data-shot]')) return n.dataset.shot;
+    return null;
+  };
   api.onSlide(({ slide, step, instant, opening }) => {
-    const nome = slide.dataset.shot || nomeTomada;
+    const nome = slide.dataset.shot || (slide.hasAttribute('data-world') ? null : proxima(slide)) || nomeTomada;
     nomeTomada = nome; tomada = TOMADAS[nome] || tomada;
     const visivel = slide.hasAttribute('data-world');
     if (!visivel) {                                                       // opaco: só a câmera voa
@@ -156,6 +162,7 @@ Slidex.scene('mundo', (api) => {
     }
     const entrando = nome !== nomeVisto;
     nomeVisto = nome;
+    if (opening) { camPos.set(...tomada.pos); camAt.set(...tomada.at); shift = tomada.shift; }   // abre já na tomada
     tweens = []; pendentes = [];
     Object.keys(PECAS).forEach((k) => { focoAlvo[k] = !tomada.foco || tomada.foco.includes(k) ? 1 : 0; });
     const todas = Object.keys(PECAS);

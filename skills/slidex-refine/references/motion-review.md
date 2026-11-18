@@ -367,7 +367,7 @@ Trocas de nível:
 |---|---|---|
 | Entradas `fade`, `rise`, `drop`, `left`, `right`, `zoom`, `pop`, `tilt`, `lock`, `grow`, `roll` | `transform`/`opacity` | Baratas |
 | `reveal`, `wipe`, antes/depois | `clip-path` | Aceitas |
-| `blur` (entrada) | `filter: blur(20px)` + escala | Cara em elemento grande; só em título ou objeto médio |
+| `blur` (entrada) | `filter: blur(16px)` + escala | Cara em elemento grande; só em título ou objeto médio |
 | `draw` | `stroke-dashoffset` (pintura) | Ok em SVG de diagrama; caro em SVG gigante com centenas de traços |
 | `tiles` | Uma animação por célula: `data-cols` 14 numa área 16:9 ≈ 112; 24 ≈ 330 | Muitos nós; prefira `data-cols` ≤ 16 em área grande |
 | `count` | Texto via `requestAnimationFrame` (thread principal) | Barato, mas engasga se a página estiver ocupada; use algarismos tabulares |
@@ -375,7 +375,7 @@ Trocas de nível:
 | Transição `fade`, `slide`, `cover`, morph | `opacity`/`transform` | Baratas |
 | Transição `cube` | 3D + `filter: brightness` nos dois slides | Médio |
 | Transição `zoom` | `blur(8px)` + escala + opacidade nos dois slides inteiros | Alto |
-| Transição `blur` | `blur(30px)` nos dois slides inteiros | O mais alto; acima do teto de 20 px |
+| Transição `blur` | `blur(16px)` nos dois slides inteiros | A mais cara das transições; use 1–2× por deck |
 | Transição `portal` | `blur(6px)` + escala no que sai, `clip-path` circular no que entra | Médio-alto |
 | Parallax (`data-depth`) | `transform` escrito por quadro (thread principal) com `will-change` | Médio; camadas 112% do slide |
 | Cena 3D | WebGL por quadro enquanto ativa; densidade de pixels até 2 | Alto; 1 por slide, geometria simples, sem sombras em tempo real |
