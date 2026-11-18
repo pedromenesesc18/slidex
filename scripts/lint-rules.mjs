@@ -44,9 +44,17 @@ export function lintDeck() {
   const visible = (el, cs) => cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05;
   const ownText = (el) => Array.from(el.childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ').trim();
   const words = (t) => (t.match(/[\p{L}\p{N}][\p{L}\p{N}'’.-]*/gu) || []).length;
+  // Text as the audience reads it: an odometer by its value (aria-label), not the 0–9 tape.
+  const readText = (el) => {
+    if (!el.querySelector || !el.querySelector('.sx-roll, [aria-hidden="true"]')) return el.textContent || '';
+    const c = el.cloneNode(true);
+    c.querySelectorAll('.sx-roll').forEach((r) => { r.textContent = r.getAttribute('aria-label') || ''; });
+    c.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
+    return c.textContent || '';
+  };
   const label = (el) => {
     const cls = typeof el.className === 'string' ? el.className.split(/\s+/).filter((c) => c && c !== 'sx-in').slice(0, 2).join('.') : '';
-    const t = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 44);
+    const t = readText(el).trim().replace(/\s+/g, ' ').slice(0, 44);
     return `<${el.tagName.toLowerCase()}${cls ? '.' + cls : ''}>${t ? ` “${t}”` : ''}`;
   };
   // Intentional exceptions: <html data-lint-ignore="marquee radial-halo"> or on a slide.
@@ -81,6 +89,8 @@ export function lintDeck() {
     slide.scrollIntoView({ block: 'start' });
     const sr = slide.getBoundingClientRect();
     const scs = getComputedStyle(slide);
+    // a step page of data-print="passos" repeats its slide: deck-wide counts skip it
+    const isCopy = slide.hasAttribute('data-print-clone');
     const els = Array.from(slide.querySelectorAll('*')).filter((el) => !el.closest('.sx-notes, svg, .katex, [aria-hidden="true"]'));
     let maxHeading = 0;
     let bodySize = 0;
@@ -106,7 +116,7 @@ export function lintDeck() {
         // Text the author wrote (data-autor on it or on an ancestor) is not "AI cadence":
         // the slop signals become info instead of pushing the agent to rewrite the author.
         const autor = !!el.closest('[data-autor]');
-        if (!autor) emDashes += (text.match(/—/g) || []).length;
+        if (!autor && !isCopy) emDashes += (text.match(/—/g) || []).length;
         const buzz = text.match(BUZZ);
         if (buzz) add(i, 'marketing-buzzword', 'slop', autor ? 'info' : 'warn', autor ? `“${buzz[0]}” é do autor (data-autor): mantido` : `jargão genérico (“${buzz[0]}”): diga o que a coisa faz, com número ou exemplo — se a palavra é do autor, marque data-autor`);
       }
@@ -293,6 +303,16 @@ export function lintDeck() {
       }
     }
 
+    // data-print-step="k" prints step k: what enters after k never reaches the PDF. Fine for a
+    // build that ends in a summary; text of the author hidden that way is lost content.
+    if (!slide.hasAttribute('data-print-clone') && slide.hasAttribute('data-print-step') && !slide.hasAttribute('data-print')) {
+      const lost = [...slide.querySelectorAll('.sx-print-hidden')].filter((h) => !h.closest('.sx-notes') && words((h.textContent || '').trim()) >= 1);
+      const autor = lost.filter((h) => h.closest('[data-autor]') || h.querySelector('[data-autor]'));
+      const show = (h) => `“${(h.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 50)}”`;
+      if (autor.length) add(i, 'print-step-hides-text', 'quality', 'warn', `data-print-step="${slide.dataset.printStep}" esconde no PDF texto do autor (data-autor) dos passos seguintes: ${autor.slice(0, 2).map(show).join('; ')} — imprima o último passo, use data-print="passos" (uma página por passo) ou leve a frase para o passo impresso`);
+      else if (lost.length) add(i, 'print-step-hides-text', 'quality', 'info', `data-print-step="${slide.dataset.printStep}" deixa fora do PDF: ${lost.slice(0, 2).map(show).join('; ')} — confira se é de propósito`);
+    }
+
     // Raster shown bigger than it is: px on the 1920×1080 slide ÷ natural px, as object-fit
     // scales it. Blurred on the projector and in the PDF.
     slide.querySelectorAll('img').forEach((im) => {
@@ -370,7 +390,7 @@ export function lintDeck() {
 
     // aphoristic cadence: "Não é X. É Y." / "X. Sem Y."
     const lead = slide.querySelector('.sx-display, .sx-title, .sx-lead');
-    if (lead && /(^|\.\s)(Não|Nem|Sem|Nada de|Not|No)\b[^.]{0,40}\.\s+[^.]{1,40}\.$/i.test(lead.textContent.trim())) aphorisms++;
+    if (lead && !isCopy && /(^|\.\s)(Não|Nem|Sem|Nada de|Not|No)\b[^.]{0,40}\.\s+[^.]{1,40}\.$/i.test(readText(lead).trim())) aphorisms++;
   });
 
   // deck-level
@@ -380,13 +400,14 @@ export function lintDeck() {
   if (bad.length) pushDeck({ level: 'warn', rule: 'overused-font', category: 'slop', msg: `fonte batida: ${bad.map((f) => fontsSeen.get(f)).join(', ')} — escolha uma face com personalidade` });
   const families = used.filter((f) => !/mono|math|katex|ui-|system/.test(f));
   if (families.length > 3) pushDeck({ level: 'warn', rule: 'too-many-families', category: 'quality', msg: `${families.length} famílias tipográficas (${families.join(', ')}) — use no máximo 2 + mono` });
-  const bgs = slides.map((s) => hsl(rgba(getComputedStyle(s).backgroundColor)));
+  const originals = slides.filter((s) => !s.hasAttribute('data-print-clone'));
+  const bgs = originals.map((s) => hsl(rgba(getComputedStyle(s).backgroundColor)));
   const cream = bgs.filter(([h, s, l]) => h >= 28 && h <= 60 && s >= 0.15 && l >= 0.86 && l <= 0.97).length;
-  if (cream >= Math.max(2, slides.length / 3)) pushDeck({ level: 'warn', rule: 'cream-palette', category: 'slop', msg: `${cream} slides com fundo creme/bege — o “tom de bom gosto” padrão de IA` });
+  if (cream >= Math.max(2, originals.length / 3)) pushDeck({ level: 'warn', rule: 'cream-palette', category: 'slop', msg: `${cream} slides com fundo creme/bege — o “tom de bom gosto” padrão de IA` });
   if (emDashes >= 8) pushDeck({ level: 'info', rule: 'em-dash-overuse', category: 'slop', msg: `${emDashes} travessões (—) no texto visível fora de [data-autor] — cadência de IA; troque por ponto, vírgula ou dois-pontos (texto do autor: marque data-autor)` });
   if (aphorisms >= 3) pushDeck({ level: 'info', rule: 'aphoristic-cadence', category: 'slop', msg: `${aphorisms} títulos no molde “Não é X. É Y.” — varie a construção` });
-  const chapterless = slides.length >= 12 && !document.querySelector('[data-chapter]');
-  if (chapterless) pushDeck({ level: 'info', rule: 'wayfinding', category: 'quality', msg: `${slides.length} slides sem capítulos — marque aberturas de seção com data-chapter` });
+  const chapterless = originals.length >= 12 && !document.querySelector('[data-chapter]');
+  if (chapterless) pushDeck({ level: 'info', rule: 'wayfinding', category: 'quality', msg: `${originals.length} slides sem capítulos — marque aberturas de seção com data-chapter` });
 
   window.scrollTo(0, 0);
   return { slides: out, deck };
@@ -409,7 +430,14 @@ export function lintPixels() {
     if (!out[i].some((x) => x.msg === msg)) out[i].push({ level, rule, category: 'quality', type: rule, msg });
   };
   const label = (el) => {
-    const t = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 44);
+    let txt = el.textContent || '';
+    if (el.querySelector('.sx-roll, [aria-hidden="true"]')) {
+      const c = el.cloneNode(true);
+      c.querySelectorAll('.sx-roll').forEach((r) => { r.textContent = r.getAttribute('aria-label') || ''; });
+      c.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
+      txt = c.textContent || '';
+    }
+    const t = txt.trim().replace(/\s+/g, ' ').slice(0, 44);
     return `<${el.tagName.toLowerCase()}>${t ? ` “${t}”` : ''}`;
   };
   const W = 480; const H = 270;   // analysis grid: 1 cell = 4×4 px of the 1920×1080 slide
@@ -426,69 +454,114 @@ export function lintPixels() {
   };
 
   slides.forEach((slide, i) => {
-    // 1. Text over the 3D object / object cut at the slide edge (persistent world).
+    // 1. Text over the 3D object / object cut at the slide edge (persistent world). The printed
+    // still (img.sx-world-shot) and, when the engine stages them, one hidden QA still per step
+    // (img.sx-world-qa[data-step="k"]) and per extreme pose of the live camera (data-pose): roots
+    // cut at step 0–3, or a title the object only reaches while orbiting, are caught too. At step
+    // k only text revealed by then (step groups ≤ k) counts.
     const shot = slide.querySelector('img.sx-world-shot');
     if (shot && shot.complete && shot.naturalWidth) {
-      ctx.clearRect(0, 0, W, H);
-      ctx.drawImage(shot._qaMask || shot, 0, 0, W, H);   // mask without userData.fundo objects
-      const d = ctx.getImageData(0, 0, W, H).data;
-      let opaque = 0;
-      for (let k = 3; k < d.length; k += 4) if (d[k] > 242) opaque++;
-      const mask = new Uint8Array(W * H);
-      if (opaque > W * H * 0.97) {
-        // The scene paints its own background: object = differs from the border's median color.
-        const border = [];
-        for (let x = 0; x < W; x += 4) { border.push(x * 4, ((H - 1) * W + x) * 4); }
-        const med = [0, 1, 2].map((c) => { const v = border.map((o) => d[o + c]).sort((a, b) => a - b); return v[v.length >> 1]; });
-        for (let p = 0; p < W * H; p++) {
-          const o = p * 4;
-          mask[p] = Math.abs(d[o] - med[0]) + Math.abs(d[o + 1] - med[1]) + Math.abs(d[o + 2] - med[2]) > 60 ? 1 : 0;
-        }
-      } else for (let p = 0; p < W * H; p++) mask[p] = d[p * 4 + 3] > 90 ? 1 : 0;
+      const stills = [{ img: shot, k: null, pose: null }];
+      slide.querySelectorAll('img.sx-world-qa').forEach((q) => {
+        if (q.complete && q.naturalWidth) stills.push({ img: q, k: Number(q.dataset.step), pose: q.dataset.pose || null });
+      });
+      // step group of an element, as the engine numbers them (explicit numbers, then loose ones)
+      const stepEls = [...slide.querySelectorAll('[data-step]:not(.sx-world-qa)')];
+      const explicit = stepEls.map((e) => e.dataset.step).filter((v) => v !== '' && !isNaN(Number(v)));
+      let auto = explicit.length ? Math.max(...explicit.map(Number)) : 0;
+      const order = new Map();
+      stepEls.forEach((e) => { const v = e.dataset.step; order.set(e, v !== '' && !isNaN(Number(v)) ? Number(v) : ++auto); });
+      const nums = [...new Set(order.values())].sort((x, y) => x - y);
+      const groupOf = (el) => { const h = el.closest('[data-step]'); return h && slide.contains(h) ? nums.indexOf(order.get(h)) + 1 : 0; };
+      const where = (st) => (st.k === null ? 'na tomada impressa' : st.pose ? `ao vivo, no passo ${st.k} com a câmera no extremo do giro (${st.pose})` : `no passo ${st.k}`);
 
       const sr = slide.getBoundingClientRect();
       const fx = W / sr.width; const fy = H / sr.height;
-      Array.from(slide.querySelectorAll('h1, h2, h3, h4, p, li, figcaption, blockquote, .sx-display, .sx-title, .sx-kicker, .sx-stat, span, strong, em, small, a, label, dt, dd'))
+      const texts = Array.from(slide.querySelectorAll('h1, h2, h3, h4, p, li, figcaption, blockquote, .sx-display, .sx-title, .sx-kicker, .sx-stat, span, strong, em, small, a, label, dt, dd'))
         .filter((el) => !el.closest('.sx-notes, svg, [aria-hidden="true"], [data-on-world]'))
         .filter((el) => Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim()))
-        .forEach((el) => {
+        .map((el) => {
           const cs = getComputedStyle(el);
-          if (cs.visibility === 'hidden' || Number(cs.opacity) < 0.05 || opaqueBg(el, slide)) return;
+          if (Number(cs.opacity) < 0.05 || opaqueBg(el, slide)) return null;
+          // hidden only because the PDF prints an earlier step: still shown live at later steps
+          const printHidden = !!el.closest('.sx-print-hidden');
+          if (cs.visibility === 'hidden' && !printHidden) return null;
           const range = document.createRange(); range.selectNodeContents(el);
+          return { el, g: groupOf(el), printHidden, rects: Array.from(range.getClientRects()) };
+        }).filter(Boolean);
+      const occl = new Map();     // el → [{ where, pct }]
+      const edgeHits = [];
+
+      stills.forEach((st) => {
+        ctx.clearRect(0, 0, W, H);
+        ctx.drawImage(st.img._qaMask || st.img, 0, 0, W, H);   // mask without userData.fundo objects
+        const d = ctx.getImageData(0, 0, W, H).data;
+        let opaque = 0;
+        for (let k = 3; k < d.length; k += 4) if (d[k] > 242) opaque++;
+        const mask = new Uint8Array(W * H);
+        if (opaque > W * H * 0.97) {
+          // The scene paints its own background: object = differs from the border's median color.
+          const border = [];
+          for (let x = 0; x < W; x += 4) { border.push(x * 4, ((H - 1) * W + x) * 4); }
+          const med = [0, 1, 2].map((c) => { const v = border.map((o) => d[o + c]).sort((a, b) => a - b); return v[v.length >> 1]; });
+          for (let p = 0; p < W * H; p++) {
+            const o = p * 4;
+            mask[p] = Math.abs(d[o] - med[0]) + Math.abs(d[o + 1] - med[1]) + Math.abs(d[o + 2] - med[2]) > 60 ? 1 : 0;
+          }
+        } else for (let p = 0; p < W * H; p++) mask[p] = d[p * 4 + 3] > 90 ? 1 : 0;
+
+        texts.forEach((t) => {
+          if (st.k === null ? t.printHidden : t.g > st.k) return;
           let hit = 0; let area = 0;
-          Array.from(range.getClientRects()).forEach((r) => {
+          t.rects.forEach((r) => {
             const x0 = Math.max(0, Math.floor((r.left - sr.left) * fx)); const x1 = Math.min(W, Math.ceil((r.right - sr.left) * fx));
             const y0 = Math.max(0, Math.floor((r.top - sr.top) * fy)); const y1 = Math.min(H, Math.ceil((r.bottom - sr.top) * fy));
             for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { area++; hit += mask[y * W + x]; }
           });
           if (area > 20 && hit / area > 0.1) {
-            add(i, 'world-occlusion', 'warn', `texto sobre o objeto 3D (${Math.round((hit / area) * 100)}% da linha): ${label(el)} — afaste com o shift da tomada, mude a coluna, ou ponha o texto numa placa (fundo opaco)`);
+            if (!occl.has(t.el)) occl.set(t.el, []);
+            occl.get(t.el).push({ where: where(st), pct: Math.round((hit / area) * 100), printed: st.k === null });
           }
         });
 
-      // Object touching an edge: a run of object pixels on the border that is not the whole
-      // edge (a floor/backdrop spanning the edge is intentional).
-      const edges = {
-        topo: (t) => mask[t], base: (t) => mask[(H - 1) * W + t],
-        esquerda: (t) => mask[t * W], direita: (t) => mask[t * W + W - 1],
-      };
-      const touched = [];
-      Object.entries(edges).forEach(([name, at]) => {
-        const len = name === 'topo' || name === 'base' ? W : H;
-        let on = 0;
-        for (let t = 0; t < len; t++) on += at(t);
-        const frac = on / len;
-        if (frac > 0.04 && frac < 0.85) touched.push(`${name} ${Math.round(frac * 100)}%`);
+        // Object touching an edge: a run of object pixels on the border that is not the whole
+        // edge (a floor/backdrop spanning the edge is intentional).
+        const edges = {
+          topo: (t) => mask[t], base: (t) => mask[(H - 1) * W + t],
+          esquerda: (t) => mask[t * W], direita: (t) => mask[t * W + W - 1],
+        };
+        const touched = [];
+        Object.entries(edges).forEach(([name, at]) => {
+          const len = name === 'topo' || name === 'base' ? W : H;
+          let on = 0;
+          for (let t = 0; t < len; t++) on += at(t);
+          const frac = on / len;
+          if (frac > 0.04 && frac < 0.85) touched.push(`${name} ${Math.round(frac * 100)}%`);
+        });
+        let cover = 0; for (let p = 0; p < W * H; p++) cover += mask[p];
+        cover /= W * H;
+        if (touched.length) {
+          // A close-up (object fills the frame, or bleeds on 2+ sides) or a floor at the base is
+          // framing; an object mostly in frame that loses one side is an accident (the crown cut
+          // at the top in a wide shot).
+          const accident = touched.length === 1 && !touched[0].startsWith('base') && cover < 0.35;
+          edgeHits.push({ st, accident, touched, cover });
+        }
       });
-      let cover = 0; for (let p = 0; p < W * H; p++) cover += mask[p];
-      cover /= W * H;
-      if (touched.length) {
-        // A close-up (object fills the frame, or bleeds on 2+ sides) or a floor at the base is
-        // framing; an object mostly in frame that loses one side is an accident (the crown cut
-        // at the top in a wide shot).
-        const accident = touched.length === 1 && !touched[0].startsWith('base') && cover < 0.35;
-        add(i, 'world-edge', accident ? 'warn' : 'info', `objeto 3D toca a borda (${touched.join(', ')}; ocupa ${Math.round(cover * 100)}% do quadro) na tomada "${slide.dataset.shot || '?'}": ${accident ? 'parece cortado sem querer — afaste a câmera ou aumente o shift' : 'enquadramento fechado; confira se o corte é intencional'} (isenção: data-lint-ignore="world-edge")`);
-      }
+
+      occl.forEach((list, el) => {
+        const ws = list.map((x) => x.where);
+        const worst = Math.max(...list.map((x) => x.pct));
+        add(i, 'world-occlusion', 'warn', `texto sobre o objeto 3D (${worst}% da linha) ${ws.length > 3 ? `${ws.slice(0, 3).join('; ')} e em mais ${ws.length - 3}` : ws.join('; ')}: ${label(el)} — afaste com o shift da tomada (ou dessa etapa), mude a coluna, ou ponha o texto numa placa (fundo opaco)`);
+      });
+      // one message per verdict (accident / framing), with the stills where it happens
+      [true, false].forEach((acc) => {
+        const hs = edgeHits.filter((h) => h.accident === acc);
+        if (!hs.length) return;
+        const h0 = hs.find((h) => h.st.k === null) || hs[0];
+        const ws = hs.map((h) => where(h.st));
+        add(i, 'world-edge', acc ? 'warn' : 'info', `objeto 3D toca a borda (${h0.touched.join(', ')}; ocupa ${Math.round(h0.cover * 100)}% do quadro) na tomada "${slide.dataset.shot || '?'}", ${ws.length > 3 ? `${ws.slice(0, 3).join('; ')} e em mais ${ws.length - 3}` : ws.join('; ')}: ${acc ? 'parece cortado sem querer — afaste a câmera ou aumente o shift' : 'enquadramento fechado; confira se o corte é intencional'} (isenção: data-lint-ignore="world-edge")`);
+      });
     }
 
     // 2. Text drawn on canvases (simulations): size in slide pixels.
@@ -503,17 +576,20 @@ export function lintPixels() {
 
   // 3. Cinematic density: "uau" slides per section, and heavy slides in a row.
   const heavySel = '[data-scene], canvas, .sx-parallax, [data-scrub], .sx-hero-type, .sx-before-after, .sx-swap, [data-anim="tiles"], [data-camera], video[data-chapters], .sx-carousel';
+  // Pages that data-print="passos" adds (one per step) are copies of one slide, not slides.
+  const live = slides.map((s, i) => i).filter((i) => !slides[i].hasAttribute('data-print-clone'));
   const heavy = slides.map((s) => {
     const why = [];
     const own = s.querySelector(heavySel);
     if (own) why.push(own.matches('canvas') ? 'canvas' : own.tagName === 'VIDEO' ? 'vídeo' : (own.className && typeof own.className === 'string' ? own.className.split(' ')[0] : '') || [...own.attributes].map((a) => a.name).find((n) => n.startsWith('data-')) || own.tagName.toLowerCase());
     if (/portal|cube/.test(s.dataset.transition || '')) why.push(`transição ${s.dataset.transition}`);
-    if (s.hasAttribute('data-world') && s.querySelector('[data-step]')) why.push('mundo 3D com passos');
+    if (s.hasAttribute('data-world') && s.querySelector('[data-step]:not(.sx-world-qa)')) why.push('mundo 3D com passos');
     return why;
   });
   let section = 0; let start = 0; const sections = [];
-  slides.forEach((s, i) => {
-    if (i && (s.hasAttribute('data-chapter') || s.classList.contains('sx-bg-accent'))) { section++; start = i; }
+  live.forEach((i, n) => {
+    const s = slides[i];
+    if (n && (s.hasAttribute('data-chapter') || s.classList.contains('sx-bg-accent'))) { section++; start = i; }
     (sections[section] = sections[section] || { start, list: [] }).list.push(i);
   });
   sections.forEach((sec) => {
@@ -523,7 +599,7 @@ export function lintPixels() {
     }
   });
   let run = [];
-  slides.forEach((s, i) => {
+  live.forEach((i) => {
     if (heavy[i].length) run.push(i); else run = [];
     if (run.length === 3 || run.length === 4) add(i, 'cinematic-density', run.length === 4 ? 'warn' : 'info', `${run.length} slides pesados seguidos (${run.map((k) => `${k + 1}: ${heavy[k].join(' + ')}`).join(' · ')}): dê um respiro entre eles`);
   });

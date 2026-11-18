@@ -58,20 +58,26 @@ const report = await page.evaluate(() => {
     const [l1, l2] = [lum(a), lum(b)].sort((x, y) => y - x);
     return (l1 + 0.05) / (l2 + 0.05);
   };
+  // The solid surface behind the text, and the opacity the text gets on top of it: opacity of
+  // the element and of every ancestor below that surface (a group faded to 0.35 fades its text).
   const effectiveBg = (el) => {
     let node = el;
+    let alpha = 1;
     while (node && node !== document.documentElement) {
       const cs = getComputedStyle(node);
       if (cs.backgroundImage && cs.backgroundImage !== 'none' && !node.classList.contains('sx-mark')) return null;
       const c = rgba(cs.backgroundColor);
-      if (c[3] > 0.85) return c;
+      if (c[3] > 0.85) return { bg: c, alpha };
+      alpha *= Number(cs.opacity);
       node = node.parentElement;
     }
     return null;
   };
   const label = (el) => {
     const cls = typeof el.className === 'string' ? el.className.split(/\s+/).filter((c) => c && !c.startsWith('sx-in')).slice(0, 2).join('.') : '';
-    const txt = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 50);
+    let raw = el.textContent || '';
+    if (el.querySelector('.sx-roll')) { const c = el.cloneNode(true); c.querySelectorAll('.sx-roll').forEach((r) => { r.textContent = r.getAttribute('aria-label') || ''; }); raw = c.textContent || ''; }
+    const txt = raw.trim().replace(/\s+/g, ' ').slice(0, 50);
     return `<${el.tagName.toLowerCase()}${cls ? '.' + cls : ''}>${txt ? ` “${txt}”` : ''}`;
   };
 
@@ -121,14 +127,26 @@ const report = await page.evaluate(() => {
         const size = parseFloat(cs.fontSize);
         if (size < 20) issues.push({ level: 'warn', type: 'tiny-text', msg: `fonte ${size}px pequena para projeção (mín. 20px em rótulos, 22px em legendas): ${label(el)}` });
         const fg = rgba(cs.color);
-        if (fg[3] > 0.5 && !el.closest('.sx-gradient-text')) {
-          const bg = effectiveBg(el);
-          if (bg) {
-            const ratio = contrast(fg, bg);
+        if (fg[3] > 0.1 && !el.closest('.sx-gradient-text')) {
+          const eb = effectiveBg(el);
+          // below 0.05 it is "hidden at rest" (another check), not low contrast
+          const a = eb ? eb.alpha * fg[3] : 0;
+          if (eb && a >= 0.05) {
+            const bg = eb.bg;
+            const seen = [0, 1, 2].map((k) => bg[k] + (fg[k] - bg[k]) * a);
+            const ratio = contrast(seen, bg);
             const large = size >= 36 || (size >= 28 && Number(cs.fontWeight) >= 600);
             if (ratio < (large ? 3 : 4.5)) {
-              issues.push({ level: 'warn', type: 'contrast', msg: `contraste ${ratio.toFixed(2)}:1 baixo: ${label(el)}` });
+              const faded = eb.alpha < 0.95 ? ` (esmaecido: opacidade efetiva ${eb.alpha.toFixed(2).replace('.', ',')}; sem ela ${contrast(fg, bg).toFixed(2)}:1) — no PDF e na sala fica ilegível: suba a opacidade do estado final ou use data-print-step` : '';
+              issues.push({ level: faded && slide.hasAttribute('data-print-clone') ? 'info' : 'warn', type: 'contrast', msg: `contraste ${ratio.toFixed(2)}:1 baixo: ${label(el)}${faded}` });
             }
+          } else if (!eb) {
+            // Over an image or gradient the contrast is not measured, but text faded to less than
+            // half is weak on any background (a dimmed group left in the final state, in the PDF).
+            let op = fg[3];
+            for (let n = el; n && n !== slide; n = n.parentElement) op *= Number(getComputedStyle(n).opacity);
+            // On a step page of data-print="passos" the dimmed group is the spotlight of that step.
+            if (op >= 0.05 && op < 0.5) issues.push({ level: slide.hasAttribute('data-print-clone') ? 'info' : 'warn', type: 'contrast', msg: `texto esmaecido no estado final (opacidade efetiva ${op.toFixed(2).replace('.', ',')}): ${label(el)} — no PDF e na sala fica ilegível: suba a opacidade do estado final ou use data-print-step` });
           }
         }
       }
@@ -170,9 +188,10 @@ const report = await page.evaluate(() => {
 // Design lint (Impeccable-style anti-patterns + typographic quality), on the rendered deck.
 const lint = await page.evaluate(lintDeck);
 report.forEach((r, i) => { r.issues.push(...(lint.slides[i] || [])); });
-// What is drawn, not laid out: 3D world stills (text over the object, object cut at the edge),
-// text drawn on canvases, and cinematic density.
-await page.evaluate(() => Promise.all([...document.querySelectorAll('img.sx-world-shot')].map((im) => {
+// What is drawn, not laid out: 3D world stills (text over the object, object cut at the edge) —
+// the printed one and the engine's per-step / per-pose QA stills —, text drawn on canvases, and
+// cinematic density.
+await page.evaluate(() => Promise.all([...document.querySelectorAll('img.sx-world-shot, img.sx-world-qa')].map((im) => {
   const jobs = [im.decode().catch(() => null)];
   if (im.dataset.qaMask) { const m = new Image(); m.src = im.dataset.qaMask; im._qaMask = m; jobs.push(m.decode().catch(() => null)); }
   return Promise.all(jobs);
