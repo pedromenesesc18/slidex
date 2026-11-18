@@ -66,12 +66,18 @@ except ImportError:  # tipo, grade diagonal e colagem dependem de numpy
     np = None
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import deteccoes  # noqa: E402  (módulo ao lado: tabela, cursor, banco torto, duplicata fina, texto invisível)
 import rostos  # noqa: E402  (módulo ao lado: detecção de rostos compartilhada com blur-region.py)
 
 TESSERACT = shutil.which('tesseract')
+OCR_LANG = deteccoes.ocr_lang()  # 'por+eng' com tesseract-ocr-por; senão 'eng'
+# variantes de apoio (giradas, realce) com um modelo só: duas línguas custam ~60 % a mais
+OCR_LANG_FAST = 'por' if OCR_LANG and 'por' in OCR_LANG else OCR_LANG
+EXTRA_ROTS = ('hp', 'hp-40', 'w')  # variantes só para marca, crédito e logotipo (não para paciente)
 LATTICE_LABEL = 'grade diagonal (padrão Canva/banco de imagens)'
 MIN_CHECK_SIDE = 64  # abaixo disso nenhuma checagem roda
 CHECK_SIDE = 120     # lado menor mínimo para OCR, grade e colagem (rostos: MIN_CHECK_SIDE)
+VISIVEL_MIN = 0.97   # o slide mostra menos que isso → grava <nome>-slide (crédito some em 8 % escondidos)
 
 
 def _fold(t):
@@ -112,8 +118,20 @@ BRANDS = [
     'schuler', 'easy', 'bassi', 'tdv', 'medicnrg', 'eighteeth', 'meta biomed', 'denjoy', 'sanders',
     'orodeka', 'kulzer', 'voco', 'gc ', '3m', 'espe', 'hu-friedy', 'hufriedy', 'airtech',
     'odonto imagem', 'multi face', 'faceimagem', 'espeo', 'spin', 'coltene', 'vista dental',
+    'ribbond', 'interlig', 'dfl', 'solla', 'driller', 'azdent', 'cicada', 'bio-c', 'mtn', 'tdk',
+    'google', 'instagram', 'youtube', 'pinterest',  # tela de busca/rede social: captura de tela
 ]
 BRAND_RE = re.compile(r'\b(?:' + '|'.join(re.escape(b.strip()) for b in BRANDS) + r')\b', re.I)
+# crédito de pessoa ou instituição (texto original, com maiúsculas)
+UP, LOW = 'A-ZÀ-Ý', 'a-zà-ÿ'
+PERSON_RE = re.compile(rf'\b(?:Dra?|Profa?|Profª)\.?\s+[{UP}][{LOW}]+(?:\s+(?:d[aeo]s?\s+)?[{UP}][{LOW}]+)*')
+INSTITUTION_RE = re.compile('|'.join([
+    r'\bdepartamento de\b', r'\bfaculdade de\b', r'\buniversi(?:dade|ty)\b', r'\bpuc\b', r'\busp\b',
+    r'\bunesp\b', r'\bunicamp\b', r'\bunifesp\b', r'\buf[a-z]{2,3}\b', r'\bhospital\b', r'\binstitut[oe]\b',
+]))
+CLINIC_RE = re.compile(rf'\b[{UP}][{LOW}]+\s+(?:Odontologia|Odonto|Clínica|Clinica|Dental|Education|Academy|Academia)\b'
+                       rf'|\b(?:Cl[ií]nica|Instituto|Academia)\s+[{UP}][{LOW}]+')
+NAME_RE = re.compile(rf'^[{UP}][{LOW}]{{2,}}(?:\s+[{UP}][{LOW}]{{2,}}){{1,2}}$')  # Marcel Caetano
 
 
 FONT_CANDIDATES = [  # fonte com acentos; a padrão do Pillow não tem "á", "ç", "×"
@@ -413,19 +431,35 @@ def diagonal_lattice(im):
 
 # ---------------------------------------------------------------- OCR (palavras com caixa)
 
-def _tesseract_tsv(img, psm='11'):
+def _tesseract_tsv(img, psm='11', lang=None):
     b = io.BytesIO()
     img.save(b, 'PNG')
     env = dict(os.environ, OMP_THREAD_LIMIT='1')
-    r = subprocess.run([TESSERACT, 'stdin', 'stdout', '--psm', psm, 'tsv'], input=b.getvalue(),
+    lang = lang or OCR_LANG
+    lang = ['-l', lang] if lang else []
+    r = subprocess.run([TESSERACT, 'stdin', 'stdout', '--psm', psm] + lang + ['tsv'], input=b.getvalue(),
                        capture_output=True, env=env)
     return r.stdout.decode('utf-8', 'replace')
 
 
-def ocr_lines(im):
-    """Linhas lidas pelo OCR: [{'text', 'conf', 'box': [x0, y0, x1, y1] na imagem, 'h', 'rot'}].
+def _highpass(g, radius, gain):
+    """Realce local (imagem − desfoque): texto translúcido sobre foto (marca d'água de banco,
+    logotipo de curso a 20 % de opacidade) vira traço legível."""
+    from PIL import ImageFilter
+    bl = g.filter(ImageFilter.GaussianBlur(radius))
+    d = np.asarray(g, dtype=np.float32) - np.asarray(bl, dtype=np.float32)
+    return Image.fromarray(np.clip(d * gain + 128, 0, 255).astype('uint8'))
+
+
+def ocr_lines(im, extra=True):
+    """Linhas lidas pelo OCR: [{'text', 'conf', 'box': [x0, y0, x1, y1] na imagem, 'h', 'rot',
+    'words': [(palavra, conf)], 'wboxes': [[x0, y0, x1, y1]]}].
     Variantes: cinza 0° (invertida se a imagem é escura: texto claro sobre radiografia),
-    ±90° (créditos verticais) e saturação (texto colorido sobre radiografia)."""
+    ±90° (créditos verticais) e saturação (texto colorido sobre radiografia). Com extra=True,
+    também (rot em EXTRA_ROTS, usadas só para marca d'água, crédito e logotipo):
+    'hp' = realce local (texto translúcido: logotipo de curso sobre a foto), 'hp-40' = realce
+    girado 40° (marca d'água de banco em diagonal) e 'w' = só os pixels quase brancos (texto
+    branco sobre foto clara: "Departamento de Odontologia PUC Minas")."""
     rgb = flatten(im)
     W0, H0 = rgb.size
     s = min(2.0, 1600 / max(rgb.size))
@@ -443,18 +477,41 @@ def ocr_lines(im):
         sat = a.max(-1) - a.min(-1)
         if (sat > 80).mean() < 0.5:
             variants.append((Image.fromarray((255 - np.clip(sat * 2, 0, 255)).astype('uint8')), 's'))
+        if extra:
+            g0 = rgb.convert('L')
+            variants.append((_highpass(g0, 6 * max(s, 1), 4), 'hp'))
+            g40 = scaled(g0, 1100 / max(g0.size), Image.BILINEAR)  # letra de marca d'água é grande
+            hp40 = ImageOps.invert(_highpass(g40, 8 * g40.width / W0, 6)).rotate(-40, expand=True, fillcolor=127)
+            variants.append((hp40, 'hp-40'))
+            white = a.min(-1) > 225
+            if 0.004 <= white.mean() <= 0.15:  # pouco branco: letreiro sobre a foto, não fundo
+                variants.append((Image.fromarray(np.where(white, 0, 255).astype('uint8')), 'w'))
+
+    R40 = math.radians(40)
+    W40 = H40 = w40 = h40 = 1
+    for img_, rot_ in variants:
+        if rot_ == 'hp-40':
+            W40, H40 = img_.size
+            w40, h40 = g40.size
 
     def back(x, y, rot):  # ponto na variante → ponto na imagem original
         if rot == 90:      # rotate(90) é anti-horário: (x, y) → (y, W-1-x)
             x, y = W - 1 - y, x
         elif rot == -90:   # horário: (x, y) → (H-1-y, x)
             x, y = y, H - 1 - x
+        elif rot == 'hp-40':  # rotate(-40, expand) é horário, centrado: desfaz o giro
+            dx, dy = x - W40 / 2, y - H40 / 2
+            k40 = W0 / w40  # a variante foi reduzida para w40 px de largura
+            x = (dx * math.cos(R40) + dy * math.sin(R40) + w40 / 2) * k40
+            y = (-dx * math.sin(R40) + dy * math.cos(R40) + h40 / 2) * k40
+            return x, y
         return x / s, y / s
 
     out = []
     for img, rot in variants:
         lines = {}
-        for row in _tesseract_tsv(img, '11' if rot != 's' else '6').splitlines()[1:]:
+        lang = OCR_LANG if rot in (0, 'w') else OCR_LANG_FAST
+        for row in _tesseract_tsv(img, '6' if rot == 's' else '11', lang).splitlines()[1:]:
             c = row.split('\t')
             if len(c) < 12 or not c[11].strip():
                 continue
@@ -479,7 +536,8 @@ def ocr_lines(im):
                         'box': [max(0, int(min(b[0] for b in bx))), max(0, int(min(b[1] for b in bx))),
                                 min(W0, int(math.ceil(max(b[2] for b in bx)))),
                                 min(H0, int(math.ceil(max(b[3] for b in bx))))],
-                        'h': max(ln['hs']) / s, 'rot': rot, 'words': list(zip(ln['words'], ln['confs']))})
+                        'h': max(ln['hs']) / s, 'rot': rot, 'words': list(zip(ln['words'], ln['confs'])),
+                        'wboxes': [[int(b[0]), int(b[1]), int(math.ceil(b[2])), int(math.ceil(b[3]))] for b in bx]})
     return out
 
 
@@ -546,47 +604,102 @@ def _plain_bg(im):
     return float(np.bincount(k.ravel()).max() / k.size)
 
 
+def _overlap(a, b):
+    ix = max(0, min(a[2], b[2]) - max(a[0], b[0]))
+    iy = max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    return ix * iy / max(1, min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1])))
+
+
 def text_alerts(im, lines, tipo='foto'):
     """Classifica o texto lido: dados de paciente, banco (marca d'água), crédito, logotipo,
-    texto denso. Devolve um dicionário com as chaves encontradas."""
+    texto denso. Devolve um dicionário com as chaves encontradas. Dado de paciente, data e
+    texto denso usam só as variantes de leitura normais; marca, crédito e logotipo usam
+    também as de realce (EXTRA_ROTS)."""
     out = {}
-    words = _clean_words(lines)
+    base = [ln for ln in lines if ln['rot'] not in EXTRA_ROTS]
+    words = _clean_words(base)
     dense = len(words) >= 30
     if dense:
         out['texto_denso'] = len(words)
-    bands, found, raw = _patient_boxes(lines, im.size)
+    bands, found, raw = _patient_boxes(base, im.size)
     if bands:
         out['dados_paciente'] = {'caixas': bands, 'linhas': raw, 'lido': found[:8]}
     else:  # data solta (exame? nascimento?): não é marca d'água; confira o que está ao lado
-        dates = [m.group(0) for ln in lines for m in DATE_RE.finditer(ln['text'])]
+        dates = [m.group(0) for ln in base for m in DATE_RE.finditer(ln['text'])]
         if dates:
             out['data'] = list(dict.fromkeys(dates))[:4]
-    stock, credit, logo = [], [], []
+    stock, credit, logo, cboxes = [], [], [], []
+
+    def cred(text, ln):
+        credit.append(text)
+        cboxes.append(ln['box'])
+
     for ln in lines:
         t = ln['text']
         if ln['conf'] < 45:
             continue
+        ft = _fold(t)
         for m in STOCK_RE.finditer(t):
             stock.append(m.group(0))
         for m in CREDIT_RE.finditer(t):
             if dense and m.group(0).startswith('©'):
                 continue  # tela/página: ícones viram "©" no OCR
-            credit.append(m.group(0).strip())
+            cred(m.group(0).strip(), ln)
         if not dense and not bands:
             for m in SITE_RE.finditer(t):
-                credit.append(m.group(0))
+                cred(m.group(0), ln)
+            if ln['conf'] >= 60:
+                for m in PERSON_RE.finditer(t):  # Dr. Tiago Dedé Rosés
+                    cred(m.group(0), ln)
+                for m in INSTITUTION_RE.finditer(ft):  # Departamento de Odontologia PUC Minas
+                    cred(t.strip()[:50], ln)
+                    break
+                for m in CLINIC_RE.finditer(t):  # Danti Odontologia, Fabio Hirata Education
+                    cred(m.group(0), ln)
         if ln['rot'] in (90, -90) and ln['conf'] >= 70:  # nome na vertical, na borda: crédito
             letters = re.sub(r'[^A-Za-zÀ-ÿ ]', '', t).split()
-            if 2 <= len(letters) <= 4 and all(w[0].isupper() and len(w) >= 2 for w in letters):
-                credit.append(' '.join(letters))
+            if 2 <= len(letters) <= 4 and all(w[0].isupper() and len(w) >= 3 for w in letters):
+                cred(' '.join(letters), ln)
         for m in BRAND_RE.finditer(t):
             logo.append(m.group(0))
         m = re.search(r'([A-Z][A-Za-z-]{2,})\s?[®™]', t)  # Marca®
         if m and ln['conf'] >= 60:  # ® solto: o OCR lê pontos e círculos como ®
             logo.append(m.group(0))
+    # banco lido torto (marca em diagonal, translúcida): "depositehotos", "Sepositphstos"
+    stock += deteccoes.banco_aproximado([w for ln in lines for w, _ in ln['words']])
+    if not dense and not bands:
+        # o mesmo nome em 2+ lugares da imagem: assinatura do autor da foto (Marcel Caetano ×5)
+        names = {}
+        for ln in lines:
+            t = re.sub(r'[^A-Za-zÀ-ÿ ]', '', ln['text']).strip()
+            if ln['conf'] >= 75 and NAME_RE.match(t):
+                spots = names.setdefault(t, [])
+                if all(_overlap(ln['box'], b) < 0.3 for b in spots):
+                    spots.append(ln['box'])
+        for t, spots in names.items():
+            if len(spots) >= 2:
+                cred(f'{t} (×{len(spots)})', {'box': spots[0]})
+                cboxes.extend(spots[1:])
+        # texto que só o realce lê (translúcido sobre a foto): logotipo/assinatura de terceiro
+        # (contraste baixo na caixa: letreiro branco sobre radiografia não conta)
+        seen = {_fold(w) for ln in base for w, _ in ln['words']}
+        gray = None
+        for ln in lines:
+            if ln['rot'] != 'hp':
+                continue
+            ws = [re.sub(r'[^A-Za-zÀ-ÿ]', '', w) for w, c in ln['words'] if c >= 50]
+            ws = [w for w in ws if len(w) >= 4 and _fold(w) not in seen]
+            if len(ws) < 2 or np is None:
+                continue
+            if gray is None:
+                gray = np.asarray(flatten(im).convert('L'), dtype=np.float32)
+            x0, y0, x1, y1 = ln['box']
+            b = gray[y0:y1, x0:x1]
+            if b.size and b.std() < 25 and np.percentile(b, 98) - np.percentile(b, 2) < 90:
+                cred('translúcido: ' + ' '.join(ws[:4]), ln)
     # texto grande e isolado (poucas palavras, letra ≥ 8 % do lado menor): logotipo?
     if not dense and not bands and tipo == 'desenho' and _plain_bg(im) >= 0.5:
-        big = [ln for ln in lines if ln['rot'] in (0, 's') and ln['conf'] >= 80
+        big = [ln for ln in base if ln['rot'] in (0, 's') and ln['conf'] >= 80
                and ln['h'] >= 0.12 * min(im.size) and sum(ch.isalpha() for ch in ln['text']) >= 4]
         if big and len(words) <= 4:
             logo += [ln['text'][:30] for ln in big]
@@ -595,6 +708,7 @@ def text_alerts(im, lines, tipo='foto'):
         out['banco'] = dedup(stock)
     if credit:
         out['credito'] = dedup(credit)[:6]
+        out['credito_caixas'] = cboxes
     if logo:
         out['logotipo'] = dedup(logo)[:6]
     return out
@@ -679,34 +793,90 @@ def _photo_like(rgb, alpha, box):
     return int((np.cumsum(h) < 0.8).sum()) + 1 >= 10 and h[0] < 0.5
 
 
+def _seams(rgb, alpha, axis):
+    """Divisas finas: colunas (axis=0) ou linhas (axis=1) onde uma borda reta atravessa ≥ 90 %
+    da caixa (duas fotos encostadas, separadas por um filete de 1–3 px ou por nada).
+    Devolve as partes [(ini, fim)] entre as divisas."""
+    g = rgb.astype(np.float32).mean(-1)
+    g = np.where(alpha > 16, g, 128.0)  # transparente conta como cor própria
+    if axis == 1:
+        g = g.T
+    n = g.shape[1]
+    frac = (np.abs(g[:, 2:] - g[:, :-2]) > 25).mean(0)
+    cuts, run = [], []
+    for c in (np.where(frac >= 0.9)[0] + 1):
+        if not 0.08 * n < c < 0.92 * n:
+            continue
+        if run and c - run[-1] > 3:
+            cuts.append(int(round(sum(run) / len(run))))
+            run = []
+        run.append(int(c))
+    if run:
+        cuts.append(int(round(sum(run) / len(run))))
+    edges = [0] + cuts + [n]
+    parts = [(edges[i], edges[i + 1]) for i in range(len(edges) - 1)]
+    while len(parts) > 1 and min(b - a for a, b in parts) < 0.12 * n:  # tarja/filete: junta ao vizinho
+        k = min(range(len(parts)), key=lambda i: parts[i][1] - parts[i][0])
+        j = k - 1 if k == len(parts) - 1 else (k if k == 0 else (k - 1 if parts[k - 1][1] - parts[k - 1][0] <= parts[k + 1][1] - parts[k + 1][0] else k))
+        parts[j:j + 2] = [(parts[j][0], parts[j + 1][1])]
+    return parts
+
+
+def _has_content(rgb, alpha, box):
+    x0, y0, x1, y1 = box
+    a = alpha[y0:y1, x0:x1]
+    if a.size == 0 or min(x1 - x0, y1 - y0) < 60 or (a > 16).mean() < 0.5:
+        return False
+    return float(rgb[y0:y1, x0:x1].astype(np.float32).mean(-1)[a > 16].std()) >= 20
+
+
 def collage_boxes(im, depth=2):
-    """Caixas [x0, y0, x1, y1] das fotos de uma colagem, ou [] se não for colagem."""
+    """Caixas [x0, y0, x1, y1] das fotos de uma colagem, ou [] se não for colagem.
+    1º) partes separadas por faixas lisas ou por divisas finas, todas com cara de foto;
+    2º) mosaico sem faixa (fotos de produto sobre fundo branco encostadas numa foto): divisas
+    finas nos DOIS sentidos (uma em pé e, dentro das partes, outras deitadas) e ≥ 3 partes
+    com conteúdo. Uma foto com uma borda reta (porta, régua) não passa no 2º."""
     if min(im.size) < MIN_CHECK_SIDE:
         return []
     im = im.convert('RGBA')
     a = np.asarray(im)
     rgb, alpha = a[..., :3], a[..., 3]
     H, W = alpha.shape
+    axes_used = set()
 
-    def split(box, d):
+    def kids_of(box, axis, parts):
+        x0, y0, x1, y1 = box
+        return [_trim(rgb, alpha, [x0 + a_, y0, x0 + b_, y1] if axis == 0 else [x0, y0 + a_, x1, y0 + b_])
+                for a_, b_ in parts]
+
+    def split(box, d, loose):
         x0, y0, x1, y1 = box
         if d == 0 or min(x1 - x0, y1 - y0) < 60:
             return [box]
         sub_rgb, sub_a = rgb[y0:y1, x0:x1], alpha[y0:y1, x0:x1]
-        best = []
+        best, best_axis = [], None
         for axis in (0, 1):
-            parts = _split_axis(sub_rgb, sub_a, axis)
-            kids = [_trim(rgb, alpha, [x0 + a_, y0, x0 + b_, y1] if axis == 0 else [x0, y0 + a_, x1, y0 + b_])
-                    for a_, b_ in parts]
-            if len(kids) > max(1, len(best)) and all(_photo_like(rgb, alpha, k) for k in kids) \
-                    and all(min(k[2] - k[0], k[3] - k[1]) >= 40 for k in kids):
-                best = kids
+            cands = [kids_of(box, axis, _seams(sub_rgb, sub_a, axis))]
+            if not loose:
+                cands.insert(0, kids_of(box, axis, _split_axis(sub_rgb, sub_a, axis)))
+            for kids in cands:
+                if len(kids) <= max(1, len(best)) or not all(min(k[2] - k[0], k[3] - k[1]) >= 40 for k in kids):
+                    continue
+                ok = all(_has_content(rgb, alpha, k) for k in kids) if loose else \
+                    all(_photo_like(rgb, alpha, k) for k in kids)
+                if ok:
+                    best, best_axis = kids, axis
         if not best:
             return [box]
-        return [b for k in best for b in split(k, d - 1)]
+        axes_used.add(best_axis)
+        return [b for k in best for b in split(k, d - 1, loose)]
 
-    boxes = split([0, 0, W, H], depth)
-    return boxes if len(boxes) >= 2 else []
+    boxes = split([0, 0, W, H], depth, False)
+    if len(boxes) >= 2:
+        return boxes
+    axes_used.clear()
+    boxes = split([0, 0, W, H], depth, True)
+    return boxes if len(boxes) >= 3 and axes_used == {0, 1} else []
 
 
 # ---------------------------------------------------------------- tipo e duplicatas
@@ -716,6 +886,7 @@ TIPO_LABEL = {
     'forma chapada': ('forma vetorial', 'formas vetoriais'), 'filete': ('filete', 'filetes'),
     'desenho': ('desenho', 'desenhos'), 'foto': ('foto', 'fotos'),
     'indefinido': ('sem classificação', 'sem classificação'),
+    'camada': ("camada de marca d'água", "camadas de marca d'água"),
     'página inteira': ('página inteira', 'páginas inteiras'),
 }
 
@@ -817,9 +988,9 @@ def same_image(a, b):
 
 def summary(items):
     parts = []
-    for t in ('página inteira', 'forma chapada', 'filete', 'desenho', 'foto', 'indefinido'):
+    for t in ('página inteira', 'forma chapada', 'filete', 'desenho', 'foto', 'indefinido', 'camada'):
         group = [it for it in items if it['tipo'] == t]
-        if t in ('indefinido', 'página inteira') and not group:
+        if t in ('indefinido', 'página inteira', 'camada') and not group:
             continue
         one, many = TIPO_LABEL[t]
         p = f"{len(group)} {one if len(group) == 1 else many}"
@@ -833,7 +1004,7 @@ def summary(items):
 # ---------------------------------------------------------------- principal
 
 ALERT_KEYS = ('dados_paciente', 'rosto', 'marca_dagua', 'credito', 'logotipo', 'texto_denso', 'colagem',
-              'quadro_video', 'data')
+              'quadro_video', 'data', 'tabela', 'captura_tela', 'camada', 'credito_escondido')
 
 
 def is_small(it):
@@ -973,19 +1144,27 @@ def main():
                 it['tipo'] = 'página inteira'
 
     # duplicatas
+    # (16×16 parecido → confirma em resolução maior: caixas "M" e "FM" só diferem na letra)
     firsts = []
     for it, im, fp in ordered:
-        orig = next((o for o, ofp in firsts if same_image(fp, ofp)), None)
+        orig = None
+        for o, ofp, oim in firsts:
+            if same_image(fp, ofp):
+                if deteccoes.mesma_imagem_fina(im, oim):
+                    orig = o
+                    break
+                it.setdefault('quase_duplicata_de', o['file'])
         if orig is None:
-            firsts.append((it, fp))
+            firsts.append((it, fp, im))
         else:
             it['duplicata_de'] = orig['file']
             it['tipo'] = orig['tipo']
+            it.pop('quase_duplicata_de', None)
 
     # versão "como no slide" (recorte visível + giro)
     for it, im, fp in ordered:
-        if it.get('recorte') and (it.get('visivel', 1) < 0.9 or it.get('giro') or it.get('espelhada')):
-            if it.get('visivel', 1) < 0.9:
+        if it.get('recorte') and (it.get('visivel', 1) < VISIVEL_MIN or it.get('giro') or it.get('espelhada')):
+            if it.get('visivel', 1) < VISIVEL_MIN:
                 it['area_escondida'] = round(1 - it['visivel'], 3)
             sv = slide_version(im, it)
             stem, ext = Path(it['file']).stem, Path(it['file']).suffix
@@ -1003,8 +1182,13 @@ def main():
         page_img = it['tipo'] == 'página inteira'
         if np is not None and big and not page_img and diagonal_lattice(im):
             it.setdefault('marca_dagua', []).append(LATTICE_LABEL)
-        if use_ocr and big:
-            ta = text_alerts(im, ocr_lines(im), it['tipo'])
+            a = np.asarray(im.convert('RGBA'))[..., 3]
+            if it['alpha'] and (a > 200).mean() < 0.2:  # só a grade, translúcida: camada sobre a página
+                it['camada'] = True
+        lines = None
+        if use_ocr and big and not it.get('camada'):
+            lines = ocr_lines(im)
+            ta = text_alerts(im, lines, it['tipo'])
             if 'banco' in ta:
                 it.setdefault('marca_dagua', []).extend(ta['banco'])
             for k in ('dados_paciente', 'credito', 'logotipo', 'data'):
@@ -1016,7 +1200,34 @@ def main():
             if dp and it.get('recorte'):  # o texto lido aparece no slide? (linha cortada = parcial)
                 ins = [_inside(b, it['recorte']) for b in dp['linhas']]
                 dp['no_slide'] = 'fora' if max(ins) < 0.05 else ('parcial' if min(ins) < 0.95 else 'dentro')
-        if np is not None and big and not page_img and 'texto_denso' not in it:  # página de livro não é colagem
+            if ta.get('credito_caixas') and it.get('recorte') and it.get('visivel', 1) < VISIVEL_MIN:
+                ins = [_inside(b, it['recorte']) for b in ta['credito_caixas']]
+                if min(ins) < 0.5:  # algum crédito na parte que o recorte esconde
+                    it['credito_escondido'] = True
+        if np is not None and big and not page_img and not it.get('camada'):
+            words = None
+            if lines is not None:
+                words = [(w, b) for ln in lines if ln['rot'] == 0 for (w, c), b in zip(ln['words'], ln['wboxes'])
+                         if c >= 50]
+            grade = deteccoes.tabela(im, words)
+            if grade:
+                it['tabela'] = grade
+                it.pop('texto_denso', None)  # a tabela é o conteúdo, não página de livro
+                if use_ocr:
+                    rows = deteccoes.tabela_rascunho(im, grade, OCR_LANG)
+                    if rows:
+                        tname = f"{Path(it['file']).stem}-tabela.txt"
+                        (out / tname).write_text(
+                            'RASCUNHO DO OCR: NÃO COPIE. Confira cada célula na imagem ampliada '
+                            '(o OCR troca 4,5 por "[as", 5,5 por "=)"; "?" = leitura incerta).\n'
+                            'Uma linha por faixa da tabela; " | " separa as colunas.\n\n' + '\n'.join(rows) + '\n')
+                        it['tabela']['rascunho'] = tname
+        if np is not None and min(it['size']) >= MIN_CHECK_SIDE and not it.get('camada'):
+            cur = deteccoes.cursores(im)
+            if cur:
+                it['captura_tela'] = {'cursor': cur}
+        if np is not None and big and not page_img and 'texto_denso' not in it and 'tabela' not in it \
+                and not it.get('camada'):  # página de livro e tabela não são colagem
             boxes = collage_boxes(im)
             if boxes:
                 it['colagem'] = boxes
@@ -1052,11 +1263,52 @@ def main():
             for key in ALERT_KEYS + ('rosto_detalhe', 'rosto_certeza'):
                 if key in orig:
                     it[key] = orig[key]
+            it.pop('credito_escondido', None)  # depende do recorte de cada cópia
+            if orig.get('credito_escondido') and it.get('recorte') == orig.get('recorte'):
+                it['credito_escondido'] = True
+
+    # camada de marca d'água do Canva (grade translúcida sobre a página): o elemento de banco
+    # é o que está POR BAIXO dela. Cada cópia da camada marca as imagens desenhadas antes
+    # (pdfimages_num menor) na mesma página cuja parte visível ela cobre.
+    def _area(b):
+        return max(0.0, b[2]) * max(0.0, b[3])
+
+    def _inter(a, b):
+        ix = min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0])
+        iy = min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])
+        return max(0.0, ix) * max(0.0, iy)
+
+    for lay in out_items:
+        if not lay.get('camada'):
+            continue
+        lay.pop('marca_dagua', None)
+        lay['tipo'] = 'camada'
+        cov = []
+        lb = lay.get('bbox_visivel')
+        for it in out_items:
+            ib = it.get('bbox_visivel')
+            if it is lay or it.get('camada') or not lb or not ib or it['page'] != lay['page'] \
+                    or it['pdfimages_num'] >= lay['pdfimages_num'] or it['tipo'] in ('filete', 'página inteira'):
+                continue
+            inter = _inter(lb, ib)
+            if inter >= 0.15 * _area(ib) or inter >= 0.3 * _area(lb):
+                label = f"sob a camada de marca d'água do Canva ({lay['file']})"
+                it.setdefault('marca_dagua', [])
+                if label not in it['marca_dagua']:
+                    it['marca_dagua'].append(label)
+                it['sob_camada'] = lay['file']
+                cov.append(it['file'])
+        lay['cobre'] = cov
 
     # 4. miniaturas das páginas
     if thumbs_proc.wait() != 0:
         raise subprocess.CalledProcessError(thumbs_proc.returncode, 'pdftoppm', stderr=thumbs_proc.stderr.read())
     pages = sorted(raw.glob('pg-*.png'))
+    # texto que o pdftotext devolve e o slide não mostra (bloco escondido do modelo do Canva)
+    invis = None if achatado else deteccoes.texto_invisivel(pdf, pages if len(pages) == n_pages else None)
+    if invis:
+        (out / 'texto-invisivel.json').write_text(json.dumps(
+            {str(p): v for p, v in sorted(invis.items())}, indent=2, ensure_ascii=False))
     if pages:
         thumbs = [Image.open(p) for p in pages]
         tw, th = thumbs[0].size
@@ -1072,7 +1324,7 @@ def main():
 
     # 5. folha de contato
     todas = '--todas' in flags
-    shown = [it for it in out_items if todas or ('duplicata_de' not in it and (
+    shown = [it for it in out_items if todas or ('duplicata_de' not in it and it['tipo'] != 'camada' and (
         it['tipo'] in CHECKED or it['tipo'] == 'página inteira' or any(k in it for k in ALERT_KEYS)))]
     resumo = summary(out_items)
     head = resumo + (f' · {len(shown)} na folha' + ('' if todas else ' (use --todas para ver tudo)'))
@@ -1104,16 +1356,20 @@ def main():
             rect((b[0], b[1], b[0] + b[2], b[1] + b[3]), (255, 60, 60))
         for b in (it.get('dados_paciente') or {}).get('caixas', []):
             rect(b, (255, 0, 255), 3)
+        for c in (it.get('captura_tela') or {}).get('cursor', []):
+            rect((c[0] - 6, c[1] - 6, c[0] + c[2] + 6, c[1] + c[3] + 6), (0, 220, 255), 2)
         pos = f" #{it['ordem']}" if 'ordem' in it else ''
         d.text((x + 6, y + T - 4), f"{it['file']}{pos} {it['size'][0]}x{it['size'][1]}", fill='white', font=font)
         warn = []
         if 'dados_paciente' in it:
             warn.append('DADO DE PACIENTE')
+        if 'tabela' in it:
+            warn.append('TABELA')
         if 'rosto' in it:
             warn.append(it.get('rosto_certeza', 'rosto?'))
         for w, key in (("marca d'água", 'marca_dagua'), ('crédito', 'credito'), ('logo', 'logotipo'),
                        ('texto denso', 'texto_denso'), ('colagem?', 'colagem'), ('vídeo/banco?', 'quadro_video'),
-                       ('data?', 'data')):
+                       ('data?', 'data'), ('cursor: captura?', 'captura_tela'), ('crédito escondido', 'credito_escondido')):
             if key in it:
                 warn.append(w)
         if it.get('area_escondida'):
@@ -1133,6 +1389,8 @@ def main():
         note = it['tipo']
         if 'duplicata_de' in it:
             note += f" · = {Path(it['duplicata_de']).stem}"
+        elif 'quase_duplicata_de' in it:
+            note += f" · ≈ {Path(it['quase_duplicata_de']).stem} (difere)"
         elif it['file'] in copies:
             n = len(copies[it['file']])
             note += f" · +1 cópia ({Path(copies[it['file']][0]).stem})" if n == 1 else f' · +{n} cópias'
@@ -1149,6 +1407,15 @@ def main():
     print(resumo)
     print(f'  em {out}/ (contato.png: {len(shown)} imagens{"" if todas else ", desenhos e fotos"}; '
           'paginas.png; imagens.json com posição, ordem de leitura, tipo e alertas)')
+    if invis:
+        for p, lns in sorted(invis.items()):
+            txt = ' / '.join(ln['texto'] for ln in lns)
+            print(f"  !! TEXTO INVISÍVEL na página {p} ({lns[0]['motivo']}): \"{txt[:160]}{'…' if len(txt) > 160 else ''}\" "
+                  '→ está no pdftotext mas NÃO no slide (bloco escondido do modelo): não é conteúdo, não '
+                  'transcreva nem ponha nas notas')
+        print('     (caixas em pt em texto-invisivel.json)')
+    elif invis is None and not achatado:
+        print('  Texto invisível NÃO verificado (falta pdfplumber ou pdftoppm): confira o pdftotext contra a página.')
     if pls is None:
         print('  Sem pdfminer (pip install pdfminer.six): a POSIÇÃO e a ORDEM de leitura não foram medidas; os '
               'nomes seguem a ordem de extração. Antes/depois e esquerda/direita: confira olhando a página.')
@@ -1189,12 +1456,24 @@ def main():
                   f" → {it['arquivo_slide']} é o que o autor mostrou; o resto não entra no slide")
         elif it.get('arquivo_slide'):
             print(f"  ! {f}{where}: no slide aparece girada/espelhada → use {it['arquivo_slide']}")
-        if 'marca_dagua' in it:
+        if 'tabela' in it:
+            tb = it['tabela']
+            dr = f"; rascunho do OCR (só para conferir, não copie) em {tb['rascunho']}" if tb.get('rascunho') else ''
+            print(f"  !! {f}{where}{also}: TABELA em imagem (~{tb['linhas']} linhas × {tb['colunas']} colunas) → "
+                  'transcreva com cuidado e confira CÉLULA A CÉLULA ampliando a imagem (dose, limite, valor: um '
+                  f'número trocado é erro grave){dr}')
+        if 'marca_dagua' in it and it.get('sob_camada'):
+            print(f"  ! {f}{where}{also}: está SOB a camada de marca d'água do Canva ({it['sob_camada']}) → elemento "
+                  'de banco (Canva Pro), mesmo saindo limpa no arquivo: não projete; substitua por desenho/3D/'
+                  'simulação da mesma ideia ou peça o original')
+        elif 'marca_dagua' in it:
             print(f"  ! {f}{where}{also}: marca d'água de banco de imagens ({', '.join(it['marca_dagua'])}) → não "
                   'projete; substitua por desenho/3D/simulação da mesma ideia ou peça o original')
         if 'credito' in it:
+            hid = (f" — ATENÇÃO: está na parte que o recorte esconde; o {it.get('arquivo_slide', '-slide')} não o mostra: "
+                   'ponha a atribuição na legenda') if it.get('credito_escondido') else ''
             print(f"  ! {f}{where}{also}: crédito de terceiro ({', '.join(it['credito'])}) → mantenha a atribuição "
-                  'visível e liste para permissão (não é marca d\'água; não apague)')
+                  f'visível e liste para permissão (não é marca d\'água; não apague){hid}')
         if 'data' in it:
             print(f"  ! {f}{where}{also}: data na imagem ({', '.join(it['data'])}): do exame? nascimento? confira se há "
                   'nome ou crédito ao lado (o OCR perde texto pequeno/vertical)')
@@ -1215,9 +1494,24 @@ def main():
             kind = 'rosto' if it['rosto_certeza'] == 'rosto' else 'rosto? (pessoa provável, confiança baixa)'
             print(f"  ! {f}{where}{also}: {kind} x,y,w,h: {det}. Confirme OLHANDO; paciente identificável → "
                   f"olhos desfocados (faixa sugerida: {band}; scripts/blur-region.py <in> <out> x,y,w,h)")
+        if 'captura_tela' in it:
+            cs = ' '.join(f"{c[0]},{c[1]} ({c[4]:.2f})" for c in it['captura_tela']['cursor'])
+            print(f"  ! {f}{where}{also}: cursor do mouse? em x,y {cs} → captura de tela ou quadro de vídeo: de onde "
+                  'veio (curso, vídeo, site)? direito de uso incerto; se usar, tire o cursor no arquivo')
+        if 'quase_duplicata_de' in it:
+            print(f"  · {f}{where}: quase igual a {it['quase_duplicata_de']}, mas DIFERE num detalhe (letra, rótulo, "
+                  'marcação): não é duplicata, as duas ficam')
         if it.get('quadro_video'):
             print(f"  ! {f}{where}: foto {it['size'][0]}x{it['size'][1]} (quadro de vídeo do Canva): banco de imagens "
                   'sem marca? direito de uso incerto')
+    for lay in out_items:
+        if lay.get('camada') and 'duplicata_de' not in lay:
+            group = [lay] + [o for o in out_items if o.get('duplicata_de') == lay['file']]
+            cov = [c for g in group for c in g.get('cobre', [])]
+            pgs = sorted({g['page'] for g in group})
+            print(f"  ! {lay['file']} (+{len(group) - 1} cópias, págs. {', '.join(map(str, pgs))}): camada de marca "
+                  f"d'água do Canva (só a grade, translúcida) → não é imagem de conteúdo. Cobre: "
+                  f"{', '.join(cov) if cov else 'nenhuma imagem extraída (o que está sob ela é vetor ou texto: olhe a página)'}")
     if face_kind:
         print(f"  Rostos: {n_faces} imagem(ns) com rosto (detector {'YuNet' if face_kind == 'yunet' else 'Haar, MENOS sensível: perde perfil e rosto pequeno'}). "
               'O detector erra: procure pessoas no contato.png também.')

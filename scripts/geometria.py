@@ -61,6 +61,8 @@ import argparse
 import json
 import math
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -75,6 +77,20 @@ except Exception:  # pragma: no cover
 def die(msg, code=1):
     print(f'erro: {msg}', file=sys.stderr)
     sys.exit(code)
+
+
+_REAL_STDOUT = sys.stdout
+
+
+def _write_json(dest, obj):
+    """--json arquivo.json grava o arquivo; --json - escreve o JSON na saída padrão (o texto vai para stderr)."""
+    text = json.dumps(obj, ensure_ascii=False, indent=1)
+    if dest == '-':
+        _REAL_STDOUT.write(text + '\n')
+        _REAL_STDOUT.flush()
+    else:
+        Path(dest).write_text(text, encoding='utf-8')
+        print(f'json: {dest}')
 
 
 # ------------------------------------------------------------------ leitura do caminho SVG
@@ -300,13 +316,19 @@ def load_contour(spec, quiet=False):
             die(f'arquivo não encontrado: {fn}')
         if p.suffix.lower() == '.json':
             obj = json.loads(p.read_text(encoding='utf-8'))
-            for k in sel.split('.'):
-                if isinstance(obj, list):
-                    k = int(k)
-                try:
-                    obj = obj[k]
-                except (KeyError, IndexError, TypeError):
-                    die(f'chave {sel!r} não existe em {fn}')
+            if isinstance(obj, dict) and sel in obj:  # chave com ponto no nome ("inc.canal": …)
+                obj = obj[sel]
+            else:
+                path = []
+                for k in sel.split('.'):
+                    try:
+                        obj = obj[int(k)] if isinstance(obj, list) else obj[k]
+                    except (KeyError, IndexError, TypeError, ValueError):
+                        onde = '.'.join(path) or '(raiz)'
+                        tem = ', '.join(list(obj)[:12]) if isinstance(obj, dict) else (f'lista de {len(obj)}' if isinstance(obj, list) else type(obj).__name__)
+                        die(f'chave {sel!r} não existe em {fn}: o seletor é um caminho aninhado ({" → ".join(sel.split("."))}, '
+                            f'isto é, {{"{sel.split(".")[0]}": {{…}}}}); em {onde} não há {k!r} — há: {tem}')
+                    path.append(k)
             if not isinstance(obj, str):
                 die(f'{sel!r} em {fn} não é um caminho (texto)')
             return load_contour(obj, quiet)[0], f'{fn}::{sel}'
@@ -314,7 +336,10 @@ def load_contour(spec, quiet=False):
         m = re.match(r'^([#.])([\w-]+)(?:\[(\d+)\])?$', sel)
         if not m:
             die(f'seletor inválido {sel!r}: use #id, .classe ou .classe[n]')
-        kind, name, nth = m.group(1), m.group(2), int(m.group(3) or 1)
+        kind, name = m.group(1), m.group(2)
+        nth = int(m.group(3)) if m.group(3) is not None else 1
+        if nth < 1:
+            die(f'{sel}: os índices começam em 1 ({kind}{name}[1] é a primeira ocorrência, como em `geometria.py listar {fn}`)')
         hits = []
         for tag, k, geo, at in _svg_elements(text):
             if kind == '#' and _attr(tag, 'id') == name:
@@ -974,8 +999,16 @@ def cmd_eixo(a):
     for p in parts:
         print(describe_part(p))
         print(f'  eixo d: {d_line(p["pontos"][::max(1, len(p["pontos"]) // 40)] + [p["pontos"][-1]])}')
+        # pontos reamostrados a cada --reamostrar px ao longo da linha central suavizada, com o
+        # comprimento de arco s de cada um: para animar algo AO LONGO do canal (lima, agulha, fluxo)
+        sm = dict(p, pontos=_smooth(p['pontos'], 3) if len(p['pontos']) > 8 else p['pontos'])
+        rs = _resample_axis(sm, max(0.5, a.reamostrar))
+        L = rs[-1][0] and sum(math.dist(rs[i][1], rs[i + 1][1]) for i in range(len(rs) - 1))
         out.append({k: p[k] for k in ('id', 'comprimento', 'largura_mediana', 'alongamento', 'alongada', 'angulo_eixo', 'inicio', 'fim')}
-                   | {'d': d_line(p['pontos']), 'inicio_xy': p['pontos'][0], 'fim_xy': p['pontos'][-1]})
+                   | {'d': d_line(p['pontos']), 'inicio_xy': p['pontos'][0], 'fim_xy': p['pontos'][-1],
+                      'comprimento_arco': round(L, 2),
+                      'pontos': [{'s': round(f * L, 2), 'x': round(P[0], 2), 'y': round(P[1], 2), 'largura': round(wl + wr, 2)}
+                                 for f, P, wl, wr in rs]})
     if not any(p['alongada'] for p in parts):
         print('nenhuma parte alongada (comprimento ≥ 2× largura): confira a --direcao (o fatiamento é perpendicular a ela)')
     if a.png:
@@ -983,8 +1016,7 @@ def cmd_eixo(a):
                                       'dots': [p['pontos'][0], p['pontos'][-1]]} for p in parts]
         draw_png(a.png, lay)
     if a.json:
-        Path(a.json).write_text(json.dumps({'contorno': desc, 'partes': out}, ensure_ascii=False, indent=1), encoding='utf-8')
-        print(f'json: {a.json}')
+        _write_json(a.json, {'contorno': desc, 'partes': out})
 
 
 def _parse_kv(items, conv):
@@ -1074,9 +1106,7 @@ def cmd_interno(a):
         lay += [{'rings': [p['pontos']], 'stroke': (40, 90, 200), 'closed': False, 'width': 1} for p in sel]
         draw_png(a.png, lay)
     if a.json:
-        Path(a.json).write_text(json.dumps({'contorno': desc, 'faixas': out, 'unido': union_d}, ensure_ascii=False, indent=1),
-                                encoding='utf-8')
-        print(f'json: {a.json}')
+        _write_json(a.json, {'contorno': desc, 'faixas': out, 'unido': union_d})
 
 
 def _parse_xy(s, nome):
@@ -1201,12 +1231,52 @@ def cmd_broca(a):
                         'closed': False, 'width': 2})
         draw_png(a.png, lay)
     if a.json:
-        Path(a.json).write_text(json.dumps({'contorno': desc, 'entrada': E, 'ponta_pedida': Pt, 'angulo': ang,
-                                            'angulo_eixo': axis_ang, 'atravessa_px': cross, 'primeiro_ponto': r0['onde'],
-                                            'saida': r0['saida'], 'menor_desvio': best, 'ponta': tip,
-                                            'haste_d': d_line([back, tip])}, ensure_ascii=False, indent=1), encoding='utf-8')
-        print(f'json: {a.json}')
+        _write_json(a.json, {'contorno': desc, 'entrada': E, 'ponta_pedida': Pt, 'angulo': ang,
+                             'angulo_eixo': axis_ang, 'atravessa_px': cross, 'primeiro_ponto': r0['onde'],
+                             'saida': r0['saida'], 'menor_desvio': best, 'ponta': tip,
+                             'haste_d': d_line([back, tip])})
     return 0 if cross <= a.tolerancia else 3
+
+
+LINT_RULES = Path(__file__).resolve().parent / 'lint-rules.mjs'
+
+
+def criterio_snapshot(inner, outer, opts=None):
+    """O MESMO critério do snapshot (regra svg-geometry): geoCriterio de lint-rules.mjs, via node.
+
+    Devolve {'par', 'achados': [{tipo, texto, conselho, …}], 'aceitos': [{tipo, texto}], 'dbg'} ou
+    None quando o node não está disponível (aí só a contenção é medida)."""
+    node = shutil.which('node')
+    if not node or not LINT_RULES.exists():
+        return None
+    code = ("import { geoCriterioJSON } from " + json.dumps(LINT_RULES.as_uri()) + ";"
+            "let s='';process.stdin.on('data',(d)=>{s+=d;}).on('end',()=>{"
+            "process.stdout.write(JSON.stringify(geoCriterioJSON(JSON.parse(s))));});")
+    payload = {'A': {'rings': [[list(p) for p in r] for r in inner]},
+               'B': {'rings': [[list(p) for p in r] for r in outer]}, 'opts': opts or {}}
+    try:
+        out = subprocess.run([node, '--input-type=module', '-e', code], input=json.dumps(payload),
+                             capture_output=True, text=True, timeout=120)
+        if out.returncode:
+            print(f'aviso: critério do snapshot falhou: {out.stderr.strip()[:300]}', file=sys.stderr)
+            return None
+        return json.loads(out.stdout)
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        print(f'aviso: critério do snapshot indisponível ({e})', file=sys.stderr)
+        return None
+
+
+def _ring_dist(r1, r2):
+    """Menor distância entre dois conjuntos de anéis (0 se se tocam ou se sobrepõem)."""
+    if HAS_SHAPELY:
+        try:
+            return _SPoly(r1[0], r1[1:]).buffer(0).distance(_SPoly(r2[0], r2[1:]).buffer(0))
+        except Exception:
+            pass
+    pts = [q for r in r1 for q in resample_ring(r, 1.5)]
+    if any(inside(q, r2) for q in pts):
+        return 0.0
+    return min(boundary_dist(q, r2) for q in pts)
 
 
 def cmd_checar(a):
@@ -1238,7 +1308,7 @@ def cmd_checar(a):
     print(f"fora do externo: {v['area_fora'] * 100:.2f}% da área · {v['pontos_contorno_fora'] * 100:.1f}% do contorno")
     print(f"parede mínima: {v['parede_min']:.1f} px em ({q[0]:.0f}, {q[1]:.0f})")
     bad = v['abaixo_da_parede']
-    ok = v['area_fora'] < 0.002 and v['pontos_contorno_fora'] < 0.01 and not bad
+    contido = v['area_fora'] < 0.002 and v['pontos_contorno_fora'] < 0.01
     if bad:
         xs = [p[0] for p in bad]
         ys = [p[1] for p in bad]
@@ -1247,12 +1317,57 @@ def cmd_checar(a):
     if v['fora']:
         xs = [p[0] for p in v['fora']]
         ys = [p[1] for p in v['fora']]
-        print(f'✗ sai do externo na região x {min(xs):.0f}–{max(xs):.0f}, y {min(ys):.0f}–{max(ys):.0f}')
+        print(f'{"✗" if a.estrito else "·"} sai do externo na região x {min(xs):.0f}–{max(xs):.0f}, y {min(ys):.0f}–{max(ys):.0f}'
+              + ('' if a.estrito else ' (julgado abaixo pelo critério do snapshot)'))
+    # O critério do snapshot (svg-geometry): a mesma função, os mesmos limiares.
+    crit = criterio_snapshot(inner, outer, {'exceto': [list(z) for z in zones], 'suporte': bool(a.suporte)})
+    crit_ok = True
+    if crit is None:
+        print('critério do snapshot: indisponível (precisa de node); medida só a contenção')
+        crit_ok = contido
+    else:
+        def nomes(t):
+            for pat, rep in ((r'\bde B\b', 'do externo'), (r'\bem B\b', 'no externo'), (r'\bB\b', 'o externo'),
+                             (r'\bde A\b', 'do interno'), (r'\bA\b', 'o interno')):
+                t = re.sub(pat, rep, t)
+            return t
+        for x in crit.get('aceitos', []):
+            print(f'✓ aceito pelo critério do snapshot: o interno {nomes(x["texto"])}')
+        for x in crit.get('achados', []):
+            crit_ok = False
+            print(f'✗ critério do snapshot (svg-geometry): o interno {nomes(x["texto"])} — {nomes(x["conselho"])}')
+        if crit_ok:
+            dbg = crit.get('dbg') or {}
+            eix = [c for d in (dbg if isinstance(dbg, list) else [dbg]) for c in (d.get('eixo') or [])]
+            if eix:
+                rel = sorted(abs(c[2]) for c in eix)
+                print(f'✓ no eixo: desvio da linha média do externo de {rel[len(rel) // 2]:.0f}% da largura local (mediana; '
+                      f'máx. {rel[-1]:.0f}%) em {len(eix)} cortes — "fora do eixo" é ≥ 15% em pelo menos metade dos cortes')
+            print('✓ critério do snapshot: nada a apontar (é o que o svg-geometry vai dizer deste par)')
+    if crit is not None and crit_ok and crit.get('aceitos') and v['fora'] and bad:
+        # where the interno crosses the externo on purpose (forame, the crown out of the bone) the
+        # wall is 0 by definition: --parede is measured away from that crossing
+        perto = max(2 * a.parede, 4.0)
+        bad = [p for p in bad if min(math.dist(p, q) for q in v['fora']) > perto]
+        print(f'(parede: os pontos a ≤ {perto:g} px da saída aceita não contam)'
+              + ('' if bad else f' ✓ parede ≥ {a.parede:g} px no resto'))
+    longe = []
+    for spec in a.longe_de or []:
+        other, d3 = load_contour(spec, quiet=True)
+        dist = _ring_dist(inner, other)
+        okd = dist > max(a.parede, 0.0) - 0.25 if a.parede else dist > 0
+        longe.append({'contorno': d3, 'distancia': dist, 'ok': okd})
+        print(f'{"✓" if okd else "✗"} distância até {d3}: {dist:.1f} px' + (f' (mínimo {a.parede:g})' if a.parede else ' (não pode tocar)'))
+    ok = crit_ok and not bad and all(x['ok'] for x in longe) and (contido or not a.estrito)
     if ok:
-        print('✓ dentro, com a parede pedida')
+        print('✓ dentro, com a parede pedida' if contido else '✓ aceito (a saída é a que o critério aceita)')
     if a.png:
         draw_png(a.png, _layers_base(outer) + [{'rings': inner, 'fill': (225, 95, 95), 'stroke': (150, 30, 30), 'width': 1,
                                                  'dots': (v['fora'] + bad)[:400], 'r': 2}])
+    if a.json:
+        _write_json(a.json, {'externo': d1, 'interno': d2, 'area_fora': v['area_fora'], 'contorno_fora': v['pontos_contorno_fora'],
+                             'parede_min': v['parede_min'], 'onde_min': v['onde_min'], 'abaixo_da_parede': len(bad),
+                             'criterio': crit, 'longe_de': longe, 'ok': ok})
     return 0 if ok else 3
 
 
@@ -1265,14 +1380,16 @@ def main(argv=None):
         if direcao:
             p.add_argument('--direcao', default='auto', help='baixo, cima, direita, esquerda, auto (padrão) ou graus')
             p.add_argument('--passo', type=float, default=None, help='espaço entre fatias (px)')
-        p.add_argument('--png', help='grava a prova visual')
-        p.add_argument('--json', help='grava o resultado em JSON')
+        p.add_argument('--png', help='grava a prova visual (PNG)')
+        p.add_argument('--json', metavar='ARQUIVO', help='grava o resultado em JSON nesse arquivo; - escreve o JSON na saída padrão')
 
     p = sub.add_parser('listar', help='lista os <path>/<polygon> de um HTML/SVG com o seletor de cada um')
     p.add_argument('arquivo')
 
     p = sub.add_parser('eixo', help='linha central de cada parte (raízes) com comprimento e largura')
     p.add_argument('contorno')
+    p.add_argument('--reamostrar', type=float, default=4.0,
+                   help='no --json, pontos da linha central suavizada a cada N px, com o comprimento de arco s (padrão 4)')
     common(p)
 
     p = sub.add_parser('interno', help='canal/polpa/núcleo: faixa em volta do eixo com parede mínima')
@@ -1311,7 +1428,13 @@ def main(argv=None):
     p.add_argument('interno')
     p.add_argument('--parede', type=float, default=0.0)
     p.add_argument('--exceto', action='append',
-                   help='x,y,raio onde o interno sai de propósito (forame, entrada da cavidade); repita')
+                   help='x,y,raio onde o interno sai de propósito e o critério não reconhece; repita')
+    p.add_argument('--suporte', action='store_true',
+                   help='o externo é base/suporte (osso, gengiva): o interno pode emergir pelo contorno (data-geo="suporte" no SVG)')
+    p.add_argument('--estrito', action='store_true',
+                   help='exige o interno inteiro dentro (nem a saída pela ponta é aceita)')
+    p.add_argument('--longe-de', action='append', metavar='CONTORNO',
+                   help='outra estrutura (interno × interno: raiz × canal) que o interno não pode tocar; distância mínima = --parede')
     common(p, direcao=False)
 
     a = ap.parse_args(argv)
@@ -1322,6 +1445,8 @@ def main(argv=None):
         sys.stdout.reconfigure(errors='replace')
     except Exception:
         pass
+    if getattr(a, 'json', None) == '-':  # só o JSON na saída padrão; o relatório vai para stderr
+        sys.stdout = sys.stderr
     try:
         return {'listar': cmd_listar, 'eixo': cmd_eixo, 'interno': cmd_interno, 'broca': cmd_broca,
                 'checar': cmd_checar}[a.cmd](a) or 0
