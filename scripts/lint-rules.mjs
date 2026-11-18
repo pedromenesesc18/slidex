@@ -473,6 +473,53 @@ export const CANVAS_TEXT_RECORDER = `(() => {
       return orig.call(this, text, ...rest);
     };
   });
+
+  // Geometry drawn on canvases (fills and strokes), for the svg-geometry lint: Path2D built
+  // from SVG path strings keep their "d"; beginPath/moveTo/lineTo/curves/arcs are shadowed as
+  // sampled polylines. A full-canvas clearRect starts the list again (one record per frame).
+  const geo = window.__sxCanvasGeo = new Map();
+  const O = window.Path2D;
+  if (O) {
+    window.Path2D = class extends O {
+      constructor(a) { super(a); if (typeof a === 'string') this.__d = a; else if (a && a.__d) this.__d = a.__d; }
+    };
+  }
+  const sh = (c) => (c.__sh = c.__sh || { subs: [], cur: null });
+  const last = (c) => { const h = sh(c); return h.cur && h.cur.pts.length ? h.cur.pts[h.cur.pts.length - 1] : null; };
+  const start = (c, x, y) => { const h = sh(c); h.cur = { pts: [[x, y]], closed: false }; h.subs.push(h.cur); };
+  const push = (c, x, y) => { const h = sh(c); if (!h.cur) start(c, x, y); else h.cur.pts.push([x, y]); };
+  const wrap = (fn, impl) => { const orig = P[fn]; if (!orig) return; P[fn] = function (...a) { try { impl(this, ...a); } catch (e) {} return orig.apply(this, a); }; };
+  wrap('beginPath', (c) => { c.__sh = { subs: [], cur: null }; });
+  wrap('moveTo', (c, x, y) => start(c, x, y));
+  wrap('lineTo', (c, x, y) => push(c, x, y));
+  wrap('closePath', (c) => { const h = sh(c); if (h.cur) h.cur.closed = true; });
+  wrap('quadraticCurveTo', (c, cx, cy, x, y) => { const p0 = last(c) || [cx, cy]; for (let t = 1; t <= 8; t++) { const u = t / 8; const v = 1 - u; push(c, v * v * p0[0] + 2 * v * u * cx + u * u * x, v * v * p0[1] + 2 * v * u * cy + u * u * y); } });
+  wrap('bezierCurveTo', (c, c1x, c1y, c2x, c2y, x, y) => { const p0 = last(c) || [c1x, c1y]; for (let t = 1; t <= 10; t++) { const u = t / 10; const v = 1 - u; push(c, v * v * v * p0[0] + 3 * v * v * u * c1x + 3 * v * u * u * c2x + u * u * u * x, v * v * v * p0[1] + 3 * v * v * u * c1y + 3 * v * u * u * c2y + u * u * u * y); } });
+  const arcPts = (c, x, y, rx, ry, rot, a0, a1, ccw) => {
+    let span = a1 - a0;
+    if (!ccw && span < 0) span += Math.PI * 2; if (ccw && span > 0) span -= Math.PI * 2;
+    if (Math.abs(a1 - a0) >= Math.PI * 2) span = ccw ? -Math.PI * 2 : Math.PI * 2;
+    const n = 24; const cr = Math.cos(rot || 0); const sr = Math.sin(rot || 0);
+    for (let k = 0; k <= n; k++) { const t = a0 + (span * k) / n; const ex = rx * Math.cos(t); const ey = ry * Math.sin(t); push(c, x + ex * cr - ey * sr, y + ex * sr + ey * cr); }
+  };
+  wrap('arc', (c, x, y, r, a0, a1, ccw) => arcPts(c, x, y, r, r, 0, a0, a1, ccw));
+  wrap('ellipse', (c, x, y, rx, ry, rot, a0, a1, ccw) => arcPts(c, x, y, rx, ry, rot, a0, a1, ccw));
+  const rectPts = (c, x, y, w, h) => { start(c, x, y); push(c, x + w, y); push(c, x + w, y + h); push(c, x, y + h); sh(c).cur.closed = true; sh(c).cur = null; };
+  wrap('rect', rectPts);
+  wrap('roundRect', rectPts);
+  const alphaOf = (style) => { if (typeof style !== 'string') return 1; const m = /rgba?\(([^)]+)\)/.exec(style); if (!m) return 1; const v = m[1].split(/[ ,/]+/).filter(Boolean); return v.length > 3 ? parseFloat(v[3]) : 1; };
+  const record = (c, kind, arg) => {
+    const list = geo.get(c.canvas) || []; if (list.length > 3000) return;
+    const t = c.getTransform(); const m = [t.a, t.b, t.c, t.d, t.e, t.f];
+    const alpha = c.globalAlpha * alphaOf(kind === 'fill' ? c.fillStyle : c.strokeStyle);
+    const st = kind === 'fill' ? c.fillStyle : c.strokeStyle;
+    const item = { kind, m, alpha, lw: c.lineWidth, style: typeof st === 'string' ? st : 'gradiente' };
+    if (arg && O && arg instanceof O) { if (!arg.__d) return; item.d = arg.__d; } else item.subs = sh(c).subs.map((u) => ({ pts: u.pts.slice(), closed: u.closed }));
+    list.push(item); geo.set(c.canvas, list);
+  };
+  wrap('fill', (c, a) => record(c, 'fill', a));
+  wrap('stroke', (c, a) => record(c, 'stroke', a));
+  wrap('clearRect', (c, x, y, w, h) => { if (x <= 0 && y <= 0 && x + w >= c.canvas.width && y + h >= c.canvas.height) geo.set(c.canvas, []); });
 })();`;
 
 // ---------------------------------------------------------------- geometry inside drawings
@@ -488,101 +535,180 @@ export function lintGeometry() {
     if (deckIgnore.has(rule) || ign(slides[i]).has(rule)) return;
     if (!out[i].some((x) => x.msg === msg)) out[i].push({ level, rule, category: 'quality', type: rule, msg });
   };
-  const name = (el) => {
-    const g = el.closest('g[class], g[id]');
-    const own = el.getAttribute('class') || el.id || '';
-    return `<${el.tagName.toLowerCase()}${own ? '.' + own.split(/\s+/)[0] : ''}${g && g !== el ? ` em g.${(g.getAttribute('class') || g.id).split(/\s+/)[0]}` : ''}>`;
-  };
-  const shown = (el, svg) => {
-    for (let n = el; n && n !== svg; n = n.parentElement) {
+  const shown = (el, stop) => {
+    for (let n = el; n && n !== stop; n = n.parentElement) {
       const cs = getComputedStyle(n);
       if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) < 0.1) return false;
     }
     return true;
   };
-  const sameCTM = (a, b) => { const m = a.getCTM(); const n = b.getCTM(); return m && n && ['a', 'b', 'c', 'd', 'e', 'f'].every((k) => Math.abs(m[k] - n[k]) < 1e-6); };
+  const bboxOf = (pts) => {
+    let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity;
+    pts.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
+    return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+  };
 
-  slides.forEach((slide, i) => {
-    slide.querySelectorAll('svg').forEach((svg) => {
-      if (svg.closest('.sx-notes')) return;
-      const els = [...svg.querySelectorAll('path, rect, circle, ellipse, polygon, polyline, line')]
-        .filter((e) => !e.closest('defs, clipPath, mask, marker, pattern, symbol, [data-lint-ignore~="svg-geometry"]') && typeof e.isPointInFill === 'function' && shown(e, svg));
-      if (els.length < 2 || els.length > 250) return;
-      const info = els.map((e) => {
-        const cs = getComputedStyle(e);
-        let bb; try { bb = e.getBBox(); } catch (_) { bb = null; }
-        return { e, bb, filled: cs.fill !== 'none' && Number(cs.fillOpacity) > 0.2 && e.tagName !== 'line' && e.tagName !== 'polyline', stroked: cs.stroke !== 'none' };
-      }).filter((x) => x.bb && x.bb.width * x.bb.height > 0 || (x.bb && (x.bb.width || x.bb.height)));
-      const scale = (svg.getScreenCTM() || { a: 1 }).a;
-      const pt = svg.createSVGPoint();
-      const inFill = (el, x, y) => { pt.x = x; pt.y = y; return el.isPointInFill(pt); };
-      let pairs = 0;
-      for (let bi = 0; bi < info.length && pairs < 40; bi++) {
-        const B = info[bi];
-        if (!B.filled) continue;
-        const bArea = B.bb.width * B.bb.height;
-        for (let ai = bi + 1; ai < info.length && pairs < 40; ai++) {
-          const A = info[ai];
-          if (!sameCTM(A.e, B.e)) continue;
-          const a = A.bb; const b = B.bb;
-          const ix = Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x));
-          const iy = Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
-          const aArea = Math.max(1, a.width) * Math.max(1, a.height);
-          if ((ix * iy) / aArea < 0.85 || aArea > 0.6 * bArea) continue;     // A is not meant to be inside B
-          pairs++;
-          // 1. A leaves B
-          let L = 0; try { L = A.e.getTotalLength(); } catch (_) { L = 0; }
-          if (!L) continue;
-          const N = 120; let inside = 0; const outPts = [];
-          for (let k = 0; k < N; k++) {
-            const q = A.e.getPointAtLength((L * k) / N);
-            if (inFill(B.e, q.x, q.y)) inside++; else outPts.push(q);
+  // ---- shapes from an SVG (screen px)
+  const svgShapes = (svg) => {
+    const els = [...svg.querySelectorAll('path, rect, circle, ellipse, polygon, polyline, line')]
+      .filter((e) => !e.closest('defs, clipPath, mask, marker, pattern, symbol, [data-lint-ignore~="svg-geometry"]') && typeof e.isPointInFill === 'function' && shown(e, svg));
+    if (els.length < 2 || els.length > 250) return [];
+    const pt = svg.createSVGPoint();
+    return els.map((e) => {
+      const cs = getComputedStyle(e);
+      let L = 0; try { L = e.getTotalLength(); } catch (_) { L = 0; }
+      const M = e.getScreenCTM(); if (!M || !L) return null;
+      let inv; try { inv = M.inverse(); } catch (_) { return null; }        // scaled to 0 (collapsed state)
+      const pts = [];
+      for (let k = 0; k < 160; k++) { const q = e.getPointAtLength((L * k) / 160); pts.push([M.a * q.x + M.c * q.y + M.e, M.b * q.x + M.d * q.y + M.f]); }
+      const g = e.closest('g[class], g[id]');
+      const own = e.getAttribute('class') || e.id || '';
+      return {
+        name: `<${e.tagName.toLowerCase()}${own ? '.' + own.split(/\s+/)[0] : ''}${g && g !== e ? ` em g.${(g.getAttribute('class') || g.id).split(/\s+/)[0]}` : ''}>`,
+        key: e.getAttribute('d') ? `${e.getAttribute('d')}|${M.a},${M.e},${M.f}` : null,
+        rect: e.tagName === 'rect',
+        filled: cs.fill !== 'none' && Number(cs.fillOpacity) * Number(cs.opacity) > 0.2 && !['line', 'polyline'].includes(e.tagName),
+        pts, bb: bboxOf(pts),
+        inFill: (x, y) => { pt.x = inv.a * x + inv.c * y + inv.e; pt.y = inv.b * x + inv.d * y + inv.f; return e.isPointInFill(pt); },
+      };
+    }).filter(Boolean);
+  };
+
+  // ---- shapes from a canvas (recorded fills/strokes of the last frame; screen px)
+  const helperSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  helperSvg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+  document.body.appendChild(helperSvg);
+  const off = document.createElement('canvas').getContext('2d');
+  const canvasShapes = (cv) => {
+    const recs = (window.__sxCanvasGeo && window.__sxCanvasGeo.get(cv)) || [];
+    if (recs.length < 2) return [];
+    const r = cv.getBoundingClientRect(); if (!r.width || !cv.width) return [];
+    const f = r.width / cv.width; const fy = r.height / cv.height;
+    const toCss = (m, x, y) => [r.left + (m[0] * x + m[2] * y + m[4]) * f, r.top + (m[1] * x + m[3] * y + m[5]) * fy];
+    const shapes = [];
+    recs.forEach((rec, idx) => {
+      if (rec.alpha < 0.2) return;
+      let path; let pts = [];
+      if (rec.d) {
+        path = new Path2D(rec.d);
+        const el = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        el.setAttribute('d', rec.d); helperSvg.appendChild(el);
+        const L = el.getTotalLength();
+        for (let k = 0; k < 160; k++) { const q = el.getPointAtLength((L * k) / 160); pts.push(toCss(rec.m, q.x, q.y)); }
+        el.remove();
+      } else {
+        path = new Path2D();
+        rec.subs.forEach((u) => { u.pts.forEach(([x, y], k) => (k ? path.lineTo(x, y) : path.moveTo(x, y))); if (u.closed) path.closePath(); });
+        rec.subs.forEach((u) => {
+          for (let k = 0; k < u.pts.length - 1 + (u.closed ? 1 : 0); k++) {
+            const p0 = u.pts[k]; const p1 = u.pts[(k + 1) % u.pts.length];
+            for (let t = 0; t < 4; t++) pts.push(toCss(rec.m, p0[0] + ((p1[0] - p0[0]) * t) / 4, p0[1] + ((p1[1] - p0[1]) * t) / 4));
           }
-          const f = inside / N;
-          // Small marks sitting ON an edge (dose dots on a ring, pins) are meant to straddle it.
-          const tiny = Math.max(a.width, a.height) < 0.1 * Math.max(b.width, b.height);
-          if (f >= 0.7 && f < 0.97 && !tiny) {
-            add(i, 'svg-geometry', 'warn', `${name(A.e)} sai de ${name(B.e)} em ${Math.round((1 - f) * 100)}% do contorno (perto de ${Math.round(outPts[0].x)},${Math.round(outPts[0].y)} no viewBox): o que está dentro tem de ficar dentro`);
-            continue;
-          }
-          // 2. A hugs one wall of B (a channel off its axis): scan across A, measure B on each side.
-          // Only for channels: elongated shapes, scanned ACROSS their long axis. A compact shape that
-          // touches the edge (an access cavity opening to the surface) is not a channel.
-          const elong = Math.max(a.width, a.height) / Math.max(1, Math.min(a.width, a.height));
-          if (f >= 0.97 && A.filled && elong >= 2.5) {
-            const thin = [];
-            const scan = (horizontal) => {
-              const lines = 14;
-              for (let s = 1; s < lines; s++) {
-                const along = horizontal ? a.y + (a.height * s) / lines : a.x + (a.width * s) / lines;
-                const lo = horizontal ? b.x - 2 : b.y - 2; const hi = horizontal ? b.x + b.width + 2 : b.y + b.height + 2;
-                const step = Math.max(0.5, (hi - lo) / 320);
-                const runs = []; let prev = null;
-                for (let t = lo; t <= hi; t += step) {
-                  const x = horizontal ? t : along; const y = horizontal ? along : t;
-                  const lab = inFill(A.e, x, y) ? 'A' : inFill(B.e, x, y) ? 'B' : '.';
-                  if (lab !== prev) { runs.push({ lab, len: 0 }); prev = lab; }
-                  runs[runs.length - 1].len += step;
-                }
-                for (let r = 1; r < runs.length - 1; r++) {
-                  if (runs[r].lab !== 'A' || runs[r - 1].lab !== 'B' || runs[r + 1].lab !== 'B') continue;
-                  const w1 = runs[r - 1].len; const w2 = runs[r + 1].len;
-                  const lo2 = Math.min(w1, w2); const hi2 = Math.max(w1, w2);
-                  const extent = horizontal ? b.width : b.height;
-                  if (lo2 < 0.015 * extent && hi2 > 5 * Math.max(lo2, 0.5)) thin.push({ lo2, hi2, at: Math.round(along), horizontal });
-                }
-              }
-            };
-            scan(a.height > a.width);
-            if (thin.length >= 2) {
-              const w = thin.sort((x, y) => x.lo2 - y.lo2)[0];
-              add(i, 'svg-geometry', 'warn', `${name(A.e)} encostado na parede de ${name(B.e)}: ${(w.lo2 * scale).toFixed(1)} px de um lado × ${(w.hi2 * scale).toFixed(0)} px do outro (${w.horizontal ? 'y' : 'x'}=${w.at} no viewBox, ${thin.length} cortes). Um canal/estrutura interna segue o eixo do contorno — derive-o do contorno externo`);
+        });
+        if (pts.length < 2) return;
+      }
+      const m = rec.m;
+      shapes.push({
+        name: `<canvas#${cv.id || '?'} ${rec.kind === 'fill' ? 'forma' : 'traço'} ${rec.style}${rec.d ? ` Path2D "${rec.d.slice(0, 18)}…"` : ''} perto de ${Math.round((bboxOf(pts).x + bboxOf(pts).width / 2 - r.left) / f)},${Math.round((bboxOf(pts).y + bboxOf(pts).height / 2 - r.top) / fy)} px do canvas>`,
+        key: rec.d ? `${rec.d}|${m.join(',')}` : null,
+        rect: !rec.d && rec.subs.length === 1 && rec.subs[0].pts.length === 4 && rec.subs[0].closed,
+        filled: rec.kind === 'fill',
+        pts, bb: bboxOf(pts),
+        inFill: (x, y) => { off.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); return off.isPointInPath(path, (x - r.left) / f, (y - r.top) / fy, 'nonzero'); },
+      });
+    });
+    // A Path2D stroked and also filled is one shape (the glow around the pulp): keep the fill.
+    const filledKeys = new Set(shapes.filter((x) => x.filled && x.key).map((x) => x.key));
+    return shapes.filter((x) => x.filled || !x.key || !filledKeys.has(x.key));
+  };
+
+  // ---- the checks, the same for both
+  const check = (i, shapes) => {
+    let pairs = 0;
+    for (let bi = 0; bi < shapes.length && pairs < 60; bi++) {
+      const B = shapes[bi];
+      // Panels and backgrounds (rectangles) are layout, not anatomy: things sit on their edges.
+      if (!B.filled || B.rect) continue;
+      const b = B.bb; const bArea = b.width * b.height;
+      for (let ai = bi + 1; ai < shapes.length && pairs < 60; ai++) {
+        const A = shapes[ai];
+        if (A.key && A.key === B.key) continue;
+        const a = A.bb;
+        const ix = Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x));
+        const iy = Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+        const aArea = Math.max(1, a.width) * Math.max(1, a.height);
+        if ((ix * iy) / aArea < 0.85 || aArea > 0.6 * bArea) continue;     // A is not meant to be inside B
+        pairs++;
+        let inside = 0; const outPts = [];
+        A.pts.forEach(([x, y]) => { if (B.inFill(x, y)) inside++; else outPts.push([x, y]); });
+        const fr = inside / A.pts.length;
+        // Small marks sitting ON an edge (dose dots on a ring, pins) are meant to straddle it.
+        const tiny = Math.max(a.width, a.height) < 0.1 * Math.max(b.width, b.height);
+        // An instrument that ENTERS from outside (needle, file handle above the crown) is right:
+        // elongated A whose outside part lies beyond B's box. Leaving sideways, into a gap
+        // between B's parts (the furcation) or into the wall around it is the error.
+        const elongA = Math.max(a.width, a.height) / Math.max(1, Math.min(a.width, a.height)) >= 3;
+        // Each stretch of A outside B is judged on its own: past an END of B's box (entering
+        // from above, going beyond the apex on purpose) is fine for an elongated A; a stretch
+        // whose middle is inside B's box left B sideways or into a gap — the error.
+        let entering = false;
+        if (elongA && outPts.length) {
+          const runs = []; let cur = null;
+          A.pts.forEach((q, k) => {
+            const outq = !B.inFill(q[0], q[1]);
+            if (outq) { if (!cur) { cur = []; runs.push(cur); } cur.push(q); } else cur = null;
+          });
+          const m = 0.04 * Math.max(b.width, b.height);
+          entering = runs.every((run) => {
+            const cx = run.reduce((t, q) => t + q[0], 0) / run.length; const cy = run.reduce((t, q) => t + q[1], 0) / run.length;
+            return cx < b.x + m || cx > b.x + b.width - m || cy < b.y + m || cy > b.y + b.height - m;
+          });
+        }
+        if (fr >= 0.6 && fr < 0.97 && !tiny && !entering) {
+          add(i, 'svg-geometry', 'warn', `${A.name} sai de ${B.name} em ${Math.round((1 - fr) * 100)}% do contorno: o que está dentro tem de ficar dentro`);
+          continue;
+        }
+        // Channels only: elongated, scanned ACROSS the long axis. A compact shape touching the
+        // edge (an access cavity opening to the surface) is not a channel.
+        const elong = Math.max(a.width, a.height) / Math.max(1, Math.min(a.width, a.height));
+        if (fr >= 0.97 && A.filled && elong >= 2.5) {
+          const horizontal = a.height > a.width;
+          const thin = [];
+          for (let sIdx = 1; sIdx < 14; sIdx++) {
+            const along = horizontal ? a.y + (a.height * sIdx) / 14 : a.x + (a.width * sIdx) / 14;
+            const lo = horizontal ? b.x - 2 : b.y - 2; const hi = horizontal ? b.x + b.width + 2 : b.y + b.height + 2;
+            const step = Math.max(0.5, (hi - lo) / 320);
+            const runs = []; let prev = null;
+            for (let t = lo; t <= hi; t += step) {
+              const x = horizontal ? t : along; const y = horizontal ? along : t;
+              const lab = A.inFill(x, y) ? 'A' : B.inFill(x, y) ? 'B' : '.';
+              if (lab !== prev) { runs.push({ lab, len: 0 }); prev = lab; }
+              runs[runs.length - 1].len += step;
             }
+            for (let k = 1; k < runs.length - 1; k++) {
+              if (runs[k].lab !== 'A' || runs[k - 1].lab !== 'B' || runs[k + 1].lab !== 'B') continue;
+              const w1 = runs[k - 1].len; const w2 = runs[k + 1].len;
+              const lo2 = Math.min(w1, w2); const hi2 = Math.max(w1, w2);
+              const extent = horizontal ? b.width : b.height;
+              if (lo2 < 0.015 * extent && hi2 > 5 * Math.max(lo2, 0.5)) thin.push({ lo2, hi2 });
+            }
+          }
+          if (thin.length >= 2) {
+            const w = thin.sort((x, y) => x.lo2 - y.lo2)[0];
+            add(i, 'svg-geometry', 'warn', `${A.name} encostado na parede de ${B.name}: ${w.lo2.toFixed(1)} px de um lado × ${w.hi2.toFixed(0)} px do outro (${thin.length} cortes). Um canal/estrutura interna segue o eixo do contorno — derive-o do contorno externo`);
           }
         }
       }
-    });
+    }
+  };
+
+  slides.forEach((slide, i) => {
+    slide.scrollIntoView({ block: 'start' });
+    // A drawing that cannot be measured is skipped, never a crash of the whole QA.
+    slide.querySelectorAll('svg').forEach((svg) => { try { if (!svg.closest('.sx-notes') && shown(svg, slide)) check(i, svgShapes(svg)); } catch (_) { /* skip */ } });
+    slide.querySelectorAll('canvas').forEach((cv) => { try { if (!cv.closest('.sx-world, [data-lint-ignore~="svg-geometry"]') && shown(cv, slide)) check(i, canvasShapes(cv)); } catch (_) { /* skip */ } });
   });
+  helperSvg.remove();
   return { slides: out };
 }
 
