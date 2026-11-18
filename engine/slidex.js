@@ -1385,6 +1385,14 @@
     if (transition) transition.finish();
   }
 
+  // The persistent world stops rendering behind opaque slides, but its last frame stays on the
+  // canvas: hide it unless a data-world slide is on screen, or it shows through every
+  // semi-transparent moment between two ordinary slides (the "ghost" of the 3D object).
+  function setWorldShown(on) {
+    if (PRINT) return;
+    $$('.sx-world', deck).forEach((w) => { w.style.visibility = on ? '' : 'hidden'; });
+  }
+
   function runTransition(fromIdx, toIdx, dir) {
     const from = slides[fromIdx];
     const to = slides[toIdx];
@@ -1394,11 +1402,13 @@
 
     from.classList.add('sx-leaving');
     to.classList.add('sx-active');
+    setWorldShown(from.hasAttribute('data-world') || to.hasAttribute('data-world'));
 
     const finish = () => {
       if (done) return;
       done = true;
       anims.forEach((a) => a.cancel());
+      setWorldShown(to.hasAttribute('data-world'));
       from.classList.remove('sx-leaving', 'sx-active');
       from.style.zIndex = '';
       to.style.zIndex = '';
@@ -1442,7 +1452,19 @@
       });
       anims.push(from.animate([{ opacity: 1 }, { opacity: 0 }], { duration: d * 0.6, easing: EASE.inOut, fill: 'both' }));
     } else {
-      const [outF, inF, opts] = slideTransition(from, to, dir);
+      let [outF, inF, opts] = slideTransition(from, to, dir);
+      // Between two opaque slides a crossfade leaves BOTH half visible mid-way: two texts on
+      // top of each other, and whatever is behind (the world's last frame) shows through — the
+      // "ghost" of fast navigation. Fade THROUGH the background instead: the old slide leaves,
+      // the new one arrives right after, with only a short overlap (blur keeps its blur).
+      const through = outF && /^(fade|blur)$/.test(kindOf(to)) && !from.hasAttribute('data-world') && !to.hasAttribute('data-world');
+      if (through) {
+        const d = opts.duration;
+        total = d;
+        anims.push(from.animate(outF, { ...opts, duration: d * 0.45, easing: 'cubic-bezier(0.4, 0, 0.6, 1)' }));
+        anims.push(to.animate(inF, { ...opts, duration: d * 0.6, delay: d * 0.4, easing: 'cubic-bezier(0, 0, 0.2, 1)' }));
+        outF = null;
+      }
       if (outF) {
         total = opts.duration;
         // Exits are shorter than entrances for crossfade-like transitions.
@@ -1516,6 +1538,7 @@
     } else {
       slides.forEach((s, i) => s.classList.toggle('sx-active', i === index));
       slides.forEach((s) => s.classList.remove('sx-leaving'));
+      setWorldShown(m.slide.hasAttribute('data-world'));
     }
     const animate = !instant && step === 0;
     setSlideState(m, step, animate, delay);
