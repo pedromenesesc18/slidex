@@ -513,10 +513,15 @@ export const CANVAS_TEXT_RECORDER = `(() => {
     const t = c.getTransform(); const m = [t.a, t.b, t.c, t.d, t.e, t.f];
     const alpha = c.globalAlpha * alphaOf(kind === 'fill' ? c.fillStyle : c.strokeStyle);
     const st = kind === 'fill' ? c.fillStyle : c.strokeStyle;
-    const item = { kind, m, alpha, lw: c.lineWidth, style: typeof st === 'string' ? st : 'gradiente' };
+    const item = { kind, m, alpha, lw: c.lineWidth, style: typeof st === 'string' ? st : 'gradiente', clipped: !!c.__clip };
     if (arg && O && arg instanceof O) { if (!arg.__d) return; item.d = arg.__d; } else item.subs = sh(c).subs.map((u) => ({ pts: u.pts.slice(), closed: u.closed }));
     list.push(item); geo.set(c.canvas, list);
   };
+  // Clipping: what is drawn under ctx.clip() cannot leave the clip, so it is not checked for
+  // "leaving" its container (a caries lesion clipped to the tooth outline is right).
+  wrap('save', (c) => { (c.__clipStack = c.__clipStack || []).push(c.__clip || 0); });
+  wrap('restore', (c) => { c.__clip = (c.__clipStack && c.__clipStack.length) ? c.__clipStack.pop() : 0; });
+  wrap('clip', (c) => { c.__clip = (c.__clip || 0) + 1; });
   wrap('fill', (c, a) => record(c, 'fill', a));
   wrap('stroke', (c, a) => record(c, 'stroke', a));
   wrap('clearRect', (c, x, y, w, h) => { if (x <= 0 && y <= 0 && x + w >= c.canvas.width && y + h >= c.canvas.height) geo.set(c.canvas, []); });
@@ -613,6 +618,7 @@ export function lintGeometry() {
         key: rec.d ? `${rec.d}|${m.join(',')}` : null,
         rect: !rec.d && rec.subs.length === 1 && rec.subs[0].pts.length === 4 && rec.subs[0].closed,
         filled: rec.kind === 'fill',
+        clipped: rec.clipped,
         pts, bb: bboxOf(pts),
         inFill: (x, y) => { off.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); return off.isPointInPath(path, (x - r.left) / f, (y - r.top) / fy, 'nonzero'); },
       });
@@ -664,7 +670,7 @@ export function lintGeometry() {
             return cx < b.x + m || cx > b.x + b.width - m || cy < b.y + m || cy > b.y + b.height - m;
           });
         }
-        if (fr >= 0.6 && fr < 0.97 && !tiny && !entering) {
+        if (fr >= 0.6 && fr < 0.97 && !tiny && !entering && !A.clipped) {
           add(i, 'svg-geometry', 'warn', `${A.name} sai de ${B.name} em ${Math.round((1 - fr) * 100)}% do contorno: o que está dentro tem de ficar dentro`);
           continue;
         }
