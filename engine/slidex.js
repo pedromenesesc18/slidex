@@ -26,6 +26,11 @@
  *                            → camera dive: while the slide has that state, the element zooms so
  *                              the focus point (in % of the element) lands at the slide centre
  *   data-tilt                → 3D parallax tilt following the pointer
+ *   video[data-chapters="0|38.6|100|171"] → one chapter per click: plays it and stops at its end;
+ *                              [data-chapter-go="k"] jumps to chapter k; [data-sound] toggles audio
+ *   class="sx-spotlight"     → a soft light that follows the pointer over the slide
+ *   class="sx-carousel" > .sx-carousel-item → 3D carousel, one item to the front per click
+ *   class="sx-reel" > ol > li → rolling step list: giant number + one step per click + progress bar
  *   data-fit                 → shrink text until it fits its box
  *   class="sx-math"          → TeX rendered with KaTeX (loaded on demand)
  *   <aside class="sx-notes"> → speaker notes (press N)
@@ -231,6 +236,62 @@
     return out;
   }
 
+  // Components that own the slide's clicks: they add their own (invisible) step markers
+  // before the slides are indexed.
+  function addMarkers(slide, n) {
+    for (let i = 0; i < n; i++) {
+      const m = document.createElement('span');
+      m.className = 'sx-marker';
+      m.dataset.step = '';
+      m.setAttribute('aria-hidden', 'true');
+      slide.appendChild(m);
+    }
+  }
+  slides.forEach((slide) => {
+    $$('video[data-chapters]', slide).forEach((v) => {
+      v._sxChapters = v.dataset.chapters.split('|').map(Number);
+      addMarkers(slide, v._sxChapters.length - 1);
+    });
+    $$('.sx-carousel', slide).forEach((c) => {
+      const items = $$(':scope > .sx-carousel-item', c);
+      const ring = document.createElement('div');
+      ring.className = 'sx-carousel-ring';
+      items.forEach((it, k) => { it.style.setProperty('--k', String(k)); ring.appendChild(it); });
+      c.prepend(ring);
+      c._sxItems = items;
+      addMarkers(slide, items.length - 1);
+    });
+    $$('.sx-reel', slide).forEach((r) => {
+      const list = r.querySelector('ol, ul');
+      const items = list ? $$(':scope > li', list) : [];
+      const num = document.createElement('div');
+      num.className = 'sx-reel-num';
+      num.setAttribute('aria-hidden', 'true');
+      num.innerHTML = `<div>${items.map((_, k) => `<span>${String(k + 1).padStart(2, '0')}</span>`).join('')}</div>`;
+      const win = document.createElement('div');
+      win.className = 'sx-reel-window';
+      list.before(win);
+      win.appendChild(list);
+      const bar = document.createElement('div');
+      bar.className = 'sx-reel-bar';
+      bar.innerHTML = items.map(() => '<i></i>').join('');
+      const body = document.createElement('div');
+      body.className = 'sx-reel-body';
+      win.before(body);
+      if (r.dataset.label) {
+        const lab = document.createElement('p');
+        lab.className = 'sx-reel-label';
+        lab.textContent = r.dataset.label;
+        body.appendChild(lab);
+      }
+      body.append(win, bar);
+      r.prepend(num);
+      r._sxItems = items;
+      r._sxBar = $$('i', bar);
+      addMarkers(slide, items.length - 1);
+    });
+  });
+
   // Index steps & animations per slide.
   const model = slides.map((slide, index) => {
     const stepEls = $$('[data-step]', slide);
@@ -266,8 +327,10 @@
       values: (el.dataset.values || '').split('|').map((v) => v.trim()),
     }));
     const cameras = $$('[data-camera]', slide).map((el) => ({ el, shots: parseShots(el.dataset.camera) }));
+    const widgets = $$('.sx-carousel, .sx-reel', slide);
+    const chapters = $$('video[data-chapters]', slide);
     return {
-      slide, index, groups, states, baseState, tracks, cameras,
+      slide, index, groups, states, baseState, tracks, cameras, widgets, chapters,
       steps: stepNumbers.length,
       notes: slide.querySelector('.sx-notes'),
     };
@@ -525,6 +588,8 @@
       applyTrack(t.el, t.prop, v, instant);
     });
     sceneStep(m, s, instant);
+    m.widgets.forEach((w) => setWidget(w, s));
+    m.chapters.forEach((v) => chapterGo(v, s, instant));
     if (notify && m.index === current) notifyGlobal(m, s, instant);
     m.cameras.forEach((c) => aimCamera(c, m.slide, instant));
   }
@@ -595,6 +660,62 @@
     }
   }
 
+  // ---------------------------------------------------------------- carousel & reel
+  function setWidget(w, s) {
+    const n = w._sxItems.length;
+    const k = Math.max(0, Math.min(n - 1, s));
+    w.style.setProperty('--i', String(k));
+    w._sxItems.forEach((it, j) => it.classList.toggle(w.classList.contains('sx-reel') ? 'is-current' : 'is-front', j === k));
+    if (w._sxBar) w._sxBar.forEach((b, j) => b.classList.toggle('is-on', j <= k));
+  }
+
+  // ---------------------------------------------------------------- chapter video
+  // Step s = chapter s playing (it stops at its end). A click in the middle of a chapter skips
+  // to the start of the next one; going back parks at the start of that chapter. In the PDF the
+  // poster stays.
+  function chapterGo(v, s, instant) {
+    const b = v._sxChapters;
+    const prev = v._sxSeg || 0;
+    v._sxSeg = s;
+    if (PRINT) return;
+    if (v._sxRaf) cancelAnimationFrame(v._sxRaf);
+    v.pause();
+    const go = () => {
+      if (s === 0) { v.currentTime = b[0]; return; }
+      v.currentTime = b[s - 1];
+      if (instant || s < prev) return;
+      const end = Math.min(b[s], (v.duration || b[s]) - 0.04);
+      v.play().catch(() => {});
+      const watch = () => {
+        if (v.currentTime >= end - 0.02 || v.ended) { v.pause(); return; }
+        v._sxRaf = requestAnimationFrame(watch);
+      };
+      v._sxRaf = requestAnimationFrame(watch);
+    };
+    if (v.readyState >= 1) go(); else v.addEventListener('loadedmetadata', go, { once: true });
+  }
+
+  function setupChapters() {
+    model.forEach((m) => {
+      if (!m.chapters.length) return;
+      const v = m.chapters[0];
+      $$('[data-chapter-go]', m.slide).forEach((el) => el.addEventListener('click', () => {
+        const k = Number(el.dataset.chapterGo);
+        if (m.index !== current) return;
+        v._sxSeg = k - 1;                      // forward: play chapter k from its start
+        step = Math.min(k, m.steps);
+        setSlideState(m, step, false);
+        applyStepEffects(m, step, false);
+        updateUI();
+      }));
+      $$('[data-sound]', m.slide).forEach((btn) => btn.addEventListener('click', () => {
+        v.muted = !v.muted;
+        btn.setAttribute('aria-pressed', String(!v.muted));
+        btn.blur();                            // Space and arrows keep driving the slides
+      }));
+    });
+  }
+
   // Forward: play at natural speed and stop on the mark (smooth with any encoding).
   // Backward: scrub frame by frame (smoothest with all-intra video, see visuals.md).
   function seekVideo(v, t, instant) {
@@ -646,7 +767,8 @@
     if (!slide) return;
     const layers = slide._sxDepth || (slide._sxDepth = $$('[data-depth]', slide));
     const scrubs = slide._sxScrub || (slide._sxScrub = $$('video[data-scrub="pointer"]', slide));
-    if (!layers.length && !scrubs.length) return;
+    const spot = slide.classList.contains('sx-spotlight');
+    if (!layers.length && !scrubs.length && !spot) return;
     // Idle: a slow drift so the scene keeps breathing when nobody touches the mouse.
     if (now - pointer.last > 2500) {
       pointer.tx = Math.sin(now / 3200) * 0.18;
@@ -656,6 +778,10 @@
     const k = 1 - Math.exp(-dt / 0.27);
     pointer.x += (pointer.tx - pointer.x) * k;
     pointer.y += (pointer.ty - pointer.y) * k;
+    if (spot) {
+      slide.style.setProperty('--sx-mx', `${((pointer.x + 0.5) * 100).toFixed(2)}%`);
+      slide.style.setProperty('--sx-my', `${((pointer.y + 0.5) * 100).toFixed(2)}%`);
+    }
     layers.forEach((el) => {
       const d = Number(el.dataset.depth);
       const range = Number(el.dataset.range || 60);
@@ -1321,6 +1447,7 @@
   // ---------------------------------------------------------------- boot
   const mathReady = setupMath();
   setupTilt();
+  setupChapters();
 
   if (PRINT) {
     slides.forEach((s) => s.classList.add('sx-active', 'sx-static'));

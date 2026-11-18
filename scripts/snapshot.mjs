@@ -106,7 +106,7 @@ const report = await page.evaluate(() => {
 
       // 2. Text clipped by its own box.
       // Components that clip on purpose (odometer wheels, tickers, framed media) are skipped.
-      const INTENTIONAL_CLIP = 'svg *, img, video, canvas, .sx-bar-track, .sx-split-visual, .sx-media, .sx-roll-col, .sx-marquee, .sx-annotate, .sx-before-after, .sx-parallax, .sx-scene, [data-clip-ok]';
+      const INTENTIONAL_CLIP = 'svg *, img, video, canvas, .sx-bar-track, .sx-split-visual, .sx-media, .sx-roll-col, .sx-marquee, .sx-annotate, .sx-before-after, .sx-parallax, .sx-scene, .sx-reel-num, .sx-reel-window, .sx-carousel, .sx-sr, [data-clip-ok]';
       if (cs.overflow !== 'visible' && !el.matches(INTENTIONAL_CLIP)) {
         if (el.scrollHeight > el.clientHeight + 3 || el.scrollWidth > el.clientWidth + 3) {
           const hasText = Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim()) || el.innerText.trim().length > 0;

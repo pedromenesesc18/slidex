@@ -938,3 +938,61 @@ html:not(.sx-print) .sx-slide:not(.sx-static) :is([data-anim], [data-step], [dat
 .sx-print .sx-world { display: none; }
 .sx-print .sx-slide[data-world] { isolation: isolate; background: var(--sx-bg); }
 .sx-world-shot { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+
+/* ------------------------------------------------------------------ spotlight (.sx-spotlight)
+   A soft light that follows the pointer (engine sets --sx-mx/--sx-my). Showrooms, catalogs. */
+.sx-spotlight::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background: radial-gradient(var(--sx-spot-size, 520px 420px) at var(--sx-mx, 50%) var(--sx-my, 55%), var(--sx-spot, rgba(120, 190, 255, 0.16)), transparent 70%);
+}
+.sx-spotlight > * { position: relative; }
+
+/* ------------------------------------------------------------------ 3D carousel (.sx-carousel)
+   <div class="sx-carousel"><div class="sx-carousel-item">…</div>…</div> — one item per click.
+   Tune with --sx-step-angle (40deg), --sx-carousel-radius (760px), --sx-item-w/h. */
+.sx-carousel { position: relative; height: var(--sx-carousel-h, 640px); perspective: 2200px; flex: 1; }
+.sx-carousel-ring {
+  position: absolute; left: 50%; top: 48%; width: 0; height: 0; transform-style: preserve-3d;
+  transform: translateZ(calc(-1 * var(--sx-carousel-radius, 760px))) rotateY(calc(var(--i, 0) * -1 * var(--sx-step-angle, 40deg)));
+  transition: transform 1.3s cubic-bezier(0.34, 1.25, 0.64, 1);
+}
+.sx-active .sx-carousel-ring { animation: sx-carousel-in 2s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+@keyframes sx-carousel-in { from { transform: translateZ(calc(-1 * var(--sx-carousel-radius, 760px))) rotateY(200deg); } }
+.sx-carousel-item {
+  position: absolute; width: var(--sx-item-w, 520px); height: var(--sx-item-h, 560px);
+  left: calc(var(--sx-item-w, 520px) / -2); top: calc(var(--sx-item-h, 560px) / -2);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
+  border-radius: var(--sx-radius, 32px); background: var(--sx-surface, #111);
+  box-shadow: inset 0 0 0 1px var(--sx-border);
+  transform: rotateY(calc(var(--k, 0) * var(--sx-step-angle, 40deg))) translateZ(var(--sx-carousel-radius, 760px));
+  backface-visibility: hidden; opacity: 0.35; transition: opacity 0.6s ease, box-shadow 0.6s ease;
+}
+.sx-carousel-item.is-front { opacity: 1; box-shadow: inset 0 0 0 2px var(--sx-accent), 0 50px 120px -40px color-mix(in oklab, var(--sx-accent) 55%, transparent); }
+.sx-carousel-item img { max-height: 60%; max-width: 80%; filter: drop-shadow(0 24px 30px rgba(0, 0, 0, 0.6)); }
+
+/* ------------------------------------------------------------------ rolling steps (.sx-reel)
+   <div class="sx-reel" data-label="Passo a passo"><ol><li>…</li></ol></div>
+   The engine adds the giant number, the window and the progress bar; one step per click. */
+.sx-reel { --h: var(--sx-reel-h, 340px); display: grid; grid-template-columns: auto 1fr; gap: 80px; align-items: center; flex: 1; }
+.sx-reel-num { height: var(--h); overflow: hidden; font: 800 calc(var(--h) * 0.88)/var(--h) var(--sx-font-display); letter-spacing: -0.045em; color: var(--sx-accent);
+  -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); }
+.sx-reel-num span { display: block; height: var(--h); }
+.sx-reel-num > div, .sx-reel-window > :is(ol, ul) { transition: transform 1s cubic-bezier(0.34, 1.2, 0.64, 1); transform: translateY(calc(var(--i, 0) * -1 * var(--h))); }
+.sx-reel-window { height: var(--h); overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 25%, #000 75%, transparent); mask-image: linear-gradient(transparent, #000 25%, #000 75%, transparent); }
+.sx-reel-window > :is(ol, ul) { list-style: none; margin: 0; padding: 0; }
+.sx-reel-window li { height: var(--h); display: flex; align-items: center; font: 650 76px/1.05 var(--sx-font-display); letter-spacing: -0.03em; opacity: 0.25; transition: opacity 0.6s ease; }
+.sx-reel-window li.is-current { opacity: 1; }
+.sx-reel-label { margin: 0 0 12px; font: 600 26px/1 var(--sx-font-body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--sx-text-muted); }
+.sx-reel-bar { display: flex; gap: 12px; margin-top: 40px; }
+.sx-reel-bar i { flex: 1; height: 10px; border-radius: 5px; background: color-mix(in oklab, var(--sx-text) 14%, transparent); transition: background-color 0.5s ease; }
+.sx-reel-bar i.is-on { background: var(--sx-accent); }
+.sx-marker { position: absolute; width: 1px; height: 1px; overflow: hidden; pointer-events: none; }
+
+/* chapter video controls ([data-chapter-go], [data-sound]) are styled by the deck; minimal default */
+[data-chapter-go] { cursor: pointer; }
+[data-sound][aria-pressed="true"] { background: var(--sx-accent); color: var(--sx-on-accent, #000); }
+
+.sx-print :is(.sx-carousel-ring, .sx-carousel-item, .sx-reel-num > div, .sx-reel-window > ol, .sx-reel-window > ul, .sx-reel-bar i) { transition: none !important; animation: none !important; }
+.sx-reduced :is(.sx-carousel-ring, .sx-reel-num > div, .sx-reel-window > ol, .sx-reel-window > ul) { transition-duration: 0.25s; animation: none; }
+/* Visually hidden, still read by screen readers and the QA title check */
+.sx-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

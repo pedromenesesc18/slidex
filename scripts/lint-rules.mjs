@@ -229,7 +229,7 @@ export function lintDeck() {
         if (top && top !== el && !el.contains(top) && !top.contains(el)) {
           const tcs = getComputedStyle(top);
           const opaque = rgba(tcs.backgroundColor)[3] > 0.9 || top.matches('img, video, canvas');
-          if (opaque && slide.contains(top) && !top.closest('.sx-tiles')) add(i, 'text-occlusion', 'quality', 'warn', `texto coberto por ${label(top)}: ${label(el)}`);
+          if (opaque && slide.contains(top) && !top.closest('.sx-tiles, .sx-carousel')) add(i, 'text-occlusion', 'quality', 'warn', `texto coberto por ${label(top)}: ${label(el)}`);
         }
       }
     });
