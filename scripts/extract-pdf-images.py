@@ -1,15 +1,23 @@
 #!/usr/bin/env python3
 """Extrai as imagens de um PDF (Canva, PowerPoint exportado…) prontas para o deck.
 
-    python3 scripts/extract-pdf-images.py <arquivo.pdf> <pasta-saida> [--split-collages] [--sem-ocr]
+    python3 scripts/extract-pdf-images.py <arquivo.pdf> <pasta-saida> [--split-collages] [--sem-ocr] [--todas]
 
 - Junta cada imagem à sua máscara de transparência (smask) → PNG com fundo transparente
   (recortes de produto, instrumentos, ícones).
 - Apara a borda transparente.
+- Classifica cada imagem ("tipo" no imagens.json): "filete" (proporção > 30 ou lado < 16 px),
+  "forma chapada" (forma vetorial achatada: cartão, círculo, seta, faixa — poucas cores
+  chapadas), "desenho" (ilustração: poucas cores, mas com estrutura) ou "foto" (foto,
+  radiografia: tom contínuo). PDF do Canva traz dezenas de formas vetoriais como imagens.
+- Duplicatas (hash médio 16×16 + mesma proporção + mesmas cores): fica a primeira; as outras
+  ganham "duplicata_de" e herdam o tipo e os alertas.
 - Gera paginas.png (miniatura de cada página, para saber de onde veio cada imagem),
-  contato.png (todas as imagens com nome, página, tamanho em px e alertas em vermelho)
-  e imagens.json (inventário + alertas por imagem).
-- Alertas por imagem (no terminal, no contato.png e no imagens.json):
+  contato.png (resumo no topo + desenhos e fotos com nome, tamanho em px e alertas em
+  vermelho; --todas inclui formas, filetes e duplicatas) e imagens.json (inventário +
+  tipo + alertas por imagem).
+- Alertas (só em desenho/foto; marca d'água, colagem e rosto só com lado menor ≥ 120 px),
+  no terminal, no contato.png e no imagens.json:
   · pequena (< 400 px): vai borrar se ampliada.
   · "marca_dagua": grade diagonal típica do Canva/bancos de imagem e texto lido por OCR
     (canva, shutterstock, istock, freepik, getty, adobe stock, domínios .com/.net/.org,
@@ -344,7 +352,6 @@ def faces(im):
 
 # ---------------------------------------------------------------- tipo e duplicatas
 
-TIPOS = ('foto', 'desenho', 'forma chapada', 'filete', 'indefinido')
 CHECKED = {'foto', 'desenho', 'indefinido'}  # tipos que recebem checagens e vão para o contato.png
 TIPO_LABEL = {  # (singular, plural) do resumo
     'forma chapada': ('forma vetorial', 'formas vetoriais'), 'filete': ('filete', 'filetes'),
@@ -407,20 +414,23 @@ def classify(im):
 
 
 def fingerprint(im):
-    """(proporção, hash médio 16×16 em cinza, cor média) para achar duplicatas."""
+    """(proporção, hash médio 16×16 em cinza, miniatura 16×16 RGB) para achar duplicatas."""
     small = flatten(im.convert('RGBA').resize((16, 16), Image.BOX))
-    g = list(small.convert('L').getdata())
+    g = list(small.convert('L').tobytes())
     m = sum(g) / len(g)
     bits = sum(1 << k for k, v in enumerate(g) if v > m)
-    mean = small.resize((1, 1), Image.BOX).getpixel((0, 0))
-    return im.width / im.height, bits, mean
+    return im.width / im.height, bits, small.tobytes()
 
 
 def same_image(a, b):
-    """Idêntica ou quase: mesma proporção (±2 %), hash a ≤ 10 de 256 bits, cor média próxima."""
-    (ra, ha, ma), (rb, hb, mb) = a, b
-    return (abs(ra / rb - 1) <= 0.02 and bin(ha ^ hb).count('1') <= 10
-            and max(abs(x - y) for x, y in zip(ma, mb)) <= 10)
+    """Idêntica ou quase: mesma proporção (±2 %), hash médio a ≤ 10 de 256 bits e cores
+    iguais em 95 % da miniatura (±20/255; o hash em cinza sozinho junta cartões brancos
+    com cabeçalhos de cores diferentes)."""
+    (ra, ha, ta), (rb, hb, tb) = a, b
+    if abs(ra / rb - 1) > 0.02 or bin(ha ^ hb).count('1') > 10:
+        return False
+    diff = sorted(max(abs(ta[k + c] - tb[k + c]) for c in range(3)) for k in range(0, len(ta), 3))
+    return diff[int(0.95 * (len(diff) - 1))] <= 20
 
 
 def summary(items):
@@ -460,14 +470,30 @@ def main():
     raw.mkdir(parents=True, exist_ok=True)
     workers = os.cpu_count() or 2
 
+    # miniaturas das páginas: em segundo plano enquanto o resto roda
+    thumbs_proc = subprocess.Popen(['pdftoppm', '-r', '30', '-png', str(pdf), str(raw / 'pg')],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+
     # 1. inventário: página, número, tipo (image/smask)
     rows = []
     for line in run('pdfimages', '-list', str(pdf)).splitlines()[2:]:
         c = line.split()
         if len(c) > 5:
             rows.append({'page': int(c[0]), 'num': int(c[1]), 'type': c[2], 'w': int(c[3]), 'h': int(c[4])})
-    run('pdfimages', '-png', '-p', str(pdf), str(raw / 'img'))
-    files = {int(p.stem.split('-')[2]): p for p in raw.glob('img-*.png')}
+    # uma chamada do pdfimages por página, em paralelo (PDF do Canva: ~150 formas → 4x mais
+    # rápido); a numeração de cada chamada recomeça em 0 → soma o 1º número global da página
+    first_num = {}
+    for r in rows:
+        first_num.setdefault(r['page'], r['num'])
+
+    def dump(page):
+        run('pdfimages', '-png', '-f', str(page), '-l', str(page), str(pdf), str(raw / f'img{page:04d}'))
+        return {first_num[page] + int(p.stem.split('-')[1]): p for p in raw.glob(f'img{page:04d}-*.png')}
+
+    files = {}
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        for got in ex.map(dump, sorted(first_num)):
+            files.update(got)
 
     # 2. imagem + smask seguinte → RGBA aparado; tipo e impressão digital
     def extract(i):
@@ -546,7 +572,8 @@ def main():
                     it[key] = orig[key]
 
     # 4. miniaturas das páginas
-    run('pdftoppm', '-r', '30', '-png', str(pdf), str(raw / 'pg'))
+    if thumbs_proc.wait() != 0:
+        raise subprocess.CalledProcessError(thumbs_proc.returncode, 'pdftoppm', stderr=thumbs_proc.stderr.read())
     pages = sorted(raw.glob('pg-*.png'))
     if pages:
         thumbs = [Image.open(p) for p in pages]
@@ -563,8 +590,8 @@ def main():
 
     # 5. folha de contato: desenhos e fotos (e o que tiver alerta); --todas mostra tudo
     todas = '--todas' in flags
-    shown = [it for it in out_items if todas or any(k in it for k in ALERT_KEYS)
-             or (it['tipo'] in CHECKED and 'duplicata_de' not in it)]
+    shown = [it for it in out_items if todas or ('duplicata_de' not in it and (
+        it['tipo'] in CHECKED or any(k in it for k in ALERT_KEYS)))]
     resumo = summary(out_items)
     head = resumo + (f' · {len(shown)} na folha' + ('' if todas else ' (use --todas para ver tudo)'))
     T, LBL, TOP = 220, 46, 30
@@ -586,19 +613,20 @@ def main():
                 x0, y0, x1, y1 = b if key == 'colagem' else (b[0], b[1], b[0] + b[2], b[1] + b[3])
                 d.rectangle([x + 6 + x0 * sc, y + 6 + y0 * sc, x + 6 + x1 * sc - 1, y + 6 + y1 * sc - 1],
                             outline=color, width=2)
-        d.text((x + 6, y + T - 4), txt(f"{it['file']} {it['size'][0]}x{it['size'][1]} {it['tipo']}"),
-               fill='white', font=font)  # "x" ASCII
+        d.text((x + 6, y + T - 4), f"{it['file']} {it['size'][0]}x{it['size'][1]}", fill='white', font=font)  # "x" ASCII
         warn = [w for w, key in (("marca d'água?", 'marca_dagua'), ('colagem?', 'colagem'), ('rosto?', 'rosto'))
                 if key in it]
         if is_small(it):
             warn.append('pequena')
         if warn:
             d.text((x + 6, y + T + 12), txt(', '.join(warn)), fill=(255, 90, 90), font=font)
+        note = it['tipo']
         if 'duplicata_de' in it:
-            d.text((x + 6, y + T + 28), txt(f"= {it['duplicata_de']}"), fill=(170, 170, 170), font=font)
+            note += f" · = {Path(it['duplicata_de']).stem}"
         elif it['file'] in copies:
-            d.text((x + 6, y + T + 28), txt('também: ' + ', '.join(Path(c).stem for c in copies[it['file']])),
-                   fill=(170, 170, 170), font=font)
+            n = len(copies[it['file']])
+            note += f" · +1 cópia ({Path(copies[it['file']][0]).stem})" if n == 1 else f' · +{n} cópias'
+        d.text((x + 6, y + T + 28), txt(note), fill=(170, 170, 170), font=font)
     sheet.save(out / 'contato.png')
     (out / 'imagens.json').write_text(json.dumps(out_items, indent=2, ensure_ascii=False))
 
@@ -607,8 +635,12 @@ def main():
     print(f'  em {out}/ (contato.png: {len(shown)} imagens{"" if todas else ", desenhos e fotos"}; '
           'paginas.png; imagens.json com "tipo" e "duplicata_de")')
     if not todas and len(shown) < len(out_items):
-        print('  Formas vetoriais, filetes e duplicatas ficam fora do contato.png e sem checagem '
-              '(use --todas para ver tudo).')
+        left = []
+        if any(it['tipo'] not in CHECKED for it in out_items):
+            left.append('formas vetoriais e filetes (sem checagem)')
+        if any('duplicata_de' in it for it in out_items):
+            left.append('duplicatas (herdam os alertas da original)')
+        print(f"  Fora do contato.png: {' e '.join(left)}; use --todas para ver tudo.")
     for it in out_items:
         f = it['file']
         if 'duplicata_de' in it:  # alertas já saem na original
