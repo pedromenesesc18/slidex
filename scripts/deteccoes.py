@@ -119,6 +119,9 @@ def tabela(im, palavras=None):
     vs = [x for x in _straight_lines(a, 1, 0.3) if 0.02 * W < x < 0.98 * W]
     if len(hs) < 3 or len(vs) < 2:
         return None
+    gaps = np.diff([0] + hs + [H])
+    if float(np.median(gaps)) > 0.2 * H or float(np.diff(hs).max()) > 0.4 * H:  # painéis de tela, não linhas
+        return None
     ys = [0] + hs + [H]
     xs = [0] + vs + [W]
     filled = None
@@ -133,7 +136,9 @@ def tabela(im, palavras=None):
             cells.add((r, c))
         filled = len(cells)
         total = (len(ys) - 1) * (len(xs) - 1)
-        if filled < 6 or filled < 0.35 * total:
+        # o OCR perde células de um dígito só: grade regular basta com 1/4 das células lidas
+        need = 0.25 if len(_regular_run(hs, H)) >= 5 else 0.35
+        if filled < 6 or filled < need * total:
             return None
     elif len(_regular_run(hs, H)) < 5:
         return None
@@ -144,8 +149,8 @@ def tabela(im, palavras=None):
 
 def tabela_rascunho(im, grade, lang='eng'):
     """OCR de cada faixa entre linhas horizontais, palavras distribuídas pelas colunas.
-    É rascunho: o OCR troca 4,5 por "[as", 5,5 por "=)"; palavras com confiança < 85 vêm
-    marcadas com "?"."""
+    É rascunho: o OCR troca 4,5 por "45" com confiança alta; palavras com confiança < 85 vêm
+    marcadas com "?", mas a falta de "?" não garante nada."""
     if not TESSERACT:
         return None
     g = _gray_on_white(im)

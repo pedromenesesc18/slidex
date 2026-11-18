@@ -528,7 +528,7 @@ def ocr_lines(im, extra=True):
     out = []
     for img, rot in variants:
         lines = {}
-        lang = OCR_LANG if rot in (0, 'w') else OCR_LANG_FAST
+        lang = OCR_LANG if rot in (0, 's', 'w') else OCR_LANG_FAST
         for row in _tesseract_tsv(img, '6' if rot == 's' else '11', lang).splitlines()[1:]:
             c = row.split('\t')
             if len(c) < 12 or not c[11].strip():
@@ -683,6 +683,9 @@ def text_alerts(im, lines, tipo='foto'):
         m = re.search(r'([A-Z][A-Za-z-]{2,})\s?[®™]', t)  # Marca®
         if m and ln['conf'] >= 60:  # ® solto: o OCR lê pontos e círculos como ®
             logo.append(m.group(0))
+        m = re.search(r'\b([A-Z][a-z]{4,})”(?=\s|$)', t)  # o modelo "por" lê o ® de "Lidostesim®" como ”
+        if m and ln['conf'] >= 85 and ln['rot'] in (0, 's') and '“' not in t:
+            logo.append(m.group(1) + '®')
     # banco lido torto (marca em diagonal, translúcida): "depositehotos", "Sepositphstos"
     stock += deteccoes.banco_aproximado([w for ln in lines for w, _ in ln['words']])
     if not dense and not bands:
@@ -700,20 +703,24 @@ def text_alerts(im, lines, tipo='foto'):
                 cboxes.extend(spots[1:])
         # texto que só o realce lê (translúcido sobre a foto): logotipo/assinatura de terceiro
         # (contraste baixo na caixa: letreiro branco sobre radiografia não conta)
-        seen = {_fold(w) for ln in base for w, _ in ln['words']}
+        # e fundo com textura (letra clara sobre fundo branco liso é só texto claro)
+        seen = {t for ln in base for w, _ in ln['words'] for t in re.split(r'[^a-z]+', _fold(w)) if len(t) >= 3}
+        is_seen = lambda w: any(deteccoes.difflib.SequenceMatcher(None, _fold(w), t).ratio() >= 0.8 for t in seen)
         gray = None
         for ln in lines:
             if ln['rot'] != 'hp':
                 continue
             ws = [re.sub(r'[^A-Za-zÀ-ÿ]', '', w) for w, c in ln['words'] if c >= 50]
-            ws = [w for w in ws if len(w) >= 4 and _fold(w) not in seen]
+            ws = [w for w in ws if len(w) >= 4 and not is_seen(w)]
             if len(ws) < 2 or np is None:
                 continue
             if gray is None:
                 gray = np.asarray(flatten(im).convert('L'), dtype=np.float32)
             x0, y0, x1, y1 = ln['box']
             b = gray[y0:y1, x0:x1]
-            if b.size and b.std() < 25 and np.percentile(b, 98) - np.percentile(b, 2) < 90:
+            if not b.size or b.std() >= 25 or np.percentile(b, 98) - np.percentile(b, 2) >= 90:
+                continue
+            if np.bincount((b // 16).astype(int).ravel()).max() / b.size < 0.6:
                 cred('translúcido: ' + ' '.join(ws[:4]), ln)
     # texto grande e isolado (poucas palavras, letra ≥ 8 % do lado menor): logotipo?
     if not dense and not bands and tipo == 'desenho' and _plain_bg(im) >= 0.5:
@@ -1242,7 +1249,7 @@ def main():
                         tname = f"{Path(it['file']).stem}-tabela.txt"
                         (out / tname).write_text(
                             'RASCUNHO DO OCR: NÃO COPIE. Confira cada célula na imagem ampliada '
-                            '(o OCR troca 4,5 por "[as", 5,5 por "=)"; "?" = leitura incerta).\n'
+                            '(o OCR troca 4,5 por "45" sem avisar, 1,3 por "na"; "?" = leitura incerta, mas sem "?" também erra).\n'
                             'Uma linha por faixa da tabela; " | " separa as colunas.\n\n' + '\n'.join(rows) + '\n')
                         it['tabela']['rascunho'] = tname
         if np is not None and min(it['size']) >= MIN_CHECK_SIDE and not it.get('camada'):
@@ -1490,7 +1497,7 @@ def main():
             dr = f"; rascunho do OCR (só para conferir, não copie) em {tb['rascunho']}" if tb.get('rascunho') else ''
             print(f"  !! {f}{where}{also}: TABELA em imagem (~{tb['linhas']} linhas × {tb['colunas']} colunas) → "
                   'transcreva com cuidado e confira CÉLULA A CÉLULA ampliando a imagem (dose, limite, valor: um '
-                  f'número trocado é erro grave){dr}')
+                  f'número trocado é erro grave); no deck, refaça como tabela HTML (.sx-table), não como imagem{dr}')
         if 'camada_canva' in it:
             cc = it['camada_canva']
             pos = 'SOB' if cc['posicao'] == 'sob' else 'montada SOBRE'

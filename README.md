@@ -42,6 +42,7 @@ Requisitos: Node 18+. Para o QA visual e a exportação em PDF, Playwright (`npm
 | Script | Para quê |
 |---|---|
 | `scripts/extract-pdf-images.py` | Imagens do PDF original com transparência e folhas de contato; para cada imagem, a caixa e a ordem de leitura na página, o tipo, a resolução e alertas (dado de paciente, rosto, marca d'água, crédito de terceiro, logotipo, colagem) para conferir olhando |
+| `scripts/deteccoes.py` | Tabela em imagem, cursor de captura, banco de imagem lido torto, duplicata fina, texto invisível (usado pelo extrator) |
 | `scripts/blur-region.py` | Desfoca regiões de uma imagem (olhos de paciente identificável), depois de confirmar olhando que é um rosto |
 | `scripts/geometria.py` | Geometria de desenhos com algo dentro de algo: eixo médio de partes alongadas (raízes), canal/polpa derivados do contorno com parede mínima, checagem de ferramenta reta (a broca "paralela ao longo eixo" atravessa a coroa? menor ângulo que cabe) e de desenho feito à mão; devolve o `d` para colar no SVG e um PNG para olhar |
 | `scripts/video-prep.mjs` | Vídeo: tira tarjas, acha cortes, folha de contato, 720p leve com pôster |
