@@ -9,14 +9,19 @@
   imagem, a página, a caixa na página ("bbox", em pt, origem no canto superior esquerdo), a
   ordem de leitura (de cima para baixo, da esquerda para a direita) e o RECORTE VISÍVEL: o
   Canva/PowerPoint mostra só parte da imagem (clip) e pode girá-la. Os NOMES seguem a ordem
-  de leitura (p04-007 está antes/à esquerda de p04-008). Quando o slide mostra só uma parte,
-  ou a imagem está girada, grava também <nome>-slide.<ext>: a imagem como aparece no slide.
+  de leitura (p04-007 está antes/à esquerda de p04-008). Quando o slide mostra menos de 97 %
+  da imagem, ou a imagem está girada, grava também <nome>-slide.<ext>: a imagem como aparece
+  no slide.
 - Classifica cada imagem ("tipo" no imagens.json): "filete" (proporção > 30 ou lado < 16 px),
   "forma chapada" (forma vetorial achatada: cartão, círculo, seta, ícone de traço), "desenho"
   (ilustração: poucas cores, mas com estrutura) ou "foto" (foto, radiografia: tom contínuo,
   textura, objeto fotografado sobre fundo branco). Bitmap com textura nunca é "forma".
-- Duplicatas (hash médio 16×16 + mesma proporção + mesmas cores): fica a primeira; as outras
-  ganham "duplicata_de" e herdam o tipo e os alertas.
+- Duplicatas (hash médio 16×16 + mesma proporção + mesmas cores, confirmadas bloco a bloco em
+  até 384 px): fica a primeira; as outras ganham "duplicata_de" e herdam o tipo e os alertas.
+  Parecidas que diferem num detalhe (caixas "M" × "FM") ganham só "quase_duplicata_de": as
+  duas ficam.
+- Texto invisível: o que o pdftotext devolve e a página não mostra (branco no branco, fora da
+  página: bloco escondido do modelo do Canva) sai no resumo e em texto-invisivel.json.
 - PDF "achatado" (cada página é uma imagem só, do tamanho da página): avisa no resumo; o
   texto vem da camada de OCR (pdftotext -layout) e as figuras se recortam da página.
 - Gera paginas.png (miniatura de cada página), contato.png (resumo no topo + desenhos e fotos
@@ -29,18 +34,30 @@
     fora da parte visível no slide. Recorte/cubra NO ARQUIVO antes de usar.
   · "rosto": rostos [x, y, w, h] (YuNet do OpenCV; reserva: cascatas Haar), com confiança;
     "rosto?" = pessoa provável (confira). Fotos de dentes/radiografias são filtradas.
-  · "marca_dagua": grade diagonal do Canva/bancos de imagem e nomes de banco lidos por OCR.
+  · "marca_dagua": grade diagonal do Canva/bancos de imagem e nomes de banco lidos por OCR
+    (também em diagonal e translúcidos: "depositphotos" num painel de colagem).
+  · "camada_canva": a imagem está montada sobre/sob um elemento translúcido do Canva com a
+    marca d'água (sombra, brilho Canva Pro). O arquivo sai limpo, mas pode ser do mesmo banco:
+    confira a origem. O elemento vira tipo "camada" (fora do contato) com a lista "cobre";
+    um fundo de página com a marca ("fundo") não marca as imagens por cima dele.
   · "credito": atribuição de terceiro (@perfil, ©, "Sobrenome, A. B.", "(Autor, 2007)",
-    site, nome na vertical): mantenha visível e peça permissão; não é marca d'água.
+    site, nome na vertical, "Dr./Prof. Nome", instituição ("Departamento de…", "PUC"),
+    clínica ("Danti Odontologia"), o mesmo nome em 2+ lugares (assinatura), texto
+    translúcido que só o realce lê ("FABIO HIRATA")): mantenha visível e peça permissão; não
+    é marca d'água. "credito_escondido": o crédito está na parte que o recorte esconde.
   · "logotipo": marca de fabricante/instituição (lista de marcas, ®/™, texto grande isolado).
+  · "tabela": grade de linhas com texto nas células (doses, valores) → transcreva e confira
+    célula a célula; <nome>-tabela.txt traz um RASCUNHO do OCR, só para conferir.
+  · "captura_tela": cursor do mouse na imagem (captura de tela ou quadro de vídeo).
   · "texto_denso": muito texto na imagem (página de livro, tela de app): direitos; o texto
     que a imagem mostra de propósito (URL do produto, interface) é conteúdo.
   · "area_escondida": o arquivo tem mais do que o slide mostra (use <nome>-slide).
-  · "colagem": faixas lisas que separam fotos → caixas [x0, y0, x1, y1]; --split-collages
-    grava as partes como <nome>-a.png, <nome>-b.png…
+  · "colagem": faixas lisas ou divisas finas que separam fotos → caixas [x0, y0, x1, y1];
+    --split-collages grava as partes como <nome>-a.png, <nome>-b.png…
   · "quadro_video": foto 1280×720/1920×1080 (quadro de vídeo do Canva: banco de imagens?).
   · pequena (< 400 px): vai borrar se ampliada.
-- --sem-ocr pula o OCR (mais rápido; sem dado de paciente, crédito, logotipo).
+- --sem-ocr pula o OCR (mais rápido; sem dado de paciente, crédito, logotipo, rascunho de tabela).
+- OCR em português e inglês quando o pacote existe (tesseract-ocr-por); sem ele, só inglês.
 
 Requer poppler-utils (pdfimages, pdftoppm) e Pillow. Opcionais: pdfminer.six (posição),
 numpy (tipo, grade, colagem), tesseract (OCR), opencv-python-headless < 5 (rostos; o modelo
@@ -121,6 +138,7 @@ BRANDS = [
     'ribbond', 'interlig', 'dfl', 'solla', 'driller', 'azdent', 'cicada', 'bio-c', 'mtn', 'tdk',
     'google', 'instagram', 'youtube', 'pinterest',  # tela de busca/rede social: captura de tela
 ]
+SCREEN_BRANDS = {'google', 'instagram', 'youtube', 'pinterest'}
 BRAND_RE = re.compile(r'\b(?:' + '|'.join(re.escape(b.strip()) for b in BRANDS) + r')\b', re.I)
 # crédito de pessoa ou instituição (texto original, com maiúsculas)
 UP, LOW = 'A-ZÀ-Ý', 'a-zà-ÿ'
@@ -707,7 +725,12 @@ def text_alerts(im, lines, tipo='foto'):
     if stock:
         out['banco'] = dedup(stock)
     if credit:
-        out['credito'] = dedup(credit)[:6]
+        uniq = []  # a mesma leitura em duas variantes ("Odontologii" × "Odontologia") conta uma vez
+        for c in sorted(dedup(credit), key=lambda c: -len(c)):
+            if not any(c.lower() in u.lower() or deteccoes.difflib.SequenceMatcher(None, c.lower(), u.lower()).ratio() > 0.85
+                       for u in uniq):
+                uniq.append(c)
+        out['credito'] = [c for c in dedup(credit) if c in uniq][:6]
         out['credito_caixas'] = cboxes
     if logo:
         out['logotipo'] = dedup(logo)[:6]
@@ -1004,7 +1027,7 @@ def summary(items):
 # ---------------------------------------------------------------- principal
 
 ALERT_KEYS = ('dados_paciente', 'rosto', 'marca_dagua', 'credito', 'logotipo', 'texto_denso', 'colagem',
-              'quadro_video', 'data', 'tabela', 'captura_tela', 'camada', 'credito_escondido')
+              'quadro_video', 'data', 'tabela', 'captura_tela', 'camada', 'credito_escondido', 'camada_canva')
 
 
 def is_small(it):
@@ -1226,6 +1249,9 @@ def main():
             cur = deteccoes.cursores(im)
             if cur:
                 it['captura_tela'] = {'cursor': cur}
+        ui = [x for x in it.get('logotipo', []) if _fold(x) in SCREEN_BRANDS]
+        if ui:  # logotipo de busca/rede social dentro da foto: captura de tela
+            it.setdefault('captura_tela', {})['interface'] = ui
         if np is not None and big and not page_img and 'texto_denso' not in it and 'tabela' not in it \
                 and not it.get('camada'):  # página de livro e tabela não são colagem
             boxes = collage_boxes(im)
@@ -1267,9 +1293,10 @@ def main():
             if orig.get('credito_escondido') and it.get('recorte') == orig.get('recorte'):
                 it['credito_escondido'] = True
 
-    # camada de marca d'água do Canva (grade translúcida sobre a página): o elemento de banco
-    # é o que está POR BAIXO dela. Cada cópia da camada marca as imagens desenhadas antes
-    # (pdfimages_num menor) na mesma página cuja parte visível ela cobre.
+    # camada de marca d'água do Canva (elemento translúcido só com a grade e o "Canva": sombra,
+    # brilho, moldura de banco). O arquivo dela sai com a marca, mas as fotos montadas com ela
+    # (por cima ou por baixo) saem limpas: são do mesmo conjunto de banco. Cada cópia marca as
+    # imagens da mesma página cuja parte visível ela cobre. Fundo de página não conta.
     def _area(b):
         return max(0.0, b[2]) * max(0.0, b[3])
 
@@ -1285,18 +1312,19 @@ def main():
         lay['tipo'] = 'camada'
         cov = []
         lb = lay.get('bbox_visivel')
+        pw, ph = lay.get('pagina_pt') or (0, 0)
+        if lb and pw and _area(lb) >= 0.8 * pw * ph:
+            lay['fundo'] = True  # fundo de página com a marca: as imagens por cima não são dele
+            lb = None
         for it in out_items:
             ib = it.get('bbox_visivel')
             if it is lay or it.get('camada') or not lb or not ib or it['page'] != lay['page'] \
-                    or it['pdfimages_num'] >= lay['pdfimages_num'] or it['tipo'] in ('filete', 'página inteira'):
+                    or it['tipo'] in ('filete', 'página inteira'):
                 continue
             inter = _inter(lb, ib)
             if inter >= 0.15 * _area(ib) or inter >= 0.3 * _area(lb):
-                label = f"sob a camada de marca d'água do Canva ({lay['file']})"
-                it.setdefault('marca_dagua', [])
-                if label not in it['marca_dagua']:
-                    it['marca_dagua'].append(label)
-                it['sob_camada'] = lay['file']
+                where_ = 'sob' if it['pdfimages_num'] < lay['pdfimages_num'] else 'sobre'
+                it['camada_canva'] = {'camada': lay['file'], 'posicao': where_}
                 cov.append(it['file'])
         lay['cobre'] = cov
 
@@ -1369,7 +1397,8 @@ def main():
             warn.append(it.get('rosto_certeza', 'rosto?'))
         for w, key in (("marca d'água", 'marca_dagua'), ('crédito', 'credito'), ('logo', 'logotipo'),
                        ('texto denso', 'texto_denso'), ('colagem?', 'colagem'), ('vídeo/banco?', 'quadro_video'),
-                       ('data?', 'data'), ('cursor: captura?', 'captura_tela'), ('crédito escondido', 'credito_escondido')):
+                       ('data?', 'data'), ('cursor: captura?', 'captura_tela'), ('crédito escondido', 'credito_escondido'),
+                       ('Canva Pro?', 'camada_canva')):
             if key in it:
                 warn.append(w)
         if it.get('area_escondida'):
@@ -1462,11 +1491,14 @@ def main():
             print(f"  !! {f}{where}{also}: TABELA em imagem (~{tb['linhas']} linhas × {tb['colunas']} colunas) → "
                   'transcreva com cuidado e confira CÉLULA A CÉLULA ampliando a imagem (dose, limite, valor: um '
                   f'número trocado é erro grave){dr}')
-        if 'marca_dagua' in it and it.get('sob_camada'):
-            print(f"  ! {f}{where}{also}: está SOB a camada de marca d'água do Canva ({it['sob_camada']}) → elemento "
-                  'de banco (Canva Pro), mesmo saindo limpa no arquivo: não projete; substitua por desenho/3D/'
-                  'simulação da mesma ideia ou peça o original')
-        elif 'marca_dagua' in it:
+        if 'camada_canva' in it:
+            cc = it['camada_canva']
+            pos = 'SOB' if cc['posicao'] == 'sob' else 'montada SOBRE'
+            print(f"  ! {f}{where}{also}: está {pos} um elemento do Canva com marca d'água ({cc['camada']}: sombra/brilho "
+                  'Canva Pro). O arquivo sai limpo, mas a imagem pode ser do mesmo banco (Canva Pro): CONFIRA A ORIGEM '
+                  'olhando (foto/ilustração de banco → não projete; radiografia, foto clínica ou de fabricante → '
+                  'decida pela origem). A sombra não entra.')
+        if 'marca_dagua' in it:
             print(f"  ! {f}{where}{also}: marca d'água de banco de imagens ({', '.join(it['marca_dagua'])}) → não "
                   'projete; substitua por desenho/3D/simulação da mesma ideia ou peça o original')
         if 'credito' in it:
@@ -1492,12 +1524,18 @@ def main():
             det = ' '.join(f"{','.join(map(str, r['caixa']))} ({r['conf']:.2f})" for r in it['rosto_detalhe'])
             band = ' '.join(','.join(map(str, r['faixa_olhos'])) for r in it['rosto_detalhe'])
             kind = 'rosto' if it['rosto_certeza'] == 'rosto' else 'rosto? (pessoa provável, confiança baixa)'
-            print(f"  ! {f}{where}{also}: {kind} x,y,w,h: {det}. Confirme OLHANDO; paciente identificável → "
-                  f"olhos desfocados (faixa sugerida: {band}; scripts/blur-region.py <in> <out> x,y,w,h)")
+            print(f"  ! {f}{where}{also}: {kind} x,y,w,h: {det}. Confirme OLHANDO. Paciente identificável → "
+                  f"olhos desfocados (faixa sugerida: {band}; scripts/blur-region.py <in> <out> x,y,w,h); "
+                  'professor, autor, equipe (cartaz, anúncio): mantenha e pergunte; pessoas ao fundo: desfoque')
         if 'captura_tela' in it:
-            cs = ' '.join(f"{c[0]},{c[1]} ({c[4]:.2f})" for c in it['captura_tela']['cursor'])
-            print(f"  ! {f}{where}{also}: cursor do mouse? em x,y {cs} → captura de tela ou quadro de vídeo: de onde "
-                  'veio (curso, vídeo, site)? direito de uso incerto; se usar, tire o cursor no arquivo')
+            ct = it['captura_tela']
+            what = []
+            if ct.get('cursor'):
+                what.append('cursor do mouse? em x,y ' + ' '.join(f"{c[0]},{c[1]} ({c[4]:.2f})" for c in ct['cursor']))
+            if ct.get('interface'):
+                what.append('interface de ' + ', '.join(ct['interface']))
+            print(f"  ! {f}{where}{also}: {'; '.join(what)} → captura de tela ou quadro de vídeo: de onde veio (curso, "
+                  'vídeo, site)? direito de uso incerto; se usar, tire o cursor/a interface no arquivo')
         if 'quase_duplicata_de' in it:
             print(f"  · {f}{where}: quase igual a {it['quase_duplicata_de']}, mas DIFERE num detalhe (letra, rótulo, "
                   'marcação): não é duplicata, as duas ficam')
@@ -1509,9 +1547,14 @@ def main():
             group = [lay] + [o for o in out_items if o.get('duplicata_de') == lay['file']]
             cov = [c for g in group for c in g.get('cobre', [])]
             pgs = sorted({g['page'] for g in group})
-            print(f"  ! {lay['file']} (+{len(group) - 1} cópias, págs. {', '.join(map(str, pgs))}): camada de marca "
-                  f"d'água do Canva (só a grade, translúcida) → não é imagem de conteúdo. Cobre: "
-                  f"{', '.join(cov) if cov else 'nenhuma imagem extraída (o que está sob ela é vetor ou texto: olhe a página)'}")
+            if lay.get('fundo'):
+                what = ('fundo de página com a marca d\'água do Canva (elemento de banco): não use o fundo; as imagens '
+                        'por cima dele não são marcadas por isso')
+            else:
+                what = ('elemento translúcido com a marca d\'água do Canva (sombra, brilho, grade) → não é imagem de '
+                        'conteúdo; as imagens montadas com ele podem ser do mesmo banco (confira a origem). Junto dele: '
+                        + (', '.join(cov) if cov else 'nenhuma imagem extraída (vetor ou texto: olhe a página)'))
+            print(f"  ! {lay['file']} (+{len(group) - 1} cópias, págs. {', '.join(map(str, pgs))}): {what}")
     if face_kind:
         print(f"  Rostos: {n_faces} imagem(ns) com rosto (detector {'YuNet' if face_kind == 'yunet' else 'Haar, MENOS sensível: perde perfil e rosto pequeno'}). "
               'O detector erra: procure pessoas no contato.png também.')
