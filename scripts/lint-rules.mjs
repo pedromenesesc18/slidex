@@ -531,9 +531,24 @@ export const CANVAS_TEXT_RECORDER = `(() => {
 // A shape drawn INSIDE another (canal in the root, instrument in the canal, pupil in the eye)
 // must stay inside and, when it is a channel, not hug one wall. The DOM lint sees boxes, not
 // geometry; this samples the SVG with isPointInFill. Runs on ?print (final state of each page).
+//
+// - <use> is expanded: a temporary clone of what it references is put in its place (same parent,
+//   class and style, so the CSS transform of the use applies), sampled, and removed at the end.
+// - A point within ~1.5 px of B's edge (plus half of B's stroke) counts as inside: shapes that
+//   share an edge (iso icon faces, an error band under the cavity floor) are not "leaving".
+// - Leaving B is accepted only when A CROSSES B's outline transversally at one END of A, and that
+//   end lies past an end of B's box (a needle or file entering through the crown, a file or
+//   canal going past the apex/foramen). A shape that runs along the wall and comes out sideways
+//   (the canal perforating the root near the apex), or an instrument tip out in a gap of B (the
+//   bur in the furcation), is the error.
+// - A filled internal shape that REACHES the outline (wall ≈ 0) on a compact stretch is an
+//   opening (access cavity, preparation reaching the surface): not a channel hugging the wall.
+//   A long thin channel that touches the outline along its side is a strip perforation.
 export function lintGeometry() {
   const slides = Array.from(document.querySelectorAll('.sx-slide'));
   const out = slides.map(() => []);
+  const NS = 'http://www.w3.org/2000/svg';
+  const dbg = window.__sxGeoDebug ? (window.__sxGeoDebug = []) : null;
   const ign = (el) => new Set(((el && el.dataset.lintIgnore) || '').split(/\s+/).filter(Boolean));
   const deckIgnore = ign(document.documentElement);
   const add = (i, rule, level, msg) => {
@@ -552,6 +567,66 @@ export function lintGeometry() {
     pts.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
     return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
   };
+  const r0 = (v) => Math.round(v * 10) / 10;
+
+  // ---- <use>: clone in place
+  const clones = [];
+  const fromUse = new WeakMap();
+  const expandUses = (svg) => {
+    svg.querySelectorAll('use').forEach((u) => {
+      if (u.closest('defs, clipPath, mask, marker, pattern, symbol, [data-lint-ignore~="svg-geometry"]')) return;
+      const href = u.getAttribute('href') || u.getAttribute('xlink:href') || '';
+      const ref = href.startsWith('#') ? document.getElementById(href.slice(1)) : null;
+      if (!ref || ref.contains(u) || ref.querySelector('use')) return;
+      const outer = document.createElementNS(NS, 'g');
+      for (const a of [...u.attributes]) if (!/^(href|xlink:href|x|y|width|height|id)$/.test(a.name)) outer.setAttribute(a.name, a.value);
+      const inner = document.createElementNS(NS, 'g');
+      let tf = `translate(${parseFloat(u.getAttribute('x')) || 0} ${parseFloat(u.getAttribute('y')) || 0})`;
+      const isSym = ref.tagName.toLowerCase() === 'symbol';
+      const vb = isSym && ref.viewBox && ref.viewBox.baseVal;
+      const w = parseFloat(u.getAttribute('width')); const h = parseFloat(u.getAttribute('height'));
+      if (vb && vb.width && vb.height && w && h) tf += ` scale(${Math.min(w / vb.width, h / vb.height)}) translate(${-vb.x} ${-vb.y})`;
+      inner.setAttribute('transform', tf);
+      (isSym ? [...ref.childNodes] : [ref]).forEach((k) => {
+        const c = k.cloneNode(true);
+        if (c.nodeType === 1) { c.removeAttribute('id'); c.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id')); }
+        inner.appendChild(c);
+      });
+      outer.appendChild(inner);
+      outer.setAttribute('data-sx-use-clone', '');
+      outer.setAttribute('aria-hidden', 'true');
+      u.after(outer);
+      clones.push(outer);
+      const who = `use${href}${u.getAttribute('class') ? '.' + u.getAttribute('class').trim().split(/\s+/).join('.') : ''}`;
+      inner.querySelectorAll('*').forEach((n) => fromUse.set(n, who));
+    });
+  };
+
+  // Which element: tag#id.classes, start of "d" (or position), the group or <use> it comes from.
+  const describe = (e) => {
+    const tag = e.tagName.toLowerCase();
+    const cls = (e.getAttribute('class') || '').trim().split(/\s+/).filter(Boolean);
+    let s = `<${tag}${e.id ? '#' + e.id : ''}${cls.length ? '.' + cls.join('.') : ''}`;
+    const d = e.getAttribute('d');
+    const at = (n) => e.getAttribute(n);
+    if (d) s += ` d="${d.trim().replace(/\s+/g, ' ').slice(0, 24)}…"`;
+    else if (tag === 'rect') s += ` x=${at('x') || 0} y=${at('y') || 0} ${at('width')}×${at('height')}`;
+    else if (tag === 'circle' || tag === 'ellipse') s += ` cx=${at('cx') || 0} cy=${at('cy') || 0}`;
+    else if (tag === 'line') s += ` ${at('x1')},${at('y1')}→${at('x2')},${at('y2')}`;
+    else if (at('points')) s += ` points="${at('points').trim().slice(0, 22)}…"`;
+    const via = fromUse.get(e);
+    if (via) s += ` de <${via}>`;
+    else {
+      const g = e.parentElement && e.parentElement.closest('g[class], g[id]');
+      if (g) s += ` em g${g.id ? '#' + g.id : ''}${g.getAttribute('class') ? '.' + g.getAttribute('class').trim().split(/\s+/)[0] : ''}`;
+    }
+    return s + '>';
+  };
+  const svgName = (svg) => {
+    const cls = (svg.getAttribute('class') || '').trim().split(/\s+/).filter(Boolean)[0];
+    const lab = (svg.getAttribute('aria-label') || '').trim().slice(0, 32);
+    return `<svg${svg.id ? '#' + svg.id : ''}${cls ? '.' + cls : ''}${lab ? ` “${lab}${(svg.getAttribute('aria-label') || '').length > 32 ? '…' : ''}”` : ''}>`;
+  };
 
   // ---- shapes from an SVG (screen px)
   const svgShapes = (svg) => {
@@ -559,6 +634,7 @@ export function lintGeometry() {
       .filter((e) => !e.closest('defs, clipPath, mask, marker, pattern, symbol, [data-lint-ignore~="svg-geometry"]') && typeof e.isPointInFill === 'function' && shown(e, svg));
     if (els.length < 2 || els.length > 250) return [];
     const pt = svg.createSVGPoint();
+    const where = svgName(svg);
     return els.map((e) => {
       const cs = getComputedStyle(e);
       let L = 0; try { L = e.getTotalLength(); } catch (_) { L = 0; }
@@ -566,13 +642,19 @@ export function lintGeometry() {
       let inv; try { inv = M.inverse(); } catch (_) { return null; }        // scaled to 0 (collapsed state)
       const pts = [];
       for (let k = 0; k < 160; k++) { const q = e.getPointAtLength((L * k) / 160); pts.push([M.a * q.x + M.c * q.y + M.e, M.b * q.x + M.d * q.y + M.f]); }
-      const g = e.closest('g[class], g[id]');
-      const own = e.getAttribute('class') || e.id || '';
+      const tag = e.tagName.toLowerCase();
+      const d = e.getAttribute('d') || '';
+      let ub = null; try { const b = e.getBBox(); ub = `${Math.round(b.x)},${Math.round(b.y)} ${Math.round(b.width)}×${Math.round(b.height)}`; } catch (_) { /* */ }
+      const scale = Math.hypot(M.a, M.b);
       return {
-        name: `<${e.tagName.toLowerCase()}${own ? '.' + own.split(/\s+/)[0] : ''}${g && g !== e ? ` em g.${(g.getAttribute('class') || g.id).split(/\s+/)[0]}` : ''}>`,
-        key: e.getAttribute('d') ? `${e.getAttribute('d')}|${M.a},${M.e},${M.f}` : null,
-        rect: e.tagName === 'rect',
-        filled: cs.fill !== 'none' && Number(cs.fillOpacity) * Number(cs.opacity) > 0.2 && !['line', 'polyline'].includes(e.tagName),
+        name: describe(e), where, ubox: ub,
+        opening: !!e.closest('[data-geo~="abertura"]'),
+        key: d ? `${d}|${M.a},${M.e},${M.f}` : null,
+        rect: tag === 'rect',
+        closed: !['line', 'polyline'].includes(tag) && (!d || /z\s*$/i.test(d.trim())),
+        filled: cs.fill !== 'none' && Number(cs.fillOpacity) * Number(cs.opacity) > 0.2 && !['line', 'polyline'].includes(tag),
+        stroked: cs.stroke !== 'none' && Number(cs.strokeOpacity) > 0.2,
+        sw: (parseFloat(cs.strokeWidth) || 0) * scale,
         pts, bb: bboxOf(pts),
         inFill: (x, y) => { pt.x = inv.a * x + inv.c * y + inv.e; pt.y = inv.b * x + inv.d * y + inv.f; return e.isPointInFill(pt); },
       };
@@ -580,7 +662,7 @@ export function lintGeometry() {
   };
 
   // ---- shapes from a canvas (recorded fills/strokes of the last frame; screen px)
-  const helperSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const helperSvg = document.createElementNS(NS, 'svg');
   helperSvg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
   document.body.appendChild(helperSvg);
   const off = document.createElement('canvas').getContext('2d');
@@ -591,12 +673,12 @@ export function lintGeometry() {
     const f = r.width / cv.width; const fy = r.height / cv.height;
     const toCss = (m, x, y) => [r.left + (m[0] * x + m[2] * y + m[4]) * f, r.top + (m[1] * x + m[3] * y + m[5]) * fy];
     const shapes = [];
-    recs.forEach((rec, idx) => {
+    recs.forEach((rec) => {
       if (rec.alpha < 0.2) return;
-      let path; let pts = [];
+      let path; const pts = [];
       if (rec.d) {
         path = new Path2D(rec.d);
-        const el = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        const el = document.createElementNS(NS, 'path');
         el.setAttribute('d', rec.d); helperSvg.appendChild(el);
         const L = el.getTotalLength();
         for (let k = 0; k < 160; k++) { const q = el.getPointAtLength((L * k) / 160); pts.push(toCss(rec.m, q.x, q.y)); }
@@ -613,13 +695,18 @@ export function lintGeometry() {
         if (pts.length < 2) return;
       }
       const m = rec.m;
+      const bb = bboxOf(pts);
       shapes.push({
-        name: `<canvas#${cv.id || '?'} ${rec.kind === 'fill' ? 'forma' : 'traço'} ${rec.style}${rec.d ? ` Path2D "${rec.d.slice(0, 18)}…"` : ''} perto de ${Math.round((bboxOf(pts).x + bboxOf(pts).width / 2 - r.left) / f)},${Math.round((bboxOf(pts).y + bboxOf(pts).height / 2 - r.top) / fy)} px do canvas>`,
+        name: `<canvas#${cv.id || '?'} ${rec.kind === 'fill' ? 'forma' : 'traço'} ${rec.style}${rec.d ? ` Path2D "${rec.d.slice(0, 18)}…"` : ''} perto de ${Math.round((bb.x + bb.width / 2 - r.left) / f)},${Math.round((bb.y + bb.height / 2 - r.top) / fy)} px do canvas>`,
+        where: `<canvas${cv.id ? '#' + cv.id : ''}>`, ubox: null,
         key: rec.d ? `${rec.d}|${m.join(',')}` : null,
         rect: !rec.d && rec.subs.length === 1 && rec.subs[0].pts.length === 4 && rec.subs[0].closed,
+        closed: rec.kind === 'fill' || (rec.d ? /z\s*$/i.test(rec.d.trim()) : rec.subs.every((u) => u.closed)),
         filled: rec.kind === 'fill',
+        stroked: rec.kind === 'stroke',
+        sw: (rec.lw || 1) * Math.hypot(m[0], m[1]) * f,
         clipped: rec.clipped,
-        pts, bb: bboxOf(pts),
+        pts, bb,
         inFill: (x, y) => { off.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); return off.isPointInPath(path, (x - r.left) / f, (y - r.top) / fy, 'nonzero'); },
       });
     });
@@ -628,93 +715,197 @@ export function lintGeometry() {
     return shapes.filter((x) => x.filled || !x.key || !filledKeys.has(x.key));
   };
 
+  // ---- measurements
+  // Main axis (PCA of the outline), length along it, and thickness (2·area/perimeter of a filled
+  // outline — the mean width of a strip, true for curved canals too; the stroke for a line).
+  const axisOf = (A) => {
+    if (A.ax) return A.ax;
+    const P = A.pts; const n = P.length;
+    let mx = 0; let my = 0; P.forEach(([x, y]) => { mx += x; my += y; }); mx /= n; my /= n;
+    let sxx = 0; let syy = 0; let sxy = 0;
+    P.forEach(([x, y]) => { const dx = x - mx; const dy = y - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; });
+    const th = 0.5 * Math.atan2(2 * sxy, sxx - syy); const ux = Math.cos(th); const uy = Math.sin(th);
+    const t = P.map(([x, y]) => (x - mx) * ux + (y - my) * uy);
+    const s = P.map(([x, y]) => -(x - mx) * uy + (y - my) * ux);
+    const T0 = Math.min(...t); const T1 = Math.max(...t); const L = Math.max(1, T1 - T0);
+    const W = Math.max(1, Math.max(...s) - Math.min(...s));
+    let thick = Math.max(1, A.sw || 1);
+    if (A.closed && (A.filled || !A.stroked || A.sw < 0.2 * W)) {
+      const steps = P.map((p, k) => Math.hypot(P[(k + 1) % n][0] - p[0], P[(k + 1) % n][1] - p[1]));
+      const med = steps.slice().sort((a, b) => a - b)[n >> 1] || 1;
+      let area = 0; let per = 0;
+      P.forEach((p, k) => { if (steps[k] > 6 * med + 2) return; const q = P[(k + 1) % n]; area += p[0] * q[1] - q[0] * p[1]; per += steps[k]; });
+      if (per) thick = Math.max(1, Math.min(W, Math.abs(area) / per));   // |Σ| = 2·área
+    }
+    A.ax = { mx, my, ux, uy, t, T0, T1, L, W, thick, elong: L / thick };
+    return A.ax;
+  };
+  // inside, on the edge (within tol of B's fill), or out
+  const near = (B, x, y) => {
+    const tol = 1.5 + (B.stroked ? B.sw / 2 : 0);
+    for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4; if (B.inFill(x + tol * Math.cos(a), y + tol * Math.sin(a))) return true; }
+    return false;
+  };
+  const runsOf = (mask, closed) => {
+    const runs = []; let cur = null;
+    mask.forEach((o, k) => { if (o) { if (!cur) { cur = []; runs.push(cur); } cur.push(k); } else cur = null; });
+    if (closed && runs.length > 1 && mask[0] && mask[mask.length - 1]) { const last = runs.pop(); runs[0] = last.concat(runs[0]); }
+    return runs;
+  };
+  // One stretch of A outside B: accepted only when A crosses B's outline transversally at one end
+  // of A (no part of A still inside B "behind" the crossing) and that end is past an end of B's box.
+  const judgeRun = (A, B, run, inside) => {
+    const ax = axisOf(A);
+    const ts = run.map((k) => ax.t[k]);
+    const a0 = Math.min(...ts); const a1 = Math.max(...ts);
+    const endTol = 0.1 * ax.L;
+    const atLow = a0 - ax.T0 <= endTol; const atHigh = ax.T1 - a1 <= endTol;
+    let cx = 0; let cy = 0; run.forEach((k) => { cx += A.pts[k][0]; cy += A.pts[k][1]; }); cx /= run.length; cy /= run.length;
+    const b = B.bb; const m = 0.04 * Math.max(b.width, b.height);
+    const pastEnd = cx < b.x + m || cx > b.x + b.width - m || cy < b.y + m || cy > b.y + b.height - m;
+    let behind = -1;
+    let transversal = false;
+    if (ax.elong >= 3 && atLow !== atHigh) {
+      const mg = Math.max(1.5 * ax.thick, 0.06 * ax.L);
+      behind = 0;
+      ax.t.forEach((t, k) => { if (inside[k] && (atLow ? t < a1 - mg : t > a0 + mg)) behind++; });
+      transversal = behind <= 0.2 * run.length;
+    }
+    // A compact shape whose outside part is past an end of B's box opens through B's end face
+    // (the outline of an access cavity closing above the crown); an elongated one must cross.
+    return { ok: pastEnd && (ax.elong < 3 || transversal), atEnd: atLow || atHigh, transversal, pastEnd, behind, n: run.length };
+  };
+
   // ---- the checks, the same for both
+  // A path made of several closed pieces (two wedges, one per side) is judged piece by piece
+  // when it is the inner shape A; as the container B it stays whole (holes keep working).
+  const partsOf = (S, idx) => {
+    const P = S.pts; const n = P.length;
+    if (!S.closed || n < 20) return [Object.assign(S, { src: idx })];
+    const steps = P.map((p, k) => (k ? Math.hypot(p[0] - P[k - 1][0], p[1] - P[k - 1][1]) : 0));
+    const med = steps.slice(1).sort((a, b) => a - b)[n >> 1] || 1;
+    const cuts = [0]; steps.forEach((d, k) => { if (k && d > 4 * med + 2) cuts.push(k); });
+    if (cuts.length < 2) return [Object.assign(S, { src: idx })];
+    cuts.push(n);
+    const parts = [];
+    for (let c = 0; c < cuts.length - 1; c++) {
+      const pts = P.slice(cuts[c], cuts[c + 1]);
+      if (pts.length >= 8) parts.push(Object.assign({}, S, { pts, bb: bboxOf(pts), ax: null, key: null, src: idx, name: `${S.name} (parte ${c + 1} de ${cuts.length - 1})` }));
+    }
+    return parts.length > 1 ? parts : [Object.assign(S, { src: idx })];
+  };
   const check = (i, shapes) => {
     let pairs = 0;
-    for (let bi = 0; bi < shapes.length && pairs < 60; bi++) {
+    const cands = shapes.flatMap((S, k) => partsOf(S, k));
+    for (let bi = 0; bi < shapes.length && pairs < 80; bi++) {
       const B = shapes[bi];
       // Panels and backgrounds (rectangles) are layout, not anatomy: things sit on their edges.
       if (!B.filled || B.rect) continue;
       const b = B.bb; const bArea = b.width * b.height;
-      for (let ai = bi + 1; ai < shapes.length && pairs < 60; ai++) {
-        const A = shapes[ai];
-        if (A.key && A.key === B.key) continue;
+      if (Math.max(b.width, b.height) < 40) continue;                         // icons, dots
+      for (let ai = 0; ai < cands.length && pairs < 80; ai++) {
+        const A = cands[ai];
+        if (A.src <= bi || (A.key && A.key === B.key) || A.opening) continue;
         const a = A.bb;
         const ix = Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x));
         const iy = Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
         const aArea = Math.max(1, a.width) * Math.max(1, a.height);
-        if ((ix * iy) / aArea < 0.85 || aArea > 0.6 * bArea) continue;     // A is not meant to be inside B
+        const boxIn = (ix * iy) / aArea;
+        const contained = boxIn >= 0.85 && aArea <= 0.6 * bArea;               // A drawn inside B
+        // An instrument (long and thin) can pass through B: judged by where it crosses.
+        const instr = !contained && boxIn >= 0.3 && aArea <= 0.6 * bArea && axisOf(A).elong >= 6 && axisOf(A).L > 0.25 * Math.max(b.width, b.height);
+        if (!contained && !instr) continue;
         pairs++;
-        let inside = 0; const outPts = [];
-        A.pts.forEach(([x, y]) => { if (B.inFill(x, y)) inside++; else outPts.push([x, y]); });
-        const fr = inside / A.pts.length;
+        const state = A.pts.map(([x, y]) => (B.inFill(x, y) ? 2 : near(B, x, y) ? 1 : 0));
+        const inside = state.map((v) => v > 0);
+        const nOut = state.filter((v) => v === 0).length;
+        const nIn = state.filter((v) => v === 2).length;
+        const fr = 1 - nOut / A.pts.length;          // inside or on the edge
+        const frIn = nIn / A.pts.length;              // strictly inside: is A meant to be inside B?
         // Small marks sitting ON an edge (dose dots on a ring, pins) are meant to straddle it.
         const tiny = Math.max(a.width, a.height) < 0.1 * Math.max(b.width, b.height);
-        // An instrument that ENTERS from outside (needle, file handle above the crown) is right:
-        // elongated A whose outside part lies beyond B's box. Leaving sideways, into a gap
-        // between B's parts (the furcation) or into the wall around it is the error.
-        const elongA = Math.max(a.width, a.height) / Math.max(1, Math.min(a.width, a.height)) >= 3;
-        // Each stretch of A outside B is judged on its own: past an END of B's box (entering
-        // from above, going beyond the apex on purpose) is fine for an elongated A; a stretch
-        // whose middle is inside B's box left B sideways or into a gap — the error.
-        let entering = false;
-        if (elongA && outPts.length) {
-          const runs = []; let cur = null;
-          A.pts.forEach((q, k) => {
-            const outq = !B.inFill(q[0], q[1]);
-            if (outq) { if (!cur) { cur = []; runs.push(cur); } cur.push(q); } else cur = null;
-          });
-          const m = 0.04 * Math.max(b.width, b.height);
-          entering = runs.every((run) => {
-            const cx = run.reduce((t, q) => t + q[0], 0) / run.length; const cy = run.reduce((t, q) => t + q[1], 0) / run.length;
-            return cx < b.x + m || cx > b.x + b.width - m || cy < b.y + m || cy > b.y + b.height - m;
-          });
-        }
-        if (fr >= 0.6 && fr < 0.97 && !tiny && !entering && !A.clipped) {
-          add(i, 'svg-geometry', 'warn', `${A.name} sai de ${B.name} em ${Math.round((1 - fr) * 100)}% do contorno: o que está dentro tem de ficar dentro`);
+        const runs = nOut ? runsOf(inside.map((v) => !v), A.closed).filter((r) => r.length >= 2) : [];
+        const judged = runs.map((r) => judgeRun(A, B, r, inside));
+        const bad = judged.filter((j) => !j.ok);
+        if (dbg) dbg.push({ slide: i + 1, A: A.name, B: B.name, contained, instr, fr: r0(fr), nIn, nOut, ax: { L: r0(axisOf(A).L), thick: r0(axisOf(A).thick), elong: r0(axisOf(A).elong) }, judged });
+        const loc = `${A.ubox ? ` (caixa ${A.ubox} no viewBox)` : ''} em ${A.where}`;
+        if (contained && frIn >= 0.6 && fr < 0.97 && !tiny && !A.clipped && bad.length) {
+          const side = bad.some((j) => j.atEnd && !j.transversal) ? 'pelo lado (atravessa a parede ao longo do trecho)' : bad.some((j) => !j.pastEnd) ? 'para dentro da caixa de B (um vão, a furca, a parede)' : 'pelo lado';
+          add(i, 'svg-geometry', 'warn', `${A.name} sai de ${B.name} em ${Math.round((1 - fr) * 100)}% do contorno, ${side}${loc}: o que está dentro tem de ficar dentro (entrar por uma ponta, como instrumento pela coroa ou lima além do ápice, é aceito)`);
           continue;
         }
-        // Channels only: elongated, scanned ACROSS the long axis. A compact shape touching the
-        // edge (an access cavity opening to the surface) is not a channel.
-        const elong = Math.max(a.width, a.height) / Math.max(1, Math.min(a.width, a.height));
-        if (fr >= 0.97 && A.filled && elong >= 2.5) {
-          const horizontal = a.height > a.width;
-          const thin = [];
-          for (let sIdx = 1; sIdx < 14; sIdx++) {
-            const along = horizontal ? a.y + (a.height * sIdx) / 14 : a.x + (a.width * sIdx) / 14;
-            const lo = horizontal ? b.x - 2 : b.y - 2; const hi = horizontal ? b.x + b.width + 2 : b.y + b.height + 2;
-            const step = Math.max(0.5, (hi - lo) / 320);
-            const runs = []; let prev = null;
-            for (let t = lo; t <= hi; t += step) {
-              const x = horizontal ? t : along; const y = horizontal ? along : t;
-              const lab = A.inFill(x, y) ? 'A' : B.inFill(x, y) ? 'B' : '.';
-              if (lab !== prev) { runs.push({ lab, len: 0 }); prev = lab; }
-              runs[runs.length - 1].len += step;
-            }
-            for (let k = 1; k < runs.length - 1; k++) {
-              if (runs[k].lab !== 'A' || runs[k - 1].lab !== 'B' || runs[k + 1].lab !== 'B') continue;
-              const w1 = runs[k - 1].len; const w2 = runs[k + 1].len;
-              const lo2 = Math.min(w1, w2); const hi2 = Math.max(w1, w2);
-              const extent = horizontal ? b.width : b.height;
-              if (lo2 < 0.015 * extent && hi2 > 5 * Math.max(lo2, 0.5)) thin.push({ lo2, hi2 });
-            }
+        if (instr && !tiny && nIn >= Math.max(8, 0.06 * A.pts.length) && bad.some((j) => !j.pastEnd && j.n >= 4)) {
+          add(i, 'svg-geometry', 'warn', `${A.name} atravessa ${B.name}: sai para um vão ou parede dentro da caixa de B (ex.: broca/lima passando da câmara para a furca)${loc} — um instrumento entra por uma ponta e para dentro`);
+          continue;
+        }
+        if (!contained || fr < 0.97 || !A.filled) continue;
+        // Channels: elongated A scanned ACROSS its main axis, B measured on both sides.
+        const ax = axisOf(A);
+        if (ax.L / ax.W < 2.5 && ax.elong < 4) continue;
+        const px = -ax.uy; const py = ax.ux;
+        const R = Math.hypot(b.width, b.height) / 2 + Math.hypot(ax.mx - (b.x + b.width / 2), ax.my - (b.y + b.height / 2)) + 4;
+        const step = Math.max(0.5, (2 * R) / 480);
+        const tolW = 1.5 + (B.stroked ? B.sw / 2 : 0) + step;
+        const thin = []; const touch = [];
+        for (let sIdx = 1; sIdx < 14; sIdx++) {
+          const tt = ax.T0 + (ax.L * sIdx) / 14;
+          const cx0 = ax.mx + ax.ux * tt; const cy0 = ax.my + ax.uy * tt;
+          const rr = []; let prev = null;
+          for (let s = -R; s <= R; s += step) {
+            const x = cx0 + px * s; const y = cy0 + py * s;
+            const lab = A.inFill(x, y) ? 'A' : B.inFill(x, y) ? 'B' : '.';
+            if (lab !== prev) { rr.push({ lab, len: 0 }); prev = lab; }
+            rr[rr.length - 1].len += step;
           }
-          if (thin.length >= 2) {
-            const w = thin.sort((x, y) => x.lo2 - y.lo2)[0];
-            add(i, 'svg-geometry', 'warn', `${A.name} encostado na parede de ${B.name}: ${w.lo2.toFixed(1)} px de um lado × ${w.hi2.toFixed(0)} px do outro (${thin.length} cortes). Um canal/estrutura interna segue o eixo do contorno — derive-o do contorno externo`);
+          for (let k = 1; k < rr.length - 1; k++) {
+            if (rr[k].lab !== 'A') continue;
+            const wall = (j, dir) => {
+              // B then outside: the wall; outside right away (or a hairline of B): touching
+              if (rr[j].lab === '.') return 0;
+              if (rr[j].lab === 'B') return rr[j].len <= tolW && rr[j + dir] && rr[j + dir].lab === '.' ? 0 : rr[j].len;
+              return null;
+            };
+            const w1 = wall(k - 1, -1); const w2 = wall(k + 1, 1);
+            if (w1 === null || w2 === null) continue;
+            const lo2 = Math.min(w1, w2); const hi2 = Math.max(w1, w2);
+            if (!hi2) continue;
+            if (lo2 === 0) touch.push({ sIdx, hi2, aw: rr[k].len });
+            else if (lo2 < Math.max(0.015 * Math.max(b.width, b.height), 0.3 * rr[k].len) && hi2 > 5 * lo2) thin.push({ sIdx, lo2, hi2 });
           }
+        }
+        if (dbg) dbg.push({ slide: i + 1, A: A.name, B: B.name, channel: true, LW: r0(ax.L / ax.W), elong: r0(ax.elong), thick: r0(ax.thick), thin: thin.map((x) => [x.sIdx, r0(x.lo2), r0(x.hi2)]), touch: touch.map((x) => [x.sIdx, r0(x.hi2), r0(x.aw)]) });
+        const touchSt = new Set(touch.map((x) => x.sIdx));
+        if (thin.length >= 2) {
+          const w = thin.sort((x, y) => x.lo2 - y.lo2)[0];
+          add(i, 'svg-geometry', 'warn', `${A.name} encostado na parede de ${B.name}: ${w.lo2.toFixed(1)} px de um lado × ${w.hi2.toFixed(0)} px do outro (${thin.length} cortes)${loc}. Um canal/estrutura interna segue o eixo do contorno — derive-o do contorno externo`);
+        } else if (touchSt.size + thin.length >= 2 && touchSt.size >= 1 && ax.elong >= 12) {
+          // A long thin channel touching the outline along its side, with most of its length
+          // inside: a strip perforation. A wide or compact shape reaching the outline is an opening.
+          add(i, 'svg-geometry', 'warn', `${A.name} encosta no contorno de ${B.name} pelo lado (parede 0 px em ${touchSt.size} de 13 cortes)${loc}: um canal fino que toca a superfície é perfuração. Se é uma abertura de propósito (cavidade de acesso, preparo), marque data-geo="abertura"`);
         }
       }
     }
   };
 
-  slides.forEach((slide, i) => {
-    slide.scrollIntoView({ block: 'start' });
-    // A drawing that cannot be measured is skipped, never a crash of the whole QA.
-    slide.querySelectorAll('svg').forEach((svg) => { try { if (!svg.closest('.sx-notes') && shown(svg, slide)) check(i, svgShapes(svg)); } catch (_) { /* skip */ } });
-    slide.querySelectorAll('canvas').forEach((cv) => { try { if (!cv.closest('.sx-world, [data-lint-ignore~="svg-geometry"]') && shown(cv, slide)) check(i, canvasShapes(cv)); } catch (_) { /* skip */ } });
-  });
-  helperSvg.remove();
+  try {
+    slides.forEach((slide, i) => {
+      slide.scrollIntoView({ block: 'start' });
+      // A drawing that cannot be measured is skipped, never a crash of the whole QA.
+      slide.querySelectorAll('svg').forEach((svg) => {
+        try {
+          if (svg.closest('.sx-notes') || svg.parentElement.closest('svg') || !shown(svg, slide)) return;
+          const r = svg.getBoundingClientRect();
+          if (r.width < 64 && r.height < 64) return;                         // icons
+          expandUses(svg);
+          check(i, svgShapes(svg));
+        } catch (_) { /* skip */ }
+      });
+      slide.querySelectorAll('canvas').forEach((cv) => { try { if (!cv.closest('.sx-world, [data-lint-ignore~="svg-geometry"]') && shown(cv, slide)) check(i, canvasShapes(cv)); } catch (_) { /* skip */ } });
+    });
+  } finally {
+    clones.forEach((c) => c.remove());
+    helperSvg.remove();
+  }
   return { slides: out };
 }
 

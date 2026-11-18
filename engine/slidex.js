@@ -65,7 +65,7 @@
     right: [{ opacity: 0, transform: 'translateX(72px)' }, { opacity: 1, transform: 'none' }],
     zoom: [{ opacity: 0, transform: 'scale(0.9)' }, { opacity: 1, transform: 'none' }],
     pop: [{ opacity: 0, transform: 'scale(0.6)' }, { opacity: 1, transform: 'none' }],
-    blur: [{ opacity: 0, filter: 'blur(20px)', transform: 'scale(1.04)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }],
+    blur: [{ opacity: 0, filter: 'blur(16px)', transform: 'scale(1.04)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }],
     reveal: [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }],
     wipe: [{ clipPath: 'inset(100% 0 0 0)', transform: 'translateY(24px)' }, { clipPath: 'inset(0% 0 0 0)', transform: 'none' }],
     tilt: [
@@ -90,8 +90,10 @@
   if (!deck) return;
   // PDF of a process: <section data-print="passos"> prints one page per step (0…final), so the
   // cause (step 1) does not vanish behind the effect (last step). data-print-step="k" prints
-  // that single step instead of the last. SVG/HTML mechanisms only: canvases and scenes are
-  // bound to the original slide (use data-print-step there).
+  // that single step instead of the last. Each copy is a slide of its own with data-print-step:
+  // SVG/HTML follow it, the persistent world stages one still per copy (its step), scenes inside
+  // a slide start at that step, and a canvas script that runs one instance per slide (no id;
+  // querySelectorAll) and reads slide.dataset.step in ?print draws it too.
   if (new URLSearchParams(location.search).has('print')) {
     $$('.sx-slide[data-print="passos"]', deck).forEach((s) => {
       const nums = new Set();
@@ -194,9 +196,14 @@
     if (el.dataset.sxRoll) return;
     el.dataset.sxRoll = '1';
     const text = el.textContent.trim();
-    el.setAttribute('aria-label', text);
     el.textContent = '';
-    el.classList.add('sx-roll');
+    // The wheel lives in its own inline-flex span: the author's element can be block, flex…
+    // without stacking the digits (display:block on .sx-roll did).
+    const wheel = document.createElement('span');
+    wheel.className = 'sx-roll';
+    wheel.setAttribute('aria-label', text);
+    el.dataset.rollValue = text;
+    el.appendChild(wheel);
     Array.from(text).forEach((ch) => {
       const col = document.createElement('span');
       col.className = 'sx-roll-col';
@@ -216,7 +223,7 @@
         col.classList.add('is-static');
         col.textContent = ch === ' ' ? ' ' : ch;
       }
-      el.appendChild(col);
+      wheel.appendChild(col);
     });
   }
 
@@ -890,7 +897,7 @@
       const camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.1, 200);
       const inst = {
         host, slide, renderer, scene, camera, THREE, global,
-        frames: [], steps: [], enters: [], slideFns: [], labels: [], key: '', step: 0, t0: performance.now(), visible: false,
+        frames: [], steps: [], enters: [], slideFns: [], poseFns: [], labels: [], key: '', step: 0, t0: performance.now(), visible: false,
         css: (name) => getComputedStyle(slide || deck).getPropertyValue(name).trim(),
       };
       const api = {
@@ -905,8 +912,15 @@
         onStep: (fn) => inst.steps.push(fn),
         // fn(instant): the slide was just entered (instant = no entrance motion: jump, print, reduced)
         onEnter: (fn) => inst.enters.push(fn),
-        // Persistent world only: fn({ index, slide, step, instant }) on every slide or step change.
+        // Persistent world only: fn({ index, slide, step, instant, opening }) on every slide or step
+        // change. opening = the deck was just opened (or Slidex.goto(0, { opening: true })): play
+        // the cover's entrance even if the shot did not change.
         onSlide: (fn) => inst.slideFns.push(fn),
+        // ?print QA only: fn(pose) puts the camera at an extreme of its live motion (idle orbit and
+        // pointer), fn(null) puts it back. pose = { giro: ±1 (sin of the orbit), x: ±0.5, y: ±0.5
+        // (pointer), name }. The engine stages one QA still per pose (img.sx-world-qa[data-pose]),
+        // so text the object only reaches live, by orbiting, is caught too.
+        onPose: (fn) => inst.poseFns.push(fn),
         get step() { return inst.step; },
         get print() { return PRINT; },
         // Declare how long the motion just started lasts (seconds), for QA timing.
@@ -923,11 +937,12 @@
       sceneInstances.push(inst);
       if (global) {
         if (PRINT) stageShots(inst);
+        else if (opening && current >= 0) flushOpening();
         else if (current >= 0) notifyGlobal(model[current], step, false);
         return;
       }
       const m = model[slides.indexOf(slide)];
-      const s = PRINT ? m.steps : (slides.indexOf(slide) === current ? step : 0);
+      const s = PRINT ? printStep(m) : (slides.indexOf(slide) === current ? step : 0);
       inst.step = s;
       inst.steps.forEach((fn) => fn(s, true));
       if (PRINT || slides.indexOf(slide) === current) inst.enters.forEach((fn) => fn(true));
@@ -992,39 +1007,58 @@
   }
 
   // The persistent world hears where the presentation is.
-  function notifyGlobal(m, s, instant) {
+  function notifyGlobal(m, s, instant, isOpening = false) {
     sceneInstances.forEach((inst) => {
       if (!inst.global) return;
       const key = `${m.index}:${s}`;
-      if (inst.key === key) return;
+      if (inst.key === key && !isOpening) return;
       inst.key = key;
-      inst.slideFns.forEach((fn) => fn({ index: m.index, slide: m.slide, step: s, instant: Boolean(instant || REDUCED) }));
+      inst.slideFns.forEach((fn) => fn({ index: m.index, slide: m.slide, step: s, instant: Boolean(instant || REDUCED), opening: isOpening }));
     });
   }
 
+  // The deck's opening reaches the world once, whenever the world is ready (Three.js loads after
+  // the first goto): the cover's shot plays its entrance — except in print, under reduced motion,
+  // or when the URL jumps straight to another slide/step (#7).
+  let opening = null; // { instant } while the opening has not reached the world
+  function flushOpening() {
+    if (!opening || current < 0 || !sceneInstances.some((inst) => inst.global)) return;
+    const { instant } = opening;
+    opening = null;
+    notifyGlobal(model[current], step, instant, true);
+  }
+
   // PDF/QA: there is no world behind printed pages, so each data-world slide gets a still
-  // of its own shot (last step) as its first child.
+  // of its own shot (img.sx-world-shot: the printed step) as its first child. For the pixel QA,
+  // every step of the slide also gets a smaller hidden still (img.sx-world-qa[data-step="k"]),
+  // plus one per extreme pose of the live camera when the scene declares api.onPose — text the
+  // object covers at step 1, or only while orbiting, is invisible in the printed still.
+  // Copies made by data-print="passos" get their own printed step (data-print-step) and no QA
+  // stills (the original slide carries them for all steps).
+  const QA_POSES = [
+    { name: 'giro+ y+', giro: 1, x: 0.5, y: 0.5 }, { name: 'giro+ y-', giro: 1, x: 0.5, y: -0.5 },
+    { name: 'giro- y+', giro: -1, x: -0.5, y: 0.5 }, { name: 'giro- y-', giro: -1, x: -0.5, y: -0.5 },
+  ];
   function stageShots(inst) {
-    const now = performance.now();
+    let now = performance.now();
     // The world host is hidden in print (clientWidth 0 → 800×450 default): render the stills at
     // the slide's own size, so the PDF and the pixel QA get full resolution.
     const W = slides[0].offsetWidth || 1920;
     const H = slides[0].offsetHeight || 1080;
-    inst.renderer.setPixelRatio(1);
-    inst.renderer.setSize(W, H, false);
-    inst.camera.aspect = W / H;
-    inst.camera.updateProjectionMatrix();
-    model.forEach((m) => {
-      if (!m.slide.hasAttribute('data-world')) return;
-      inst.key = '';
-      notifyGlobal(m, printStep(m), true);
-      for (let i = 0; i < 3; i++) renderScene(inst, now + i * 16);
+    const size = (w, h) => {
+      inst.renderer.setPixelRatio(1);
+      inst.renderer.setSize(w, h, false);
+      inst.camera.aspect = w / h;
+      inst.camera.updateProjectionMatrix();
+    };
+    const settle = () => { for (let i = 0; i < 3; i++) { now += 16; renderScene(inst, now); } };
+    // A still (+ its QA mask: the same frame without floor/shadows/backdrops, objects with
+    // userData.fundo = true, so text over the floor is not "text over the object").
+    const still = (cls) => {
       const img = new Image();
-      img.className = 'sx-world-shot';
+      img.className = cls;
       img.alt = '';
       img.src = inst.renderer.domElement.toDataURL('image/png');
-      // QA mask: the same frame without floor/shadows/backdrops (object.userData.fundo = true),
-      // so text over the floor is not "text over the object".
       const fundo = [];
       inst.scene.traverse((o) => { if (o.userData && o.userData.fundo && o.visible) fundo.push(o); });
       if (fundo.length) {
@@ -1033,8 +1067,42 @@
         img.dataset.qaMask = inst.renderer.domElement.toDataURL('image/png');
         fundo.forEach((o) => { o.visible = true; });
       }
+      return img;
+    };
+    const pose = (p) => inst.poseFns.forEach((fn) => { try { fn(p); } catch (err) { console.error('[slidex] onPose', err); } });
+    model.forEach((m) => {
+      if (!m.slide.hasAttribute('data-world')) return;
+      const ps = printStep(m);
+      const qa = [];
+      if (!m.slide.hasAttribute('data-print-clone')) {
+        size(Math.round(W / 2), Math.round(H / 2));
+        for (let k = 0; k <= m.steps; k++) {
+          inst.key = '';
+          notifyGlobal(m, k, true);
+          settle();
+          const img = still('sx-world-qa');
+          img.dataset.step = String(k);
+          qa.push(img);
+          if (k !== ps || !inst.poseFns.length) continue;
+          QA_POSES.forEach((p) => {
+            pose(p);
+            settle();
+            const pi = still('sx-world-qa');
+            pi.dataset.step = String(k);
+            pi.dataset.pose = p.name;
+            qa.push(pi);
+          });
+          pose(null);
+        }
+      }
+      size(W, H);
+      inst.key = '';
+      notifyGlobal(m, ps, true);
+      settle();
+      const img = still('sx-world-shot');
       placeLabels(inst, m.slide);
-      m.slide.prepend(img);
+      qa.forEach((q) => { q.hidden = true; q.setAttribute('aria-hidden', 'true'); });
+      m.slide.prepend(img, ...qa);
     });
   }
 
@@ -1242,16 +1310,31 @@
   // declare how long the motion they just started lasts — api.busy(seconds) in a scene,
   // Slidex.busy(ms) anywhere — and motion-frames/frames read Slidex.busyFor.
   // Reset on every slide/step change; whoever starts motion declares it again.
+  // busy(0) is a declaration too ("this step starts no motion of mine"): QA reads busyDeclared
+  // (ms from the click to the end of everything declared, or null when nobody declared).
+  // Motion that never ends (a sand-glass that keeps running) is not busy: put data-loop="why"
+  // on the canvas (or an ancestor), like a CSS loop.
   let busyUntil = 0;
-  const busy = (ms) => { busyUntil = Math.max(busyUntil, performance.now() + Math.max(0, Number(ms) || 0)); };
+  let busyMark = 0;
+  let busyDecl = null;
+  function resetBusy() { busyUntil = 0; busyMark = performance.now(); busyDecl = null; }
+  const busy = (ms) => {
+    const t = performance.now();
+    const d = Math.max(0, Number(ms) || 0);
+    busyUntil = Math.max(busyUntil, t + d);
+    busyDecl = Math.max(busyDecl || 0, Math.round(t - busyMark + d));
+  };
 
   // ---------------------------------------------------------------- navigation
   function goto(index, opts = {}) {
     index = Math.max(0, Math.min(slides.length - 1, index));
     const { stepTo = 0, instant = false } = opts;
     finishTransition();
-    busyUntil = 0;
-    if (index === current) {
+    resetBusy();
+    // opening: the deck was just opened (boot), or QA replays it (Slidex.goto(0, { opening: true })):
+    // no slide transition, the entrance plays, and the world gets its opening.
+    const isOpening = current < 0 || Boolean(opts.opening);
+    if (index === current && !isOpening) {
       step = Math.min(stepTo, model[index].steps);
       setSlideState(model[index], step, false);
       applyStepEffects(model[index], step, true);
@@ -1267,7 +1350,7 @@
     if (prev >= 0) $$('video', slides[prev]).forEach((v) => { cancelAnimationFrame(v._sxRaf); v.pause(); });
     applyStepEffects(m, step, true, false);
     let delay = 0;
-    if (prev >= 0 && !instant) {
+    if (prev >= 0 && !instant && !isOpening) {
       // Hide everything that will animate before the slide becomes visible.
       m.groups.forEach((els) => els.forEach(hide));
       delay = runTransition(prev, index, dir) * 0.45;
@@ -1278,7 +1361,14 @@
     const animate = !instant && step === 0;
     setSlideState(m, step, animate, delay);
     onEnterSlide(m, !animate);
-    notifyGlobal(m, step, instant || prev < 0);
+    if (isOpening) {
+      opening = { instant: PRINT || REDUCED || index !== 0 || step > 0 };
+      sceneInstances.forEach((inst) => { if (inst.global) inst.key = ''; });
+      flushOpening();
+    } else {
+      opening = null;
+      notifyGlobal(m, step, instant);
+    }
     updateUI();
     syncHash();
     document.dispatchEvent(new CustomEvent('slidex:change', { detail: { index, step } }));
@@ -1288,7 +1378,8 @@
     const m = model[current];
     if (step < m.steps) {
       finishTransition();
-      busyUntil = 0;
+      resetBusy();
+      opening = null;
       step += 1;
       playGroup(m, step, 0);
       applyStepEffects(m, step, false);
@@ -1303,7 +1394,8 @@
     const m = model[current];
     if (step > 0) {
       (m.groups[step] || []).forEach(hide);
-      busyUntil = 0;
+      resetBusy();
+      opening = null;
       step -= 1;
       applyStepEffects(m, step, false);
       updateUI();
@@ -1596,8 +1688,11 @@
     overview: toggleOverview,
     ready: () => Promise.all([mathReady, scenesReady, document.fonts ? document.fonts.ready : null]),
     scene: registerScene,
-    // Canvas simulations: Slidex.busy(ms) when a step starts motion; QA reads busyFor.
+    // Canvas simulations: Slidex.busy(ms) when a step starts motion (busy(0): none); QA reads
+    // busyFor (ms still to go) and busyDeclared (ms from the click to the declared end; null =
+    // nothing declared since the last slide/step change).
     busy,
     get busyFor() { return Math.max(0, Math.round(busyUntil - performance.now())); },
+    get busyDeclared() { return busyDecl; },
   };
 })();

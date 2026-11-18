@@ -1,7 +1,27 @@
 // Slidex · mundo 3D persistente — template.
 // Uma cena atrás da aula inteira; cada slide é uma TOMADA (data-shot) e a troca de slide vira
-// um voo de câmera. Peças têm dois estados (separada ↔ montada) e se montam em sequências
-// (uma por clique). Copie para <deck>/assets/mundo.js, troque as peças e as tomadas.
+// um voo de câmera. Copie para <deck>/assets/mundo.js, troque as peças e as tomadas.
+//
+// O VERBO É SEU. Este exemplo usa "montar" (peças com dois estados, separada ↔ montada, uma
+// sequência por clique) só porque é o mais curto de mostrar. A máquina (tomadas, voo, passos,
+// api.busy, rótulos, QA) serve a qualquer verbo; troque o bloco "estado + tweens" pelo do assunto:
+//  - PROJETAR: uma fonte, um objeto e um plano receptor; a sombra/imagem no plano é a mesma
+//    geometria projetada (matriz de projeção ou malha achatada no plano), e mover a fonte muda a
+//    projeção ao vivo. Raios = linhas da fonte às bordas do objeto.
+//  - CORTAR: material com clippingPlanes (renderer.localClippingEnabled = true) + uma "tampa" no
+//    plano do corte (malha do contorno da seção, ou stencil); um plano por clique (axial,
+//    coronal…) e o resto esmaecido. Ver por dentro sem explodir o objeto.
+//  - PERCORRER: um caminho (CatmullRomCurve3) e um marcador que anda nele (getPointAt(t)); a
+//    câmera pode seguir o marcador. Fluxo, trajeto, um instrumento descendo por um canal.
+//  - ABRIR / PERFURAR: discard no shader (ponto dentro do contorno da abertura) + paredes
+//    extrudadas do mesmo contorno; o furo é geometria do objeto, não um disco pintado em cima.
+//  - ACUMULAR / CLASSIFICAR: muitas instâncias (InstancedMesh: voxels, pontos, moedas) com cor
+//    e posição por estado; um passo recolore ou reorganiza o conjunto.
+//  - TRANSFORMAR / DEFORMAR: malha deformada na CPU (posições recalculadas por quadro) ou
+//    morphTargets entre duas formas do mesmo objeto.
+// O material também é do assunto: vidro com fresnel quando o interior importa, opaco fosco quando
+// a forma importa, traço/desenho (linhas, toon) quando é um esquema, pontos quando é dado medido.
+// Não repita "objeto translúcido com interior colorido" porque ele aparece num exemplo.
 //
 // No deck:
 //   <div class="sx-world" data-scene="mundo"></div>                  (filho do .sx-deck)
@@ -17,7 +37,17 @@
 //    começa quando um slide data-world aparece. Senão ela acontece escondida.
 //  - Declare a duração do movimento com api.busy(segundos): o QA não enxerga o 3D sozinho.
 //  - Cada coreografia parte do que está NA TELA (tweens com de = null): um clique no meio de outra
-//    não zera peças. Teste o apressado: frames.mjs … --gap 300.
+//    não zera peças nem congela a anterior pela metade — o alvo de cada passo é o estado COMPLETO
+//    daquele passo (todas as peças), não só o que o passo novo mexe. Teste: frames.mjs … --gap 300.
+//  - Abertura do deck: onSlide recebe opening = true (a capa monta mesmo sem mudar de tomada);
+//    instant vem true no PDF, no movimento reduzido e quando o link abre direto noutro slide (#7).
+//  - Foco por peça = material PRÓPRIO por peça: opacidade num material compartilhado apaga junto
+//    todas as peças que o usam (ex.: esmaecer a câmara pulpar apagava os canais).
+//  - Estrutura interna nasce da externa: canal, polpa, fio, núcleo saem do MESMO eixo/perfil da
+//    peça que os contém (perfil encolhido; tubo ao longo do eixo da raiz), nunca de uma curva à
+//    parte: aí ele não fura a parede. O exemplo eixoDe() abaixo gera um canal no eixo de uma raiz.
+//  - Poses de QA: api.onPose (abaixo) põe a câmera no extremo do giro ocioso e do ponteiro no
+//    ?print; o QA de pixels confere texto encoberto e borda também nesses extremos.
 //  - Chão, sombra e fundo: obj.userData.fundo = true — o QA de pixels não conta como objeto.
 //  - Rótulos: HTML com api.label(el, objeto) (o engine projeta e posiciona), nunca texto na textura.
 //  - Enquadre com deslocamento de lente (shift), não movendo o objeto: texto de um lado, objeto do outro.
@@ -53,6 +83,16 @@ Slidex.scene('mundo', (api) => {
   };
   PECAS.meio.obj.rotation.x = Math.PI / 2;
   Object.values(PECAS).forEach((p) => scene.add(p.obj));
+
+  // ---------------------------------------------------------------- estrutura interna no eixo
+  // Exemplo (não usado pelas peças acima): raiz de revolução e canal derivados do MESMO perfil.
+  // perfil(t) = raio da raiz na altura t (0 = colo, 1 = ápice); o canal é o mesmo perfil × fração,
+  // então ele nunca encosta na parede nem sai pela lateral; para raiz curva, varra os dois ao longo
+  // da MESMA curva (TubeGeometry com raio variável, ou anéis orientados pela tangente).
+  //   const perfil = (t) => 0.42 * (1 - t) ** 0.8 + 0.03;
+  //   const pts = (f) => Array.from({ length: 24 }, (_, i) => { const t = i / 23; return new THREE.Vector2(perfil(t) * f, -t * 3); });
+  //   const raiz = new THREE.Mesh(new THREE.LatheGeometry(pts(1), 64), matRaiz);
+  //   const canal = new THREE.Mesh(new THREE.LatheGeometry(pts(0.27), 32), matCanal); // 27 % do raio, mesmo eixo
 
   // ---------------------------------------------------------------- tomadas (uma por slide)
   // tom(azimute°, elevação°, distância, alvo, shift, extra): câmera em órbita do alvo.
@@ -106,7 +146,7 @@ Slidex.scene('mundo', (api) => {
   // câmera (ela chega pronta); a coreografia espera o slide do mundo aparecer — senão ela roda
   // escondida atrás do slide opaco e, quando o mundo surge, "já aconteceu".
   let nomeVisto = null;
-  api.onSlide(({ slide, step, instant }) => {
+  api.onSlide(({ slide, step, instant, opening }) => {
     const nome = slide.dataset.shot || nomeTomada;
     nomeTomada = nome; tomada = TOMADAS[nome] || tomada;
     const visivel = slide.hasAttribute('data-world');
@@ -119,7 +159,7 @@ Slidex.scene('mundo', (api) => {
     tweens = []; pendentes = [];
     Object.keys(PECAS).forEach((k) => { focoAlvo[k] = !tomada.foco || tomada.foco.includes(k) ? 1 : 0; });
     const todas = Object.keys(PECAS);
-    if (tomada.estado === 'montado' && tomada.entrada && entrando) {
+    if (tomada.estado === 'montado' && tomada.entrada && (entrando || opening)) {
       todas.forEach((k) => { W[k] = 0; });
       todas.forEach((k, i) => vai(k, 1, 0.35 + i * 0.5, 1.0));         // a capa se monta sozinha (≤ 2,5 s)
     } else if (tomada.estado === 'montado') {
@@ -139,11 +179,21 @@ Slidex.scene('mundo', (api) => {
       // Duração declarada para o QA (motion-frames/frames): fim da última peça, e o voo da
       // câmera (~3 constantes de tempo do damp) quando a tomada muda.
       const fim = Math.max(0, ...pendentes.map((p) => p.atraso + p.dur));
-      api.busy(Math.max(fim, entrando ? 1.7 : 0));
+      api.busy(Math.max(fim, entrando ? 1.7 : 0));                       // 0 também é declaração
     }
   });
 
+  // QA (?print): a câmera nos extremos do movimento ao vivo. pose = { giro: ±1, x: ±0.5, y: ±0.5 }.
+  let poseQA = null;
+  api.onPose((p) => { poseQA = p; });
+
   const v3 = new THREE.Vector3(); const alvoPos = new THREE.Vector3(); const alvoAt = new THREE.Vector3();
+  const eixoY = new THREE.Vector3(0, 1, 0);
+  // Giro ocioso (±0,35 rad) + ponteiro (±0,25 rad, ±0,6 de altura): os mesmos números no ao vivo e na pose de QA.
+  const orbitar = (osc, px, py) => {
+    v3.copy(alvoPos).sub(alvoAt).applyAxisAngle(eixoY, osc * 0.35 + px * 0.5);
+    alvoPos.copy(alvoAt).add(v3); alvoPos.y += -py * 1.2;
+  };
   api.onFrame((t, now, dt) => {
     relogio = t;
     if (agoraPendente) { agenda(); agoraPendente = false; }
@@ -166,10 +216,12 @@ Slidex.scene('mundo', (api) => {
     });
     // câmera: voo amortecido entre tomadas + giro ocioso + ponteiro
     alvoPos.set(...tomada.pos); alvoAt.set(...tomada.at);
-    if (!parado) {
+    if (poseQA) {
+      orbitar(tomada.orbit ? poseQA.giro : 0, poseQA.x, poseQA.y);
+      camPos.copy(alvoPos); camAt.copy(alvoAt); shift = tomada.shift;
+    } else if (!parado) {
       giro += dt * tomada.orbit;
-      v3.copy(alvoPos).sub(alvoAt).applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.sin(giro) * 0.35 + pointer.x * 0.5);
-      alvoPos.copy(alvoAt).add(v3); alvoPos.y += -pointer.y * 1.2;
+      orbitar(Math.sin(giro), pointer.x, pointer.y);
       camPos.set(api.damp(camPos.x, alvoPos.x, 0.55, dt), api.damp(camPos.y, alvoPos.y, 0.55, dt), api.damp(camPos.z, alvoPos.z, 0.55, dt));
       camAt.set(api.damp(camAt.x, alvoAt.x, 0.55, dt), api.damp(camAt.y, alvoAt.y, 0.55, dt), api.damp(camAt.z, alvoAt.z, 0.55, dt));
       shift = api.damp(shift, tomada.shift, 0.55, dt);

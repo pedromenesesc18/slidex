@@ -8,8 +8,10 @@
 //   node scripts/frames.mjs <deck> 5:0:1300 5:0:2400 9:2:fim [--from 3] [--reduced] [--gap 1500]
 //                           [--scale 1] [--out dir] [--grid nome.png] [--online] [--jump]
 //
-// Cada alvo é slide:passo:ms (ms depois do último clique). ms = "fim" espera o movimento
-// declarado pelo 3D/simulações (Slidex.busyFor) + 400 ms; sem declaração, 3000 ms.
+// Cada alvo é slide:passo:ms (ms depois do último clique). ms = "fim" espera o que ainda falta do
+// movimento declarado pelo 3D/simulações (Slidex.busyFor) e das animações CSS/WAAPI finitas
+// (getAnimations), + 400 ms; com 3D/canvas sem declaração, 3000 ms.
+// Slide 1 = a abertura do deck (Slidex.goto(0, { opening: true })): a capa se monta como ao abrir.
 // --from K   começa a caminhada pelo teclado no slide K (padrão: dois slides antes do alvo).
 // --jump     chega ao slide anterior por salto instantâneo (rápido, mas esconde a entrada dele).
 // --reduced  emula movimento reduzido.  --gap  ms entre cliques da caminhada (padrão 1500;
@@ -62,9 +64,10 @@ async function capture(spec) {
         await page.keyboard.press('ArrowRight');
       }
     } else if (n === 1) {
-      await page.evaluate(() => Slidex.goto(1, { instant: true }));     // a capa entra voltando do 2
+      // A abertura do deck, refeita (engines antigos ignoram opening: a capa entra voltando do 2).
+      await page.evaluate(() => Slidex.goto(Math.min(1, Slidex.count - 1), { instant: true }));
       await page.waitForTimeout(400);
-      await page.evaluate(() => Slidex.goto(0));
+      await page.evaluate(() => Slidex.goto(0, { opening: true }));
     } else {
       // Caminho real: salta para o início da caminhada e anda pelo teclado até o alvo.
       const from = Math.max(1, Math.min(n - 1, Number(args.from || n - 2)));
@@ -82,8 +85,20 @@ async function capture(spec) {
     let ms = Number(mss);
     if (mss === 'fim') {
       await page.waitForTimeout(50);
-      const busy = await page.evaluate(() => Slidex.busyFor || 0);
-      ms = busy ? busy + 400 : 3000;
+      const r = await page.evaluate((n) => {
+        const slide = Slidex.slides[n - 1];
+        const declared = 'busyDeclared' in Slidex ? Slidex.busyDeclared !== null : Slidex.busyFor > 0;
+        const css = Math.max(0, ...document.getAnimations().map((a) => {
+          const t = a.effect && a.effect.getTiming();
+          if (!t || t.iterations === Infinity) return 0;
+          const end = (t.delay || 0) + (Number(t.duration) || 0) * (t.iterations || 1);
+          return Math.max(0, end - (Number(a.currentTime) || 0));
+        }));
+        const drawn = (slide.hasAttribute('data-world') && !!document.querySelector('.sx-world canvas'))
+          || [...slide.querySelectorAll('canvas')].some((c) => !c.closest('[data-loop]'));
+        return { busy: Slidex.busyFor || 0, declared, css, drawn };
+      }, n);
+      ms = r.drawn && !r.declared ? Math.max(3000, r.css + 400) : Math.max(r.busy, r.css) + 400;
     }
     await page.waitForTimeout(Math.max(0, ms - (Date.now() - t0)));
     const [ai, as] = await where();
@@ -113,7 +128,8 @@ if (args.grid && shots.length) {
   const cols = shots.length > 4 ? 3 : 2;
   const grid = await browser.newPage({ viewport: { width: 960 * cols, height: 400 } });
   await grid.setContent(`<body style="margin:0;background:#111;color:#ccc;font:14px sans-serif;display:grid;grid-template-columns:repeat(${cols},960px)">${shots.map((s) => `<figure style="margin:0"><div style="padding:4px 8px">${s.label}</div><img src="data:image/png;base64,${readFileSync(s.p).toString('base64')}" style="width:960px;display:block"></figure>`).join('')}</body>`, { waitUntil: 'load' });
-  const gp = path.isAbsolute(args.grid) ? args.grid : path.join(out, args.grid);
+  // Nome solto vai para --out; com pasta (a/b.png), relativo à pasta atual, como qualquer caminho.
+  const gp = path.isAbsolute(args.grid) || /[\\/]/.test(args.grid) ? path.resolve(args.grid) : path.join(out, args.grid);
   await grid.screenshot({ path: gp, fullPage: true });
   console.log(`grade: ${gp}`);
 }

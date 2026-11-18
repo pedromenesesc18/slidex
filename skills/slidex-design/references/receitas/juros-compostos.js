@@ -4,11 +4,19 @@
 // colunas antigas encolhem; a reta tracejada dos juros simples achata e a faixa laranja domina.
 //
 // TÉCNICA
-// · Estado contínuo, não quadros: `ano` (fracionário) e `xs` (anos que cabem no eixo x) definem tudo;
-//   draw() é uma função pura deles. Passo k → alvo ANOS[k]. Fase A (0–450 ms): o eixo x abre espaço
-//   para os novos anos. Fase B (300–1450 ms): `ano` varre do anterior ao novo; a coluna n cresce
-//   enquanto `ano` vai de n−1 a n (uma depois da outra) e o topo do eixo y = composto(ano) × 1,16,
-//   então a coluna mais nova sempre "bate no teto" e empurra a câmera.
+// · Estado contínuo, não quadros: st = { ano (fracionário), xs (anos que cabem no eixo x) } define
+//   tudo; draw() é uma função pura dele. ALVOS[k] = o estado COMPLETO do passo k (todas as
+//   propriedades, não só as que o passo k mexe). Cada propriedade anda numa janela do passo
+//   (QUANDO): xs em 0–450 ms (o eixo x abre espaço para os novos anos), ano em 300–1450 ms (varre
+//   do que está na tela ao novo; a coluna n cresce enquanto ano vai de n−1 a n, uma depois da outra,
+//   e o topo do eixo y = composto(ano) × 1,16: a coluna mais nova sempre "bate no teto").
+// · APRESSADO (clique no meio de um passo): o passo novo parte do que está NA TELA (de = cópia de st,
+//   talvez a meio caminho) e leva TODAS as propriedades ao alvo completo dele. Nada fica congelado
+//   pela metade, nada salta. O defeito que isto evita: um go() que anima só as propriedades do passo
+//   novo deixa as do passo anterior paradas onde o clique as pegou (rodelas no meio do voo) e elas
+//   saltam no passo seguinte. Teste com frames.mjs … --gap 300.
+// · Uma instância por canvas (querySelectorAll('.jc-cv'), sem id): com data-print="passos" o engine
+//   copia o slide uma vez por passo e cada cópia desenha o seu passo (slide.dataset.step em ?print).
 // · Curvas sem rebote: easeInOutCubic na varredura e no eixo x (dinheiro não quica).
 // · Rótulos em HTML sobre o canvas (eixos, total), movidos por transform: o lint mede contraste,
 //   a fonte é a do tema e não há texto desenhado no canvas (nada abaixo de 20 px).
@@ -21,6 +29,8 @@
 //   Recalcula no resize.
 // · Passo detectado por MutationObserver em data-step (síncrono com o clique, depois do reset do
 //   busy) + Slidex.busy(1500) ao começar a varredura (orçamento de passo de rotina ≤ 1500 ms): motion-frames e frames … :fim leem a duração.
+//   Passo que não move o canvas: Slidex.busy(0) (também é declaração). Canvas que corre sempre
+//   (ampulheta, partículas): data-loop="o que o movimento mostra" no canvas, não busy.
 // · ?print, movimento reduzido, voltar um passo, ou chegar ao slide já num passo → estado assentado
 //   do passo (sem animação), com os mesmos valores.
 //
@@ -33,8 +43,10 @@
 // · Arredonde cada parcela e confira que a soma bate com o total mostrado (1.000 + 3.000 + 13.449 = 17.449).
 // · Coluna nova entrando com o eixo x ainda estreito fica fora do painel: abra o x antes (fase A).
 (() => {
-  const cv = document.getElementById('juros-cv');
-  if (!cv) return;
+  // Uma instância por canvas: as cópias de data-print="passos" (sem id) também desenham.
+  document.querySelectorAll('canvas.jc-cv').forEach(montar);
+
+function montar(cv) {
   const box = cv.parentElement;
   const slide = cv.closest('.sx-slide');
   const ctx = cv.getContext('2d');
@@ -82,13 +94,18 @@
   const setText = (e, t) => { if (e && e.textContent !== t) e.textContent = t; };
 
   // ---------------------------------------------------------------- estado
-  let ano = 0; let xs = 10;                             // o que está na tela
-  let anim = null;                                      // { a0, a1, x0, x1, t0 }
-  const DUR = 1450; const X_DUR = 450; const VARRE = 300;   // ms: total · abrir o eixo x · início da varredura
+  // Alvo COMPLETO de cada passo e a janela (ms) em que cada propriedade anda dentro do passo.
+  const ALVOS = ANOS.map((a) => ({ ano: a, xs: Math.max(10, a) }));
+  const QUANDO = { xs: [0, 450], ano: [300, 1450] };    // abrir o eixo x · varrer os anos
+  const DUR = 1450;
+  const st = { ...ALVOS[0] };                           // o que está na tela
+  let anim = null;                                      // { k, de, para, t0 }
+  let passoAtual = 0;
   const cor = (name, fb) => getComputedStyle(box).getPropertyValue(name).trim() || fb;
 
   function draw() {
     const C = { cap: cor('--jc-capital', '#5d6b86'), simp: cor('--jc-simples', '#3d8bff'), jj: cor('--jc-composto', '#ffb020'), grade: cor('--jc-grade', '#a1a1a6'), reta: cor('--jc-reta', '#f5f5f7') };
+    const { ano, xs } = st;
     const ky = PH / topo(ano);
     const Y = (v) => P.t + PH - v * ky;
     const sw = PW / (xs + 1);
@@ -159,12 +176,18 @@
 
   // ---------------------------------------------------------------- passos
   const live = () => slide.classList.contains('sx-active') || slide.classList.contains('sx-leaving');
-  function settle(k) { anim = null; ano = ANOS[k]; xs = Math.max(10, ano); draw(); }
+  const ULTIMO = ALVOS.length - 1;
+  function settle(k) { anim = null; passoAtual = k; Object.assign(st, ALVOS[k]); draw(); }
   function go(k, instant) {
-    const alvo = ANOS[Math.min(ANOS.length - 1, Math.max(0, k))];
-    if (anim && anim.a1 === alvo && !instant) return;  // o engine regrava data-step com o mesmo valor
-    if (instant || PRINT || REDUCED || alvo <= ano) { settle(ANOS.indexOf(alvo)); return; }
-    anim = { a0: ano, a1: alvo, x0: xs, x1: Math.max(10, alvo), t0: performance.now() };
+    k = clamp(k, 0, ULTIMO);
+    if (k === passoAtual && !instant) return;           // o engine regrava data-step com o mesmo valor
+    const avancou = k === passoAtual + 1;
+    passoAtual = k;
+    // Salto, voltar, PDF, reduzido: o estado assentado do passo, sem animação.
+    if (instant || PRINT || REDUCED || !avancou) { settle(k); return; }
+    // Apressado: parte do que está NA TELA (talvez no meio do passo anterior) e leva TODAS as
+    // propriedades ao alvo completo do passo k.
+    anim = { k, de: { ...st }, para: ALVOS[k], t0: performance.now() };
     // Duração declarada para o QA: o canvas é invisível para getAnimations().
     if (window.Slidex && Slidex.busy) Slidex.busy(DUR + 50);
   }
@@ -175,14 +198,17 @@
     requestAnimationFrame(frame);
     if (!anim || !live()) return;
     const t = now - anim.t0;
-    xs = anim.x0 + (anim.x1 - anim.x0) * ease(clamp(t / X_DUR));
-    ano = anim.a0 + (anim.a1 - anim.a0) * ease(clamp((t - VARRE) / (DUR - VARRE)));
-    if (t >= DUR) { ano = anim.a1; xs = anim.x1; anim = null; }
+    if (t >= DUR) { settle(anim.k); return; }
+    Object.entries(QUANDO).forEach(([prop, [a, b]]) => {
+      st[prop] = anim.de[prop] + (anim.para[prop] - anim.de[prop]) * ease(clamp((t - a) / (b - a)));
+    });
     draw();
   }
 
   resize();
   addEventListener('resize', () => { resize(); draw(); });
-  if (PRINT) settle(Number(slide.dataset.step || ANOS.length - 1));
-  else { settle(passo()); requestAnimationFrame(frame); }
+  // ?print: o engine já pôs data-step = o passo impresso (o último, data-print-step, ou o da cópia).
+  if (PRINT) settle(clamp(Number(slide.dataset.step ?? ULTIMO), 0, ULTIMO));
+  else { settle(clamp(passo(), 0, ULTIMO)); requestAnimationFrame(frame); }
+}
 })();

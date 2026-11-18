@@ -6,8 +6,11 @@
 // passo 0 (padrão) = entrada do slide vindo do anterior; passo k = o k-ésimo clique dentro do slide.
 // Saída: <deck>/.slidex/motion/s<N>-p<k>/ com PNGs por instante e inventory.json com avisos.
 // 3D e canvas não aparecem em getAnimations(): o tempo deles vem do que a cena/simulação
-// declara (api.busy(s) na cena, Slidex.busy(ms) no canvas). Sem declaração, o script avisa
-// que o número medido ignora esse movimento.
+// declara (api.busy(s) na cena, Slidex.busy(ms) no canvas; busy(0) = "este passo não move nada
+// meu"). Sem declaração, o script avisa que o número medido ignora esse movimento. Canvas que
+// corre sempre (ampulheta, partículas de fundo) não tem duração: declare data-loop="o que o
+// movimento mostra" no canvas (ou num ancestral) e ele sai da conta, como um loop de CSS.
+// Slide 1, passo 0 = a ABERTURA do deck (Slidex.goto(0, { opening: true })), como ao abrir.
 import path from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -35,13 +38,14 @@ await openDeck(page, file, '');
 await page.evaluate(([n, k]) => {
   document.getAnimations().forEach((a) => { if (a.effect.getTiming().iterations !== Infinity) a.finish(); });
   if (k > 0) Slidex.goto(n - 1, { stepTo: k - 1, instant: true });
-  else if (n === 1) Slidex.goto(1, { instant: true });              // o slide 1 entra voltando do 2
+  else if (n === 1) Slidex.goto(Math.min(1, Slidex.count - 1), { instant: true }); // sai da capa para refazer a abertura
   else Slidex.goto(n - 2, { stepTo: 999, instant: true });           // slide anterior completo
 }, [n, k]);
 await page.waitForTimeout(300);
 
 // 2. O clique.
-if (k === 0 && n === 1) await page.evaluate(() => Slidex.goto(0));
+// Slide 1: a abertura do deck (engines antigos ignoram opening e entram voltando do 2).
+if (k === 0 && n === 1) await page.evaluate(() => Slidex.goto(0, { opening: true }));
 else await page.keyboard.press('ArrowRight');
 
 // 2b. O que o 3D/canvas declarou (e se há 3D/canvas vivo neste slide).
@@ -49,8 +53,11 @@ await page.waitForTimeout(50);
 const live = await page.evaluate((n) => {
   const slide = Slidex.slides[n - 1];
   const world = slide.hasAttribute('data-world') && !!document.querySelector('.sx-world canvas');
-  const canvases = [...slide.querySelectorAll('canvas')].length;
-  return { busy: Slidex.busyFor || 0, world, canvases };
+  const cvs = [...slide.querySelectorAll('canvas')];
+  const loops = cvs.filter((c) => c.closest('[data-loop]')).map((c) => c.closest('[data-loop]').dataset.loop || 'sim');
+  // busyDeclared: ms do clique até o fim declarado (null = ninguém declarou). Engines antigos: busyFor.
+  const decl = 'busyDeclared' in Slidex ? Slidex.busyDeclared : (Slidex.busyFor || null);
+  return { busy: decl || 0, declared: decl !== null && decl !== undefined, world, canvases: cvs.length - loops.length, loops };
 }, n);
 
 // 3. Congela tudo o que é WAAPI/CSS e inventaria.
@@ -87,7 +94,7 @@ const warn = [];
 const finite = inventory.filter((a) => !a.loop);
 const settledCss = Math.max(0, ...finite.map((a) => a.delay + a.duration));
 const settled = Math.max(settledCss, live.busy);
-if ((live.world || live.canvases) && !live.busy) warn.push(`slide com ${live.world ? 'mundo 3D' : `${live.canvases} canvas`} sem duração declarada (api.busy / Slidex.busy): o tempo medido ignora o movimento dele`);
+if ((live.world || live.canvases) && !live.declared) warn.push(`slide com ${live.world ? 'mundo 3D' : `${live.canvases} canvas`} sem duração declarada (api.busy / Slidex.busy; busy(0) se o passo não move nada; canvas que corre sempre: data-loop="motivo" nele): o tempo medido ignora o movimento dele`);
 const mine = finite.filter((a) => a.slide === n && a.kind === 'Animation');
 const firstStart = Math.min(...mine.map((a) => a.delay));
 if (k > 0 && firstStart > 150) warn.push(`passo começa em ${firstStart} ms (resposta ao clique deve ser imediata)`);
@@ -125,7 +132,8 @@ for (const t of [...times, settledT]) {
 }
 await browser.close();
 
-console.log(`slide ${n}, passo ${k}${reduced ? ' (reduzido)' : ''}: ${inventory.length} animações CSS/WAAPI (~${Math.round(settledCss)} ms)${live.busy ? ` + 3D/canvas declarado ${live.busy} ms` : ''} → assenta em ~${Math.round(settled)} ms`);
+console.log(`slide ${n}, passo ${k}${reduced ? ' (reduzido)' : ''}: ${inventory.length} animações CSS/WAAPI (~${Math.round(settledCss)} ms)${live.declared ? ` + 3D/canvas declarado ${live.busy} ms` : ''} → assenta em ~${Math.round(settled)} ms`);
+live.loops.forEach((why) => console.log(`  · canvas contínuo (data-loop: ${why}) — fora da conta`));
 inventory.forEach((a) => console.log(`  s${a.slide} ${a.el.slice(0, 48).padEnd(48)} ${String(a.delay).padStart(5)} +${String(a.duration).padStart(5)}${a.loop ? ' ∞' : ''}  ${a.props.join(',')}  ${a.easing}`));
 warn.forEach((w) => console.log(`  ! ${w}`));
 console.log(`→ ${out}`);

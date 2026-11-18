@@ -100,6 +100,9 @@ html, body {
   backface-visibility: hidden;
 }
 .sx-slide.sx-active, .sx-slide.sx-leaving { visibility: visible; }
+/* A child with visibility: visible would override the hidden slide and paint over every other
+   slide (live only). Inactive slides of the deck are also clipped away: nothing inside paints. */
+.sx-deck > .sx-slide:not(.sx-active):not(.sx-leaving) { clip-path: inset(50%); }
 .sx-slide.sx-leaving { pointer-events: none; }
 
 /* Anything with an entrance stays hidden until the engine reveals it. */
@@ -938,6 +941,8 @@ html:not(.sx-print) .sx-slide:not(.sx-static) :is([data-anim], [data-step], [dat
 .sx-print .sx-world { display: none; }
 .sx-print .sx-slide[data-world] { isolation: isolate; background: var(--sx-bg); }
 .sx-world-shot { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+/* Pixel-QA stills of every step / pose of the world (?print only): never painted. */
+.sx-world-qa { display: none !important; }
 
 /* ------------------------------------------------------------------ spotlight (.sx-spotlight)
    A soft light that follows the pointer (engine sets --sx-mx/--sx-my). Showrooms, catalogs. */
