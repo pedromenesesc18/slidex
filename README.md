@@ -128,6 +128,7 @@ examples/
 - Morph entre slides consecutivos: `data-morph="id"`.
 - Cinematográfico:
   - cenas 3D com Three.js (`data-scene` + `Slidex.scene()`), que funcionam offline (cópia local do Three.js);
+  - mundo 3D persistente atrás da aula: cada slide é uma tomada e a transição vira um voo de câmera (`sx-world`, `data-world`, `onSlide`);
   - câmera que entra na imagem até o achado (`data-camera`);
   - simulações em SVG dirigidas pelo estado do slide (`data-state`);
   - parallax em camadas (`sx-parallax` + `data-depth`);

@@ -928,3 +928,13 @@ html:not(.sx-print) .sx-slide:not(.sx-static) :is([data-anim], [data-step], [dat
 @media print {
   html, body { background: none; }
 }
+
+/* ------------------------------------------------------------------ persistent 3D world
+   <div class="sx-world" data-scene="…"> as a child of .sx-deck: one scene behind every slide.
+   Slides with data-world are transparent and show it; the others cover it. */
+.sx-world { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.sx-world > canvas { display: block; width: 100%; height: 100%; }
+.sx-slide[data-world] { background: transparent; }
+.sx-print .sx-world { display: none; }
+.sx-print .sx-slide[data-world] { isolation: isolate; background: var(--sx-bg); }
+.sx-world-shot { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }

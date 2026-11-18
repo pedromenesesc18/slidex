@@ -13,6 +13,7 @@ Exemplo vivo de cada uma: `examples/efeitos/index.html`.
 | Fundo com profundidade que reage ao mouse ("não é vídeo") | `.sx-parallax` + camadas `data-depth` |
 | Objeto 3D girando, que se desmonta no clique | `data-scene` + `Slidex.scene()` + `onStep` |
 | Câmera que entra numa foto/radiografia até o achado | `data-camera` + `data-state` num passo |
+| Um mundo 3D contínuo; a troca de slide é um voo de câmera | `.sx-world` + `data-world` + `data-shot` + `onSlide` |
 | Simulação de um mecanismo (o certo × o errado) | SVG + `data-state` + CSS |
 | Vista explodida sem 3D (camadas em imagem/SVG) | passo com `data-state` + CSS `.sx-reacts` |
 | Personagem/produto que segue o cursor | `video[data-scrub="pointer"]` |
@@ -124,6 +125,40 @@ Pipeline usado nos sites de referência:
    - Por passos: `data-track="currentTime" data-values="…"`.
 4. Vídeos com fundo igual ao do slide se fundem melhor. Mantenha curtos (3–8 s) e ≤ 1920 px.
 
+## Mundo 3D persistente (`sx-world`): a transição é um voo de câmera
+
+O nível máximo de continuidade: **uma** cena 3D atrás da aula inteira. Cada slide é uma tomada desse mesmo mundo; ao trocar de slide, o texto faz a transição normal e, por baixo, a câmera voa da tomada anterior para a nova, e as peças se montam, se separam ou mudam de estado. O slide seguinte "lembra" o anterior porque é o mesmo lugar.
+
+```html
+<main class="sx-deck">
+  <div class="sx-world" data-scene="mundo"></div>          <!-- filho do deck, fora dos slides -->
+  <section class="sx-slide" data-world data-shot="capa">…</section>      <!-- transparente: mostra o mundo -->
+  <section class="sx-slide" data-shot="detalhe">…</section>              <!-- opaco: cobre o mundo, que continua -->
+</main>
+<script>
+Slidex.scene('mundo', ({ THREE, scene, camera, onSlide, onFrame, damp, pointer, reduced, print }) => {
+  const SHOTS = { capa: { pos: [8, 5, 9], at: [0, 0.4, 0] }, detalhe: { pos: [3, 2, 4], at: [0, 1, 0] } };
+  let shot = SHOTS.capa; const p = new THREE.Vector3(...shot.pos);
+  onSlide(({ slide, step, instant }) => {            // toda troca de slide ou de passo
+    shot = SHOTS[slide.dataset.shot] || shot;
+    if (instant) p.set(...shot.pos);                 // salto, PDF, movimento reduzido
+  });
+  onFrame((t, now, dt) => {
+    p.set(damp(p.x, shot.pos[0], 0.55, dt), damp(p.y, shot.pos[1], 0.55, dt), damp(p.z, shot.pos[2], 0.55, dt));
+    camera.position.copy(p); camera.lookAt(...shot.at);
+  });
+});
+</script>
+```
+
+- `onSlide(fn({ index, slide, step, instant }))`: chamado a cada troca de slide e de passo (só para o mundo persistente). Leia `slide.dataset.*` para decidir a tomada e o estado; `step` dirige o que acontece dentro do slide (ex.: a cada clique, o kit se monta numa ordem diferente).
+- `data-world` no slide = fundo transparente (o mundo aparece). Slides sem `data-world` cobrem o mundo; ele só é renderizado quando algum slide com `data-world` está na tela ou saindo.
+- **Enquadramento com texto:** desloque o objeto na tela sem mudar a câmera, com deslocamento de lente: depois de `updateProjectionMatrix()`, `camera.projectionMatrix.elements[8] = s` (s > 0 leva o objeto para a esquerda; s < 0, para a direita) e recalcule `projectionMatrixInverse`. O texto fica de um lado, o objeto do outro.
+- **Vista explodida como fio condutor:** um estado `a ∈ [0, 1]` por peça (0 separada, 1 montada) com tweens; os slides de material focam uma peça (as outras esmaecem com `opacity`), e um slide posterior monta tudo — o público reconhece as peças que viu antes.
+- **PDF/QA:** não há mundo atrás das páginas impressas; o engine chama `onSlide(..., instant: true)` para cada slide com `data-world`, renderiza e insere a imagem como fundo daquele slide (`.sx-world-shot`). Faça o estado final de cada tomada ser bonito.
+- Movimento reduzido: `instant` vem `true`; pule direto para a tomada e pare órbitas.
+- Desempenho: uma malha deformada na CPU (ex.: um lençol de 130×130) com `computeVertexNormals()` só quando muda.
+
 ## Câmera que entra na imagem (`data-camera`)
 
 Num clique, a imagem viaja até ocupar a tela, centrada no achado; voltar faz o caminho inverso.
@@ -138,7 +173,7 @@ Num clique, a imagem viaja até ocupar a tela, centrada no achado; voltar faz o 
 </section>
 ```
 
-- `data-camera="estado: fx fy zoom; outro: …"`: enquanto o slide tem o estado (vindo de um `data-state` num passo), o elemento escala `zoom` vezes e o ponto (fx, fy), em % do próprio elemento, vai para o centro do slide. O último plano listado cujo estado está ativo vence.
+- `data-camera="estado: fx fy zoom; outro: …; depois: none"`: `none` volta ao plano aberto num passo seguinte (os estados se acumulam). Enquanto o slide tem o estado (vindo de um `data-state` num passo), o elemento escala `zoom` vezes e o ponto (fx, fy), em % do próprio elemento, vai para o centro do slide. O último plano listado cujo estado está ativo vence.
 - Movimento de câmera: 1,3 s com curva lenta-rápida-lenta (`data-camera-duration` muda). Com movimento reduzido, corte seco; no PDF, a imagem aparece inteira (sem zoom), com as marcas.
 - O elemento sobe de camada (`z-index`). Durante o mergulho ele recebe a classe `sx-dived` e a variável `--sx-zoom` (animada junto): marcas de dentro mantêm a espessura com `border-width: calc(5px / var(--sx-zoom))` e rótulos com `scale: calc(1 / var(--sx-zoom))`. Para tirar o resto de cena: `.sx-slide:has(.sx-dived) .esmaece { opacity: 0 }`.
 - A marca entra **depois** da câmera chegar (`data-delay` ≈ 1000).

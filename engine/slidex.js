@@ -18,7 +18,11 @@
  *   data-depth="0.5"         → pointer parallax layer inside .sx-parallax
  *   video[data-scrub="pointer"] → video time follows the pointer (character tracking)
  *   data-scene="name"        → Three.js scene registered with Slidex.scene(name, setup)
- *   data-camera="state: 61% 31% 2.2; other: 40% 50% 1.6"
+ *   <div class="sx-world" data-scene="name"> (child of .sx-deck, outside the slides)
+ *                            → ONE persistent 3D world behind the whole deck. Slides with
+ *                              data-world are transparent and show it; the scene hears every
+ *                              slide/step change (onSlide) and flies its camera between shots.
+ *   data-camera="state: 61% 31% 2.2; other: 40% 50% 1.6; later: none"
  *                            → camera dive: while the slide has that state, the element zooms so
  *                              the focus point (in % of the element) lands at the slide centre
  *   data-tilt                → 3D parallax tilt following the pointer
@@ -509,7 +513,7 @@
   }
 
   // ---------------------------------------------------------------- step states & tracks
-  function applyStepEffects(m, s, instant = false) {
+  function applyStepEffects(m, s, instant = false, notify = true) {
     const names = [m.baseState];
     for (let g = 1; g <= s; g++) names.push(...m.states[g]);
     const value = names.filter(Boolean).join(' ');
@@ -521,6 +525,7 @@
       applyTrack(t.el, t.prop, v, instant);
     });
     sceneStep(m, s, instant);
+    if (notify && m.index === current) notifyGlobal(m, s, instant);
     m.cameras.forEach((c) => aimCamera(c, m.slide, instant));
   }
 
@@ -529,6 +534,7 @@
   function parseShots(spec) {
     return spec.split(';').map((part) => {
       const [state, rest = ''] = part.split(':').map((x) => x.trim());
+      if (rest === 'none') return state ? { state, none: true } : null; // "estado: none" = back to the wide view
       const [fx = '50%', fy = '50%', z = '2'] = rest.split(/\s+/);
       return state ? { state, fx: parseFloat(fx) / 100, fy: parseFloat(fy) / 100, z: Number(z) } : null;
     }).filter(Boolean);
@@ -549,7 +555,7 @@
     const shot = c.shots.filter((sh) => states.includes(sh.state)).pop();
     let to = 'none';
     let z = 1;
-    if (shot) {
+    if (shot && !shot.none) {
       const b = layoutBox(c.el, slide);
       z = shot.z;
       const tx = W / 2 - b.x - z * shot.fx * b.w;
@@ -720,15 +726,16 @@
     $$('[data-scene]').forEach((host) => {
       if (host._sxScene || !sceneDefs.has(host.dataset.scene)) return;
       const slide = host.closest('.sx-slide');
+      const global = !slide;
       const canvas = host.tagName === 'CANVAS' ? host : host.appendChild(document.createElement('canvas'));
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: PRINT });
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.1, 200);
       const inst = {
-        host, slide, renderer, scene, camera, THREE,
-        frames: [], steps: [], enters: [], step: 0, t0: performance.now(), visible: false,
-        css: (name) => getComputedStyle(slide).getPropertyValue(name).trim(),
+        host, slide, renderer, scene, camera, THREE, global,
+        frames: [], steps: [], enters: [], slideFns: [], key: '', step: 0, t0: performance.now(), visible: false,
+        css: (name) => getComputedStyle(slide || deck).getPropertyValue(name).trim(),
       };
       const api = {
         THREE, scene, camera, renderer, canvas, host,
@@ -742,6 +749,8 @@
         onStep: (fn) => inst.steps.push(fn),
         // fn(instant): the slide was just entered (instant = no entrance motion: jump, print, reduced)
         onEnter: (fn) => inst.enters.push(fn),
+        // Persistent world only: fn({ index, slide, step, instant }) on every slide or step change.
+        onSlide: (fn) => inst.slideFns.push(fn),
         get step() { return inst.step; },
         get print() { return PRINT; },
       };
@@ -749,6 +758,11 @@
       sizeScene(inst);
       try { sceneDefs.get(host.dataset.scene)(api); } catch (err) { console.error('[slidex] cena', host.dataset.scene, err); }
       sceneInstances.push(inst);
+      if (global) {
+        if (PRINT) stageShots(inst);
+        else if (current >= 0) notifyGlobal(model[current], step, false);
+        return;
+      }
       const m = model[slides.indexOf(slide)];
       const s = PRINT ? m.steps : (slides.indexOf(slide) === current ? step : 0);
       inst.step = s;
@@ -780,8 +794,38 @@
   function sceneTick(now) {
     sceneLoop = requestAnimationFrame(sceneTick);
     sceneInstances.forEach((inst) => {
-      const live = inst.slide.classList.contains('sx-active') || inst.slide.classList.contains('sx-leaving');
+      const live = inst.global
+        ? slides.some((sl) => sl.hasAttribute('data-world') && (sl.classList.contains('sx-active') || sl.classList.contains('sx-leaving')))
+        : inst.slide.classList.contains('sx-active') || inst.slide.classList.contains('sx-leaving');
       if (live) renderScene(inst, now);
+    });
+  }
+
+  // The persistent world hears where the presentation is.
+  function notifyGlobal(m, s, instant) {
+    sceneInstances.forEach((inst) => {
+      if (!inst.global) return;
+      const key = `${m.index}:${s}`;
+      if (inst.key === key) return;
+      inst.key = key;
+      inst.slideFns.forEach((fn) => fn({ index: m.index, slide: m.slide, step: s, instant: Boolean(instant || REDUCED) }));
+    });
+  }
+
+  // PDF/QA: there is no world behind printed pages, so each data-world slide gets a still
+  // of its own shot (last step) as its first child.
+  function stageShots(inst) {
+    const now = performance.now();
+    model.forEach((m) => {
+      if (!m.slide.hasAttribute('data-world')) return;
+      inst.key = '';
+      notifyGlobal(m, m.steps, true);
+      for (let i = 0; i < 3; i++) renderScene(inst, now + i * 16);
+      const img = new Image();
+      img.className = 'sx-world-shot';
+      img.alt = '';
+      img.src = inst.renderer.domElement.toDataURL('image/png');
+      m.slide.prepend(img);
     });
   }
 
@@ -997,7 +1041,7 @@
 
     const m = model[index];
     if (prev >= 0) $$('video', slides[prev]).forEach((v) => { cancelAnimationFrame(v._sxRaf); v.pause(); });
-    applyStepEffects(m, step, true);
+    applyStepEffects(m, step, true, false);
     let delay = 0;
     if (prev >= 0 && !instant) {
       // Hide everything that will animate before the slide becomes visible.
@@ -1010,6 +1054,7 @@
     const animate = !instant && step === 0;
     setSlideState(m, step, animate, delay);
     onEnterSlide(m, !animate);
+    notifyGlobal(m, step, instant || prev < 0);
     updateUI();
     syncHash();
     document.dispatchEvent(new CustomEvent('slidex:change', { detail: { index, step } }));
@@ -1281,7 +1326,7 @@
     slides.forEach((s) => s.classList.add('sx-active', 'sx-static'));
     model.forEach((m) => {
       m.groups.forEach((els) => els.forEach((el) => { showFinal(el); }));
-      applyStepEffects(m, m.steps, true);
+      applyStepEffects(m, m.steps, true, false);
       onEnterSlide(m, true);
     });
     current = 0;
