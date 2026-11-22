@@ -1076,6 +1076,7 @@
       inst.steps.forEach((fn) => fn(s, true));
       if (PRINT || slides.indexOf(slide) === current) inst.enters.forEach((fn) => fn(true));
       renderScene(inst, performance.now());
+      if (PRINT && inst.labels.length) placeLabels(inst, slide);   // the PDF gets placed labels too
     });
     if (!sceneLoop && !PRINT) sceneLoop = requestAnimationFrame(sceneTick);
   }
@@ -1133,6 +1134,9 @@
       let x = (labelV.x + 1) / 2 * cw + l.px[0];
       let y = (1 - labelV.y) / 2 * ch + l.px[1];
       if (box) { let n = box; while (n && n !== slide) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } }
+      // x/y are slide px; if the label sits in a positioned wrapper (any `position: relative`
+      // child of the slide is one), subtract the wrapper's offset so left/top land right.
+      for (let n = l.el.offsetParent; n && n !== slide && slide.contains(n); n = n.offsetParent) { x -= n.offsetLeft; y -= n.offsetTop; }
       l.el.style.left = `${x.toFixed(1)}px`;
       l.el.style.top = `${y.toFixed(1)}px`;
       l.el.style.setProperty('--sx-label-x', `${x.toFixed(1)}px`);

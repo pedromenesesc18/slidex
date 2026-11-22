@@ -133,7 +133,8 @@ html:not(.sx-print) .sx-slide:not(.sx-static) :is([data-anim], [data-step], [dat
 .sx-center :is(.sx-lead, .sx-body, p) { margin-inline: auto; }
 
 /* ------------------------------------------------------------------ typography */
-.sx-slide :is(h1, h2, h3, h4, p, ul, ol, figure, blockquote) { margin: 0; }
+/* Zero specificity: a deck rule like `.meu-titulo { margin-bottom: 24px }` must win. */
+:where(.sx-slide) :where(h1, h2, h3, h4, p, ul, ol, figure, blockquote) { margin: 0; }
 
 /* Section mark in the corner (auto-inserted from data-chapter). Wayfinding, not decoration. */
 .sx-chapter {

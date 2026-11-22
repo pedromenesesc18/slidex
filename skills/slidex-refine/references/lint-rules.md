@@ -215,3 +215,9 @@ Não existem no detector original; nascem dos princípios da `slidex-design` e d
 - **Contraste sobre mídia e tamanho em SVG** (`low-contrast` e `tiny-text` estendidas): as duas maiores lacunas do QA atual para slides.
 - **Lista de tamanhos fixos do engine** gerada a partir de `slidex.css`, para `design-system-font-size` não precisar de manutenção manual.
 - **Regras novas de estrutura** (`notes-missing`, `pending-marker`, `step-numbering-mix`, `animated-parent-and-children`, `morph-in-animated-parent`, `fit-below-floor`, `svg-missing-label`): são as mais baratas de implementar (só seletores) e pegam erros que hoje só a crítica humana encontra.
+
+## Ajustes do uso real (plano do estudo)
+
+- **`dead-css-rule`** (info, deck inteiro): regra do CSS **do próprio deck** que não casa com nenhum elemento, depois de tirar estados (pseudo-classes, `.sx-in`, `.is-*`, `.sx-active`, `[data-state…]`). Pega seletor escrito errado, como `.sx-slide .s-x` quando o próprio slide é `.s-x`.
+- **`content-hidden-at-rest`** não acusa as cópias por passo (`data-print="passos"`): ali o texto de estados posteriores fica escondido de propósito.
+

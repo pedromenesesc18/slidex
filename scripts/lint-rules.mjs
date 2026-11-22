@@ -100,7 +100,8 @@ export function lintDeck() {
       const cs = getComputedStyle(el);
       if (cs.display === 'none') return;
       // content left hidden at rest (PDF/final state should show everything)
-      if (Number(cs.opacity) < 0.05 && cs.visibility !== 'hidden' && words(ownText(el)) >= 2 && !el.closest('.sx-tiles')) {
+      // (per-step print copies — data-print="passos" — hide later states on purpose)
+      if (Number(cs.opacity) < 0.05 && cs.visibility !== 'hidden' && words(ownText(el)) >= 2 && !el.closest('.sx-tiles') && !slide.hasAttribute('data-print-clone')) {
         add(i, 'content-hidden-at-rest', 'quality', 'warn', `texto invisível no estado final: ${label(el)}`);
       }
       if (!visible(el, cs)) return;
@@ -399,6 +400,38 @@ export function lintDeck() {
   const used = Array.from(fontsSeen.keys());
   const bad = used.filter((f) => OVERUSED.includes(f));
   const pushDeck = (x) => { if (!deckIgnore.has(x.rule)) deck.push(x); };
+  // dead-css-rule: a rule of the deck's OWN CSS that matches no element — usually a selector
+  // written wrong (`.sx-slide .s-x` when the slide itself is .s-x). States are stripped first
+  // (pseudo-classes, .sx-in/.is-*/.sx-active, [data-state…]) so state rules are not "dead".
+  {
+    const dead = [];
+    const ownSheet = (sh) => {
+      const n = sh.ownerNode;
+      if (!n) return false;
+      const src = n.getAttribute('data-src') || n.getAttribute('href') || '';
+      return !/slidex\.css|themes\/|fonts\.googleapis|katex/.test(src);
+    };
+    const walk = (rules) => {
+      for (const r of rules) {
+        if (r.cssRules && !r.selectorText) { walk(r.cssRules); continue; }
+        if (!r.selectorText) continue;
+        r.selectorText.split(',').forEach((sel0) => {
+          let sel = sel0.trim()
+            .replace(/::?[a-z-]+(\((?:[^()]|\([^()]*\))*\))?/gi, '')
+            .replace(/\.(sx-in|sx-active|sx-leaving|sx-print|sx-reduced|sx-ready|sx-loaded|sx-dived|is-[\w-]+|has-[\w-]+)\b/g, '')
+            .replace(/\[data-(state|step|morph-active|print[\w-]*)[^\]]*\]/g, '')
+            .replace(/\s+/g, ' ').trim();
+          if (!sel || /^[>+~]|[>+~]$/.test(sel) || /^(html|body|:root|\*)$/.test(sel)) return;
+          try { if (!document.querySelector(sel)) dead.push(sel0.trim()); } catch (_) { /* invalid after stripping: skip */ }
+        });
+      }
+    };
+    for (const sh of Array.from(document.styleSheets)) {
+      if (!ownSheet(sh)) continue;
+      try { walk(sh.cssRules); } catch (_) { /* cross-origin */ }
+    }
+    if (dead.length) pushDeck({ level: 'info', rule: 'dead-css-rule', category: 'quality', msg: `${dead.length} regra(s) do CSS do deck não casam com nenhum elemento: ${dead.slice(0, 5).join(' · ')}${dead.length > 5 ? ' …' : ''} — seletor errado? (ex.: \`.sx-slide .s-x\` quando o próprio slide é .s-x)` });
+  }
   if (bad.length) pushDeck({ level: 'warn', rule: 'overused-font', category: 'slop', msg: `fonte batida: ${bad.map((f) => fontsSeen.get(f)).join(', ')} — escolha uma face com personalidade` });
   const families = used.filter((f) => !/mono|math|katex|ui-|system/.test(f));
   if (families.length > 3) pushDeck({ level: 'warn', rule: 'too-many-families', category: 'quality', msg: `${families.length} famílias tipográficas (${families.join(', ')}) — use no máximo 2 + mono` });
