@@ -78,7 +78,11 @@ Pergunte: existe **um objeto ou sistema** que atravessa a aula inteira? Se sim, 
 - Produto: o próprio produto, explodido nas partes que cada slide explica.
 - Direito/processo: o documento que percorre as etapas e ganha carimbos.
 
-Sem fio natural, não force um: use soluções locais por seção.
+**Sem objeto físico, procure um caso.** Em material de método, pesquisa ou processo (comparar abordagens, um protocolo, um estudo), o fio pode ser **um exemplo concreto seguido do começo ao fim**: um exame, um paciente, um processo, um pedido. Ex.: "o 36" que entra na tomografia, é recortado, passa pelas regras, pelo modelo e pelo híbrido, e no fim se pergunta "quem acertou o 36?". Cada abordagem vira um **caminho do mesmo caso**, e a diferença aparece lado a lado. Marque o caso como ilustrativo e não invente resultados dele: só as etapas e critérios do original.
+
+**Uma cor por alternativa comparada.** Quando a aula compara opções (regras × modelo × híbrido; técnica A × B), dê a cada uma uma cor fixa, apresentada cedo (legenda na capa ou no primeiro slide em que aparecem) e mantida em todos os slides, tabelas e gráficos. O híbrido usa as duas. O público reconhece a opção pela cor antes de ler.
+
+Sem fio nenhum (nem objeto, nem caso), não force um: use soluções locais por seção.
 
 ## 5. Gere alternativas antes de construir
 
