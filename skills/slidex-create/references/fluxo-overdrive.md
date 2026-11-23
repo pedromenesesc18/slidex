@@ -75,6 +75,7 @@ Pergunte: **qual objeto ou sistema atravessa a aula?** (o dente; o kit; o produt
 - **Não → objeto-guia por capítulo** (`data-scene` em cada abertura): seções independentes, cada uma com seu objeto, sem precisar da memória espacial do slide anterior.
 - **Sem objeto físico → um caso concreto:** em pesquisa, método ou processo, siga **um exemplo** do começo ao fim (um exame, um paciente, um documento): cada abordagem vira um caminho do mesmo caso, lado a lado (`pensamento-cinematico.md` §4). Ilustrativo, sem resultado inventado.
 - **Uma cor por alternativa comparada**, apresentada cedo e mantida em todos os slides.
+- **Pedidos do autor valem sobre o original:** quando o autor muda o próprio texto ("tira o 'dos dois', é redundante"), registre em `DIRECAO.md` numa seção "Decisões do autor" e **nunca reverta** numa versão seguinte, nem em nome da fidelidade ao PDF. Antes de mexer num deck que já passou por rodadas, leia essa seção.
 - **Versões anteriores do mesmo autor e assunto:** se existir um deck anterior (outra versão da apresentação, aula irmã), abra-o antes de inventar: reaproveite o que funcionou (o caso que atravessa, a linguagem visual, o código de cor) para o público reconhecer, e registre o que mudou.
 - **Sem fio nenhum**: soluções locais por seção. Não force um mundo.
 
