@@ -14,6 +14,7 @@ Slidex transforma conteúdo (PDF, PPTX, texto) em apresentações HTML com movim
 | `themes/`, `templates/` | Temas e modelos (mundo 3D em `templates/world/mundo.js`). |
 | `scripts/` | Ferramentas: extração do PDF, verificações, PDF, HTML único (tabela no `README.md`). |
 | `examples/` | Decks de exemplo. |
+| `acervo/` | **Acervo 3D**: objetos prontos em qualidade ultra (anatomia conferida), materiais, luzes de estúdio, presets de render. Catálogo em `acervo/index.html`, regras em `acervo/README.md`. Procure aqui antes de modelar do zero. |
 
 Os `.md` usam `${CLAUDE_PLUGIN_ROOT}`: troque pelo caminho desta pasta.
 
