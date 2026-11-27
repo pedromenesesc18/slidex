@@ -1,0 +1,111 @@
+{
+  "loaders/GLTFLoader": [
+    "utils/BufferGeometryUtils",
+    "loaders/GLTFLoader"
+  ],
+  "loaders/RGBELoader": [
+    "loaders/RGBELoader"
+  ],
+  "math/SimplexNoise": [
+    "math/SimplexNoise"
+  ],
+  "postprocessing/BokehPass": [
+    "postprocessing/Pass",
+    "shaders/BokehShader",
+    "postprocessing/BokehPass"
+  ],
+  "postprocessing/EffectComposer": [
+    "shaders/CopyShader",
+    "postprocessing/Pass",
+    "postprocessing/ShaderPass",
+    "postprocessing/MaskPass",
+    "postprocessing/EffectComposer"
+  ],
+  "postprocessing/GTAOPass": [
+    "postprocessing/Pass",
+    "shaders/GTAOShader",
+    "shaders/PoissonDenoiseShader",
+    "shaders/CopyShader",
+    "math/SimplexNoise",
+    "postprocessing/GTAOPass"
+  ],
+  "postprocessing/MaskPass": [
+    "postprocessing/Pass",
+    "postprocessing/MaskPass"
+  ],
+  "postprocessing/OutputPass": [
+    "postprocessing/Pass",
+    "shaders/OutputShader",
+    "postprocessing/OutputPass"
+  ],
+  "postprocessing/Pass": [
+    "postprocessing/Pass"
+  ],
+  "postprocessing/RenderPass": [
+    "postprocessing/Pass",
+    "postprocessing/RenderPass"
+  ],
+  "postprocessing/SAOPass": [
+    "postprocessing/Pass",
+    "shaders/SAOShader",
+    "shaders/DepthLimitedBlurShader",
+    "shaders/CopyShader",
+    "postprocessing/SAOPass"
+  ],
+  "postprocessing/SMAAPass": [
+    "postprocessing/Pass",
+    "shaders/SMAAShader",
+    "postprocessing/SMAAPass"
+  ],
+  "postprocessing/SSAARenderPass": [
+    "postprocessing/Pass",
+    "shaders/CopyShader",
+    "postprocessing/SSAARenderPass"
+  ],
+  "postprocessing/ShaderPass": [
+    "postprocessing/Pass",
+    "postprocessing/ShaderPass"
+  ],
+  "postprocessing/TAARenderPass": [
+    "postprocessing/Pass",
+    "shaders/CopyShader",
+    "postprocessing/SSAARenderPass",
+    "postprocessing/TAARenderPass"
+  ],
+  "postprocessing/UnrealBloomPass": [
+    "postprocessing/Pass",
+    "shaders/CopyShader",
+    "shaders/LuminosityHighPassShader",
+    "postprocessing/UnrealBloomPass"
+  ],
+  "shaders/BokehShader": [
+    "shaders/BokehShader"
+  ],
+  "shaders/CopyShader": [
+    "shaders/CopyShader"
+  ],
+  "shaders/DepthLimitedBlurShader": [
+    "shaders/DepthLimitedBlurShader"
+  ],
+  "shaders/GTAOShader": [
+    "shaders/GTAOShader"
+  ],
+  "shaders/LuminosityHighPassShader": [
+    "shaders/LuminosityHighPassShader"
+  ],
+  "shaders/OutputShader": [
+    "shaders/OutputShader"
+  ],
+  "shaders/PoissonDenoiseShader": [
+    "shaders/PoissonDenoiseShader"
+  ],
+  "shaders/SAOShader": [
+    "shaders/SAOShader"
+  ],
+  "shaders/SMAAShader": [
+    "shaders/SMAAShader"
+  ],
+  "utils/BufferGeometryUtils": [
+    "utils/BufferGeometryUtils"
+  ]
+}

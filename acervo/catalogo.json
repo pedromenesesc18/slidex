@@ -1,0 +1,54 @@
+{
+  "versao": 1,
+  "acervo": "Slidex · acervo 3D",
+  "descricao": "Objetos 3D de odontologia com qualidade de vitrine, prontos para decks Slidex. Só objeto e técnica: nenhum fato de aula.",
+  "niveis": {
+    "piloto": "primeira versão completa: anatomia conferida por QA automático; falta a conferência do autor",
+    "conferido": "anatomia conferida pelo autor (professor da área), com data",
+    "rascunho": "forma aproximada, não usar em aula"
+  },
+  "objetos": [
+    {
+      "id": "dente-36",
+      "nome": "Primeiro molar inferior esquerdo (36) com canais",
+      "categoria": "dente",
+      "nivel": "piloto",
+      "arquivo": "objetos/dente-36/dente-36.js",
+      "ficha": "objetos/dente-36/ficha.md",
+      "previa": "objetos/dente-36/previa.png",
+      "mostra": [
+        "coroa com 5 cúspides (MV, DV, D, ML, DL), sulcos, fossetas e cristas marginais",
+        "duas raízes (mesial curva, larga no sentido VL, com depressões; distal mais reta) e furca",
+        "esmalte (só na coroa), dentina, cemento (abaixo da JAC), câmara pulpar com cornos",
+        "canais MV, ML (Vertucci IV) e D (achatado), cada um no eixo da sua raiz, com forame"
+      ],
+      "poses": ["inteiro", "corte-longitudinal", "corte-transversal", "explodido", "raiox"],
+      "recursos": ["giro (turntable)", "cortar(plano) em qualquer plano", "âncoras para rótulos", "qualidade ultra/padrão"],
+      "fonte": "geometria procedural (campo de distância) com medidas de tabela (Wheeler) — ver ficha.md",
+      "licenca": "MIT (código do Slidex); sem malha de terceiros",
+      "credito": "Slidex",
+      "conferencias": "objetos/dente-36/secoes/conferencia.md",
+      "addons": ["postprocessing/EffectComposer"],
+      "importar": "node acervo/ferramentas/usar.mjs <deck> dente-36"
+    }
+  ],
+  "materiais": "materiais/materiais.js",
+  "luz": {
+    "arquivo": "luz/estudio.js",
+    "hdri": [
+      { "id": "studio_small_03", "arquivo": "luz/hdri/studio_small_03.hdr.js", "resolucao": "2k", "fonte": "https://polyhaven.com/a/studio_small_03", "autor": "Greg Zaal", "licenca": "CC0 1.0", "uso": "tema escuro (padrão)" },
+      { "id": "monochrome_studio_02", "arquivo": "luz/hdri/monochrome_studio_02.hdr.js", "resolucao": "1k", "fonte": "https://polyhaven.com/a/monochrome_studio_02", "autor": "Grzegorz Wronkowski", "licenca": "CC0 1.0", "uso": "tema claro" }
+    ]
+  },
+  "render": "render/render.js",
+  "proximos": [
+    { "id": "lima-niti", "nome": "Lima NiTi com hélice (conicidade, passo, ponta)", "materiais": ["niti", "acoInox", "borracha"] },
+    { "id": "seringa-carpule", "nome": "Seringa carpule com tubete e agulha", "materiais": ["acoInox", "vidroTubete", "borracha"] },
+    { "id": "pinca-palmer", "nome": "Pinça porta-grampo (Palmer)", "materiais": ["acoInox"] },
+    { "id": "grampo", "nome": "Grampo para isolamento absoluto", "materiais": ["acoInox"] },
+    { "id": "lencol", "nome": "Lençol de borracha", "materiais": ["borracha"] },
+    { "id": "arco", "nome": "Arco de Young / Ostby", "materiais": ["resina", "acoInox"] },
+    { "id": "arcada-fdi", "nome": "Arcada com numeração FDI", "materiais": ["esmalte", "gengiva", "ossoCortical"] },
+    { "id": "tomografia-voxels", "nome": "Tomografia (voxels) com cortes axial/coronal/sagital", "materiais": ["fantasma"] }
+  ]
+}
