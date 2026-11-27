@@ -14,7 +14,7 @@
    cada camada nasce da externa por deslocamento (a dentina é o dente "encolhido" pela espessura do
    esmalte; o canal anda no MESMO eixo da raiz), as uniões ficam suaves (furca) e o corte é exato:
    a tampa do corte é o próprio campo amostrado no plano, não um desenho à parte. */
-(function (raiz) {
+function nucleo(raiz) {
   'use strict';
   const A = (raiz.SlidexAcervo = raiz.SlidexAcervo || {});
 
@@ -127,7 +127,7 @@
   // Depois: cada vértice é projetado na superfície (um passo de Newton) e a normal vem do gradiente
   // do campo (não da malha): reflexo limpo em superfície brilhante (esmalte, metal).
   // opcoes: { bloco: 4, margem: 1.6, projetar: true, campos: [índices a malhar], espessura: { campo, prof } }
-  function malhar(avaliar, nCampos, caixa, h, opcoes = {}) {
+  function* malharPassos(avaliar, nCampos, caixa, h, opcoes = {}) {
     const t0 = (typeof performance !== 'undefined' ? performance : Date).now();
     const B = opcoes.bloco || 4;
     const margem = opcoes.margem || 1.6;
@@ -148,9 +148,12 @@
     // grade grossa
     const C = campos.map(() => new Float32Array(cx * cy * cz));
     const ig = (i, j, k) => (j * cx + i) * cz + k;
-    for (let j = 0; j < cy; j++) for (let i = 0; i < cx; i++) for (let k = 0; k < cz; k++) {
-      const o = av(x0 + i * H, y0 + j * H, z0 + k * H);
-      campos.forEach((f, n) => { C[n][ig(i, j, k)] = o[f]; });
+    for (let j = 0; j < cy; j++) {
+      for (let i = 0; i < cx; i++) for (let k = 0; k < cz; k++) {
+        const o = av(x0 + i * H, y0 + j * H, z0 + k * H);
+        for (let n = 0; n < campos.length; n++) C[n][ig(i, j, k)] = o[campos[n]];
+      }
+      yield;
     }
     // células grossas perto de uma superfície (de qualquer campo), dilatadas em 1
     const ncx = cx - 1; const ncy = cy - 1; const ncz = cz - 1;
@@ -290,12 +293,15 @@
         }
       }
       const tmp = A0; A0 = A1; A1 = tmp;
+      yield;
     }
 
     // projeção na superfície + normais do gradiente (tetraedro de iq: 4 avaliações)
     const eps = h * 0.35;
     const K = [[1, -1, -1], [-1, -1, 1], [-1, 1, -1], [1, 1, 1]];
-    const malhas = campos.map((f, n) => {
+    const malhas = [];
+    for (let n = 0; n < campos.length; n++) {
+      const f = campos[n];
       const pos = new Float32Array(res[n].pos);
       const nor = new Float32Array(pos.length);
       const cav = opcoes.cavidade && (!opcoes.cavidade.campos || opcoes.cavidade.campos.includes(f)) ? new Float32Array(pos.length / 3) : null;
@@ -316,6 +322,7 @@
           x -= gx * passo; y -= gy * passo; z -= gz * passo;
         }
         pos[vi] = x; pos[vi + 1] = y; pos[vi + 2] = z;
+        if ((vi & 8191) === 0) yield;
         nor[vi] = gx; nor[vi + 1] = gy; nor[vi + 2] = gz;
         if (cav) {
           // cavidade (oclusão ambiente "assada"): quanto do espaço logo fora do vértice já é dente
@@ -352,8 +359,8 @@
         if (fx * mx + fy * my + fz * mz < 0) { const s = b; b = c; c = s; }
         idx[t] = a; idx[t + 1] = b; idx[t + 2] = c;
       }
-      return { campo: f, posicoes: pos, normais: nor, indices: idx, espessura: esp, cavidade: cav };
-    });
+      malhas.push({ campo: f, posicoes: pos, normais: nor, indices: idx, espessura: esp, cavidade: cav });
+    }
     const t1 = (typeof performance !== 'undefined' ? performance : Date).now();
     return { malhas, avaliacoes, ms: t1 - t0, grade: [nx, ny, nz], passo: h };
   }
@@ -385,7 +392,18 @@
   }
   // Amostra os campos no plano: ret = [u0, u1] × [v0, v1] (mm, coordenadas do plano), passo mm.
   // Devolve Float32Array RGBA (até 4 campos por texel) + dimensões, para uma DataTexture.
+  // (com cache: o mesmo corte do mesmo campo não é amostrado de novo — veja "cache da malha")
   function campoDoCorte(avaliar, nCampos, pl, ret, passo, quais = [0, 1, 2, 3]) {
+    if (!A.nucleo || !A.nucleo.cache || A.nucleo.cache.desligado) return campoDoCorteBruto(avaliar, nCampos, pl, ret, passo, quais);
+    const cantos = [[ret[0], ret[2]], [ret[1], ret[2]], [ret[0], ret[3]], [ret[1], ret[3]]].map(([u, v]) => [0, 1, 2].map((c) => pl.o[c] + pl.u[c] * u + pl.v[c] * v));
+    const caixa = { min: [0, 1, 2].map((c) => Math.min(...cantos.map((p) => p[c]))), max: [0, 1, 2].map((c) => Math.max(...cantos.map((p) => p[c])) + 1e-3) };
+    const r = A.nucleo.dadosCache({ campo: avaliar, nCampos, caixa, extra: { corte: [pl.o, pl.n, pl.u, pl.v], ret, passo, quais } }, function* () {
+      const c = campoDoCorteBruto(avaliar, nCampos, pl, ret, passo, quais);
+      return { meta: { tipo: 'corte', largura: c.largura, altura: c.altura }, arrays: [{ dados: c.dados, enc: 5 }] };
+    }, { sincrono: true });
+    return { dados: r.arrays[0], largura: r.meta.largura, altura: r.meta.altura, ret, passo, cache: r.cache };
+  }
+  function campoDoCorteBruto(avaliar, nCampos, pl, ret, passo, quais = [0, 1, 2, 3]) {
     const [u0, u1, v0, v1] = ret;
     const w = Math.ceil((u1 - u0) / passo) + 1;
     const hgt = Math.ceil((v1 - v0) / passo) + 1;
@@ -445,67 +463,605 @@
     return aneis;
   }
 
-  // Divide uma malha (de malhar) por um plano: { neg, pos } — geometria de verdade, sem
+  // Divide uma malha (de malhar) por um plano: { neg, pos } (ou por um escalar por vértice:
+  // pl = { valores: Float32Array(nVértices) }, corte onde o valor passa por 0) — geometria de verdade, sem
   // clippingPlanes (que os passes de AO, profundidade e sombra não respeitam). pl = plano(); a
   // distância é (p − o)·n. Vértices novos na aresta cortada interpolam normal e espessura.
   function dividir(m, pl) {
     const P = m.posicoes; const Nn = m.normais; const E = m.espessura; const Cv = m.cavidade; const I = m.indices;
     const nv = P.length / 3;
     const s = new Float32Array(nv);
-    for (let i = 0; i < nv; i++) s[i] = (P[3 * i] - pl.o[0]) * pl.n[0] + (P[3 * i + 1] - pl.o[1]) * pl.n[1] + (P[3 * i + 2] - pl.o[2]) * pl.n[2];
-    const lados = [0, 1].map(() => ({ pos: [], nor: [], esp: [], cav: [], tri: [], mapa: new Map(), novos: new Map() }));
+    if (pl.valores) s.set(pl.valores);   // divisão por um escalar por vértice (ex.: altura acima da JAC)
+    else for (let i = 0; i < nv; i++) s[i] = (P[3 * i] - pl.o[0]) * pl.n[0] + (P[3 * i + 1] - pl.o[1]) * pl.n[1] + (P[3 * i + 2] - pl.o[2]) * pl.n[2];
+    // arrays tipados que crescem (sem push nem Map de texto: ~8× mais rápido que a versão 1)
+    const cresce = (T, n) => ({ a: new T(Math.max(16, n)), n: 0 });
+    const por = (b, k) => { if (b.n + k > b.a.length) { const na = new b.a.constructor(Math.max(b.a.length * 2, b.n + k)); na.set(b.a.subarray(0, b.n)); b.a = na; } };
+    const lados = [0, 1].map(() => ({
+      pos: cresce(Float32Array, nv * 1.8), nor: cresce(Float32Array, nv * 1.8), esp: cresce(Float32Array, E ? nv * 0.6 : 0), cav: cresce(Float32Array, Cv ? nv * 0.6 : 0),
+      tri: cresce(Uint32Array, I.length * 0.6), mapa: new Int32Array(nv).fill(-1), novos: new Map(), nv: 0,
+    }));
     const vert = (L, i) => {
-      let k = L.mapa.get(i);
-      if (k === undefined) {
-        k = L.pos.length / 3;
-        L.pos.push(P[3 * i], P[3 * i + 1], P[3 * i + 2]);
-        L.nor.push(Nn[3 * i], Nn[3 * i + 1], Nn[3 * i + 2]);
-        if (E) L.esp.push(E[i]);
-        if (Cv) L.cav.push(Cv[i]);
-        L.mapa.set(i, k);
+      let k = L.mapa[i];
+      if (k < 0) {
+        k = L.nv++;
+        por(L.pos, 3); L.pos.a[L.pos.n++] = P[3 * i]; L.pos.a[L.pos.n++] = P[3 * i + 1]; L.pos.a[L.pos.n++] = P[3 * i + 2];
+        por(L.nor, 3); L.nor.a[L.nor.n++] = Nn[3 * i]; L.nor.a[L.nor.n++] = Nn[3 * i + 1]; L.nor.a[L.nor.n++] = Nn[3 * i + 2];
+        if (E) { por(L.esp, 1); L.esp.a[L.esp.n++] = E[i]; }
+        if (Cv) { por(L.cav, 1); L.cav.a[L.cav.n++] = Cv[i]; }
+        L.mapa[i] = k;
       }
       return k;
     };
     const corte = (L, a, b) => {
-      const chave = a < b ? `${a}_${b}` : `${b}_${a}`;
+      const chave = a < b ? a * nv + b : b * nv + a;
       let k = L.novos.get(chave);
       if (k === undefined) {
         const t = s[a] / (s[a] - s[b]);
-        k = L.pos.length / 3;
-        for (let c = 0; c < 3; c++) L.pos.push(P[3 * a + c] + (P[3 * b + c] - P[3 * a + c]) * t);
+        k = L.nv++;
+        por(L.pos, 3);
+        for (let c = 0; c < 3; c++) L.pos.a[L.pos.n++] = P[3 * a + c] + (P[3 * b + c] - P[3 * a + c]) * t;
         let nx = Nn[3 * a] + (Nn[3 * b] - Nn[3 * a]) * t; let ny = Nn[3 * a + 1] + (Nn[3 * b + 1] - Nn[3 * a + 1]) * t; let nz = Nn[3 * a + 2] + (Nn[3 * b + 2] - Nn[3 * a + 2]) * t;
         const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-        L.nor.push(nx, ny, nz);
-        if (E) L.esp.push(E[a] + (E[b] - E[a]) * t);
-        if (Cv) L.cav.push(Cv[a] + (Cv[b] - Cv[a]) * t);
+        por(L.nor, 3); L.nor.a[L.nor.n++] = nx; L.nor.a[L.nor.n++] = ny; L.nor.a[L.nor.n++] = nz;
+        if (E) { por(L.esp, 1); L.esp.a[L.esp.n++] = E[a] + (E[b] - E[a]) * t; }
+        if (Cv) { por(L.cav, 1); L.cav.a[L.cav.n++] = Cv[a] + (Cv[b] - Cv[a]) * t; }
         L.novos.set(chave, k);
       }
       return k;
     };
+    const tri = (L, a, b, c) => { por(L.tri, 3); L.tri.a[L.tri.n++] = a; L.tri.a[L.tri.n++] = b; L.tri.a[L.tri.n++] = c; };
+    const v = [0, 0, 0]; const lado = [0, 0, 0];
     for (let t = 0; t < I.length; t += 3) {
-      const v = [I[t], I[t + 1], I[t + 2]];
-      const lado = v.map((i) => (s[i] >= 0 ? 1 : 0));
+      v[0] = I[t]; v[1] = I[t + 1]; v[2] = I[t + 2];
+      lado[0] = s[v[0]] >= 0 ? 1 : 0; lado[1] = s[v[1]] >= 0 ? 1 : 0; lado[2] = s[v[2]] >= 0 ? 1 : 0;
       const soma = lado[0] + lado[1] + lado[2];
-      if (soma === 0 || soma === 3) { const L = lados[soma ? 1 : 0]; L.tri.push(vert(L, v[0]), vert(L, v[1]), vert(L, v[2])); continue; }
+      if (soma === 0 || soma === 3) { const L = lados[soma ? 1 : 0]; tri(L, vert(L, v[0]), vert(L, v[1]), vert(L, v[2])); continue; }
       // gira para que v[0] seja o vértice sozinho no seu lado
       const so = soma === 1 ? 1 : 0;
-      let r = lado.indexOf(so);
+      const r = lado.indexOf(so);
       const a = v[r]; const b = v[(r + 1) % 3]; const c = v[(r + 2) % 3];
       const La = lados[so]; const Lb = lados[1 - so];
-      const ab = [corte(La, a, b), corte(Lb, a, b)]; const ac = [corte(La, a, c), corte(Lb, a, c)];
-      La.tri.push(vert(La, a), ab[0], ac[0]);
-      Lb.tri.push(ab[1], vert(Lb, b), vert(Lb, c));
-      Lb.tri.push(ab[1], vert(Lb, c), ac[1]);
+      const ab0 = corte(La, a, b); const ab1 = corte(Lb, a, b); const ac0 = corte(La, a, c); const ac1 = corte(Lb, a, c);
+      tri(La, vert(La, a), ab0, ac0);
+      tri(Lb, ab1, vert(Lb, b), vert(Lb, c));
+      tri(Lb, ab1, vert(Lb, c), ac1);
     }
     const fim = (L) => {
-      const pos = new Float32Array(L.pos);
+      const pos = L.pos.a.slice(0, L.pos.n); const n = L.tri.n;
+      const indices = pos.length / 3 > 65535 ? L.tri.a.slice(0, n) : Uint16Array.from(L.tri.a.subarray(0, n));
       return {
-        campo: m.campo, posicoes: pos, normais: new Float32Array(L.nor), espessura: E ? new Float32Array(L.esp) : null, cavidade: Cv ? new Float32Array(L.cav) : null,
-        indices: pos.length / 3 > 65535 ? new Uint32Array(L.tri) : new Uint16Array(L.tri),
+        campo: m.campo, posicoes: pos, normais: L.nor.a.slice(0, L.nor.n), espessura: E ? L.esp.a.slice(0, L.esp.n) : null, cavidade: Cv ? L.cav.a.slice(0, L.cav.n) : null,
+        indices,
       };
     };
     return { neg: fim(lados[0]), pos: fim(lados[1]) };
   }
+
+  // =====================================================================================
+  // ---------------------------------------------------------------- cache da malha
+  // =====================================================================================
+  // Malhar um objeto de campo custa 1–4 s de CPU (o 36: ~1,6 s padrão, ~4 s ultra). Para não
+  // travar a abertura do deck, malhar() procura o resultado, nesta ordem:
+  //   1. memória (mesma página: o mesmo dente criado de novo);
+  //   2. malha EMBUTIDA, pré-gerada (ferramentas/pregerar-malha.mjs → um .js que registra
+  //      SlidexAcervo.malhasEmbutidas[chave]); abre do disco e vai junto no HTML único;
+  //   3. IndexedDB do navegador (o que este computador já gerou numa abertura anterior; lido
+  //      em segundo plano assim que o núcleo carrega — a malha síncrona só o acha se a leitura
+  //      terminar antes de a cena pedir; a versão assíncrona sempre o acha);
+  //   4. gera (e guarda na memória e, em segundo plano, no IndexedDB).
+  // A CHAVE é a impressão digital do campo: o texto da função + caixa, passo e opções + os
+  // valores do campo em 384 pontos fixos da caixa. Mudou a anatomia (um nó de perfil, uma
+  // cúspide), mudam os valores → chave nova → a malha velha nunca é servida no lugar.
+  // ?semcache na URL (ou opcoes.cache = false) desliga tudo (gera sempre).
+  // Formato compacto: posições em 16 bits na caixa da malha (< 1 µm num dente), normais em
+  // octaedro de 16 bits, espessura/cavidade em 8 bits, índices em delta + varint, e o pacote
+  // inteiro em deflate (descompactado aqui mesmo, em JS síncrono: inflar()).
+  const FORMATO = 'sxm1';
+  const agora = () => (typeof performance !== 'undefined' ? performance : Date).now();
+  const emJanela = typeof window !== 'undefined' && typeof document !== 'undefined';
+  const semCache = emJanela && typeof location !== 'undefined' && /[?&]semcache\b/.test(location.search || '');
+
+  // hash de 53 bits (cyrb53) sobre texto ou bytes
+  function hash53(dados, semente = 0) {
+    let h1 = 0xdeadbeef ^ semente; let h2 = 0x41c6ce57 ^ semente;
+    const n = dados.length; const texto = typeof dados === 'string';
+    for (let i = 0; i < n; i++) {
+      const c = texto ? dados.charCodeAt(i) : dados[i];
+      h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+  }
+  // sequência de Halton (pontos bem espalhados e sempre os mesmos)
+  const halton = (i, b) => { let f = 1; let r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
+  const semFuncoes = (o) => JSON.stringify(o, (k, v) => (typeof v === 'function' ? undefined : v && v.BYTES_PER_ELEMENT ? Array.from(v) : v));
+  // Impressão digital de um campo: texto + parâmetros + 384 amostras quantizadas (0,1 µm).
+  function impressao(avaliar, nCampos, caixa, extra = {}) {
+    const out = new Float64Array(nCampos);
+    const q = new Int32Array(384 * nCampos);
+    const [x0, y0, z0] = caixa.min; const [x1, y1, z1] = caixa.max;
+    for (let i = 0; i < 384; i++) {
+      avaliar(x0 + (x1 - x0) * halton(i + 1, 2), y0 + (y1 - y0) * halton(i + 1, 3), z0 + (z1 - z0) * halton(i + 1, 5), out);
+      for (let c = 0; c < nCampos; c++) q[i * nCampos + c] = Math.round(clamp(out[c], -1e5, 1e5) * 1e4);
+    }
+    const amostras = hash53(new Uint8Array(q.buffer));
+    const texto = hash53(String(avaliar));
+    const params = hash53(semFuncoes({ nCampos, caixa, ...extra }));
+    return `${FORMATO}-${hash53(`${amostras}|${texto}|${params}`)}`;
+  }
+
+  // ------------------------------------------------ pacote binário (arrays com codificação)
+  // Codificações: 0 cru · 1 posição q16 (delta, planos de bytes) · 2 normal octaedro 16 bits ·
+  // 3 fração 0..1 em 8 bits · 4 índices delta + zigzag + varint.
+  const TIPOS = [null, Float32Array, Uint16Array, Uint32Array, Uint8Array, Float64Array, Int32Array, Int16Array, Int8Array];
+  const tipoDe = (a) => TIPOS.findIndex((T) => T && a instanceof T);
+  class Escritor {
+    constructor() { this.b = new Uint8Array(1 << 16); this.n = 0; }
+    reserva(k) { if (this.n + k > this.b.length) { const nb = new Uint8Array(Math.max(this.b.length * 2, this.n + k)); nb.set(this.b.subarray(0, this.n)); this.b = nb; } }
+    u8(v) { this.reserva(1); this.b[this.n++] = v; }
+    u32(v) { this.reserva(4); new DataView(this.b.buffer).setUint32(this.n, v, true); this.n += 4; }
+    f32(v) { this.reserva(4); new DataView(this.b.buffer).setFloat32(this.n, v, true); this.n += 4; }
+    bytes(a) { this.reserva(a.length); this.b.set(a, this.n); this.n += a.length; }
+    texto(s) { const t = new TextEncoder().encode(s); this.u32(t.length); this.bytes(t); }
+    fim() { return this.b.slice(0, this.n); }
+  }
+  class Leitor {
+    constructor(b) { this.b = b; this.dv = new DataView(b.buffer, b.byteOffset, b.byteLength); this.n = 0; }
+    u8() { return this.b[this.n++]; }
+    u32() { const v = this.dv.getUint32(this.n, true); this.n += 4; return v; }
+    f32() { const v = this.dv.getFloat32(this.n, true); this.n += 4; return v; }
+    bytes(k) { const v = this.b.subarray(this.n, this.n + k); this.n += k; return v; }
+    texto() { return new TextDecoder().decode(this.bytes(this.u32())); }
+  }
+  // u16 → delta (mod 2^16) → planos de bytes (baixo, alto): o deflate comprime muito melhor
+  function planos16(u16) {
+    const n = u16.length; const out = new Uint8Array(2 * n); let ant = 0;
+    for (let i = 0; i < n; i++) { const d = (u16[i] - ant) & 0xffff; ant = u16[i]; out[i] = d & 255; out[n + i] = d >>> 8; }
+    return out;
+  }
+  function dePlanos16(b, n) {
+    const u = new Uint16Array(n); let ant = 0;
+    for (let i = 0; i < n; i++) { ant = (ant + (b[i] | (b[n + i] << 8))) & 0xffff; u[i] = ant; }
+    return u;
+  }
+  function codificarArray(w, a, enc) {
+    w.u8(tipoDe(a)); w.u8(enc); w.u32(a.length);
+    if (enc === 1) {
+      // posições xyz: caixa + 3 canais de 16 bits
+      const nv = a.length / 3; const mn = [Infinity, Infinity, Infinity]; const mx = [-Infinity, -Infinity, -Infinity];
+      for (let i = 0; i < a.length; i++) { const c = i % 3; if (a[i] < mn[c]) mn[c] = a[i]; if (a[i] > mx[c]) mx[c] = a[i]; }
+      for (let c = 0; c < 3; c++) { if (!nv) { mn[c] = 0; mx[c] = 0; } w.f32(mn[c]); w.f32(mx[c]); }
+      for (let c = 0; c < 3; c++) {
+        const s = mx[c] > mn[c] ? 65535 / (mx[c] - mn[c]) : 0; const q = new Uint16Array(nv);
+        for (let i = 0; i < nv; i++) q[i] = Math.round((a[3 * i + c] - mn[c]) * s);
+        w.bytes(planos16(q));
+      }
+    } else if (enc === 2) {
+      // normais: octaedro (2 × 16 bits)
+      const nv = a.length / 3; const u = new Uint16Array(nv); const v = new Uint16Array(nv);
+      for (let i = 0; i < nv; i++) {
+        let x = a[3 * i]; let y = a[3 * i + 1]; const z = a[3 * i + 2];
+        const l = Math.abs(x) + Math.abs(y) + Math.abs(z) || 1; x /= l; y /= l;
+        if (z < 0) { const ox = x; x = (1 - Math.abs(y)) * (ox >= 0 ? 1 : -1); y = (1 - Math.abs(ox)) * (y >= 0 ? 1 : -1); }
+        u[i] = Math.round((x * 0.5 + 0.5) * 65535); v[i] = Math.round((y * 0.5 + 0.5) * 65535);
+      }
+      w.bytes(planos16(u)); w.bytes(planos16(v));
+    } else if (enc === 5) {
+      // valores de campo (mm): ponto fixo de 16 bits com sinal (passo 0,002 mm, ±65 mm)
+      const q = new Uint16Array(a.length);
+      for (let i = 0; i < a.length; i++) q[i] = Math.round(clamp(a[i], -65, 65) * 500) & 0xffff;
+      w.bytes(planos16(q));
+    } else if (enc === 3) {
+      const q = new Uint8Array(a.length);
+      for (let i = 0; i < a.length; i++) q[i] = Math.round(clamp(a[i], 0, 1) * 255);
+      w.bytes(q);
+    } else if (enc === 4) {
+      let ant = 0;
+      for (let i = 0; i < a.length; i++) {
+        const d = a[i] - ant; ant = a[i];
+        let z = d >= 0 ? 2 * d : -2 * d - 1;
+        while (z >= 128) { w.u8((z & 127) | 128); z = Math.floor(z / 128); }
+        w.u8(z);
+      }
+    } else {
+      const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+      w.u32(b.length); w.bytes(b);
+    }
+  }
+  function decodificarArray(r) {
+    const T = TIPOS[r.u8()]; const enc = r.u8(); const n = r.u32();
+    if (enc === 1) {
+      const nv = n / 3; const mn = []; const mx = [];
+      for (let c = 0; c < 3; c++) { mn.push(r.f32()); mx.push(r.f32()); }
+      const a = new T(n);
+      for (let c = 0; c < 3; c++) {
+        const q = dePlanos16(r.bytes(2 * nv), nv); const s = (mx[c] - mn[c]) / 65535;
+        for (let i = 0; i < nv; i++) a[3 * i + c] = mn[c] + q[i] * s;
+      }
+      return a;
+    }
+    if (enc === 2) {
+      const nv = n / 3; const u = dePlanos16(r.bytes(2 * nv), nv); const v = dePlanos16(r.bytes(2 * nv), nv);
+      const a = new T(n);
+      for (let i = 0; i < nv; i++) {
+        let x = (u[i] / 65535) * 2 - 1; let y = (v[i] / 65535) * 2 - 1; const z = 1 - Math.abs(x) - Math.abs(y);
+        const t = Math.max(-z, 0); x += x >= 0 ? -t : t; y += y >= 0 ? -t : t;
+        const l = Math.hypot(x, y, z) || 1;
+        a[3 * i] = x / l; a[3 * i + 1] = y / l; a[3 * i + 2] = z / l;
+      }
+      return a;
+    }
+    if (enc === 5) { const q = dePlanos16(r.bytes(2 * n), n); const a = new T(n); for (let i = 0; i < n; i++) a[i] = (q[i] > 32767 ? q[i] - 65536 : q[i]) / 500; return a; }
+    if (enc === 3) { const q = r.bytes(n); const a = new T(n); for (let i = 0; i < n; i++) a[i] = q[i] / 255; return a; }
+    if (enc === 4) {
+      const a = new T(n); let ant = 0;
+      for (let i = 0; i < n; i++) {
+        let z = 0; let m = 1; let b;
+        do { b = r.u8(); z += (b & 127) * m; m *= 128; } while (b & 128);
+        ant += z % 2 ? -(z + 1) / 2 : z / 2; a[i] = ant;
+      }
+      return a;
+    }
+    const k = r.u32(); const b = r.bytes(k);
+    return new T(b.slice().buffer);
+  }
+  // pacote = { meta (JSON), arrays: [{ dados, enc }] } → bytes
+  function empacotar(meta, arrays) {
+    const w = new Escritor();
+    w.bytes(new TextEncoder().encode('SXP1')); w.texto(JSON.stringify(meta)); w.u32(arrays.length);
+    arrays.forEach((x) => codificarArray(w, x.dados, x.enc || 0));
+    return w.fim();
+  }
+  function desempacotar(bytes) {
+    const r = new Leitor(bytes);
+    if (new TextDecoder().decode(r.bytes(4)) !== 'SXP1') throw new Error('[acervo] pacote inválido');
+    const meta = JSON.parse(r.texto()); const n = r.u32(); const arrays = [];
+    for (let i = 0; i < n; i++) arrays.push(decodificarArray(r));
+    return { meta, arrays };
+  }
+  // resultado de malhar() ⇄ pacote
+  function pacoteDeMalhas(res) {
+    const arrays = []; const meta = { tipo: 'malhas', grade: res.grade, passo: res.passo, avaliacoes: res.avaliacoes, msGerar: Math.round(res.ms), malhas: [] };
+    const idx = (a, enc) => { if (!a) return -1; arrays.push({ dados: a, enc }); return arrays.length - 1; };
+    res.malhas.forEach((m) => meta.malhas.push({
+      campo: m.campo, posicoes: idx(m.posicoes, 1), normais: idx(m.normais, 2), indices: idx(m.indices, 4),
+      espessura: idx(m.espessura, 3), cavidade: idx(m.cavidade, 3),
+      extra: Object.keys(m.extra || {}).map((k) => [k, idx(m.extra[k], 0)]),
+    }));
+    return empacotar(meta, arrays);
+  }
+  function malhasDePacote({ meta, arrays }) {
+    const A_ = (i) => (i >= 0 ? arrays[i] : null);
+    return {
+      malhas: meta.malhas.map((m) => {
+        const o = { campo: m.campo, posicoes: A_(m.posicoes), normais: A_(m.normais), indices: A_(m.indices), espessura: A_(m.espessura), cavidade: A_(m.cavidade) };
+        if (m.extra && m.extra.length) { o.extra = {}; m.extra.forEach(([k, i]) => { o.extra[k] = A_(i); }); }
+        return o;
+      }),
+      avaliacoes: 0, grade: meta.grade, passo: meta.passo, msGerar: meta.msGerar,
+    };
+  }
+
+  // ------------------------------------------------ inflar (deflate cru, RFC 1951), síncrono
+  // Implementação própria (Slidex, MIT): tabelas de consulta completas por bloco.
+  const LBASE = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+  const LEXTRA = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+  const DBASE = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+  const DEXTRA = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+  const ORDEM_CL = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+  function tabelaHuffman(comps, n) {
+    let max = 0;
+    for (let i = 0; i < n; i++) if (comps[i] > max) max = comps[i];
+    const cont = new Uint16Array(16); for (let i = 0; i < n; i++) cont[comps[i]]++;
+    cont[0] = 0;
+    const prox = new Uint16Array(16); let c = 0;
+    for (let b = 1; b <= 15; b++) { c = (c + cont[b - 1]) << 1; prox[b] = c; }
+    const tab = new Int32Array(1 << Math.max(max, 1)).fill(-1);
+    for (let s = 0; s < n; s++) {
+      const l = comps[s]; if (!l) continue;
+      let cod = prox[l]++; let rev = 0;
+      for (let k = 0; k < l; k++) { rev = (rev << 1) | (cod & 1); cod >>= 1; }
+      for (let r = rev; r < tab.length; r += 1 << l) tab[r] = (s << 4) | l;
+    }
+    return { tab, max };
+  }
+  let FIXA = null;
+  function inflar(dados, tamanho) {
+    const out = new Uint8Array(tamanho); let op = 0;
+    let p = 0; let buf = 0; let nb = 0;
+    const precisa = (k) => { while (nb < k) { buf |= (p < dados.length ? dados[p] : 0) << nb; p++; nb += 8; } };
+    const bits = (k) => { if (!k) return 0; precisa(k); const v = buf & ((1 << k) - 1); buf >>>= k; nb -= k; return v; };
+    const simbolo = (h) => {
+      precisa(h.max); const e = h.tab[buf & ((1 << h.max) - 1)];
+      if (e < 0) throw new Error('[acervo] inflar: código inválido');
+      const l = e & 15; buf >>>= l; nb -= l; return e >> 4;
+    };
+    let fim = 0;
+    while (!fim) {
+      fim = bits(1); const tipo = bits(2);
+      if (tipo === 0) {
+        // alinha ao byte: descarta o resto do byte e devolve os bytes inteiros já lidos
+        const resto = nb & 7; buf >>>= resto; nb -= resto; p -= nb >> 3; buf = 0; nb = 0;
+        const len = dados[p] | (dados[p + 1] << 8); p += 4;
+        out.set(dados.subarray(p, p + len), op); op += len; p += len;
+        continue;
+      }
+      let hl; let hd;
+      if (tipo === 1) {
+        if (!FIXA) {
+          const l = new Uint8Array(288); l.fill(8, 0, 144); l.fill(9, 144, 256); l.fill(7, 256, 280); l.fill(8, 280, 288);
+          FIXA = [tabelaHuffman(l, 288), tabelaHuffman(new Uint8Array(30).fill(5), 30)];
+        }
+        [hl, hd] = FIXA;
+      } else if (tipo === 2) {
+        const nl = bits(5) + 257; const nd = bits(5) + 1; const nc = bits(4) + 4;
+        const cl = new Uint8Array(19); for (let i = 0; i < nc; i++) cl[ORDEM_CL[i]] = bits(3);
+        const hc = tabelaHuffman(cl, 19);
+        const comps = new Uint8Array(nl + nd); let i = 0;
+        while (i < nl + nd) {
+          const s = simbolo(hc);
+          if (s < 16) comps[i++] = s;
+          else if (s === 16) { const v = comps[i - 1]; let r = 3 + bits(2); while (r--) comps[i++] = v; }
+          else if (s === 17) { let r = 3 + bits(3); while (r--) comps[i++] = 0; }
+          else { let r = 11 + bits(7); while (r--) comps[i++] = 0; }
+        }
+        hl = tabelaHuffman(comps.subarray(0, nl), nl); hd = tabelaHuffman(comps.subarray(nl), nd);
+      } else throw new Error('[acervo] inflar: bloco inválido');
+      for (;;) {
+        const s = simbolo(hl);
+        if (s < 256) { out[op++] = s; continue; }
+        if (s === 256) break;
+        const k = s - 257; const len = LBASE[k] + bits(LEXTRA[k]);
+        const dk = simbolo(hd); const dist = DBASE[dk] + bits(DEXTRA[dk]);
+        let src = op - dist;
+        if (dist >= len) { out.copyWithin(op, src, src + len); op += len; } else { for (let q = 0; q < len; q++) out[op++] = out[src++]; }
+      }
+    }
+    return out;
+  }
+  // envelope: 'SXZ1' + u32 tamanho + u8 (1 deflate | 0 cru) + dados
+  function envelopar(bytes, comprimido, tamanho) {
+    const e = new Uint8Array(9 + bytes.length);
+    e.set([83, 88, 90, 49]); new DataView(e.buffer).setUint32(4, tamanho, true); e[8] = comprimido ? 1 : 0; e.set(bytes, 9);
+    return e;
+  }
+  function abrirEnvelope(e) {
+    const dv = new DataView(e.buffer, e.byteOffset, e.byteLength);
+    if (e[0] !== 83 || e[1] !== 88 || e[2] !== 90 || e[3] !== 49) throw new Error('[acervo] envelope inválido');
+    const tam = dv.getUint32(4, true);
+    return e[8] ? inflar(e.subarray(9), tam) : e.subarray(9);
+  }
+  function deBase64(s) {
+    if (typeof atob === 'function') { const b = atob(s); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+    return new Uint8Array(Buffer.from(s, 'base64'));
+  }
+  // compacta (assíncrono: CompressionStream nativo; sem ele, guarda cru)
+  async function compactar(bytes) {
+    if (typeof CompressionStream === 'undefined') return envelopar(bytes, false, bytes.length);
+    try {
+      const cs = new CompressionStream('deflate-raw');
+      const z = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(cs)).arrayBuffer());
+      return envelopar(z, true, bytes.length);
+    } catch (e) { return envelopar(bytes, false, bytes.length); }
+  }
+
+  // ------------------------------------------------ IndexedDB (persistente, entre aberturas)
+  const BD = { nome: 'slidex-acervo', versao: 1, limite: 64 * 1024 * 1024 };
+  let bdAberto = null;
+  function abrirBD() {
+    if (bdAberto) return bdAberto;
+    bdAberto = new Promise((ok, erro) => {
+      if (!emJanela || typeof indexedDB === 'undefined' || semCache) { erro(new Error('sem IndexedDB')); return; }
+      let r;
+      try { r = indexedDB.open(BD.nome, BD.versao); } catch (e) { erro(e); return; }
+      r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('dados')) d.createObjectStore('dados'); if (!d.objectStoreNames.contains('indice')) d.createObjectStore('indice'); };
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => erro(r.error);
+      r.onblocked = () => erro(new Error('IndexedDB bloqueado'));
+    });
+    bdAberto.catch(() => {});
+    return bdAberto;
+  }
+  const pedido = (r) => new Promise((ok, erro) => { r.onsuccess = () => ok(r.result); r.onerror = () => erro(r.error); });
+  async function bdLer(chave) {
+    const d = await abrirBD();
+    const v = await pedido(d.transaction('dados').objectStore('dados').get(chave));
+    if (v) { try { d.transaction('indice', 'readwrite').objectStore('indice').put({ usado: Date.now(), tam: v.byteLength }, chave); } catch (e) { /* só leitura */ } }
+    return v ? new Uint8Array(v) : null;
+  }
+  async function bdGravar(chave, envelope) {
+    const d = await abrirBD();
+    const t = d.transaction(['dados', 'indice'], 'readwrite');
+    t.objectStore('dados').put(envelope.buffer.slice(envelope.byteOffset, envelope.byteOffset + envelope.byteLength), chave);
+    t.objectStore('indice').put({ usado: Date.now(), tam: envelope.byteLength }, chave);
+    await new Promise((ok, erro) => { t.oncomplete = ok; t.onerror = () => erro(t.error); t.onabort = () => erro(t.error); });
+    // limite: apaga as menos usadas até caber
+    const ind = d.transaction('indice').objectStore('indice');
+    const [chaves, vals] = await Promise.all([pedido(ind.getAllKeys()), pedido(ind.getAll())]);
+    let total = vals.reduce((s, v) => s + (v.tam || 0), 0);
+    if (total <= BD.limite) return;
+    const ordem = chaves.map((k, i) => [k, vals[i]]).sort((a, b) => a[1].usado - b[1].usado);
+    const t2 = d.transaction(['dados', 'indice'], 'readwrite');
+    for (const [k, v] of ordem) { if (total <= BD.limite * 0.75 || k === chave) continue; t2.objectStore('dados').delete(k); t2.objectStore('indice').delete(k); total -= v.tam || 0; }
+  }
+  // pré-carga: tudo o que o IndexedDB tem (envelopes compactados) vai para a memória, em segundo
+  // plano, assim que o núcleo carrega — para a malha síncrona achar sem esperar.
+  const preCarregados = new Map();
+  let preCarga = Promise.resolve(0);
+  const estat = { memoria: 0, embutido: 0, idb: 0, gerado: 0, preCargaMs: null, preCargaBytes: 0 };
+  if (emJanela && !semCache && typeof indexedDB !== 'undefined') {
+    const t0 = agora();
+    preCarga = abrirBD().then(async (d) => {
+      const loja = d.transaction('dados').objectStore('dados');
+      const [chaves, vals] = await Promise.all([pedido(loja.getAllKeys()), pedido(loja.getAll())]);
+      chaves.forEach((k, i) => { if (!preCarregados.has(k)) { preCarregados.set(k, new Uint8Array(vals[i])); estat.preCargaBytes += vals[i].byteLength; } });
+      estat.preCargaMs = Math.round(agora() - t0);
+      return chaves.length;
+    }).catch(() => 0);
+  }
+
+  const memoria = new Map();
+  const embutidos = () => (A.malhasEmbutidas || {});
+  // procura síncrona (memória → embutida → pré-carregada do IndexedDB)
+  function procurar(chave, comoMalhas = true) {
+    if (memoria.has(chave)) { estat.memoria++; return { origem: 'memória', valor: memoria.get(chave) }; }
+    const emb = embutidos()[chave];
+    let env = null; let origem = null;
+    if (emb) { env = typeof emb === 'string' ? deBase64(emb) : emb; origem = 'embutida'; }
+    else if (preCarregados.has(chave)) { env = preCarregados.get(chave); origem = 'IndexedDB'; }
+    if (!env) return null;
+    try {
+      const p = desempacotar(abrirEnvelope(env));
+      const valor = comoMalhas && p.meta.tipo === 'malhas' ? malhasDePacote(p) : p;
+      memoria.set(chave, valor);
+      if (origem === 'embutida') estat.embutido++; else estat.idb++;
+      return { origem, valor };
+    } catch (e) { console.warn('[acervo] cache ilegível, gerando de novo:', e.message); return null; }
+  }
+  function guardar(chave, bytesPacote) {
+    if (!emJanela || semCache || typeof indexedDB === 'undefined') return Promise.resolve(false);
+    return compactar(bytesPacote).then((env) => { preCarregados.set(chave, env); return bdGravar(chave, env); }).then(() => true).catch(() => false);
+  }
+  // Agenda um trabalho em segundo plano (depois do quadro atual), sem disputar com a abertura.
+  const depois = (fn, ms = 60) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, ms));
+
+  const malharBruto = (...a) => { const g = malharPassos(...a); let r; while (!(r = g.next()).done); return r.value; };
+  // malhar() com cache (a mesma assinatura e o mesmo resultado de antes: compatível com o 36).
+  function malhar(avaliar, nCampos, caixa, h, opcoes = {}) {
+    if (semCache || opcoes.cache === false) return malharBruto(avaliar, nCampos, caixa, h, opcoes);
+    const t0 = agora();
+    const chave = impressao(avaliar, nCampos, caixa, { h, opcoes });
+    const achado = procurar(chave);
+    if (achado) return { ...achado.valor, ms: agora() - t0, avaliacoes: 384, cache: achado.origem, chave };
+    const res = malharBruto(avaliar, nCampos, caixa, h, opcoes);
+    memoria.set(chave, res);
+    estat.gerado++;
+    depois(() => guardar(chave, pacoteDeMalhas(res)));
+    return { ...res, cache: 'gerada', chave };
+  }
+
+  // ------------------------------------------------ em segundo plano (sem travar a tela)
+  // Roda um gerador (malharPassos, ou qualquer function*) em fatias de ~orcamento ms entre os
+  // quadros: o deck continua a 60 fps enquanto a malha nasce. Devolve uma Promise.
+  function fatiado(gerador, orcamento = 8) {
+    return new Promise((ok, erro) => {
+      const passo = () => {
+        const t = agora(); let r;
+        try { do { r = gerador.next(); } while (!r.done && agora() - t < orcamento); } catch (e) { erro(e); return; }
+        if (r.done) ok(r.value); else setTimeout(passo, 0);
+      };
+      setTimeout(passo, 0);
+    });
+  }
+  // Web Workers (vários núcleos) a partir do TEXTO dos módulos (Blob: abre do disco e no HTML
+  // único). Só para objetos que expõem `fonte` (o próprio código) e `tarefas`.
+  const CODIGO_TRABALHADOR = `
+    self.onmessage = (e) => {
+      const { id, objeto, tarefa, params } = e.data;
+      try {
+        const A = self.SlidexAcervo; const N = A.nucleo;
+        const d = A.objetos[objeto].tarefas[tarefa](params);
+        const r = N.malhar(d.avaliar, d.nCampos, d.caixa, d.h, Object.assign({}, d.opcoes, { cache: false }));
+        const t = [];
+        r.malhas.forEach((m) => { [m.posicoes, m.normais, m.indices, m.espessura, m.cavidade].concat(Object.values(m.extra || {})).forEach((a) => { if (a) t.push(a.buffer); }); });
+        self.postMessage({ id, r }, t);
+      } catch (err) { self.postMessage({ id, erro: String(err && err.stack || err) }); }
+    };`;
+  const piscinas = new Map();
+  let trabalhadoresOk = emJanela && typeof Worker !== 'undefined' && typeof Blob !== 'undefined';
+  function piscina(fontes) {
+    const k = hash53(fontes.join('\n'));
+    if (piscinas.has(k)) return piscinas.get(k);
+    const url = URL.createObjectURL(new Blob([`${fontes.map((f) => `${f}(self);`).join('\n')}\n${CODIGO_TRABALHADOR}`], { type: 'text/javascript' }));
+    const n = Math.max(1, Math.min(4, ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2) - 1));
+    const P = { url, livres: [], todos: [], fila: [], seq: 0, pend: new Map(), n, ocioso: null };
+    const novo = () => {
+      const w = new Worker(url);
+      w.onmessage = (e) => {
+        const { id, r, erro } = e.data; const pr = P.pend.get(id); P.pend.delete(id);
+        P.livres.push(w); proximo();
+        if (pr) { if (erro) pr.erro(new Error(erro)); else pr.ok(r); }
+      };
+      w.onerror = (e) => { e.preventDefault(); trabalhadoresOk = false; [...P.pend.values()].forEach((pr) => pr.erro(new Error(e.message || 'worker'))); P.pend.clear(); };
+      P.todos.push(w); return w;
+    };
+    const proximo = () => {
+      clearTimeout(P.ocioso);
+      while (P.fila.length && (P.livres.length || P.todos.length < P.n)) {
+        const w = P.livres.pop() || novo(); const job = P.fila.shift();
+        P.pend.set(job.msg.id, job); w.postMessage(job.msg);
+      }
+      if (!P.fila.length && !P.pend.size) P.ocioso = setTimeout(() => { P.todos.forEach((w) => w.terminate()); P.todos = []; P.livres = []; }, 15000);
+    };
+    P.rodar = (msg) => new Promise((ok, erro) => { P.fila.push({ msg: { ...msg, id: ++P.seq }, ok, erro }); proximo(); });
+    piscinas.set(k, P);
+    return P;
+  }
+  // malharAssincrono(def) → Promise<resultado de malhar>. def = { objeto, tarefa, params }: a
+  // tarefa (A.objetos[objeto].tarefas[tarefa](params) → { avaliar, nCampos, caixa, h, opcoes })
+  // roda no worker se o objeto expõe `fonte`; senão, fatiada aqui. Cache em memória, embutida e
+  // IndexedDB (lido direto: sem a corrida da pré-carga).
+  async function malharAssincrono(def) {
+    const t0 = agora();
+    const O = A.objetos[def.objeto];
+    const d = O.tarefas[def.tarefa](def.params || {});
+    const chave = impressao(d.avaliar, d.nCampos, d.caixa, { h: d.h, opcoes: d.opcoes });
+    if (!semCache && d.opcoes.cache !== false) {
+      const achado = procurar(chave);
+      if (achado) return { ...achado.valor, ms: agora() - t0, cache: achado.origem, chave };
+      try {
+        const env = await bdLer(chave);
+        if (env) { preCarregados.set(chave, env); const a2 = procurar(chave); if (a2) return { ...a2.valor, ms: agora() - t0, cache: a2.origem, chave }; }
+      } catch (e) { /* sem IndexedDB */ }
+    }
+    let res = null;
+    const fontes = O.fonte && [A.nucleo.fonte, ...(O.dependencias || []).map((x) => A.objetos[x] && A.objetos[x].fonte), O.fonte];
+    if (trabalhadoresOk && fontes && fontes.every(Boolean) && !def.semWorker) {
+      try { res = await piscina(fontes).rodar({ objeto: def.objeto, tarefa: def.tarefa, params: def.params || {} }); res.via = 'worker'; } catch (e) { console.info('[acervo] worker indisponível, gerando na página:', e.message); res = null; }
+    }
+    if (!res) { res = await fatiado(malharPassos(d.avaliar, d.nCampos, d.caixa, d.h, d.opcoes)); res.via = 'fatiado'; }
+    estat.gerado++;
+    if (!semCache && d.opcoes.cache !== false) { memoria.set(chave, res); depois(() => guardar(chave, pacoteDeMalhas(res))); }
+    return { ...res, ms: agora() - t0, cache: 'gerada', chave };
+  }
+  // Dados quaisquer (um volume de voxels…) com o mesmo cache: gerar = function* que devolve
+  // { meta, arrays: [{ dados, enc }] }. chaveDe = { campo, nCampos, caixa, extra } (impressão).
+  // sincrono: true gera na hora (QA/impressão); senão, fatiado em segundo plano.
+  function dadosCache(chaveDe, gerar, { sincrono = false } = {}) {
+    const chave = impressao(chaveDe.campo, chaveDe.nCampos, chaveDe.caixa, chaveDe.extra || {});
+    const pronto = (valor, origem) => ({ meta: valor.meta, arrays: valor.arrays, cache: origem, chave });
+    const achado = !semCache && procurar(chave, false);
+    const fim = (r) => {
+      const p = { meta: r.meta, arrays: r.arrays.map((x) => x.dados), encs: r.arrays.map((x) => x.enc || 0) };
+      if (!semCache) { memoria.set(chave, p); depois(() => guardar(chave, empacotar(r.meta, r.arrays))); }
+      estat.gerado++;
+      return pronto(p, 'gerada');
+    };
+    if (sincrono) {
+      if (achado) return pronto(achado.valor, achado.origem);
+      const g = gerar(); let r; while (!(r = g.next()).done);
+      return fim(r.value);
+    }
+    return (async () => {
+      if (achado) return pronto(achado.valor, achado.origem);
+      if (!semCache) {
+        try { const env = await bdLer(chave); if (env) { preCarregados.set(chave, env); const a2 = procurar(chave, false); if (a2) return pronto(a2.valor, a2.origem); } } catch (e) { /* sem IndexedDB */ }
+      }
+      return fim(await fatiado(gerar()));
+    })();
+  }
+
+  const cache = {
+    impressao, procurar, guardar, memoria, preCarregados, estat, FORMATO,
+    get preCarga() { return preCarga; },
+    get desligado() { return semCache; },
+    empacotar, desempacotar, pacoteDeMalhas, malhasDePacote, inflar, envelopar, abrirEnvelope, deBase64, compactar,
+    // registra uma malha pré-gerada (os arquivos .malha.js chamam isto, ou preenchem
+    // SlidexAcervo.malhasEmbutidas antes de o núcleo carregar)
+    registrar: (chave, base64) => { (A.malhasEmbutidas = A.malhasEmbutidas || {})[chave] = base64; },
+    limpar: async () => { memoria.clear(); preCarregados.clear(); try { const d = await abrirBD(); const t = d.transaction(['dados', 'indice'], 'readwrite'); t.objectStore('dados').clear(); t.objectStore('indice').clear(); } catch (e) { /* nada */ } },
+  };
 
   // ---------------------------------------------------------------- animação
   const ease = (x) => { x = clamp(x, 0, 1); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
@@ -514,6 +1070,11 @@
 
   A.nucleo = {
     sdf: { clamp, mix, smoothstep, smin, smax, perfil, elipse, superelipse3, segmento, polilinha, ruido3 },
-    malhar, geometria, plano, campoDoCorte, contornos, dividir, ease, easeOut, damp, clamp, mix, smoothstep,
+    malhar, malharPassos, malharBruto, malharAssincrono, fatiado, dadosCache, cache, hash53,
+    geometria, plano, campoDoCorte, contornos, dividir, ease, easeOut, damp, clamp, mix, smoothstep,
+    versao: 2,
   };
-})(typeof window !== 'undefined' ? window : globalThis);
+}
+nucleo(typeof window !== 'undefined' ? window : globalThis);
+// o próprio código, para os Web Workers (malharAssincrono): o worker roda este texto e o do objeto
+(typeof window !== 'undefined' ? window : globalThis).SlidexAcervo.nucleo.fonte = `(${nucleo})`;

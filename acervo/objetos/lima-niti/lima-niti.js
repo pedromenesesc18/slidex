@@ -1,0 +1,548 @@
+/* Slidex · acervo 3D · lima-niti — lima endodôntica de NiTi (rotatória ou reciprocante).
+
+   Script clássico (abre do disco, sem rede). Precisa de acervo/materiais/instrumentos.js antes
+   (materiais e geometria de torno da família); usa acervo/nucleo/nucleo.js se estiver carregado.
+
+     const lima = SlidexAcervo.objetos['lima-niti'].criar(THREE, { qualidade: 'ultra', tamanho: 25, conicidade: 0.06 });
+     scene.add(lima.grupo);
+     lima.pose('curvada-girando');   // inteira, ponta, girando, reciprocando, curvada, curvada-girando, fraturada, fragmento
+     onFrame((t, now, dt) => lima.atualizar(dt));
+
+   API comum do acervo: { grupo, partes, poses, materiais, pose(), atualizar(dt), dispose(), info,
+   medidas, ancoras, estado, enquadramento(pose) → { alvo: [x,y,z], raio } (para a câmera do deck) }.
+
+   Coordenadas do modelo (antes de centralizar): mm, eixo da lima = +y, PONTA em y = 0 (extremo),
+   D0 em y = comprimento da ponta (~0,2 mm), parte ativa até D16, cabo a partir de y = comprimento
+   (21/25/31 mm, da ponta ao cabo). O grupo é centralizado no meio da peça.
+
+   FORMA (o que é medida de norma e o que é forma desenhada: ficha.md):
+   - parte ativa: varredura helicoidal de uma SEÇÃO TRANSVERSAL (triangular convexa, em S, quadrada)
+     com raio externo = D(y)/2, D(y) = D0 + conicidade·(y − y0) (ISO 3630-1: D0 = tamanho/100,
+     conicidade .02 a .08), limitada por diâmetro máximo; HÉLICE de passo variável (passo menor
+     na ponta, maior perto da haste). Arestas de corte = cantos da seção (normais duras).
+   - ponta inativa: ogiva que nasce da seção (as arestas somem antes da ponta), ~75°.
+   - saída da retífica (run-out) para a haste lisa, cabo com anel de cor ISO, cursor de silicone.
+   - curvar: o eixo segue um arco (raio e ângulo do canal) na região apical; girando dentro da
+     curva, a seção gira no próprio eixo (o que a fadiga cíclica faz com a lima).
+   - fratura: a parte ativa partida em dois (fragmento + restante) com face de fratura; "torção"
+     destorce a hélice perto da quebra (opção). */
+(function (raiz) {
+  'use strict';
+  const A = (raiz.SlidexAcervo = raiz.SlidexAcervo || {});
+  A.objetos = A.objetos || {};
+
+  const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+  const mix = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+  // ---------------------------------------------------------------- seções transversais
+  // Cada seção: cantos (ângulos das arestas de corte, raio 1) e, entre dois cantos, o raio polar
+  // r(t), t ∈ [0, 1] do canto a ao canto b. Amostrada por comprimento de arco; canto = vértice duplo.
+  const SECOES = {
+    // triangular convexa: lados abaulados (núcleo grosso, três arestas)
+    triangular: { cantos: [90, 210, 330], r: (t) => { const a = (t - 0.5) * (2 * Math.PI / 3); return 0.5 / Math.cos(a) + 0.2 * Math.sin(Math.PI * t) ** 0.9; } },
+    // em S (duas arestas, canais fundos): dorso convexo que desce devagar + canal côncavo que sobe
+    // íngreme até a aresta seguinte (face de corte)
+    S: { cantos: [0, 180], r: (t) => 1 - 0.2 * Math.sin(Math.PI * t) ** 0.8 - 0.46 * Math.exp(-(((t - 0.74) / 0.13) ** 2)) * (1 - smoothstep(0.93, 1, t)) },
+    // quadrada: lados planos (lima K de aço torcida, ou NiTi de seção quadrada)
+    quadrada: { cantos: [45, 135, 225, 315], r: (t) => { const a = (t - 0.5) * (Math.PI / 2); return Math.SQRT1_2 / Math.cos(a); } },
+  };
+  // Contorno unitário: [{ x, z }] com cantos duplicados; pares = índices (fim de trecho, começo do próximo).
+  function contorno(tipo, nPontos) {
+    const S = SECOES[tipo] || SECOES.triangular;
+    const nc = S.cantos.length;
+    const trechos = [];
+    let total = 0;
+    for (let c = 0; c < nc; c++) {
+      const a0 = (S.cantos[c] * Math.PI) / 180;
+      let a1 = (S.cantos[(c + 1) % nc] * Math.PI) / 180; if (a1 <= a0) a1 += 2 * Math.PI;
+      const D = 600; const pts = []; const len = [0];
+      for (let k = 0; k <= D; k++) {
+        const t = k / D; const th = a0 + (a1 - a0) * t; const r = S.r(t);
+        pts.push([r * Math.sin(th), r * Math.cos(th)]);
+        if (k) len.push(len[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
+      }
+      trechos.push({ pts, len }); total += len[D];
+    }
+    const out = []; const pares = [];
+    trechos.forEach((tr, c) => {
+      const L = tr.len[tr.len.length - 1];
+      const n = Math.max(6, Math.round((nPontos * L) / total));
+      const ini = out.length;
+      let k = 0;
+      for (let i = 0; i <= n; i++) {
+        const alvo = (L * i) / n;
+        while (k < tr.len.length - 2 && tr.len[k + 1] < alvo) k++;
+        const f = (alvo - tr.len[k]) / Math.max(1e-12, tr.len[k + 1] - tr.len[k]);
+        out.push({ x: mix(tr.pts[k][0], tr.pts[k + 1][0], f), z: mix(tr.pts[k][1], tr.pts[k + 1][1], f) });
+      }
+      if (c > 0) pares.push([ini - 1, ini]);
+    });
+    pares.push([out.length - 1, 0]);
+    return { pts: out, pares, arestas: nc };
+  }
+
+  // ---------------------------------------------------------------- medidas (ISO 3630-1)
+  const ISO = {
+    fonte: 'ISO 3630-1 (instrumentos endodônticos — requisitos gerais): D0 = tamanho/100 mm; conicidade em mm/mm; parte ativa de 16 mm nos instrumentos .02 manuais; comprimentos 21, 25, 31 mm; ângulo de ponta 75° ± 15°; cor do cabo pelo tamanho',
+    angPonta: 75, parteAtiva: 16, comprimentos: [21, 25, 31],
+  };
+  const PRESETS = {
+    // lima rotatória de NiTi: seção triangular convexa, 25/.06, hélice à direita
+    'lima-niti': { material: 'niti', cor: 'natural', tamanho: 25, conicidade: 0.06, comprimento: 25, parteAtiva: 16, secao: 'triangular', passo: [1.6, 4.8], helice: 'direita', motor: 'rotacao', diametroMax: 1.2, cabo: 'contra-angulo', cursor: { posicao: 19, cor: '#e8742a' } },
+    // lima K manual de aço: seção quadrada torcida, .02, cabo plástico ISO
+    'lima-k': { material: 'aco', tamanho: 25, conicidade: 0.02, comprimento: 25, parteAtiva: 16, secao: 'quadrada', passo: [1.9, 2.4], helice: 'direita', motor: 'manual', diametroMax: 2, cabo: 'manual', cursor: { posicao: 19, cor: '#2c8fd6' } },
+  };
+  const QUALIDADES = {
+    ultra: { secao: 132, dPhi: (2.6 * Math.PI) / 180, dyMax: 0.08, volta: 128, ponta: 30 },
+    padrao: { secao: 78, dPhi: (4.5 * Math.PI) / 180, dyMax: 0.16, volta: 72, ponta: 18 },
+    rascunho: { secao: 48, dPhi: (8 * Math.PI) / 180, dyMax: 0.3, volta: 40, ponta: 10 },
+  };
+
+  function criarLima(THREE, opts = {}, preset = 'lima-niti') {
+    const F = A.familias && A.familias.instrumentos;
+    if (!F) throw new Error('[acervo] lima: carregue acervo/materiais/instrumentos.js antes.');
+    const G = F.geo; const MI = F.materiais;
+    const P = { ...PRESETS[preset], ...opts };
+    if (opts.cursor !== undefined) P.cursor = opts.cursor === false ? false : { ...PRESETS[preset].cursor, ...opts.cursor };
+    const q = QUALIDADES[P.qualidade] || QUALIDADES.padrao;
+    const t0 = performance.now();
+
+    // ------------------------------------------------ dimensões
+    const D0 = P.tamanho / 100;
+    const R0 = D0 / 2;
+    const Lt = Math.max(0.12, (R0 / Math.tan(((ISO.angPonta / 2) * Math.PI) / 180)) * 1.2);  // ponta (ogiva ~75°)
+    const Lc = P.parteAtiva;
+    const yD0 = Lt; const yD16 = Lt + Lc;
+    const Dmax = P.diametroMax;
+    const Dy = (y) => Math.min(Dmax, D0 + P.conicidade * Math.max(0, y - yD0));
+    const Dfim = Dy(yD16);
+    const Rh = (P.haste || (P.material === 'aco' ? Math.max(Dfim, 0.3) : clamp(Math.max(Dfim, 0.9), 0.9, 1.25))) / 2;   // haste lisa
+    const RUN = P.material === 'aco' ? 0.5 : 0.9;   // saída da retífica
+    const yHaste = yD16 + RUN;
+    const L = P.comprimento;
+    const HC = P.cabo === 'manual' ? 11 : 13;    // cabo
+    const CENTRO_Y = (L + HC) / 2;
+    // raio do envelope e mistura "seção → círculo" (ponta inativa e saída)
+    function raio(y) {
+      if (y <= yD0) { const s = clamp((yD0 - y) / Lt, 0, 1); return R0 * Math.pow(Math.max(0, 1 - Math.pow(s, 1.7)), 1 / 1.7); }
+      if (y <= yD16) return Dy(y) / 2;
+      const f = smoothstep(yD16, yHaste, y);
+      return mix(Dfim / 2, Rh, f);
+    }
+    const circulo = (y) => Math.max(1 - smoothstep(yD0 - 0.05, yD0 + Math.max(0.25, 1.2 * R0), y), smoothstep(yD16 - 0.1, yHaste, y));
+    // hélice: φ(y) = 2π ∫ dy / passo(y), passo linear de P0 (D0) a P1 (D16)
+    const [P0, P1] = P.passo; const kp = (P1 - P0) / Lc;
+    const sentido = P.helice === 'esquerda' ? -1 : 1;
+    const phiBase = (y) => {
+      const s = clamp(y, yD0, yHaste + 1) - yD0;
+      return sentido * (Math.abs(kp) < 1e-6 ? (2 * Math.PI * s) / P0 : ((2 * Math.PI) / kp) * Math.log((P0 + kp * s) / P0));
+    };
+    const anguloHelice = (y) => (Math.atan((Math.PI * Dy(y)) / (P0 + kp * (y - yD0))) * 180) / Math.PI;
+
+    const SEC = contorno(P.secao, q.secao);
+    const M = SEC.pts.length;
+
+    // anéis ao longo do eixo: densos na ponta, depois pelo passo da hélice (Δφ) e por Δy máx.
+    const ANEIS = [];
+    for (let k = 1; k <= q.ponta; k++) ANEIS.push(Lt * Math.pow(k / q.ponta, 1.6));
+    {
+      let y = Lt;
+      while (y < yHaste) {
+        const dphi = Math.abs(phiBase(y + 0.01) - phiBase(y)) / 0.01;
+        let dy = Math.min(q.dyMax, q.dPhi / Math.max(dphi, 1e-6));
+        if (y > yD16 - 0.15) dy = Math.min(dy, 0.05);
+        y = Math.min(yHaste, y + dy); ANEIS.push(y);
+      }
+    }
+
+    // ------------------------------------------------ varredura (parte ativa)
+    // opts: { y0, y1, phi, tampa: 'baixo'|'cima'|null, polo }
+    function varrer(o) {
+      const ys = ANEIS.filter((y) => y > o.y0 + 1e-4 && y < o.y1 - 1e-4);
+      ys.unshift(o.y0); ys.push(o.y1);
+      const polo = o.y0 <= 1e-9;
+      if (polo) ys.shift();   // y = 0 é o polo
+      const nv = ys.length * M + (polo ? 1 : 0);
+      const pos = new Float32Array(nv * 3); const uv = new Float32Array(nv * 2);
+      let s = 0;
+      ys.forEach((y, i) => {
+        const R = raio(y); const b = circulo(y); const ph = o.phi(y);
+        const c = Math.cos(ph); const sn = Math.sin(ph);
+        s = 0;
+        for (let j = 0; j < M; j++) {
+          const p = SEC.pts[j]; const l = Math.hypot(p.x, p.z) || 1;
+          const ux = mix(p.x, p.x / l, b) * R; const uz = mix(p.z, p.z / l, b) * R;
+          const k = i * M + j;
+          pos[3 * k] = ux * c + uz * sn; pos[3 * k + 1] = y; pos[3 * k + 2] = -ux * sn + uz * c;
+          if (j) s += Math.hypot(p.x - SEC.pts[j - 1].x, p.z - SEC.pts[j - 1].z) * R;
+          uv[2 * k] = y; uv[2 * k + 1] = s;
+        }
+      });
+      const idx = [];
+      for (let i = 0; i < ys.length - 1; i++) for (let j = 0; j < M - 1; j++) {
+        const a = i * M + j; const bb = a + 1; const cc = a + M; const d = cc + 1;
+        idx.push(a, cc, bb, bb, cc, d);
+      }
+      if (polo) {
+        const pk = ys.length * M; pos[3 * pk + 1] = 0;
+        for (let j = 0; j < M - 1; j++) idx.push(pk, j + 1, j);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      g.setIndex(idx);
+      G.orientarParaFora(g);
+      g.computeVertexNormals();
+      // cantos: onde a seção vira círculo, a aresta amacia (média das normais do par)
+      const N = g.attributes.normal.array;
+      ys.forEach((y, i) => {
+        const b = circulo(y); if (b <= 0.001) return;
+        SEC.pares.forEach(([pa, pb]) => {
+          const a = i * M + pa; const bb = i * M + pb;
+          for (let cc = 0; cc < 3; cc++) {
+            const m = (N[3 * a + cc] + N[3 * bb + cc]) / 2;
+            N[3 * a + cc] = mix(N[3 * a + cc], m, b); N[3 * bb + cc] = mix(N[3 * bb + cc], m, b);
+          }
+        });
+      });
+      if (polo) { const pk = ys.length * M; N[3 * pk] = 0; N[3 * pk + 1] = -1; N[3 * pk + 2] = 0; }
+      for (let k = 0; k < N.length; k += 3) { const l = Math.hypot(N[k], N[k + 1], N[k + 2]) || 1; N[k] /= l; N[k + 1] /= l; N[k + 2] /= l; }
+      g.computeBoundingSphere();
+      let tampa = null;
+      if (o.tampa) tampa = tampaFratura(o.tampa === 'baixo' ? o.y0 : o.y1, o.phi, o.tampa === 'baixo' ? -1 : 1, o.semente || 1);
+      return { geo: g, tampa };
+    }
+    // face de fratura: leque com anéis concêntricos e relevo fino (rugosidade de fratura)
+    function tampaFratura(y, phi, dir, semente) {
+      const R = raio(y); const b = circulo(y); const ph = phi(y); const c = Math.cos(ph); const sn = Math.sin(ph);
+      const K = 5; const pos = [0, y, 0]; const idx = [];
+      const rel = (x, z) => {
+        const h = Math.sin(x * 61.3 + semente * 1.7) * Math.cos(z * 57.1 - semente) + 0.5 * Math.sin((x + z) * 113.0 + semente * 3.1);
+        return 0.012 * h + 0.02 * dir * (P.fratura && P.fratura.tipo === 'torcao' ? Math.hypot(x, z) / R : 0.3);
+      };
+      for (let k = 1; k <= K; k++) {
+        const f = k / K;
+        for (let j = 0; j < M; j++) {
+          const p = SEC.pts[j]; const l = Math.hypot(p.x, p.z) || 1;
+          const ux = mix(p.x, p.x / l, b) * R * f; const uz = mix(p.z, p.z / l, b) * R * f;
+          const x = ux * c + uz * sn; const z = -ux * sn + uz * c;
+          pos.push(x, y + (k < K ? rel(x, z) : 0), z);
+        }
+      }
+      for (let j = 0; j < M - 1; j++) idx.push(0, 1 + j, 2 + j);
+      for (let k = 1; k < K; k++) for (let j = 0; j < M - 1; j++) {
+        const a = 1 + (k - 1) * M + j; const bb = a + 1; const cc = a + M; const d = cc + 1;
+        idx.push(a, cc, bb, bb, cc, d);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      // face para fora (dir: −1 para baixo, +1 para cima)
+      const Nn = g.attributes.normal.array; let s = 0; for (let k = 1; k < Nn.length; k += 3) s += Nn[k];
+      if (s * dir < 0) { const I = g.index.array; for (let t = 0; t < I.length; t += 3) { const tt = I[t + 1]; I[t + 1] = I[t + 2]; I[t + 2] = tt; } g.computeVertexNormals(); }
+      g.computeBoundingSphere();
+      return g;
+    }
+
+    // ------------------------------------------------ materiais (um por parte)
+    const metal = () => (P.material === 'aco' ? MI.acoInox(THREE, { brilho: 'polido' }) : MI.niti(THREE, { variante: P.cor }));
+    const corIso = F.coresIsoLima[P.tamanho] || '#d22b2b';
+    const materiais = {
+      parteAtiva: metal(), haste: metal(), fratura: MI.acoFratura(THREE),
+      cabo: P.cabo === 'manual' ? MI.plastico(THREE, { cor: corIso, roughness: 0.4 }) : MI.plastico(THREE, { cor: P.corCabo || '#2a2d33', roughness: 0.38 }),
+      encaixe: MI.acoInox(THREE), anelIso: MI.plastico(THREE, { cor: corIso, roughness: 0.3 }), aneisConicidade: MI.plastico(THREE, { cor: '#f4f4f1', roughness: 0.3 }),
+      cursor: MI.silicone(THREE, { cor: (P.cursor && P.cursor.cor) || '#e8742a' }),
+      bloco: MI.resinaAcrilica(THREE), canal: MI.canalFantasma(THREE, { cor: P.corCanal || '#9fd0ff', intensidade: 0.9 }),
+    };
+
+    // ------------------------------------------------ hierarquia
+    const grupo = new THREE.Group(); grupo.name = preset;
+    const pivo = new THREE.Group(); grupo.add(pivo);                // giro de vitrine
+    const modelo = new THREE.Group(); modelo.position.y = -CENTRO_Y; pivo.add(modelo);
+    const reto = new THREE.Group(); reto.name = 'reto'; modelo.add(reto);   // haste + cabo + cursor (sempre retos)
+    const malha = (g, mat, nome, pai) => { const o = new THREE.Mesh(g, mat); o.name = nome; o.castShadow = true; o.receiveShadow = true; (pai || modelo).add(o); return o; };
+    const partes = {};
+
+    // parte ativa: inteira, e partida (fragmento + restante) para a fratura
+    const yF = clamp(P.fratura && P.fratura.posicao !== undefined ? P.fratura.posicao : 3, Lt + 0.4, yD16 - 0.5);
+    const torcao = P.fratura && P.fratura.tipo === 'torcao';
+    const phiRest = torcao ? (y) => { const U = 1.4; const yU = yF + U; if (y >= yU) return phiBase(y); return phiBase(yU) - (phiBase(yU) - phiBase(y)) * mix(0.28, 1, smoothstep(yF, yU, y)); } : phiBase;
+    const inteira = varrer({ y0: 0, y1: yHaste, phi: phiBase });
+    const restante = varrer({ y0: yF, y1: yHaste, phi: phiRest, tampa: 'baixo', semente: 1 });
+    const frag = varrer({ y0: 0, y1: yF, phi: phiBase, tampa: 'cima', semente: 1 });
+    partes.parteAtiva = malha(inteira.geo, materiais.parteAtiva, 'parteAtiva');
+    partes.restante = malha(restante.geo, materiais.parteAtiva, 'restante');
+    partes.tampaRestante = malha(restante.tampa, materiais.fratura, 'tampaRestante');
+    const grupoFrag = new THREE.Group(); grupoFrag.name = 'fragmento'; modelo.add(grupoFrag);
+    partes.fragmento = malha(frag.geo, materiais.parteAtiva, 'fragmento', grupoFrag);
+    partes.tampaFragmento = malha(frag.tampa, materiais.fratura, 'tampaFragmento', grupoFrag);
+    ['restante', 'tampaRestante', 'fragmento', 'tampaFragmento'].forEach((k) => { partes[k].visible = false; });
+
+    // haste lisa (do fim da saída até dentro do cabo)
+    partes.haste = malha(G.revolucao(THREE, [{ r: Rh, y: yHaste }, { r: Rh, y: L + 0.6 }], { n: q.volta, densificar: 0.6 }), materiais.haste, 'haste', reto);
+    // cabo
+    if (P.cabo === 'manual') {
+      const perfil = G.arredondar([[Rh * 0.98, L - 0.05], [0.72, L + 0.02, 0.05], [0.95, L + 0.6, 0.35], [2.05, L + 2.2, 0.7], [2.2, L + 3.0, 0.4], [2.12, L + 9.7, 0.6], [1.75, L + 10.75, 0.6], [0, L + HC]], 8);
+      const estria = (th, y) => smoothstep(L + 3.1, L + 3.8, y) * (1 - smoothstep(L + 9.0, L + 9.7, y));
+      partes.cabo = malha(G.revolucao(THREE, perfil, { n: q.volta * 2, densificar: 0.12, mod: (th, y, r) => r - 0.2 * estria(th, y) * Math.pow(Math.max(0, Math.cos(8 * th)), 10) }), materiais.cabo, 'cabo', reto);
+    } else {
+      // empunhadura plástica (anel ISO + anéis de conicidade) e encaixe de contra-ângulo (haste de
+      // trava: Ø 2,35 mm, ranhura da trava e chanfro plano na ponta)
+      const perfil = G.arredondar([[Rh * 0.98, L - 0.05], [Rh + 0.12, L + 0.05, 0.08], [1.6, L + 0.75, 0.45], [1.6, L + 4.6, 0.3], [1.18, L + 4.75, 0.1], [1.0, L + 4.75]], 8);
+      partes.cabo = malha(G.revolucao(THREE, perfil, { n: q.volta, densificar: 0.1 }), materiais.cabo, 'cabo', reto);
+      const yT = L + HC;
+      const encaixe = G.arredondar([[0.6, L + 4.7], [1.175, L + 4.7, 0.05], [1.175, L + 8.6, 0.06], [0.95, L + 8.85, 0.08], [0.95, L + 9.55, 0.08], [1.175, L + 9.8, 0.06], [1.175, yT - 0.3, 0.2], [0.9, yT, 0.12], [0, yT]], 6);
+      const plano = 1.175 - 0.55;   // chanfro plano (meia-lua) da trava
+      partes.encaixe = malha(G.revolucao(THREE, encaixe, { n: q.volta * 2, densificar: 0.1, mod: (th, y, r) => (y > L + 10.3 ? Math.min(r, plano / Math.max(0.05, Math.cos(th - Math.PI / 2))) : r) }), materiais.encaixe, 'encaixe', reto);
+      // anel de cor ISO (tamanho) e anéis de conicidade (convenção desenhada: 1 por .02)
+      partes.anelIso = malha(G.revolucao(THREE, G.arredondar([[1.585, L + 1.3], [1.64, L + 1.3, 0.04], [1.64, L + 2.7, 0.04], [1.585, L + 2.7]], 4), { n: q.volta }), materiais.anelIso, 'anelIso', reto);
+      const nAneis = clamp(Math.round(P.conicidade / 0.02), 1, 4);
+      const aneis = new THREE.Group(); aneis.name = 'aneisConicidade'; reto.add(aneis);
+      for (let k = 0; k < nAneis; k++) {
+        const y0 = L + 3.15 + k * 0.42;
+        malha(G.revolucao(THREE, G.arredondar([[1.585, y0], [1.635, y0, 0.03], [1.635, y0 + 0.22, 0.03], [1.585, y0 + 0.22]], 3), { n: q.volta }), materiais.aneisConicidade, `aneisConicidade${k}`, aneis);
+      }
+      partes.aneisConicidade = aneis;
+    }
+    // cursor de silicone (com ponta de orientação em gota)
+    if (P.cursor) {
+      const yc = P.cursor.posicao; const rf = raio(Math.min(yc, yHaste)) + 0.01; const Ro = 1.9; const e = 0.9;
+      const perfil = G.arredondar([[rf, yc], [Ro, yc, 0.3], [Ro, yc + e, 0.3], [rf, yc + e, 0.06], [rf, yc]], 6);
+      partes.cursor = malha(G.revolucao(THREE, perfil, { n: q.volta * 2, mod: (th, y, r) => r + 0.75 * Math.pow(Math.max(0, Math.cos(th)), 8) * clamp((r - rf) / (Ro - rf), 0, 1) }), materiais.cursor, 'cursor', reto);
+    }
+
+    // ------------------------------------------------ canal simulado (bloco de resina)
+    const CANAL = { raio: (P.canal && P.canal.raio) || 5, angulo: (P.canal && P.canal.angulo) || 60 };
+    const sA = (CANAL.raio * CANAL.angulo * Math.PI) / 180;   // comprimento do arco (mm), da ponta para cima
+    const kCanal = 1 / CANAL.raio;
+    // deformação: gira a seção (rot, em torno do eixo), desliza (desl) e curva (kappa) o eixo
+    function deformarPontos(P0, N0, Pd, Nd, kappa, rot, desl) {
+      const cs = Math.cos(rot); const sn = Math.sin(rot);
+      for (let v = 0; v < P0.length; v += 3) {
+        const x0 = P0[v]; const z0 = P0[v + 2];
+        const x = x0 * cs + z0 * sn; const z = -x0 * sn + z0 * cs; const y = P0[v + 1] + desl;
+        const nx = N0[v] * cs + N0[v + 2] * sn; const ny = N0[v + 1]; const nz = -N0[v] * sn + N0[v + 2] * cs;
+        if (kappa < 1e-7 || y >= sA) { Pd[v] = x; Pd[v + 1] = y; Pd[v + 2] = z; Nd[v] = nx; Nd[v + 1] = ny; Nd[v + 2] = nz; continue; }
+        const a = kappa * (sA - y); const c = Math.cos(a); const s = Math.sin(a);
+        Pd[v] = (1 - c) / kappa + x * c; Pd[v + 1] = sA - s / kappa + x * s; Pd[v + 2] = z;
+        Nd[v] = nx * c - ny * s; Nd[v + 1] = nx * s + ny * c; Nd[v + 2] = nz;
+      }
+    }
+    const ptoNoCanal = (y, x = 0, kappa = kCanal) => {
+      if (y >= sA) return [x, y, 0];
+      const a = kappa * (sA - y); return [(1 - Math.cos(a)) / kappa + x * Math.cos(a), sA - Math.sin(a) / kappa + x * Math.sin(a), 0];
+    };
+    const grupoCanal = new THREE.Group(); grupoCanal.name = 'canal-simulado'; modelo.add(grupoCanal);
+    const yTopo = P.cursor ? P.cursor.posicao : yD16 + 2;
+    {
+      // canal: tubo cônico (envelope da lima + folga) que termina 0,5 mm além da ponta
+      const perfil = []; for (let y = -0.5; y <= yTopo + 0.001; y += 0.1) perfil.push({ r: Math.max(0.12, raio(Math.max(y, 0.0)) + 0.12), y, duro: false });
+      perfil.unshift({ r: 0, y: -0.62, duro: false });
+      const g = G.revolucao(THREE, perfil, { n: 48 });
+      const Pp = g.attributes.position.array; const Nn = g.attributes.normal.array;
+      deformarPontos(Pp.slice(), Nn.slice(), Pp, Nn, kCanal, 0, 0);
+      g.computeBoundingSphere();
+      partes.canal = new THREE.Mesh(g, materiais.canal); partes.canal.name = 'canal'; partes.canal.renderOrder = 8; partes.canal.userData.semAO = true;
+      grupoCanal.add(partes.canal);
+      // bloco: caixa arredondada em volta do canal (campo de distância → malha, se o núcleo existir)
+      const pFim = ptoNoCanal(-0.6);
+      const caixa = { x0: -3.2, x1: Math.max(3.5, pFim[0] + 3.0), y0: Math.min(-1.2, pFim[1] - 2.2), y1: yTopo, z: 2.6 };
+      const cx = (caixa.x0 + caixa.x1) / 2; const cy = (caixa.y0 + caixa.y1) / 2;
+      const hx = (caixa.x1 - caixa.x0) / 2; const hy = (caixa.y1 - caixa.y0) / 2; const rr = 0.9;
+      let gb;
+      if (A.nucleo) {
+        const campo = (x, y, z, out) => { const qx = Math.abs(x - cx) - hx + rr; const qy = Math.abs(y - cy) - hy + rr; const qz = Math.abs(z) - caixa.z + rr; out[0] = Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - rr; return out; };
+        const res = A.nucleo.malhar(campo, 1, { min: [caixa.x0 - 0.5, caixa.y0 - 0.5, -caixa.z - 0.5], max: [caixa.x1 + 0.5, caixa.y1 + 0.5, caixa.z + 0.5] }, P.qualidade === 'ultra' ? 0.12 : 0.2, { campos: [0] });
+        gb = A.nucleo.geometria(THREE, res.malhas[0]);
+      } else { gb = new THREE.BoxGeometry(2 * hx, 2 * hy, 2 * caixa.z); gb.translate(cx, cy, 0); }
+      partes.bloco = new THREE.Mesh(gb, materiais.bloco); partes.bloco.name = 'bloco'; partes.bloco.userData.semAO = true; partes.bloco.renderOrder = 6;
+      grupoCanal.add(partes.bloco);
+      grupoCanal.userData.caixa = caixa;
+    }
+
+    // malhas que curvam (parte ativa, partes da fratura): posições e normais de base
+    const deformaveis = ['parteAtiva', 'restante', 'tampaRestante', 'fragmento', 'tampaFragmento'].map((k) => {
+      const g = partes[k].geometry;
+      return { nome: k, malha: partes[k], P0: g.attributes.position.array.slice(), N0: g.attributes.normal.array.slice(), sujo: false, chave: '' };
+    });
+
+    // ------------------------------------------------ âncoras (rótulos)
+    const ancoras = {};
+    const ancora = (nome, p, pai = modelo) => { const o = new THREE.Object3D(); o.name = `ancora-${nome}`; o.position.set(...p); pai.add(o); ancoras[nome] = o; return o; };
+    ancora('ponta', [0, 0, 0]);
+    ancora('d0', [raio(yD0), yD0, 0]);
+    ancora('d16', [Dfim / 2, yD16, 0]);
+    ancora('parteAtiva', [raio(yD0 + Lc * 0.55), yD0 + Lc * 0.55, 0]);
+    ancora('haste', [Rh, (yHaste + L) / 2, 0], reto);
+    ancora('cabo', [1.6, L + 2, 0], reto);
+    if (P.cursor) ancora('cursor', [1.9, P.cursor.posicao + 0.45, 0], reto);
+    ancora('fratura', [raio(yF), yF, 0]);
+    ancora('fragmento', [raio(yF / 2), yF / 2, 0], grupoFrag);
+    ancora('canal', ptoNoCanal(sA * 0.5, 0.3));
+    ancora('curva', ptoNoCanal(sA * 0.5));
+
+    // ------------------------------------------------ estado, poses e animação
+    // curva 0..1 (dentro do canal) · canal 0..1 (bloco visível) · fratura 0/1 · solta 0..1
+    // (fragmento afastado, fora do canal) · retirada (mm, o restante sobe pelo canal) ·
+    // motor 0..1 (velocidade) com modo 'rotacao' | 'reciprocacao' · rot (rad, giro no eixo) ·
+    // giro / velGiro (vitrine, o conjunto todo).
+    const estado = { curva: 0, canal: 0, fratura: 0, solta: 0, retirada: 0, motor: 0, rot: 0, giro: 0, velGiro: 0, modo: P.motor === 'reciprocacao' ? 'reciprocacao' : 'rotacao', rotFrag: 0 };
+    const POSES = {
+      inteira: { curva: 0, canal: 0, fratura: 0, solta: 0, retirada: 0, motor: 0 },
+      ponta: { curva: 0, canal: 0, fratura: 0, solta: 0, retirada: 0, motor: 0 },
+      girando: { curva: 0, canal: 0, fratura: 0, solta: 0, retirada: 0, motor: 1, modo: 'rotacao' },
+      reciprocando: { curva: 0, canal: 0, fratura: 0, solta: 0, retirada: 0, motor: 1, modo: 'reciprocacao' },
+      curvada: { curva: 1, canal: 1, fratura: 0, solta: 0, retirada: 0, motor: 0 },
+      'curvada-girando': { curva: 1, canal: 1, fratura: 0, solta: 0, retirada: 0, motor: 1 },
+      fraturada: { curva: 1, canal: 1, fratura: 1, solta: 0, retirada: 3.2, motor: 0 },
+      fragmento: { curva: 0, canal: 0, fratura: 1, solta: 1, retirada: 1.4, motor: 0 },
+    };
+    if (P.cabo === 'manual') { delete POSES.girando; delete POSES.reciprocando; delete POSES['curvada-girando']; }
+    const anim = F.anim.animador(estado);
+    const VEL = { rotacao: ((P.rpmVisual || 40) / 60) * 2 * Math.PI, reciprocacao: ((P.rpmVisual || 40) / 60) * 2 * Math.PI * 3.2 };
+    const RECIP = { corte: ((P.reciprocacao && P.reciprocacao.corte) || 150) * Math.PI / 180, alivio: ((P.reciprocacao && P.reciprocacao.alivio) || 30) * Math.PI / 180 };
+    let curso = { dir: 1, falta: RECIP.corte };
+    function pose(p, o = {}) {
+      const st = typeof p === 'string' ? POSES[p] : p;
+      if (!st) throw new Error(`[acervo] ${preset}: pose "${p}" não existe (${Object.keys(POSES).join(', ')})`);
+      const dur = o.duracao || 1.6;
+      anim.limpar();
+      if (st.modo) estado.modo = st.modo;
+      const viraFratura = st.fratura !== undefined && st.fratura !== estado.fratura;
+      if (viraFratura && st.fratura) estado.rotFrag = estado.rot;
+      if (o.instantaneo) {
+        ['curva', 'canal', 'solta', 'retirada', 'motor'].forEach((k) => { if (st[k] !== undefined) estado[k] = st[k]; });
+        if (st.fratura !== undefined) estado.fratura = st.fratura;
+        if (st.velGiro !== undefined) estado.velGiro = st.velGiro;
+        aplicar(true);
+        return 0;
+      }
+      let t = 0;
+      if (viraFratura && !st.fratura) {
+        // juntar: o restante volta e o fragmento encosta, depois a lima vira inteira
+        anim.para('retirada', 0, 0, dur * 0.7); anim.para('solta', 0, 0, dur * 0.7);
+        t = dur * 0.7; setTimeoutLike(t, () => { estado.fratura = 0; });
+      } else if (viraFratura && st.fratura) {
+        estado.fratura = 1;
+      }
+      ['curva', 'canal'].forEach((k) => { if (st[k] !== undefined) anim.para(k, st[k], k === 'canal' && st.canal ? 0 : t, dur); });
+      if (st.fratura) { anim.para('retirada', st.retirada || 0, t + dur * 0.35, dur); anim.para('solta', st.solta || 0, t + dur * 0.35, dur); }
+      anim.para('motor', st.motor ?? estado.motor, st.motor ? t + dur * 0.5 : 0, dur * 0.6);
+      if (st.velGiro !== undefined) estado.velGiro = st.velGiro;
+      return t + dur * (st.fratura ? 1.35 : 1);
+    }
+    // eventos agendados no tempo do objeto (sem setTimeout: o QA congela o relógio)
+    let agenda = [];
+    function setTimeoutLike(t, fn) { agenda.push({ t, fn }); }
+
+    function atualizar(dt) {
+      agenda = agenda.filter((e) => { e.t -= dt; if (e.t <= 0) { e.fn(); return false; } return true; });
+      anim.passo(dt);
+      // motor
+      if (estado.motor > 1e-4 && dt > 0) {
+        if (estado.modo === 'reciprocacao') {
+          let resta = VEL.reciprocacao * estado.motor * dt;
+          while (resta > 0) {
+            const d = Math.min(resta, curso.falta);
+            estado.rot += curso.dir * d * sentido; curso.falta -= d; resta -= d;
+            if (curso.falta <= 1e-9) curso = curso.dir > 0 ? { dir: -1, falta: RECIP.alivio } : { dir: 1, falta: RECIP.corte };
+          }
+        } else estado.rot -= sentido * VEL.rotacao * estado.motor * dt;   // corte: horário visto do cabo
+      }
+      estado.giro += dt * estado.velGiro;
+      aplicar(false);
+    }
+    function aplicar() {
+      pivo.rotation.y = estado.giro;
+      const kappa = estado.curva * kCanal;
+      const fr = estado.fratura > 0.5;
+      partes.parteAtiva.visible = !fr;
+      ['restante', 'tampaRestante', 'fragmento', 'tampaFragmento'].forEach((k) => { partes[k].visible = fr; });
+      // fragmento solto (fora do canal): cai e inclina
+      const so = estado.solta;
+      grupoFrag.position.set(0.9 * so, -1.0 * so, 0.5 * so);
+      grupoFrag.rotation.set(0.35 * so, 0, -0.5 * so);
+      deformaveis.forEach((d) => {
+        if (!d.malha.visible) return;
+        const frag = d.nome === 'fragmento' || d.nome === 'tampaFragmento';
+        const desl = frag ? 0 : fr ? estado.retirada : 0;
+        const rot = frag ? estado.rotFrag : estado.rot;
+        const g = d.malha.geometry;
+        if (kappa > 1e-6) {
+          const chave = `${kappa.toFixed(6)}|${rot.toFixed(5)}|${desl.toFixed(4)}`;
+          if (chave !== d.chave) {
+            deformarPontos(d.P0, d.N0, g.attributes.position.array, g.attributes.normal.array, kappa, rot, desl);
+            g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true;
+            g.computeBoundingSphere();
+            d.chave = chave; d.sujo = true;
+          }
+          d.malha.rotation.y = 0; d.malha.position.y = 0;
+        } else {
+          if (d.sujo) {
+            g.attributes.position.array.set(d.P0); g.attributes.normal.array.set(d.N0);
+            g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; g.computeBoundingSphere();
+            d.sujo = false; d.chave = '';
+          }
+          d.malha.rotation.y = rot; d.malha.position.y = desl;
+        }
+      });
+      reto.rotation.y = estado.rot;
+      reto.position.y = fr ? estado.retirada : 0;
+      // bloco do canal
+      const cv = estado.canal;
+      grupoCanal.visible = cv > 0.01;
+      partes.canal.material.uniforms.forca.value = cv;
+      const mb = partes.bloco.material;
+      const tr = cv < 0.999; if (mb.transparent !== tr) { mb.transparent = tr; mb.needsUpdate = true; }
+      mb.opacity = cv;
+    }
+    aplicar();
+
+    // enquadramento sugerido por pose (centro e raio, mm, coordenadas do grupo)
+    const yG = (y) => y - CENTRO_Y;
+    function enquadramento(p) {
+      const cx = grupoCanal.userData.caixa;
+      const E = {
+        inteira: { alvo: [0, 0, 0], raio: (L + HC) / 2 + 1 },
+        ponta: { alvo: [0, yG(1.4), 0], raio: 2.2 },
+        girando: { alvo: [0, yG(yD16 / 2), 0], raio: yD16 / 2 + 2 },
+        reciprocando: { alvo: [0, yG(yD16 / 2), 0], raio: yD16 / 2 + 2 },
+        curvada: { alvo: [(cx.x0 + cx.x1) / 2, yG((cx.y0 + cx.y1) / 2), 0], raio: (cx.y1 - cx.y0) / 2 + 2 },
+        'curvada-girando': { alvo: [(cx.x0 + cx.x1) / 2, yG(sA * 0.7), 0], raio: sA + 1.5 },
+        fraturada: { alvo: [ptoNoCanal(yF)[0], yG(yF + 1.2), 0], raio: 4.2 },
+        fragmento: { alvo: [0.5, yG(yF), 0.3], raio: 3.6 },
+      };
+      return E[p] || E.inteira;
+    }
+
+    function dispose() { F.dispor(grupo); }
+    let tri = 0; let vtx = 0;
+    grupo.traverse((o) => { if (o.isMesh && o.geometry.index) { tri += o.geometry.index.count / 3; vtx += o.geometry.attributes.position.count; } });
+    const medidas = {
+      unidade: 'mm', fonte: ISO.fonte, tamanho: P.tamanho, conicidade: P.conicidade, D0, D16: D0 + P.conicidade * 16, diametroMaxParteAtiva: Dfim,
+      diametroMax: Dmax, parteAtiva: Lc, comprimento: L, ponta: { comprimento: Number(Lt.toFixed(3)), anguloAlvo: ISO.angPonta },
+      secao: P.secao, arestas: SEC.arestas, passo: P.passo, helice: P.helice,
+      anguloHelice: { D0: Number(anguloHelice(yD0).toFixed(1)), D16: Number(anguloHelice(yD16).toFixed(1)) },
+      haste: 2 * Rh, cabo: P.cabo === 'manual' ? 'manual (plástico, cor ISO)' : 'contra-ângulo (haste de trava Ø 2,35 mm)', corIso,
+      canal: { raio: CANAL.raio, angulo: CANAL.angulo, arco: Number(sA.toFixed(2)) }, fratura: { posicao: yF, tipo: torcao ? 'torcao' : 'flexao' },
+      forma: 'desenhada: perfil da seção, passo da hélice, comprimento da ponta, saída da retífica, cabo, cursor (ver ficha.md)',
+    };
+    const info = { triangulos: tri, vertices: vtx, ms: Math.round(performance.now() - t0), aneis: ANEIS.length, pontosSecao: M };
+    return {
+      grupo, pivo, modelo, partes, materiais, ancoras, poses: POSES, estado, pose, atualizar, aplicar, dispose, info, medidas,
+      enquadramento, centroY: CENTRO_Y, ocupado: () => anim.restante(),
+      internos: { raio, phiBase, ptoNoCanal, deformarPontos, sA, yF, ANEIS, SEC },
+    };
+  }
+
+  A.objetos['lima-niti'] = {
+    id: 'lima-niti',
+    nome: 'Lima endodôntica de NiTi (rotatória/reciprocante)',
+    presets: PRESETS, secoes: Object.keys(SECOES), iso: ISO,
+    contorno,
+    criar: (THREE, opts) => criarLima(THREE, opts, 'lima-niti'),
+    criarLima,
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

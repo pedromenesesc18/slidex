@@ -1,0 +1,75 @@
+#!/usr/bin/env node
+// Pré-gera a malha de um objeto do acervo e grava um .js que a EMBUTE (compactada) — o deck abre
+// sem os 1–4 s de malha (o objeto acha a malha pela chave e só a descompacta: ~0,1 s).
+//
+//   node acervo/ferramentas/pregerar-malha.mjs <objeto> [--qualidades padrao,ultra] [--opcoes '{"lado":"36"}']
+//        [--saida <pasta>]            (padrão: acervo/objetos/<objeto>/)  [--com-cortes]
+//
+// Saída: <pasta>/<objeto>.<qualidade>.malha.js. No deck, uma <script src> desse arquivo em
+// qualquer lugar ANTES da cena (antes ou depois do núcleo). A chave é a impressão digital do campo
+// (texto da função + parâmetros + 384 amostras): mudou a anatomia, a chave muda e o arquivo velho
+// simplesmente deixa de ser usado (o objeto volta a gerar) — rode esta ferramenta de novo.
+// Roda em Node, com o Three do engine (sem GPU: só geometria).
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import zlib from 'node:zlib';
+import os from 'node:os';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ACERVO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const RAIZ = path.resolve(ACERVO, '..');
+const args = process.argv.slice(2);
+const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
+const id = args[0];
+if (!id || id.startsWith('--')) { console.error('Uso: pregerar-malha.mjs <objeto> [--qualidades padrao,ultra] [--opcoes json] [--saida pasta]'); process.exit(1); }
+const qualidades = opt('qualidades', 'padrao,ultra').split(',').filter(Boolean);
+const extra = JSON.parse(opt('opcoes', '{}'));
+const saida = path.resolve(opt('saida', path.join(ACERVO, 'objetos', id)));
+mkdirSync(saida, { recursive: true });
+
+// Three do engine (fonte do módulo guardada como texto) → módulo temporário
+globalThis.window = globalThis;
+vm.runInThisContext(readFileSync(path.join(RAIZ, 'engine/vendor/three.src.js'), 'utf8'));
+const tmp = path.join(os.tmpdir(), `slidex-three-${process.pid}.mjs`);
+writeFileSync(tmp, globalThis.SLIDEX_THREE_SRC);
+const THREE = await import(pathToFileURL(tmp).href);
+const carregar = (rel) => vm.runInThisContext(readFileSync(path.join(ACERVO, rel), 'utf8'), { filename: rel });
+carregar('nucleo/nucleo.js');
+if (existsSync(path.join(ACERVO, 'materiais/materiais.js'))) carregar('materiais/materiais.js');
+const catalogoEntrada = path.join(ACERVO, 'objetos', id, 'catalogo-entrada.json');
+const deps = existsSync(catalogoEntrada) ? (JSON.parse(readFileSync(catalogoEntrada, 'utf8')).depende || []) : [];
+deps.forEach((d) => carregar(`objetos/${d}/${d}.js`));
+carregar(`objetos/${id}/${id}.js`);
+const AC = globalThis.SlidexAcervo; const N = AC.nucleo;
+
+for (const q of qualidades) {
+  N.cache.memoria.clear();
+  const t0 = Date.now();
+  const obj = AC.objetos[id].criar(THREE, { ...extra, qualidade: q, sincrono: true });
+  if (obj.pronto) await obj.pronto;
+  const ms = Date.now() - t0;
+  const linhas = []; let total = 0; let cru = 0;
+  for (const [chave, valor] of N.cache.memoria) {
+    // tampas de corte (campoDoCorte): pesam muito e economizam pouco (~0,1 s); ficam para o
+    // IndexedDB do navegador, a não ser com --com-cortes
+    if (valor.meta && valor.meta.tipo === 'corte' && !args.includes('--com-cortes')) continue;
+    const pac = valor.malhas ? N.cache.pacoteDeMalhas(valor) : N.cache.empacotar(valor.meta, valor.arrays.map((d, i) => ({ dados: d, enc: (valor.encs || [])[i] || 0 })));
+    const z = zlib.deflateRawSync(pac, { level: 9 });
+    const b64 = Buffer.from(N.cache.envelopar(z, true, pac.length)).toString('base64');
+    total += b64.length; cru += pac.length;
+    linhas.push(`E['${chave}'] = '${b64}';`);
+  }
+  const arquivo = path.join(saida, `${id}.${q}.malha.js`);
+  writeFileSync(arquivo, `/* Slidex · acervo 3D · ${id} — malha${linhas.length > 1 ? 's' : ''} pré-gerada${linhas.length > 1 ? 's' : ''} (qualidade ${q}${Object.keys(extra).length ? `, ${JSON.stringify(extra)}` : ''}).
+   Gerado por acervo/ferramentas/pregerar-malha.mjs em ${new Date().toISOString().slice(0, 10)} (núcleo ${N.cache.FORMATO}). Não edite: rode a ferramenta de novo.
+   O objeto acha a malha pela chave (impressão digital do campo): se a anatomia mudar, a chave muda
+   e este arquivo deixa de ser usado sozinho (o objeto volta a gerar). Carregue antes da cena. */
+(function (r) {
+  const A = (r.SlidexAcervo = r.SlidexAcervo || {}); const E = (A.malhasEmbutidas = A.malhasEmbutidas || {});
+${linhas.join('\n')}
+})(typeof window !== 'undefined' ? window : globalThis);
+`);
+  console.log(`${path.relative(process.cwd(), arquivo)}: ${linhas.length} entrada(s), ${(cru / 1e6).toFixed(2)} MB → ${(total / 1e6).toFixed(2)} MB (base64), objeto criado em ${ms} ms`);
+  if (obj.dispose) obj.dispose();
+}
