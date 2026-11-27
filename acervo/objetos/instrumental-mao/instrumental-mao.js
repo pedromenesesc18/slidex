@@ -89,6 +89,26 @@
       raios: [[0, 0.035], [0.6, 0.15], [3, 0.36], [8, 0.55], [14, 0.8], [22, 1.05], [60, 1.15]],
     };
   }
+  // Sonda exploradora dupla da REFERÊNCIA DO AUTOR (foto do instrumento dele, escala pelo Ø 6,35 do
+  // cabo; ajuste de segmentos aos pontos da linha central medidos na foto, erro RMS 0,12–0,13 mm):
+  // A = cajado (sobe, passa por cima e desce com a ponta para baixo); B = angulada (desce um pouco,
+  // sobe reta e a ponta final vira para cima/para o cabo). Ø da haste na base ~1,25 mm (foto, no
+  // limite da resolução); o afinamento até a ponta é forma desenhada.
+  const RAIOS_FOTO = [[0, 0.03], [0.6, 0.12], [3, 0.3], [10, 0.45], [20, 0.55], [30, 0.62], [60, 0.62]];
+  function pontaCajado() {
+    return {
+      nome: 'cajado', fim: 'aguda', foto: true,
+      caminho: [{ reto: DENTRO + 10.0, marco: 'haste' }, { curva: 37.5 * GRAU, raio: 3.25 }, { reto: 8.9, marco: 'subida' }, { curva: -121.1 * GRAU, raio: 8.0, marco: 'curva' }, { reto: 3.85 }],
+      raios: RAIOS_FOTO,
+    };
+  }
+  function pontaAngulada() {
+    return {
+      nome: 'angulada', fim: 'aguda', foto: true,
+      caminho: [{ reto: DENTRO + 9.25, marco: 'haste' }, { curva: -21.8 * GRAU, raio: 1.8 }, { reto: 7.4 }, { curva: 60.3 * GRAU, raio: 1.8, marco: 'cotovelo' }, { reto: 19.0, marco: 'subida' }, { curva: 72.5 * GRAU, raio: 2.0, marco: 'curva' }, { reto: 1.6 }],
+      raios: RAIOS_FOTO,
+    };
+  }
   function pontaDG(angulo, espelhar) {
     return {
       nome: `reta ${angulo}°`, fim: 'aguda', angulo, comprimentoPonta: 16,
@@ -118,7 +138,9 @@
   const CABO_PADRAO = { diametro: 6.35, comprimento: 100, duplo: true };
   const PRESETS = {
     'espelho-clinico': { nome: 'Espelho clínico (cabo e cabeça plana nº 4)', tipo: 'espelho', cabo: { diametro: 6.35, comprimento: 118, duplo: false, soquete: true }, espelho: { d1: 22 }, detalhe: 17 },
-    'sonda-exploradora': { nome: 'Sonda exploradora (dupla, pontas em foice)', tipo: 'mao', cabo: CABO_PADRAO, pontas: [pontaFoice(false), pontaFoice(true)], detalhe: 9 },
+    // cabo da foto do autor: cilindro de 92,9 mm recartilhado no centro, faixas lisas de 3,5 mm e cones
+    // de 6,2 mm nas pontas (Ø 2,0 na boca do cone); total 105,3 mm
+    'sonda-exploradora': { nome: 'Sonda exploradora dupla (cajado + angulada)', tipo: 'mao', cabo: { diametro: 6.35, comprimento: 105.3, duplo: true, estilo: 'reto', cone: 6.2, liso: 3.5, rPonteira: 1.0 }, pontas: [pontaCajado(), pontaAngulada()], detalhe: 12 },
     'sonda-endodontica': { nome: 'Sonda endodôntica (dupla, tipo DG16: 45° e 70°)', tipo: 'mao', cabo: CABO_PADRAO, pontas: [pontaDG(45, false), pontaDG(70, true)], detalhe: 11 },
     calcador: { nome: 'Calcador vertical (plugger) duplo de ponta plana', tipo: 'mao', cabo: CABO_PADRAO, par: 'medio', detalhe: 7 },
     escavador: { nome: 'Escavador endodôntico de haste longa (colher)', tipo: 'mao', cabo: CABO_PADRAO, diametro: 1.5, detalhe: 5 },
@@ -307,6 +329,14 @@
   function perfilCabo(C) {
     const R = C.diametro / 2; const L = C.comprimento;
     const rF = C.rPonteira;
+    if (C.estilo === 'reto') {
+      // cone reto de rF a R em C.cone mm → faixa lisa de C.liso mm (com um anel fino) → recartilhado
+      // contínuo no centro → o espelho na outra ponta (é o cabo da referência do autor)
+      const k = C.cone; const l = C.liso;
+      const lado = (y0, sg) => { const Y = (y) => y0 + sg * y; return [[rF, Y(0), 0.12], [R, Y(k), 0.5], [R, Y(k + l - 1.0), 0.08], [R - 0.3, Y(k + l - 0.7), 0.06], [R - 0.3, Y(k + l - 0.35), 0.06], [R, Y(k + l - 0.05), 0.08]]; };
+      const pts = [[0, 0], ...lado(0, 1), ...lado(L, -1).reverse(), [0, L]];
+      return { pts, zonas: [[k + l + 0.25, L - (k + l + 0.25)]], R };
+    }
     const ponta = (y0, sg, soquete) => {
       // pontos da ponteira até o fim do anel após o recartilhado (y crescente se sg = +1)
       const Y = (y) => y0 + sg * y;
@@ -504,7 +534,7 @@
       const C = { ...P.cabo, recartilhado: P.cabo.duplo ? 24 : 30 };
       // ponteira: um pouco mais larga que a base da haste (a haste entra nela)
       const rBase = lista ? Math.max(...lista.map((pt) => pt.raios[pt.raios.length - 1][1])) : 1.25;
-      C.rPonteira = rBase + 0.12;
+      C.rPonteira = P.cabo.rPonteira ?? rBase + 0.12;
       const L = C.comprimento;
       const pc = perfilCabo(C);
       const perf = densificarEm(G.arredondar(pc.pts, 6), pc.zonas, Q.rec);
@@ -521,7 +551,7 @@
       malha(G.revolucao(THREE, perf, { n: Q.volta, mod: recart }), materiais.cabo, 'cabo');
       ext.L = L;
       ancora('cabo', [0, L / 2, R]);
-      ancora('serrilha', [R, 17.3 + C.recartilhado / 2, 0]);
+      ancora('serrilha', [R, C.estilo === 'reto' ? L / 2 : 17.3 + C.recartilhado / 2, 0]);
 
       const montarPonta = (pt, lado) => {
         // lado A: de y = DENTRO para −y; lado B: de y = L − DENTRO para +y
@@ -555,6 +585,7 @@
         if (cam.marcos.haste) ancora(`haste${suf}`, add(cam.marcos.haste.p, mul(cam.marcos.haste.n, raio(cam.marcos.haste.s))));
         if (cam.marcos.cotovelo) ancora(`cotovelo${suf}`, cam.marcos.cotovelo.p);
         if (cam.marcos.curva) ancora(`curva${suf}`, cam.marcos.curva.p);
+        if (cam.marcos.subida) ancora(`subida${suf}`, cam.marcos.subida.p);
         return info;
       };
 
