@@ -24,7 +24,7 @@ Coordenadas do modelo: mm, y oclusal, z vestibular, **x = mesial (+)** (no 36, x
 
 As do 36 (tabela de Wheeler, Nelson & Ash, para o primeiro molar inferior; ver `../dente-36/ficha.md`), que valem para os dois lados: coroa 7,5 mm, raiz mesial 14 mm, MD 11,0 / 9,0 (colo), VL 10,5 / 9,0, curvatura da JAC 1,0 mm na mesial e 0 na distal. O resto é **forma desenhada** do 36, com as mesmas ressalvas (raiz distal ~13 mm, tronco ~3/4 mm, espessuras de esmalte, câmara, cornos, canais Vertucci IV na mesial, acesso). `medidas.forma` diz "espelho do 36 no plano sagital".
 
-**Escolha de desenho (para o autor conferir):** o 46 ser o espelho exato do 36. Dentes homólogos dos dois lados não são idênticos na boca; o modelo trata os dois como a mesma forma média.
+**Decisão do autor (2026-11-27):** o 46 ser o espelho exato do 36 **serve** para a aula. Dentes homólogos dos dois lados não são idênticos na boca; o modelo trata os dois como a mesma forma média.
 
 ## Conferências feitas (automáticas)
 
@@ -43,7 +43,7 @@ As do 36 (tabela de Wheeler, Nelson & Ash, para o primeiro molar inferior; ver `
 ## O que o autor deve conferir antes de "conferido"
 
 1. Tudo o que está na lista do 36 (cúspides, raízes, câmara, canais, esmalte, JAC, acesso, linhas centrais) — é a mesma forma.
-2. Que o espelho exato serve para a aula (o 46 igual ao 36 refletido).
+2. ~~Que o espelho exato serve para a aula~~ — conferido pelo autor em 2026-11-27: serve.
 3. As prévias: mesial à direita na vista vestibular; na oclusal, cúspides ML e DL do lado lingual (em cima, com a vestibular para baixo).
 
 ## API
