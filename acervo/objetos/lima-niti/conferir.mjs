@@ -14,6 +14,8 @@
 // cabem; e cortes (perpendiculares e longitudinal) com `scripts/geometria.py checar` (o critério
 // do snapshot): secoes/canal-36-<canal>-*.png e secoes/canal-36.json.
 // Saída: relatório no terminal e <saida>/conferencia.md (código de saída 1 se algo reprovar).
+// --dente dente-46: o mesmo, com a lima nos canais do 46 (o espelho do 36) → <saida>/conferencia-dente-46.md
+// e secoes/canal-46-*.png (qualquer dente do gerador de dente serve).
 // O encaixe no 36 (camadas, regras, cortes, geometria.py) usa o módulo comum ferramentas/encaixe.mjs.
 import path from 'node:path';
 import { writeFileSync, existsSync } from 'node:fs';
@@ -24,12 +26,14 @@ const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const saida = path.resolve(opt('saida', path.join(AQUI, 'secoes')));
+const DENTE = opt('dente', 'dente-36');                 // o dente cujos canais a lima segue
+const NUM = DENTE.replace(/^dente-/, '');
 // três do engine + núcleo + família + limas + o dente-36 (pelo catálogo: arquivo e dependências)
 // (o gerador de dente, objetos/dente/dente.js, vai antes se existir; carregarAcervo não repete arquivos)
 const GERADOR_DENTE = path.join(AQUI, '..', 'dente', 'dente.js');
-const { THREE, A } = await carregarAcervo(['materiais/instrumentos.js', 'objetos/lima-niti/lima-niti.js', 'objetos/lima-k/lima-k.js', ...(existsSync(GERADOR_DENTE) ? [GERADOR_DENTE] : []), 'dente-36']);
+const { THREE, A } = await carregarAcervo(['materiais/instrumentos.js', 'objetos/lima-niti/lima-niti.js', 'objetos/lima-k/lima-k.js', ...(existsSync(GERADOR_DENTE) ? [GERADOR_DENTE] : []), DENTE]);
 
-const rel = relatorio(saida);
+const rel = relatorio(saida, DENTE === 'dente-36' ? {} : { arquivo: `conferencia-${DENTE}.md` });
 const { log, confere } = rel;
 
 function medir(id, opts) {
@@ -145,7 +149,7 @@ log('');
 // ------------------------------------------------------------------ seguir: a lima nos canais do 36
 // (encaixe comum: ferramentas/encaixe.mjs — camadas do hospedeiro, regras, cortes, geometria.py)
 const ESCOLHA = { tamanho: 15, conicidade: 0.04, recuo: 1 };
-const D36 = A.objetos['dente-36']; D36.definirLado('36');
+const D36 = A.objetos[DENTE]; D36.definirLado(D36.lado || '36');   // (o nome D36 ficou: é o dente escolhido)
 const canais = D36.canais();
 const o36 = new Float64Array(D36.NCAMPOS); const p36 = new Float64Array(D36.NCAMPOS);
 // camadas do 36 (distância assinada, < 0 dentro). livre = na cavidade de acesso / fora do dente
@@ -155,9 +159,9 @@ const CAMADAS = {
   polpa: (x, y, z) => { D36.campo(x, y, z, p36); return p36[3]; },
 };
 log('');
-log('## Seguindo os canais do dente-36 (`seguir`)');
+log(`## Seguindo os canais do ${DENTE} (\`seguir\`)`);
 log('');
-log(`O 36 com a cavidade de acesso (pose \`acesso\`); a lima segue \`dente.canais.<canal>\` (linha central tirada da polpa), comprimento de trabalho = comprimento do canal − ${ESCOLHA.recuo} mm (recuo: escolha de desenho). Livre = na cavidade/fora do dente ou no espaço do canal.`);
+log(`O ${NUM} com a cavidade de acesso (pose \`acesso\`); a lima segue \`dente.canais.<canal>\` (linha central tirada da polpa), comprimento de trabalho = comprimento do canal − ${ESCOLHA.recuo} mm (recuo: escolha de desenho). Livre = na cavidade/fora do dente ou no espaço do canal.`);
 log('');
 // 1) envelope (D/2) de cada tamanho × conicidade da norma, na profundidade 1 (a mais apertada)
 {
@@ -222,7 +226,7 @@ const contornosC = {};
 const COR = { lima: [205, 210, 218], polpa: [184, 52, 64], dentina: [232, 211, 164], fora: [14, 14, 18] };
 function corteCanal(id, nome, plano, envelope) {
   const c = corte({
-    ...plano, px: PXc, arquivo: path.join(saida, `canal-36-${id}-${nome}.png`),
+    ...plano, px: PXc, arquivo: path.join(saida, `canal-${NUM}-${id}-${nome}.png`),
     amostrar: (x, y, z, s) => {
       D36.campo(x, y, z, p36); const pol = p36[3]; const den = p36[0];
       const lim = envelope(x, y, z);
@@ -249,19 +253,19 @@ for (const [id, cn] of Object.entries(canais)) {
   const abaixo = (x, y, z) => (x - yCorte.p[0]) * yCorte.t[0] + (y - yCorte.p[1]) * yCorte.t[1] + (z - yCorte.p[2]) * yCorte.t[2];
   corteCanal(id, 'longitudinal', pl, (x, y, z) => Math.max(envelope(x, y, z), 0.15 - abaixo(x, y, z)));
 }
-writeFileSync(path.join(saida, 'canal-36.json'), JSON.stringify(contornosC));
+writeFileSync(path.join(saida, `canal-${NUM}.json`), JSON.stringify(contornosC));
 log('| Canal | Corte | Lima dentro do canal | Critério do snapshot |');
 log('|---|---|---|---|');
 for (const k of Object.keys(contornosC)) {
   const [id, nome] = k.split('-');
   const comps = Object.keys(contornosC[k]).filter((x) => /^canal\d+$/.test(x));
   // externo: a polpa inteira do corte (todos os anéis: canal, e no longitudinal também a câmara)
-  const g = geometriaChecar('canal-36.json', `${k}.${comps.length === 1 ? comps[0] : 'canal'}`, `${k}.lima`, { parede: 0, cwd: saida });
+  const g = geometriaChecar(`canal-${NUM}.json`, `${k}.${comps.length === 1 ? comps[0] : 'canal'}`, `${k}.lima`, { parede: 0, cwd: saida });
   const pm = g.paredeMinPx;
   log(`| ${id} | ${nome}${nome === 'longitudinal' ? ' (abaixo da entrada)' : ''} | ${g.dentro ? 'sim' : 'não'}${pm !== null ? `, folga ${(pm / PXc).toFixed(3)} mm` : ''} ${confere(g.dentro)} | ${g.nada ? 'nada a apontar' : '**achado**'} ${confere(g.nada)} |`);
 }
 log('');
-log('Cortes para olhar: `secoes/canal-36-<canal>-ponta.png`, `-meio.png`, `-longitudinal.png` (lima em cinza, polpa em vermelho, dentina em creme); contornos em `secoes/canal-36.json`.');
+log(`Cortes para olhar: \`secoes/canal-${NUM}-<canal>-ponta.png\`, \`-meio.png\`, \`-longitudinal.png\` (lima em cinza, polpa em vermelho, dentina em creme); contornos em \`secoes/canal-${NUM}.json\`.`);
 log('');
 log(rel.falhas ? `**${rel.falhas} falha(s).**` : 'Todas as conferências passaram.');
 rel.fim();

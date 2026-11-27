@@ -1,7 +1,9 @@
 # dente-36 · primeiro molar inferior esquerdo, com canais
 
 **Nível:** piloto (anatomia conferida por QA automático; falta a conferência do autor).
-**Arquivo:** `dente-36.js` (script clássico; precisa de `../../nucleo/nucleo.js`; usa `../../materiais/materiais.js` se carregado).
+**Arquivo:** `dente-36.js` (script clássico; precisa de `../../nucleo/nucleo.js` e de `../dente/dente.js`, o **gerador de dente**, antes; usa `../../materiais/materiais.js` se carregado). `dente-36.js` é só a **espécie 36** (as tabelas: contorno da coroa, cúspides, cristas, sulcos, raízes, câmara, cornos, canais, acesso, caixa…) e o registro do objeto; a máquina (campo, malhas, poses, cortes, acesso, canais, esfera) está no gerador e é a mesma do 46 (`../dente-46`, o espelho).
+
+**Gerador (desde 27/11/2026):** a separação dados × máquina não mudou o 36 — campo idêntico em 100 mil pontos (6 campos + acesso + cavidade), malhas inteiro/acesso/cortes padrão e ultra com os mesmos vértices e índices, mesmas linhas centrais, âncoras, plano, esfera e morph; as malhas pré-geradas foram regeradas só porque a chave do cache inclui o texto da função do campo (as amostras do campo e o conteúdo são os mesmos; ver o relatório da mudança).
 **Licença:** MIT (código do Slidex). Nenhuma malha de terceiros: a forma é procedural.
 
 ![prévia](previa.png)
@@ -36,7 +38,7 @@ Campo de distância (SDF) em milímetros, malhado em tempo de carga (surface net
 
 ## Conferências feitas (automáticas)
 
-`bash acervo/ferramentas/conferir-dente-36.sh` → `secoes/conferencia.md` (saída completa do `scripts/geometria.py` sobre 12 cortes do campo, 40 px/mm):
+`bash acervo/ferramentas/conferir-dente.sh dente-36` (ou o atalho `conferir-dente-36.sh`) → `secoes/conferencia.md` (saída completa do `scripts/geometria.py` sobre 12 cortes do campo, 40 px/mm):
 
 - **eixo** do corte longitudinal: o contorno se divide na furca em duas partes alongadas — raiz mesial (alongamento 4,9; eixo curvo: para mesial no terço cervical, para distal no apical) e raiz distal (3,4; mais reta, inclinada para distal).
 - **checar** polpa × dente em todos os cortes: **nada sai pela parede** (0,00 % fora), critério do snapshot "nada a apontar" em todos; canal D **no eixo** (desvio 0 % da linha média no corte VL distal; 4 % no MD central).
@@ -47,7 +49,7 @@ Campo de distância (SDF) em milímetros, malhado em tempo de carga (surface net
 
 ### Acesso e canais (automáticas)
 
-`node acervo/objetos/dente-36/conferir.mjs` → `secoes/acesso/conferencia.md` (18 cortes do campo com acesso em `secoes/acesso/`):
+`node acervo/objetos/dente-36/conferir.mjs` (= `node acervo/objetos/dente/conferir.mjs --dente dente-36`) → `secoes/acesso/conferencia.md` (18 cortes do campo com acesso em `secoes/acesso/`):
 
 - `geometria.py checar` em todos os cortes: os 26 contornos de polpa que ficam (canais) dentro do dente, **critério do snapshot: nada a apontar** em todos.
 - Paredes: abaixo das fossas e sulcos da face oclusal, a parede lateral tem **≥ 2,20 mm** até as faces axiais; o assoalho, **2,38 mm** até a superfície externa (furca). Nenhuma perfuração.
@@ -60,7 +62,7 @@ Campo de distância (SDF) em milímetros, malhado em tempo de carga (surface net
 1. Altura das cúspides e profundidade das fossas (fossa central ~2 mm abaixo da ML).
 2. Curvatura da raiz mesial e inclinação da distal; comprimento da distal (13 mm).
 3. Forma da câmara (cornos, assoalho) e posição das entradas dos canais.
-4. Configuração dos canais mesiais (IV com dois forames) — trocar por II (2-1) é um parâmetro.
+4. Configuração dos canais mesiais (IV com dois forames) — os canais são a tabela `canais` da espécie (em `dente-36.js`).
 5. Espessura do esmalte e posição da JAC (curvatura mesial 1 mm).
 6. **Acesso:** contorno e extensão (MD 4,6 → 5,2 mm, VL 3,8 → 4,4 mm, do assoalho à face oclusal), divergência de 5°, cavidade só pela câmara e pelas entradas (forma geral "da câmara", não um desenho de livro); polpa recuada 0,3 mm nas entradas.
 7. **Linhas centrais:** a entrada é onde a seção da polpa salta para a câmara (fica ~0,3–0,4 mm abaixo do assoalho); comprimentos 13,97 / 14,12 / 12,76 mm são da entrada ao forame do modelo, não comprimentos de trabalho.
@@ -79,12 +81,12 @@ A cavidade é tirada no **campo de distância** (subtração suave, `campoAcesso
 
 | Escolha | Valor | Onde muda |
 |---|---|---|
-| Divergência das paredes para oclusal | 5° por parede, a partir do nível do teto da câmara (1,8 mm acima da JAC) | `ACESSO.divergencia`, `ACESSO.apartirDe` |
-| Arredondamento da borda cavo-superficial e dos ângulos internos | 0,3 mm | `ACESSO.arredondamento` |
-| Polpa recuada na entrada (o canal aparece como um furo com polpa no fundo) | 0,3 mm | `ACESSO.recessoPolpa` |
+| Divergência das paredes para oclusal | 5° por parede, a partir do nível do teto da câmara (1,8 mm acima da JAC) | espécie: `acesso.divergencia` (e `acesso.apartirDe`, padrão = teto) |
+| Arredondamento da borda cavo-superficial e dos ângulos internos | 0,3 mm | espécie: `acesso.arredondamento` |
+| Polpa recuada na entrada (o canal aparece como um furo com polpa no fundo) | 0,3 mm | espécie: `acesso.recessoPolpa` |
 | Remover toda a polpa da câmara (inclusive cornos) | sim | — |
 
-**Contorno e extensão (medidos no campo; para o autor conferir):** logo acima do assoalho, MD 4,58 mm × VL 3,84 mm (do centro: mesial 2,26 · distal 2,32 · vestibular 2,00 · lingual 1,84); perto da face oclusal (y = 5,55 mm), MD 5,24 × VL 4,40 mm. As pontas das cúspides ficam fora da cavidade (MV a 0,93 mm do contorno, DV 0,42, D 1,31, ML 0,67, DL 0,55). A câmara do modelo é larga (paredes de dentina de 2,5–2,8 mm até a superfície externa no nível da JAC), e o contorno herda isso: se o autor achar a abertura grande, o ajuste é na câmara (`CAMARA`), não no acesso.
+**Contorno e extensão (medidos no campo; para o autor conferir):** logo acima do assoalho, MD 4,58 mm × VL 3,84 mm (do centro: mesial 2,26 · distal 2,32 · vestibular 2,00 · lingual 1,84); perto da face oclusal (y = 5,55 mm), MD 5,24 × VL 4,40 mm. As pontas das cúspides ficam fora da cavidade (MV a 0,93 mm do contorno, DV 0,42, D 1,31, ML 0,67, DL 0,55). A câmara do modelo é larga (paredes de dentina de 2,5–2,8 mm até a superfície externa no nível da JAC), e o contorno herda isso: se o autor achar a abertura grande, o ajuste é na câmara (espécie: `camara.recuo`), não no acesso.
 
 **Abertura progressiva** (`pose('acesso')` anima; `abrir(t)` põe direto, t de 0 a 1), sem regerar malha: na malha final, os vértices das superfícies novas sobem até "a face oclusal rebaixada de d mm" e descem para o lugar à medida que d cresce (até 8,8 mm); onde o fundo passa do teto da câmara, a câmara aparece já aberta. Enquanto o fundo está acima da junção amelodentinária, ele é pintado de esmalte. Atalhos visuais da animação (não da pose final): o fundo de cada instante é a face oclusal rebaixada (não o caminho real de uma broca), e a polpa da câmara não aparece sendo removida (a câmara abre vazia).
 
@@ -123,5 +125,6 @@ d.cortar({ o: [0, -6, 0], n: [0, 1, 0] }, 'meu-corte');         // corte novo em
 d.info  // triângulos, ms da malha, resíduo do plano
 ```
 
-Coordenadas: mm, centro do dente na origem do `grupo`, +y oclusal, +z vestibular, +x distal (36).
+Coordenadas: mm, centro do dente na origem do `grupo`, +y oclusal, +z vestibular, +x distal (36; no 46, +x mesial).
+O mesmo por meio do gerador: `SlidexAcervo.dente.criarDente(THREE, '36', opts)`; `{ lado: '46' }` aqui, ou `SlidexAcervo.objetos['dente-46']`, dá o espelho.
 Desempenho (CPU, Node): malha padrão ~1,2 s (≈240 mil triângulos); ultra ~3 s (≈560 mil triângulos).

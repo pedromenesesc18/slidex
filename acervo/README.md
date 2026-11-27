@@ -6,10 +6,11 @@ Objetos 3D de odontologia com acabamento de vitrine (luz de estúdio, materiais 
 
 | Objeto | O que é | Materiais | Depende de | Malha pré-gerada | Nível |
 |---|---|---|---|---|---|
-| [`dente-36`](objetos/dente-36/ficha.md) | Primeiro molar inferior esquerdo (36) com canais; acesso coronário (com abertura progressiva) e linhas centrais dos canais | comum | — | padrao, ultra (+ acesso) | piloto |
+| [`dente-36`](objetos/dente-36/ficha.md) | Primeiro molar inferior esquerdo (36) com canais; acesso coronário (com abertura progressiva) e linhas centrais dos canais | comum | gerador de dente (`objetos/dente/dente.js`) | padrao, ultra (+ acesso) | piloto |
+| [`dente-46`](objetos/dente-46/ficha.md) | Primeiro molar inferior direito (46): o espelho exato do 36 (mesma anatomia conferida), com tudo o que o 36 tem | comum | gerador de dente + a espécie do `dente-36` (sem as malhas dele) | padrao, ultra (+ acesso) | piloto |
 | [`arcada`](objetos/arcada/ficha.md) | Arcadas superior e inferior permanentes (FDI 11–48) | arcada e imagem | — | padrao | piloto |
 | [`tomografia`](objetos/tomografia/ficha.md) | Tomografia (CBCT) do 36 no osso: voxels e cortes axial, coronal e sagital | arcada e imagem | `dente-36`, `arcada` | padrao | piloto |
-| [`lima-niti`](objetos/lima-niti/ficha.md) | Lima endodôntica de NiTi (rotatória/reciprocante); segue qualquer linha central 3D (os canais do 36) | instrumentos | — (usa `dente-36` se estiver no deck) | — | piloto |
+| [`lima-niti`](objetos/lima-niti/ficha.md) | Lima endodôntica de NiTi (rotatória/reciprocante); segue qualquer linha central 3D (os canais do 36 ou do 46) | instrumentos | — (usa `dente-36`/`dente-46` se estiver no deck) | — | piloto |
 | [`lima-k`](objetos/lima-k/ficha.md) | Lima tipo K manual (aço inoxidável) | instrumentos | `lima-niti` | — | piloto |
 | [`seringa-carpule`](objetos/seringa-carpule/ficha.md) | Seringa carpule com aspiração, tubete 1,8 mL e agulha | instrumentos | — | — | piloto |
 | [`pinca-palmer`](objetos/pinca-palmer/ficha.md) | Pinça porta-grampo (estilo Palmer) | isolamento | — | — | piloto |
@@ -19,6 +20,8 @@ Objetos 3D de odontologia com acabamento de vitrine (luz de estúdio, materiais 
 | [`arco-ostby`](objetos/arco-ostby/ficha.md) | Arco de Ostby (porta-lençol circular) | isolamento | — | — | piloto |
 
 Cada um em `objetos/<id>/`: o módulo, a `ficha.md` (medidas, fontes, o que o autor deve conferir), `previa.png` e `previas/`. Lista e dados completos: [`catalogo.json`](catalogo.json); ao vivo: `ver.html?obj=<id>`.
+
+**Gerador de dente** (`objetos/dente/dente.js`, `SlidexAcervo.dente`): a máquina comum dos dentes (campo de distância → esmalte, dentina, polpa; poses, cortes, acesso coronário, linhas centrais dos canais, esfera, âncoras, cache). Cada dente é uma **espécie** = um objeto de dados (contorno da coroa, cúspides, cristas, sulcos, raízes, câmara, cornos, canais, acesso, caixa) registrado por um módulo fino: `dente-36.js` traz a espécie 36; `dente-46.js` registra `dente.espelhar('36')` (o espelho no plano sagital). `SlidexAcervo.dente.criarDente(THREE, '46', opts)` é o mesmo que `SlidexAcervo.objetos['dente-46'].criar(THREE, opts)`. Conferência de qualquer dente: `bash acervo/ferramentas/conferir-dente.sh <id>` (anatomia) e `node acervo/objetos/dente/conferir.mjs --dente <id>` (acesso e canais).
 
 ## Regra de ouro
 
@@ -40,7 +43,7 @@ node acervo/ferramentas/usar.mjs minha-aula dente-36          # copia para minha
 node acervo/ferramentas/usar.mjs minha-aula lencol arco-young  # vários de uma vez
 ```
 
-O `usar.mjs` lê a entrada de cada objeto no `catalogo.json` e copia, além do núcleo, da biblioteca comum de materiais, da luz e do render: os **materiais da família** (`materiais`: `instrumentos.js`, `isolamento.js` ou `arcada.js`), as **dependências** (`depende`, em qualquer profundidade e carregadas antes: a `lima-k` leva a `lima-niti`; a `tomografia`, o `dente-36` e a `arcada`; o `grampo` e o `lencol`, o `dente-36`) e as **malhas pré-geradas** (`malhasPreGeradas`; `--sem-malhas` pula). As tags saem na ordem de carga.
+O `usar.mjs` lê a entrada de cada objeto no `catalogo.json` e copia, além do núcleo, da biblioteca comum de materiais, da luz e do render: os **materiais da família** (`materiais`: `instrumentos.js`, `isolamento.js` ou `arcada.js`), as **dependências** (`depende`, em qualquer profundidade e carregadas antes: a `lima-k` leva a `lima-niti`; a `tomografia`, o `dente-36` e a `arcada`; o `grampo` e o `lencol`, o `dente-36`; uma dependência também pode ser um arquivo `.js`, como o gerador de dente `objetos/dente/dente.js`) e as **malhas pré-geradas** (`malhasPreGeradas`; `--sem-malhas` pula; `semMalhasDe` lista dependências de que só vai o código — o `dente-46` usa a espécie do 36, não as malhas dele). As tags saem na ordem de carga.
 
 Cole as tags impressas depois de `slidex/slidex.js` e escreva a cena (exemplo completo: o deck-piloto, `assets/cena-36.js`):
 
@@ -66,7 +69,7 @@ Slidex.scene('aula', (api) => {
 
 Rótulos: `api.label(el, dente.ancoras.MV)` (HTML, nunca texto na textura).
 
-Lima no canal do 36: `dente.pose('acesso-corte')`, `dente.modelo.add(lima.grupo)`, `lima.seguir(dente.canais.MV, { profundidade: 0, acima: 9 })` e `lima.pose({ profundidade: 1, motor: 1 })` (as coordenadas dos canais são as do modelo do dente). A lima que cabe no canal do modelo é a 15/.04 (ficha da lima).
+Lima no canal do 36 (ou do 46, igual): `dente.pose('acesso-corte')`, `dente.modelo.add(lima.grupo)`, `lima.seguir(dente.canais.MV, { profundidade: 0, acima: 9 })` e `lima.pose({ profundidade: 1, motor: 1 })` (as coordenadas dos canais são as do modelo do dente). A lima que cabe no canal do modelo é a 15/.04 (ficha da lima). No `ver.html`: `?obj=lima-niti&canal=MV&dente=dente-46`.
 
 ## API comum dos objetos
 
@@ -80,7 +83,7 @@ Lima no canal do 36: `dente.pose('acesso-corte')`, `dente.modelo.add(lima.grupo)
 | `atualizar(dt)` | anima as poses e o giro (`estado.velGiro`) |
 | `materiais` | materiais por parte (cada parte tem o seu: esmaecer uma não apaga as outras) |
 | `cortar(plano)` | corte em qualquer plano `{ o, n }`: duas metades de geometria real + tampa pintada pelo campo |
-| `esfera(pose)` | (dente-36) centro e raio só do objeto, sem o que estiver pendurado no grupo: use no enquadramento, não `Box3.setFromObject` |
+| `esfera(pose)` | (dentes) centro e raio só do objeto, sem o que estiver pendurado no grupo: use no enquadramento, não `Box3.setFromObject` |
 | `ancoras` | pontos para rótulos |
 | `medidas`, `info`, `dispose()` | origem das medidas, triângulos e tempo de malha, limpeza |
 
@@ -95,7 +98,7 @@ Os arquivos são **scripts clássicos** que registram em `window.SlidexAcervo` (
 | `luz/` | estúdio de produto (`estudio.js`: principal suave, dois recortes, preenchimento, fundo em degradê) e HDRI de estúdio Poly Haven (CC0) guardados em base64 (`hdri/*.hdr.js`) |
 | `render/` | presets **ultra** e **padrão** (abaixo) |
 | `objetos/<id>/` | `<id>.js`, `ficha.md`, `previa.png`, `previas/`, `secoes/` (cortes + conferência) |
-| `ferramentas/` | `usar.mjs` (copia para um deck, com família, dependências e malhas), `previa.mjs` (PNG de qualquer objeto ou de um slide), `pregerar-malha.mjs`, `secoes.mjs`, `conferir-dente-36.sh`, `hdri-js.mjs`, `vendorizar-addons.mjs`, `indice.mjs` (refaz `index.html` e `catalogo.js`), `novo-objeto.mjs` (esqueleto de objeto novo), `encaixe.mjs` (conferência de encaixe comum), `catalogo-mesclar.mjs` (mescla `catalogo.entrada.json` no catálogo) |
+| `ferramentas/` | `usar.mjs` (copia para um deck, com família, dependências e malhas), `previa.mjs` (PNG de qualquer objeto ou de um slide), `pregerar-malha.mjs`, `secoes.mjs`, `conferir-dente.sh <id>` (anatomia de qualquer dente do gerador; `conferir-dente-36.sh` é o atalho do 36), `hdri-js.mjs`, `vendorizar-addons.mjs`, `indice.mjs` (refaz `index.html` e `catalogo.js`), `novo-objeto.mjs` (esqueleto de objeto novo), `encaixe.mjs` (conferência de encaixe comum), `catalogo-mesclar.mjs` (mescla `catalogo.entrada.json` no catálogo) |
 
 ## Qualidade: ultra × padrão
 

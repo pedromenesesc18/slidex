@@ -1,6 +1,6 @@
 # tomografia · conferência (volume × campo do dente-36)
 
-Gerado por `acervo/objetos/tomografia/conferir.mjs` em 2026-11-27. Voxel 0.3 mm, 100×103×57 = 0.59 M voxels (gerado em 1226 ms, Node).
+Gerado por `acervo/objetos/tomografia/conferir.mjs` em 2026-11-27. Voxel 0.3 mm, 100×103×57 = 0.59 M voxels (gerado em 512 ms, Node).
 
 ## Cinza médio por tecido (0 ar … 1 esmalte)
 

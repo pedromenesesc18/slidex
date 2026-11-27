@@ -5,12 +5,15 @@
 //     qualquer objeto do catálogo (catalogo.js): o ver.html carrega os materiais, as dependências e as
 //     malhas pré-geradas dele; sem --pose, a primeira pose do objeto (ou "inteiro", se houver).
 //     --extra "k=v&…": parâmetros a mais do ver.html (vista=oclusal, abrir=0.4, canal=MV…).
+//     Item externo (acervo/externos/<id>/) ainda fora do catálogo: a entrada vem de
+//     externos/<id>/catalogo.entrada.json (injetada só nesta prévia) e a saída padrão é externos/<id>/previa.png.
 //   node acervo/ferramentas/previa.mjs deck <pasta-do-deck> --slide 3 [--passos 0] [--saida s3.png] [--largura 2560]
 //
 // Sem GPU (este ambiente de QA), o Chromium usa SwiftShader: lento e com AO/DOF/bloom no mesmo
 // algoritmo, mas sem a nitidez nem o tempo real de uma GPU. A qualidade final só aparece numa GPU.
 // Força ?qualidade=ultra (o deck cai para padrão sozinho numa GPU de software).
 import path from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { loadPlaywright, launchBrowser } from '../../scripts/lib.mjs';
 
@@ -31,7 +34,18 @@ page.on('console', (m) => { if (m.type() === 'error') erros.push(m.text()); });
 let saida;
 const t0 = Date.now();
 if (modo === 'objeto') {
-  saida = path.resolve(opt('saida', path.join(ACERVO, 'objetos', alvo, 'previa.png')));
+  // item externo fora do catálogo: injeta a entrada dele no catálogo que o ver.html lê (só nesta página)
+  const entradaExt = path.join(ACERVO, 'externos', alvo, 'catalogo.entrada.json');
+  const noCatalogo = JSON.parse(readFileSync(path.join(ACERVO, 'catalogo.json'), 'utf8')).objetos.some((o) => o.id === alvo);
+  const externo = !noCatalogo && existsSync(entradaExt);
+  if (externo) {
+    const entrada = JSON.parse(readFileSync(entradaExt, 'utf8'));
+    await page.addInitScript((e) => {
+      const A = (window.SlidexAcervo = window.SlidexAcervo || {}); let cat;
+      Object.defineProperty(A, 'catalogo', { configurable: true, get: () => cat, set: (v) => { cat = v; if (!v.objetos.some((o) => o.id === e.id)) v.objetos.push(e); } });
+    }, entrada);
+  }
+  saida = path.resolve(opt('saida', path.join(ACERVO, externo ? 'externos' : 'objetos', alvo, 'previa.png')));
   const qs = new URLSearchParams({ obj: alvo, qualidade, limpo: '', parado: '', giro: opt('giro', '0.6') });
   if (opt('pose')) qs.set('pose', opt('pose'));
   if (opt('tema')) qs.set('tema', opt('tema'));

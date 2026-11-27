@@ -280,14 +280,15 @@
       "licenca": "MIT (código do Slidex); sem malha de terceiros",
       "credito": "Slidex",
       "conferencias": "objetos/lima-niti/secoes/conferencia.md",
-      "conferir": "node acervo/objetos/lima-niti/conferir.mjs",
+      "conferir": "node acervo/objetos/lima-niti/conferir.mjs && node acervo/objetos/lima-niti/conferir.mjs --dente dente-46",
       "addons": [
         "postprocessing/EffectComposer"
       ],
       "familia": "instrumentos",
       "importar": "node acervo/ferramentas/usar.mjs <deck> lima-niti",
       "opcional": [
-        "dente-36"
+        "dente-36",
+        "dente-46"
       ],
       "previasExtras": [
         {
