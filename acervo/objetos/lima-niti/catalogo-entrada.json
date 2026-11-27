@@ -1,0 +1,49 @@
+{
+  "id": "lima-niti",
+  "nome": "Lima endodôntica de NiTi (rotatória/reciprocante)",
+  "categoria": "instrumento",
+  "nivel": "piloto",
+  "arquivo": "objetos/lima-niti/lima-niti.js",
+  "ficha": "objetos/lima-niti/ficha.md",
+  "previa": "objetos/lima-niti/previa.png",
+  "mostra": [
+    "parte ativa com hélice de passo variável: seção triangular convexa, em S ou quadrada; arestas de corte vivas",
+    "D0 e conicidade pela ISO 3630-1 (tamanho #06–#140, .02–.08), diâmetro máximo",
+    "ponta inativa de 75° com nariz arredondado; saída da retífica, haste, cabo de contra-ângulo com anel de cor ISO e anéis de conicidade, cursor de silicone",
+    "NiTi natural, dourada ou azul (óxido de tratamento térmico: iridescência)",
+    "canal simulado (bloco de resina) com curva de raio e ângulo por opção; fratura com fragmento"
+  ],
+  "poses": [
+    "inteira",
+    "ponta",
+    "girando",
+    "reciprocando",
+    "curvada",
+    "curvada-girando",
+    "fraturada",
+    "fragmento"
+  ],
+  "recursos": [
+    "giro no próprio eixo (rotação contínua ou reciprocação)",
+    "curvar ao longo do canal (deformação do eixo)",
+    "fratura por flexão ou torção",
+    "enquadramento(pose) sugerido",
+    "âncoras para rótulos",
+    "qualidade ultra/padrão"
+  ],
+  "fonte": "geometria procedural (varredura helicoidal de seção) com medidas da ISO 3630-1 e ISO 1797 — ver ficha.md",
+  "licenca": "MIT (código do Slidex); sem malha de terceiros",
+  "credito": "Slidex",
+  "conferencias": "objetos/lima-niti/secoes/conferencia.md",
+  "conferir": "node acervo/objetos/lima-niti/conferir.mjs",
+  "requer": [
+    "nucleo/nucleo.js (opcional: bloco do canal)",
+    "materiais/instrumentos.js"
+  ],
+  "addons": [
+    "postprocessing/EffectComposer"
+  ],
+  "importar": "node acervo/ferramentas/usar.mjs <deck> lima-niti",
+  "familia": "instrumentos",
+  "materiais": "materiais/instrumentos.js"
+}

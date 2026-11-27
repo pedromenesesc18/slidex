@@ -1,0 +1,101 @@
+# lima-niti · lima endodôntica de NiTi (rotatória / reciprocante)
+
+**Nível:** piloto (medidas conferidas por QA automático sobre a malha; falta a conferência do autor).
+**Arquivo:** `lima-niti.js` (script clássico; precisa de `../../materiais/instrumentos.js`; usa `../../nucleo/nucleo.js` para o bloco de canal simulado, se carregado).
+**Licença:** MIT (código do Slidex). Nenhuma malha de terceiros: a forma é procedural. Nenhuma marca: a lima é genérica (sem nome, sem anel de fabricante).
+
+![prévia](previa.png)
+
+Prévias (ultra, capturadas no SwiftShader, sem GPU — servem para conferir forma e composição; o acabamento ultra de verdade só aparece numa GPU): `previas/inteira.png`, `previas/ponta.png`, `previas/girando.png`, `previas/curvada.png`, `previas/fraturada.png`, `previas/fragmento.png` (fratura por torção, hélice destorcida), `previas/variantes-S-dourada.png` (seção em S, NiTi dourada, hélice à esquerda), `previas/variante-azul.png` (30/.04 azul).
+
+## O que mostra
+
+- **Parte ativa** com hélice: uma **seção transversal** (triangular convexa, em S ou quadrada — `secao`) varrida ao longo do eixo, girando pela hélice; as **arestas de corte** são os cantos da seção (normais duras: o brilho corre pela aresta). Diâmetro do envelope pela norma (D0, conicidade), **passo variável** (menor na ponta, maior perto da haste), hélice à direita ou à esquerda.
+- **Ponta inativa**: cone de 75° com nariz arredondado; as arestas somem antes da ponta (a seção vira círculo).
+- **Saída da retífica** (run-out) para a **haste** lisa, **cabo** de contra-ângulo (empunhadura plástica com o **anel de cor ISO** do tamanho e anéis de conicidade, haste de trava Ø 2,35 mm com ranhura e chanfro plano) e **cursor de silicone** (com ponta de orientação em gota).
+- **Cores de tratamento térmico**: `natural`, `dourado`, `azul` (camada de óxido = iridescência de filme fino sobre o metal, não pigmento).
+- **Canal simulado**: bloco de resina transparente com um canal curvo (raio e ângulo por opção) para as poses dentro do canal.
+
+## Poses
+
+| Pose | O que faz |
+|---|---|
+| `inteira` | lima reta, parada |
+| `ponta` | igual a `inteira` (o enquadramento sugerido fecha na ponta) |
+| `girando` | motor em rotação contínua (corte: sentido horário visto do cabo para hélice à direita), em câmera lenta (`rpmVisual`, 40 por padrão) |
+| `reciprocando` | motor em reciprocação: corte 150°, alívio 30° (opção `reciprocacao: { corte, alivio }`; valores de exemplo, não de aula) |
+| `curvada` | dentro do canal simulado: o eixo segue o arco (raio 5 mm, 60° por padrão) na região apical |
+| `curvada-girando` | dentro do canal, girando: a seção gira no próprio eixo enquanto o eixo continua curvo |
+| `fraturada` | dentro do canal: o fragmento fica retido na curva e o restante sobe pelo canal |
+| `fragmento` | fora do canal: as duas partes afastadas, faces de fratura à mostra |
+
+`pose(nome, { instantaneo, duracao })` devolve a duração; `atualizar(dt)` anima. `estado.velGiro` = giro de vitrine; `estado.rot` = giro da lima no próprio eixo.
+
+## Medidas e fontes (`medidas` no módulo)
+
+| Medida | Valor (padrão 25/.06) | Origem |
+|---|---|---|
+| D0 (diâmetro na ponta da parte ativa) | tamanho/100 = 0,25 mm | **ISO 3630-1** |
+| Conicidade | 0,06 mm/mm (opção .02–.08) | **ISO 3630-1** (designação de conicidade) |
+| D16 | D0 + 16 × conicidade = 1,21 → limitado a 1,20 mm (`diametroMax`) | ISO 3630-1 + forma desenhada (limite de diâmetro) |
+| Parte ativa | 16 mm | **ISO 3630-1** (instrumentos .02); nas NiTi é forma desenhada |
+| Comprimento (ponta → cabo) | 21, 25 ou 31 mm | **ISO 3630-1** (comprimentos usuais) |
+| Ângulo da ponta | 75° (nariz Ø 0,3·R0) | **ISO 3630-1** (75° ± 15°) |
+| Cor do cabo/anel | 25 = vermelho (06 rosa, 08 cinza, 10 roxo, 15 branco, 20 amarelo, 25 vermelho, 30 azul, 35 verde, 40 preto, repete) | **ISO 3630-1** (código de cores) |
+| Haste de trava (contra-ângulo) | Ø 2,35 mm | **ISO 1797** (haste de trava para contra-ângulo, Ø 2,35 mm — conferir a designação de tipo); ranhura e chanfro: forma desenhada |
+| Passo da hélice | 1,6 → 4,8 mm por volta (ângulo de hélice ~27° na ponta → ~38° em D16) | forma desenhada |
+| Seção transversal | triangular convexa (lados em arco, meio do lado a 0,75·R), em S ou quadrada por opção | forma desenhada (genérica, sem copiar marca) |
+| Saída da retífica, haste (Ø 1,2), empunhadura (Ø 3,2), cursor (Ø 3,8 × 0,9) | — | forma desenhada |
+| Anéis de conicidade | 1 anel por .02 | convenção desenhada (**não** é norma: cada fabricante usa a sua) |
+| Canal simulado | raio 5 mm, 60° | forma desenhada (opção `canal: { raio, angulo }`) |
+| Fratura | a 3 mm da ponta; `tipo: 'flexao'` (face plana) ou `'torcao'` (hélice destorcida perto da quebra) | forma desenhada |
+
+"Forma desenhada" = valor escolhido para parecer certo, **não** número de aula. São esses os pontos que o autor deve conferir.
+
+## Conferências feitas (automáticas)
+
+`node acervo/objetos/lima-niti/conferir.mjs` → `secoes/conferencia.md` (mede a **malha gerada**, não os parâmetros; seis casos, NiTi e K):
+
+- **D0, D16 e conicidade** medidos na malha batem com a ISO 3630-1 (±0,01 mm) em 25/.06, 40/.04, 20/.08 (limitada a Ø 1,2), K 25/.02 e K 15/.02.
+- **Ângulo da ponta** medido no trecho cônico: 73–76° (norma: 75° ± 15°).
+- **Número de arestas** medido numa seção: 3 (triangular), 2 (S), 4 (quadrada).
+- **Ângulo de hélice** medido: cresce da ponta para a haste (passo variável).
+- **Dentro do canal**: na pose `curvada`, todos os vértices da parte ativa ficam dentro do canal simulado (folga mínima ~0,10 mm): a deformação segue o eixo do canal, sem atravessar a parede — o mesmo critério "nada sai pela parede" do 36.
+- Seções transversais para olhar: `secoes/secao-triangular.png`, `secoes/secao-S.png`, `secoes/secao-quadrada.png`.
+- `scripts/geometria.py` (QA de anatomia) não se aplica: não é objeto anatômico.
+
+## O que o autor deve conferir antes de "conferido"
+
+1. Perfil da seção (triangular convexa, S) e profundidade dos canais da hélice.
+2. Passo/ângulo de hélice (1,6 → 4,8 mm por volta) e o aspecto da ponta inativa.
+3. Cabo de contra-ângulo (proporções, anel ISO, anéis de conicidade) e cursor.
+4. Cores dourada e azul do tratamento térmico.
+5. Canal simulado (raio 5 mm, 60°) e posição da fratura (3 mm da ponta); destorção na fratura por torção.
+6. Sentido de corte e ângulos da reciprocação (150°/30° são exemplo; mude por opção).
+
+## API
+
+```js
+const lima = SlidexAcervo.objetos['lima-niti'].criar(THREE, {
+  qualidade: 'ultra' | 'padrao', tamanho: 25, conicidade: 0.06, comprimento: 25, parteAtiva: 16,
+  secao: 'triangular' | 'S' | 'quadrada', passo: [1.6, 4.8], helice: 'direita' | 'esquerda',
+  cor: 'natural' | 'dourado' | 'azul', diametroMax: 1.2, motor: 'rotacao' | 'reciprocacao',
+  reciprocacao: { corte: 150, alivio: 30 }, rpmVisual: 40, cursor: { posicao: 19, cor } | false,
+  canal: { raio: 5, angulo: 60 }, fratura: { posicao: 3, tipo: 'flexao' | 'torcao' },
+});
+scene.add(lima.grupo);
+lima.pose('curvada-girando');               // → segundos
+onFrame((t, now, dt) => lima.atualizar(dt));
+lima.enquadramento('ponta')                 // { alvo: [x, y, z], raio } para a câmera do deck
+lima.ancoras.ponta / d0 / d16 / parteAtiva / haste / cabo / cursor / fratura / fragmento / canal / curva
+lima.partes.parteAtiva / haste / cabo / encaixe / anelIso / aneisConicidade / cursor / bloco / canal / fragmento / restante …
+lima.medidas, lima.info  // triângulos (ultra ~670 mil, só ~1/3 visível por vez; padrão ~270 mil), ms
+```
+
+Coordenadas: mm, eixo da lima = +y, ponta para baixo; o grupo é centralizado no meio da peça (ponta → topo do cabo). Para deitar na diagonal, gire um grupo pai (`rotation.z`), como no deck de demonstração.
+
+**Luz no deck:** metal polido tem brilho especular muito acima do branco; use `render.instalar(api, { bloom: { limiar: 4, forca: 0.14 } })` e `luz.niveis({ recorte: 0.55 })`, senão o bloom vira névoa em volta da lima. Close da ponta: `camera.near` ≤ 1 mm.
+
+## Cena de demonstração
+
+Deck da família (scratchpad do QA): slide 1 "Lima de NiTi", 5 passos — recorte (silhueta no escuro) → luz (gira) → ponta (close) → rotação (motor) → canal (curvada, girando dentro do bloco); slide 2 "Fratura", 2 passos — retida no canal → fragmento fora. Cena: `assets/cena-instrumentos.js` do deck.

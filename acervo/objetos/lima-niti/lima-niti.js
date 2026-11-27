@@ -38,15 +38,32 @@
   // ---------------------------------------------------------------- seções transversais
   // Cada seção: cantos (ângulos das arestas de corte, raio 1) e, entre dois cantos, o raio polar
   // r(t), t ∈ [0, 1] do canto a ao canto b. Amostrada por comprimento de arco; canto = vértice duplo.
+  // Cada seção: cantos (ângulos das arestas de corte, raio 1) e, entre dois cantos, a curva do
+  // trecho: r(t) polar (t ∈ [0, 1] do canto a ao canto b) ou arco(s) = sagita de um arco de círculo
+  // pela corda (lado convexo). Amostrada por comprimento de arco; canto = vértice duplo.
   const SECOES = {
-    // triangular convexa: lados abaulados (núcleo grosso, três arestas)
-    triangular: { cantos: [90, 210, 330], r: (t) => { const a = (t - 0.5) * (2 * Math.PI / 3); return 0.5 / Math.cos(a) + 0.2 * Math.sin(Math.PI * t) ** 0.9; } },
-    // em S (duas arestas, canais fundos): dorso convexo que desce devagar + canal côncavo que sobe
-    // íngreme até a aresta seguinte (face de corte)
-    S: { cantos: [0, 180], r: (t) => 1 - 0.2 * Math.sin(Math.PI * t) ** 0.8 - 0.46 * Math.exp(-(((t - 0.74) / 0.13) ** 2)) * (1 - smoothstep(0.93, 1, t)) },
+    // triangular convexa: três arestas, lados em arco convexo (sagita 0,25 → meio do lado a r 0,75)
+    triangular: { cantos: [90, 210, 330], arco: 0.25 },
+    // em S (duas arestas, canais fundos): dorso convexo que desce devagar + canal côncavo largo que
+    // sobe íngreme até a aresta seguinte (face de corte)
+    S: { cantos: [0, 180], r: (t) => 1 - 0.14 * Math.sin(Math.PI * t) - 0.48 * Math.exp(-(((t - 0.7) / 0.17) ** 2)) * (1 - smoothstep(0.88, 1, t)) },
     // quadrada: lados planos (lima K de aço torcida, ou NiTi de seção quadrada)
-    quadrada: { cantos: [45, 135, 225, 315], r: (t) => { const a = (t - 0.5) * (Math.PI / 2); return Math.SQRT1_2 / Math.cos(a); } },
+    quadrada: { cantos: [45, 135, 225, 315], arco: 0 },
   };
+  // ponto do trecho entre os cantos a0 → a1 (rad) no parâmetro t
+  function pontoTrecho(S, a0, a1, t) {
+    if (S.r) { const th = a0 + (a1 - a0) * t; const r = S.r(t); return [r * Math.sin(th), r * Math.cos(th)]; }
+    const A0 = [Math.sin(a0), Math.cos(a0)]; const A1 = [Math.sin(a1), Math.cos(a1)];
+    if (!S.arco) return [mix(A0[0], A1[0], t), mix(A0[1], A1[1], t)];
+    // arco de círculo pela corda A0–A1 com sagita s (para fora)
+    const c = Math.hypot(A1[0] - A0[0], A1[1] - A0[1]); const s = S.arco;
+    const R = (c * c / 4 + s * s) / (2 * s);
+    const am = (a0 + a1) / 2; const dm = Math.cos((a1 - a0) / 2);   // meio da corda (distância ao centro)
+    const cx = Math.sin(am) * (dm + s - R); const cz = Math.cos(am) * (dm + s - R);
+    const b0 = Math.atan2(A0[0] - cx, A0[1] - cz); let b1 = Math.atan2(A1[0] - cx, A1[1] - cz);
+    let db = b1 - b0; while (db > Math.PI) db -= 2 * Math.PI; while (db < -Math.PI) db += 2 * Math.PI;
+    const b = b0 + db * t; return [cx + R * Math.sin(b), cz + R * Math.cos(b)];
+  }
   // Contorno unitário: [{ x, z }] com cantos duplicados; pares = índices (fim de trecho, começo do próximo).
   function contorno(tipo, nPontos) {
     const S = SECOES[tipo] || SECOES.triangular;
@@ -58,8 +75,7 @@
       let a1 = (S.cantos[(c + 1) % nc] * Math.PI) / 180; if (a1 <= a0) a1 += 2 * Math.PI;
       const D = 600; const pts = []; const len = [0];
       for (let k = 0; k <= D; k++) {
-        const t = k / D; const th = a0 + (a1 - a0) * t; const r = S.r(t);
-        pts.push([r * Math.sin(th), r * Math.cos(th)]);
+        pts.push(pontoTrecho(S, a0, a1, k / D));
         if (k) len.push(len[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
       }
       trechos.push({ pts, len }); total += len[D];
@@ -254,7 +270,7 @@
     }
 
     // ------------------------------------------------ materiais (um por parte)
-    const metal = () => (P.material === 'aco' ? MI.acoInox(THREE, { brilho: 'polido' }) : MI.niti(THREE, { variante: P.cor }));
+    const metal = () => (P.material === 'aco' ? MI.acoInox(THREE, { brilho: 'polido', roughness: 0.17 }) : MI.niti(THREE, { variante: P.cor }));
     const corIso = F.coresIsoLima[P.tamanho] || '#d22b2b';
     const materiais = {
       parteAtiva: metal(), haste: metal(), fratura: MI.acoFratura(THREE),
