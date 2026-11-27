@@ -9,7 +9,7 @@ O engine anima com a Web Animations API, sem dependências. Toda entrada termina
 3. **Curto.** Entradas de 600 a 900 ms. Escalonamento (`data-gap`) de 60 a 150 ms (padrão 90). O slide inteiro deve estar "pronto" em até ~1,5 s, exceto diagramas desenhando.
 4. **Um protagonista.** Num slide, só um elemento faz a entrada "grande" (`words`, `blur`, `pop`, `draw`). O resto usa `fade`/`rise`.
 5. **Mesma direção.** Elementos relacionados entram do mesmo lado. Comparações podem usar `left` e `right` espelhados.
-6. **Um "uau" por seção.** Reserve `cube`, `portal` e morph para momentos de virada (abertura, revelação, encerramento).
+6. **Um "uau" por seção.** Reserve `cube`, `portal`, morph e as transições de shader (`particulas`, `estilhacar`, `liquido`…) para momentos de virada (abertura, revelação, encerramento) — e só a que diz o que acontece com a ideia.
 7. **Acessibilidade.** Com `prefers-reduced-motion`, o engine mostra tudo instantaneamente. Não dependa de animação para transmitir informação.
 
 ## Entradas — `data-anim`
@@ -87,6 +87,34 @@ Defina o padrão no `<main class="sx-deck" data-transition="fade">` e sobrescrev
 | `none` | Corte seco | Antes/depois, comparação instantânea |
 
 `data-transition-duration="1200"` ajusta a duração.
+
+### Transições de shader (WebGL) — o "uau" que explica
+
+Oito transições rodam um shader GLSL entre **imagens** dos dois slides: partículas, estilhaços com profundidade, onda líquida, dobra de papel, túnel com desfoque radial, deslocamento por mapa, glitch, vidro facetado. São as mais fortes do Slidex, e por isso valem a regra mais dura: **o efeito tem de dizer o que acontece com a ideia** na passagem. Se a frase "o slide anterior ___ e vira o próximo" não descreve o conteúdo, use `fade`.
+
+| Valor | O que faz | Quando faz sentido (o efeito explica) | Não use para | Duração | Shader (autor, licença) |
+|---|---|---|---|---|---|
+| `particulas` | O slide vira poeira levada pelo vento e revela o próximo | Algo se dissolve, evapora, se dispersa, é esquecido, deixa de existir | Trocar de assunto (poeira diz "isto acabou") | 1900 ms | Disintegrate (gre, MIT) |
+| `estilhacar` | Racha como vidro a partir de um ponto; os cacos giram em 3D e caem | Fratura, erro, ruptura, mito desmontado, "isso não funciona" | Qualquer coisa positiva ou neutra | 1900 ms | Shatter (lbl, MIT) |
+| `liquido` | Uma gota cai num ponto; a onda se espalha e traz o novo slide refratado | Fluxo, irrigação, difusão, contágio, algo que se espalha de um ponto | Sequência lógica sem nada "fluindo" | 1800 ms | WaterDrop (Paweł Płóciennik, MIT) |
+| `dobra` | A folha se dobra em 3D como papel e sai voando | Virar a página: novo capítulo, documento, versão, "arquivado" | Continuação do mesmo raciocínio | 1600 ms | PaperFold (gre, MIT) |
+| `tunel` | Zoom com desfoque de movimento radial para dentro de um ponto | Aprofundar, entrar no detalhe, acelerar, mergulho em escala | Comparação lado a lado | 1200 ms | CrossZoom (rectalogic, MIT; centro fixo pelo Slidex) |
+| `metamorfose` | Deslocamento por mapa de ruído: o slide escorre e vira o outro em manchas | Transformação, mutação, fusão, um estado que vira outro aos poucos | Mudança brusca (use `estilhacar` ou corte) | 1600 ms | do Slidex (inspirado em DisplacementMap, Travis Fischer, MIT) |
+| `glitch` | Faixas e cores deslocadas, como sinal com interferência | Falha de sistema, dado corrompido, ruído, desinformação. Curto e raro | Qualquer erro "humano" (é tecnológico) | 900 ms | GlitchBands (Yoni Maltsman, MIT) |
+| `vidro` | A imagem se parte em facetas de vidro que giram e mostram o próximo | Ver por outro ângulo, perspectivas, reflexão, "a mesma coisa vista de outro lado" | Revelação de número (use `zoom`) | 1700 ms | FacetedGlass (gre, MIT) |
+
+**Regras de uso**
+- **Um por seção, no máximo** — como `cube`/`portal`. Dois shaders seguidos viram vinheta de TV.
+- A transição é da **fronteira**: fica no slide de destino (como as outras). **Voltar** toca a mesma ao contrário (os cacos voltam a se juntar, a poeira volta a ser texto).
+- **Ponto do efeito:** em `estilhacar` (impacto), `liquido` (gota) e `tunel` (centro do zoom), o ponto é o elemento `data-portal` do slide que sai; se ele não tiver, o do slide que entra; sem nenhum, o centro. Ponha o `data-portal` no que se quebra, no lugar onde a gota cai, no detalhe onde se mergulha.
+- **O slide chega inteiro:** o shader traz o estado do passo 0 já montado; as entradas (`data-anim`) desse slide não tocam de novo por cima (os `data-step` seguem normais, por clique). Se a coreografia de entrada é o ponto do slide, use uma transição CSS.
+- `data-transition-duration` no slide muda a duração (o `data-transition-duration` do `<main>` vale só para as CSS).
+
+**Como funciona (para não estranhar)**
+- O engine fotografa os slides (DOM → SVG `foreignObject` → canvas, com fontes, imagens e canvas/3D embutidos) **na resolução da tela** (pixels do aparelho, até 4096 px de largura) e **antes do clique**: enquanto você fala, ele prepara o slide atual, o próximo (passo 0) e o anterior (último passo). No clique, o DOM já troca por baixo de um canvas WebGL; no último quadro o canvas some e o que fica é o slide de verdade (sem salto). Conteúdo que se mexe (3D, canvas, vídeo) ganha um fundido curto nas pontas.
+- **Cai para `fade`** (nunca trava o clique) quando: movimento reduzido; sem WebGL; a foto ainda não está pronta (clique apressado: com GPU forte a foto leva dezenas de ms; no swiftshader do QA, 50–250 ms em 1080p); o par usa o mundo 3D (`data-world`: o voo de câmera já é a transição) ou morph; o salto não é para o vizinho (visão geral, Home/End). No `?print` não há transição nenhuma.
+- **Deck aberto da pasta (`file://`):** o Chrome não deixa a página ler os pixels de imagens locais (`<img>`, `background-image`), nem de iframes e canvas com imagem de fora. Num slide assim a transição de shader vira `fade` e o console avisa. **No HTML único (`bundle.mjs`) tudo vai embutido e funciona**; servido por http também. As fontes do Google (temas) são embutidas na foto se houver internet; offline, a página e a foto usam a mesma fonte de reserva.
+- **QA:** `Slidex.glStatus()` diz se há WebGL, quais fotos estão prontas e o que cada troca de slide fez (`log`: `gl`, ou `fade` com o motivo). `Slidex.glSnapshot(i, passo)` devolve a foto que a transição usaria (compare com o slide). Nos quadros, use `frames.mjs … --gap 2500`: no swiftshader a foto do slide anterior precisa de tempo depois da chegada (com `--gap 1500` e transições de 1,6 s o clique cai no meio da anterior e vira `fade`, que é o comportamento certo do apressado). `--gap 300` testa o apressado: tudo em `fade`, sem fantasma.
 
 ## Morph (estilo "Magic Move")
 

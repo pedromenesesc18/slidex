@@ -110,6 +110,18 @@ O que se reutiliza são os **tijolos**, não as soluções. Combine-os para o as
 
 **Ritmo:** entrada curta; o clique responde em menos de 150 ms; a ação mostra causa → efeito com uma pausa entre eles (o grampo desce… e **fecha**); o fim assenta e fica legível.
 
+## Transições entre slides: a passagem também explica
+
+A troca de slide é um movimento como qualquer outro e passa pela mesma pergunta: **o que acontece com a ideia entre um slide e o outro?** Na maioria das vezes, nada de especial: ela continua — e a resposta certa é `fade` (ou nenhuma transição). Só quando a passagem **é** o conteúdo uma transição forte entra:
+
+- a hipótese do slide 7 é derrubada pelo dado do slide 8 → `estilhacar`, com o impacto (`data-portal`) no ponto exato da hipótese;
+- o fármaco aplicado num ponto se distribui pelo tecido → `liquido`, com a gota no ponto de aplicação;
+- a lagarta vira borboleta, o reagente vira produto → `metamorfose`;
+- o paciente "esquece" a orientação → `particulas` sobre a orientação;
+- do órgão para a célula → `tunel` no detalhe (ou `portal`, ou a câmera do mundo 3D).
+
+Teste: complete "o slide anterior ___ e vira o próximo". Se o verbo não está no original, a transição é enfeite — tire. Uma transição de shader por seção, no máximo; duas seguidas apagam o sentido das duas. E o WOW nunca substitui o efeito dentro do slide: ele só **liga** dois slides que já se explicam sozinhos.
+
 ## 7. Realismo vem da referência, não da memória
 
 Quando o objeto existe no mundo do público (instrumento, aparelho, peça, tecido), **peça ou procure a foto de referência** e liste as partes visíveis antes de modelar. O primeiro modelo "genérico" da pinça (um X de tesoura) foi recusado por quem a usa; o segundo só funcionou depois de listar: bicos longos com pontas dobradas e estriadas, articulação com parafuso, mola, trava, cabo em anel. E mostre o **uso real** (a pinça segura pelos furos, aperta, abre o grampo, leva, solta), não só o objeto parado.

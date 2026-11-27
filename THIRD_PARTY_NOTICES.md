@@ -46,3 +46,18 @@ O Impeccable, por sua vez, cita conteúdo derivado de [platform-design-skills](h
 ## Modelo de detecção de rostos
 
 - `scripts/modelos/face_detection_yunet_2023mar.onnx`: YuNet, do OpenCV Zoo (https://github.com/opencv/opencv_zoo), licença MIT. Usado por `scripts/rostos.py` para achar rostos em fotos (privacidade de pacientes). Detalhes e SHA-256 em `scripts/modelos/LEIA.md`.
+
+## gl-transitions (transições de shader)
+
+- **Obra original:** https://github.com/gl-transitions/gl-transitions (pacote npm `gl-transitions@3.4.0`)
+- **Licença:** MIT (coleção e cada shader usado; nenhum dos usados tem licença própria diferente). Cópia em [`engine/vendor/gl-transitions/LICENSE`](engine/vendor/gl-transitions/LICENSE).
+- **O que foi usado (shader → nome no Slidex, autor):**
+  - Disintegrate → `particulas` (gre);
+  - Shatter → `estilhacar` (lbl);
+  - WaterDrop → `liquido` (Paweł Płóciennik);
+  - PaperFold → `dobra` (gre);
+  - CrossZoom → `tunel` (rectalogic; porte de gre);
+  - GlitchBands → `glitch` (Yoni Maltsman, @friendlyspinach);
+  - FacetedGlass → `vidro` (gre).
+- **Modificações:** CrossZoom ganhou o parâmetro `center` (centro fixo do zoom, em vez de andar da esquerda para a direita). Os outros estão sem mudança no GLSL; o Slidex só escolhe parâmetros. `metamorfose` é um shader do Slidex inspirado em DisplacementMap (Travis Fischer, MIT), com o mapa de deslocamento gerado no próprio shader.
+- **Onde está:** embutidos em `engine/slidex.js` (tabela `GLSL`), cada um com o cabeçalho original (autor e licença); registro em `engine/vendor/gl-transitions/LEIA.md`.

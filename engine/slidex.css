@@ -976,6 +976,13 @@ html:not(.sx-print) .sx-slide:not(.sx-static) :is([data-anim], [data-step], [dat
   html, body { background: none; }
 }
 
+/* ------------------------------------------------------------------ shader transitions
+   The WebGL canvas of data-transition="particulas|estilhacar|…": over the slides (under the UI),
+   shown only while a transition plays; the slide underneath is already the new one. */
+.sx-gl-stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 40; pointer-events: none; display: none; }
+.sx-gl-stage.is-on { display: block; }
+.sx-print .sx-gl-stage { display: none !important; }
+
 /* ------------------------------------------------------------------ persistent 3D world
    <div class="sx-world" data-scene="…"> as a child of .sx-deck: one scene behind every slide.
    Slides with data-world are transparent and show it; the others cover it. */

@@ -1,11 +1,13 @@
 /*!
- * Slidex engine 2026.11.18 — runtime for cinematic HTML slide decks.
+ * Slidex engine 2026.11.27 — runtime for cinematic HTML slide decks.
  * (The version is a date: QA tools compare it, and the file's hash, with the plugin's engine.)
  * Zero dependencies. Slides are authored on a fixed 1920×1080 canvas
  * and scaled to fit any screen.
  *
  * Authoring API (HTML attributes):
  *   <section class="sx-slide" data-transition="fade|slide|cover|zoom|blur|cube|portal|none">
+ *   data-transition="particulas|estilhacar|liquido|dobra|tunel|metamorfose|glitch|vidro"
+ *                            → WebGL shader between images of the two slides (see "WebGL transitions")
  *   data-anim="fade|rise|drop|left|right|zoom|pop|blur|reveal|wipe|tilt|lock|draw|count|roll|
  *              grow|tiles|words|stagger"
  *   data-delay="ms"  data-duration="ms"
@@ -43,7 +45,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '2026.11.18';
+  const VERSION = '2026.11.27';
   const W = 1920;
   const H = 1080;
   const root = document.documentElement;
@@ -1110,7 +1112,10 @@
     inst.renderer.render(inst.scene, inst.camera);
     if (inst.labels.length && !PRINT) placeLabels(inst, inst.global ? slides[current] : inst.slide);
   }
-  function renderNow() { sceneInstances.forEach((inst) => { if (inst.dirty) drawScene(inst); }); }
+  function renderNow() {
+    sceneInstances.forEach((inst) => { if (inst.dirty) drawScene(inst); });
+    if (glx.active && glx.active.dirty) glDraw(glx.active);
+  }
 
   let labelV;
   let labelW;
@@ -1280,7 +1285,9 @@
   // ---------------------------------------------------------------- transitions
   // Reduced motion is not zero motion: a short crossfade instead of moving the slide.
   function kindOf(to) {
-    return REDUCED ? 'fade' : (to.dataset.transition || deck.dataset.transition || 'fade');
+    if (REDUCED) return 'fade';
+    const k = to.dataset.transition || deck.dataset.transition || 'fade';
+    return glKindOf(to) ? 'fade' : k;   // a shader transition that cannot run is a fade
   }
 
   function slideTransition(from, to, dir) {
@@ -1424,6 +1431,7 @@
         delete dst.dataset.sxPos;
       });
       transition = null;
+      glPlan();
     };
 
     let total = 0;
@@ -1484,6 +1492,1604 @@
     return total;
   }
 
+  // ---------------------------------------------------------------- WebGL transitions (shaders)
+  // data-transition="particulas|estilhacar|liquido|dobra|tunel|metamorfose|glitch|vidro" runs a
+  // GLSL shader between two IMAGES of the slides, in a WebGL canvas over the stage:
+  //   1. raster: each slide is cloned with its computed styles (no stylesheet is read: a deck
+  //      opened from disk cannot read its own CSS files) into an SVG <foreignObject>, with fonts,
+  //      images and canvases (3D included) embedded as data: URIs, and drawn at the screen's
+  //      resolution (device pixels, up to 4096 px wide);
+  //   2. pre-capture: while the presenter talks, the engine captures the slide on screen (its
+  //      settled look: running entrances are read at their end), the next one (step 0) and the
+  //      previous one (last step), so a click starts the shader at once;
+  //   3. at the click the DOM switches to the new slide UNDER the canvas, the shader plays, and
+  //      the canvas disappears on its last frame, which is the new slide itself (no jump).
+  // The transition belongs to the boundary between two slides (defined on the later one, like the
+  // CSS ones): going back plays it in reverse (the shards fly back together).
+  // Falls back to the CSS fade, without ever blocking the click, when: reduced motion (fade),
+  // ?print (nothing), no WebGL, a capture is not ready (hurried clicks), a slide uses the
+  // persistent world (data-world: the world's camera is the transition) or morph, the jump is
+  // not to a neighbour, or a slide cannot become an image: local file:// images, iframes and
+  // tainted canvases cannot be read by a page opened from disk (the single HTML file made by
+  // bundle.mjs embeds them, so there it works). Slidex.glStatus() says what happened.
+  // Shaders: gl-transitions (MIT, authors in each header; THIRD_PARTY_NOTICES.md) + Slidex's own.
+  const GLSL = {
+    Disintegrate: `
+// Author: gre
+// License: MIT
+// Description: The outgoing image crumbles into fine dust from one side, its grains blown away by the wind and fading out, revealing the incoming image underneath
+
+// @range(0.0075, 0.03) Size of the dust grains, in frame heights
+uniform float particleSize; // = 0.008
+// @param Direction in which the wind blows the dust
+uniform vec2 direction; // = vec2(1.0, -0.15)
+// @range(0, 1) How far the dust flies and scatters before it fades out
+uniform float spread; // = 0.75
+
+// the grains a pixel looks back to, along the wind: every grain up to 16 cells away,
+// one in 2 up to 32 cells, one in 4 up to 64 cells (only those stay visible that far,
+// so the dust thins out as it flies): 35 candidates, without unrolling a long loop
+const int NEAR = 17;
+const int CANDIDATES = 35;
+const float LIFE = 0.45;
+
+float hash12(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = hash12(i);
+  float b = hash12(i + vec2(1.0, 0.0));
+  float c = hash12(i + vec2(0.0, 1.0));
+  float d = hash12(i + vec2(1.0, 1.0));
+  return 2.0 * mix(mix(a, b, f.x), mix(c, d, f.x), f.y) - 1.0;
+}
+
+// the grains' sideways drift, in gusts along the wind, between -1 and 1: it depends only
+// on where a grain comes from along the wind, so that a pixel knows which row to look in
+float gust(float x) {
+  float i = floor(x);
+  float f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return 2.0 * mix(hash12(vec2(i, 7.0)), hash12(vec2(i + 1.0, 7.0)), f) - 1.0;
+}
+
+// when the grain at center (in cells) is released: downwind side first, along a ragged front
+float release(vec2 center, float h, float halfLength, float s) {
+  float front = 1.0 - (center.x + halfLength) / (2.0 * halfLength) + 0.14 * noise(center * s * 6.0) + 0.08 * (h - 0.5);
+  return clamp((front + 0.12) / 1.24, 0.0, 1.0) * (1.0 - LIFE);
+}
+
+vec4 transition(vec2 uv) {
+  vec2 d = length(direction) > 0.0 ? normalize(direction) : vec2(1.0, 0.0);
+  vec2 n = vec2(-d.y, d.x);
+  vec2 fp = (uv - 0.5) * vec2(ratio, 1.0);
+  float s = particleSize;
+  vec2 g = vec2(dot(fp, d), dot(fp, n)) / s;
+  float halfLength = 0.5 * (ratio * abs(d.x) + abs(d.y)) / s;
+  // the longest flight, in cells (at most 60, within the 64 cells looked back to)
+  float reach = min(spread * 0.45 / s, 60.0);
+  float px = floor(g.x);
+
+  vec2 own = floor(g);
+  vec4 under = progress > release(own + 0.5, hash12(own), halfLength, s) ? getToColor(uv) : getFromColor(uv);
+  vec2 grainUV = vec2(0.5);
+  float cover = 0.0;
+  for (int i = 0; i < CANDIDATES; i++) {
+    float fi = float(i);
+    float cx = px - fi;
+    if (i >= NEAR + 9) {
+      cx = floor(px / 4.0) * 4.0 - 4.0 * (fi - float(NEAR + 9) + 8.0);
+    } else if (i >= NEAR) {
+      cx = floor(px / 2.0) * 2.0 - 2.0 * (fi - float(NEAR) + 8.0);
+    }
+    // how far the grain stays visible (in cells): further when its column is a multiple
+    // of 2, and of 4, as far as the pixels look back to
+    float visible = mod(cx, 4.0) < 0.5 ? 63.0 : mod(cx, 2.0) < 0.5 ? 31.0 : 15.0;
+    float drift = 0.3 * gust(cx * s * 4.0);
+    // the row the grain comes from: its sideways drift is known from its column and how
+    // far it has flown to get here
+    vec2 cell = vec2(cx, floor(g.y - drift * (g.x - cx - 0.5)));
+    vec2 center = cell + 0.5;
+    vec2 cuv = (center.x * d + center.y * n) * s / vec2(ratio, 1.0) + 0.5;
+    if (cuv.x < 0.0 || cuv.x > 1.0 || cuv.y < 0.0 || cuv.y > 1.0) continue;
+    float h = hash12(cell);
+    float t = (progress - release(center, h, halfLength, s)) / LIFE;
+    if (t <= 0.0 || t >= 1.0) continue;
+    float r2 = fract(h * 13.7);
+    float travel = reach * (0.4 + 0.6 * r2) * t * (0.2 + 0.8 * t);
+    float crumble = smoothstep(0.0, 0.25, t);
+    vec2 pos = center + vec2(travel + (fract(h * 71.1) - 0.5) * 0.3 * crumble, drift * travel);
+    vec2 local = abs(g - pos);
+    float size = mix(0.5, 0.3 * (1.0 - 0.5 * t) * (0.6 + 0.4 * h), crumble);
+    float feather = 0.001 + 0.12 * crumble;
+    float a = (1.0 - smoothstep(size - feather, size, max(local.x, local.y))) * (1.0 - smoothstep(0.15, 1.0, t))
+      * (1.0 - smoothstep(0.6 * visible, visible, travel));
+    if (a > cover) {
+      cover = a;
+      grainUV = cuv;
+    }
+  }
+  return mix(under, getFromColor(grainUV), cover);
+}
+`,
+    Shatter: `
+// Author: lbl
+// License: MIT
+// Description: The outgoing image cracks like a pane of glass from an impact point, then its shards break loose from the impact outward, tumbling in 3D and falling away with gravity to reveal the incoming image behind
+
+// @param Impact point where the cracks start, from (0, 0) at the bottom left to (1, 1) at the top right
+uniform vec2 center; // = vec2(0.5, 0.5)
+// @range(3, 8) Approximate number of rows of shards across the height of the frame
+uniform float shards; // = 6.0
+// @range(0.5, 3) Strength of the gravity: the shards fall faster, and break loose over a longer time
+uniform float gravity; // = 1.0
+// @param Random seed: another value gives other shards, tumbling another way
+uniform float seed; // = 0.0
+
+// distance from the camera to the pane, as a part of the frame's height
+const float EYE = 2.5;
+// how far the corners of the shards are moved from a regular grid, as a part of a cell
+const float JITTER = 0.32;
+// width of the anti-aliased edges, the crack lines and the bevels, as a part of the frame's height
+const float EDGE = 0.0012;
+const float CRACK_WIDTH = 0.0025;
+const float BEVEL = 0.006;
+
+vec3 hash32(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+  p3 += dot(p3, p3.yxz + 33.33);
+  return fract((p3.xxy + p3.yzz) * p3.zyx);
+}
+
+float cellSize() {
+  return 1.0 / clamp(shards, 3.0, 8.0);
+}
+
+vec2 seedOffset() {
+  return vec2(37.0, 17.0) * floor(seed);
+}
+
+vec2 corner(vec2 p) {
+  return (p + JITTER * (2.0 * hash32(p + seedOffset()).xy - 1.0)) * cellSize();
+}
+
+// signed distance from q to the line a -> b, positive on its left
+float side(vec2 q, vec2 a, vec2 b) {
+  vec2 d = b - a;
+  return (d.x * (q.y - a.y) - d.y * (q.x - a.x)) / length(d);
+}
+
+bool diagonalUp(vec2 c) {
+  return hash32(c + seedOffset() + 0.5).z > 0.5;
+}
+
+// distance from q to the edges of the triangle p0 p1 p2 (counterclockwise), positive inside
+float triangleDist(vec2 q, vec2 p0, vec2 p1, vec2 p2) {
+  return min(min(side(q, p0, p1), side(q, p1, p2)), side(q, p2, p0));
+}
+
+// the shard that contains q on the unbroken pane: (its cell, its triangle, the distance from q to its nearest crack)
+vec4 locate(vec2 q) {
+  vec2 c = floor(q / cellSize());
+  // the cells' sides are not straight: step to the neighbor cell when q is beyond one of them
+  vec2 a, b, cc, d;
+  for (int i = 0; i < 2; i++) {
+    a = corner(c);
+    b = corner(c + vec2(1.0, 0.0));
+    cc = corner(c + 1.0);
+    d = corner(c + vec2(0.0, 1.0));
+    c.x += side(q, d, a) < 0.0 ? -1.0 : (side(q, b, cc) < 0.0 ? 1.0 : 0.0);
+    a = corner(c);
+    b = corner(c + vec2(1.0, 0.0));
+    cc = corner(c + 1.0);
+    d = corner(c + vec2(0.0, 1.0));
+    c.y += side(q, a, b) < 0.0 ? -1.0 : (side(q, cc, d) < 0.0 ? 1.0 : 0.0);
+  }
+  a = corner(c);
+  b = corner(c + vec2(1.0, 0.0));
+  cc = corner(c + 1.0);
+  d = corner(c + vec2(0.0, 1.0));
+  bool up = diagonalUp(c);
+  float d0 = up ? triangleDist(q, a, b, cc) : triangleDist(q, a, b, d);
+  float d1 = up ? triangleDist(q, a, cc, d) : triangleDist(q, b, cc, d);
+  return vec4(c, d1 > d0 ? 1.0 : 0.0, abs(max(d0, d1)));
+}
+
+// Rodrigues' rotation of v around the unit axis k
+vec3 rotate(vec3 v, vec3 k, float angle) {
+  float c = cos(angle), s = sin(angle);
+  return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c);
+}
+
+vec2 impact() {
+  return clamp(center, 0.0, 1.0) * vec2(ratio, 1.0);
+}
+
+float reach() {
+  vec2 c = impact();
+  return length(max(c, vec2(ratio, 1.0) - c));
+}
+
+float fallMargin() {
+  return 0.1 + 1.5 * cellSize();
+}
+
+// the time a shard breaks loose: the nearer the impact the sooner, and late enough to fall out of the frame by the end
+// (dn: its distance to the impact, as a part of the reach)
+float releaseTime(vec2 mid, float dn, float h, float g, float margin) {
+  float latest = max(0.98 - sqrt(2.0 * (mid.y + margin) / g), 0.04);
+  return 0.04 + (latest - 0.04) * (0.8 * pow(dn, 0.8) + 0.2 * h);
+}
+
+float flash(vec2 q) {
+  float f = sin(3.141592653589793 * clamp(progress / 0.12, 0.0, 1.0));
+  vec2 d = q - impact();
+  return 0.6 * f * exp(-dot(d, d) / (0.004 + 0.02 * progress));
+}
+
+vec4 transition(vec2 uv) {
+  float s = cellSize();
+  vec2 a = vec2(uv.x * ratio, uv.y);
+  vec3 eye = vec3(0.5 * ratio, 0.5, -EYE);
+  vec3 ray = vec3(a, 0.0) - eye;
+  vec3 light = normalize(vec3(-0.35, 0.55, -1.0));
+  vec3 halfway = normalize(light - normalize(ray));
+  float g = 12.0 * clamp(gravity, 0.5, 3.0);
+  vec2 imp = impact();
+  float rch = reach();
+  float margin = fallMargin();
+  // the cracks run from the impact to the farthest corner, before the last shards break loose
+  float crackTime = clamp(0.6 * (0.94 - sqrt(2.0 * (1.0 + margin) / g)), 0.05, 0.22);
+
+  vec4 pane = vec4(0.0);
+  float paneDepth = 1e9;
+  vec4 here = locate(a);
+  vec2 hc = here.xy;
+  vec2 ha = corner(hc), hb = corner(hc + vec2(1.0, 0.0)), hcc = corner(hc + 1.0), hd = corner(hc + vec2(0.0, 1.0));
+  bool hup = diagonalUp(hc);
+  vec2 hcenter = here.z < 0.5 ? (hup ? ha + hb + hcc : ha + hb + hd) : (hup ? ha + hcc + hd : hb + hcc + hd);
+  vec3 hh = hash32(hc + vec2(0.31, 0.57) * (here.z + 1.0) + seedOffset());
+  hcenter /= 3.0;
+  if (progress < releaseTime(hcenter, clamp(length(hcenter - imp) / rch, 0.0, 1.0), hh.x, g, margin)) {
+    vec4 col = getFromColor(uv);
+    float crack = clamp((progress - crackTime * length(a - imp) / rch) / 0.03, 0.0, 1.0);
+    // cracked shards settle at slightly different angles (no change while flat: dot(n, light) = -light.z)
+    vec3 n = rotate(vec3(0.0, 0.0, -1.0), normalize(vec3(hh.yz - 0.5, 0.0) + 1e-4), 0.06 * crack * (hh.x - 0.5));
+    col.rgb *= 1.0 + 1.2 * (dot(n, light) + light.z);
+    col.rgb += crack * 0.35 * pow(max(dot(n, halfway), 0.0), 400.0) * col.a;
+    float line = crack * (1.0 - smoothstep(0.0, CRACK_WIDTH, here.w));
+    col.rgb = mix(col.rgb, vec3(0.95, 0.98, 1.0) * col.a, 0.85 * line);
+    pane = col;
+    paneDepth = 1.0;
+  }
+
+  // the two nearest loose shards: depth along the ray, color, coverage
+  float t1 = 1e9, t2 = 1e9;
+  vec4 c1 = vec4(0.0), c2 = vec4(0.0);
+  float a1 = 0.0, a2 = 0.0;
+  float shadow = 0.0;
+
+  // the shards that broke loose, searched in the cells around and above the pixel since they fall,
+  // looking a bit toward the impact and the middle since they drift away and grow toward the camera
+  vec2 look = a - 0.06 * progress * (a - imp) / rch - (a - eye.xy) * 0.06 * progress;
+  vec2 g0 = floor(look / s) - 1.0;
+  float rows = ceil(1.0 / s);
+  for (int ri = 0; ri < 11; ri++) {
+    float j = g0.y + float(ri);
+    if (j > rows) break;
+    if (j < -1.0) continue;
+    for (int ci = 0; ci < 3; ci++) {
+      vec2 c = vec2(g0.x + float(ci), j);
+      vec2 ca = corner(c), cb = corner(c + vec2(1.0, 0.0)), ccc = corner(c + 1.0), cd = corner(c + vec2(0.0, 1.0));
+      bool up = diagonalUp(c);
+      for (int k = 0; k < 2; k++) {
+        vec2 p0 = (k == 1 && !up) ? cb : ca;
+        vec2 p1 = k == 0 ? cb : ccc;
+        vec2 p2 = (k == 0 && up) ? ccc : cd;
+        vec2 mid = (p0 + p1 + p2) / 3.0;
+        vec3 h1 = hash32(c + vec2(0.31, 0.57) * float(k + 1) + seedOffset());
+        vec2 away = mid - imp;
+        float dist = length(away);
+        float dn = clamp(dist / rch, 0.0, 1.0);
+        float e = progress - releaseTime(mid, dn, h1.x, g, margin);
+        if (e <= 0.0) continue;
+        vec3 h2 = hash32(c + vec2(0.73, 0.19) * float(k + 1) + seedOffset());
+        float near = 1.0 - dn;
+        vec3 vel = vec3(away / max(dist, 1e-3) * (0.03 + 0.08 * h1.y) * (0.4 + near), -(0.05 + 0.2 * near * h1.z));
+        vec3 pos = vec3(mid, 0.0) + vel * e - vec3(0.0, 0.5 * g * e * e, 0.0);
+        if (pos.y + 1.5 * s < -0.05) continue;
+        vec3 axis = normalize(vec3(h2.x - 0.5, h2.y - 0.5, 0.3 * (h2.z - 0.5)) + 1e-4);
+        float angle = (3.0 + 5.0 * h2.z) * (h2.x < 0.5 ? -1.0 : 1.0) * e;
+        vec3 n = rotate(vec3(0.0, 0.0, -1.0), axis, angle);
+        float rel = smoothstep(0.0, 0.04, e);
+
+        float den = dot(ray, n);
+        float t = dot(pos - eye, n) / (abs(den) > 1e-4 ? den : 1e-4);
+        vec2 q = mid + rotate(eye + t * ray - pos, axis, -angle).xy;
+        float border = min(min(q.x, ratio - q.x), min(q.y, 1.0 - q.y));
+        float inside = triangleDist(q, p0, p1, p2);
+        float ed = min(inside, border);
+        if (t > 0.0 && t < t2 && t < paneDepth && ed > 0.0) {
+          vec3 nf = den > 0.0 ? -n : n;
+          vec4 col = getFromColor(vec2(q.x / ratio, q.y));
+          col.rgb *= mix(1.0, clamp(dot(nf, light) / -light.z, 0.45, 1.1), rel);
+          float glint = max(dot(nf, halfway), 0.0);
+          col.rgb += rel * 0.3 * pow(glint, 60.0) * col.a;
+          float line = 0.85 * (1.0 - smoothstep(0.0, CRACK_WIDTH, inside)) * (1.0 - rel);
+          float bevel = 0.8 * rel * (1.0 - smoothstep(0.0, BEVEL, ed)) * (0.3 + 0.7 * pow(glint, 6.0));
+          col.rgb = mix(col.rgb, vec3(0.92, 0.97, 0.97) * col.a, max(line, bevel));
+          float cover = mix(1.0, smoothstep(0.0, 2.0 * EDGE, ed), rel);
+          if (t < t1) {
+            t2 = t1; c2 = c1; a2 = a1;
+            t1 = t; c1 = col; a1 = cover;
+          } else {
+            t2 = t; c2 = col; a2 = cover;
+          }
+        }
+
+        float lden = dot(light, n);
+        float ts = dot(pos - vec3(a, 0.0), n) / (abs(lden) > 1e-4 ? lden : 1e-4);
+        vec2 qs = mid + rotate(vec3(a, 0.0) + ts * light - pos, axis, -angle).xy;
+        float eds = min(triangleDist(qs, p0, p1, p2), min(min(qs.x, ratio - qs.x), min(qs.y, 1.0 - qs.y)));
+        if (ts > 0.0 && eds > 0.0) {
+          shadow = max(shadow, rel * smoothstep(0.0, 0.004 + 0.08 * ts, eds) * 0.45 * (1.0 - smoothstep(0.1, 0.9, ts)));
+        }
+      }
+    }
+  }
+
+  // the incoming image behind, then the pane still in place, then the loose shards in front
+  vec4 back = getToColor(uv);
+  back.rgb *= 1.0 - shadow;
+  pane.rgb *= 1.0 - shadow;
+  if (paneDepth == 1.0) back = pane;
+  vec4 color = c1 * a1 + c2 * min(a2, 1.0 - a1) + back * max(1.0 - a1 - a2, 0.0);
+  color.rgb += flash(a) * color.a;
+  return color;
+}
+`,
+    WaterDrop: `
+// Author: Paweł Płóciennik
+// License: MIT
+// Description: A drop falls into the image like into still water: round ripples spread out from where it hits, bending the image with glints on their slopes, the incoming image shows up inside the leading ripple, and the water calms down
+// @range(10, 80) Frequency of the ripples: higher makes them closer together
+uniform float amplitude; // = 30
+// @range(0, 80) Speed of the ripples as they run outward through the spreading rings
+uniform float speed; // = 30
+// @param Where the drop falls, in texture coordinates
+uniform vec2 center; // = vec2(0.5, 0.5)
+// @range(0, 0.08) How far the ripples bend the image, in frame heights
+uniform float refraction; // = 0.015
+// @range(0, 1) Brightness of the glints on the ripples
+uniform float highlight; // = 0.5
+
+vec2 mirror(vec2 v) {
+  return 1.0 - abs(1.0 - mod(v, 2.0));
+}
+
+// height of the water, from -1 to 1, at a distance s inside the front
+float wave(float s, float k, float lambda, float t) {
+  float env = smoothstep(-0.3 * lambda, 0.6 * lambda, s) * exp(-s / (3.5 * lambda));
+  // the ripples run out through the train, faster than the train itself spreads
+  return env * sin(k * s + speed * t);
+}
+
+vec4 transition(vec2 uv) {
+  float k = 2.0 * max(amplitude, 1.0);
+  float lambda = 6.2831853 / k;
+  // measured in square pixels, so the ripples are round
+  vec2 q = (uv - center) * vec2(ratio, 1.0);
+  float r = length(q);
+  vec2 dir = r > 0.0 ? q / r : vec2(0.0);
+  vec2 far = max(center, 1.0 - center) * vec2(ratio, 1.0);
+  float R = length(far);
+
+  float edge = 0.35 * lambda;
+  float soft = 0.1 * lambda;
+  // the front spreads out, slowing down a little, from just before the drop hits until
+  // its revealed area is past the farthest corner
+  float t = progress;
+  float e = mix(t, 1.0 - (1.0 - t) * (1.0 - t), 0.4);
+  float front = mix(-0.3 * lambda, R + edge + soft + 0.01, e);
+  float s = front - r;
+
+  float calm = 1.0 - smoothstep(0.55, 1.0, t);
+  calm *= calm;
+  // slope of the water along the radius, normalized to at most about 1
+  // (one-sided at the very center)
+  float d = 0.02 * lambda;
+  float r0 = max(r - d, 0.0);
+  float slope = calm * (wave(front - r - d, k, lambda, t) - wave(front - r0, k, lambda, t)) / ((r + d - r0) * k);
+  vec2 offset = dir * slope * refraction / vec2(ratio, 1.0);
+
+  vec4 ca = getFromColor(mirror(uv - offset));
+  vec4 cb = getToColor(mirror(uv - offset));
+  float m = smoothstep(edge - soft, edge + soft, s);
+  // mixed premultiplied, so transparent images do not bleed their color
+  vec4 c = mix(vec4(ca.rgb * ca.a, ca.a), vec4(cb.rgb * cb.a, cb.a), m);
+
+  float h = calm * wave(s, k, lambda, t);
+  float lit = -dot(dir, normalize(vec2(-0.6, 0.8))) * slope;
+  float glint = highlight * (0.2 * h + 0.6 * smoothstep(0.2, 0.9, lit) - 0.3 * smoothstep(0.2, 0.9, -lit));
+  c.rgb = clamp(c.rgb + glint * c.a, 0.0, c.a);
+  return c.a > 0.0 ? vec4(c.rgb / c.a, c.a) : vec4(0.0);
+}
+`,
+    PaperFold: `
+// Author: gre
+// License: MIT
+// Description: The outgoing image is a sheet of paper that folds in half in 3D along a vertical crease, then in half again along a horizontal one, its lit and shaded faces turning to show the back of the paper, and the small folded packet flies off the frame, leaving its shadow on the incoming image underneath
+
+// @param Direction the folded packet flies off toward
+uniform vec2 direction; // = vec2(1.0, 0.5)
+// @range(0, 1) How much the sheet tilts and recedes while it folds, so that the folds are seen in 3D
+uniform float tilt; // = 0.6
+// @range(0, 1) How much the faces darken as they turn away from the light, and the shadows they cast
+uniform float shading; // = 0.6
+// @color Color of the back of the paper, through which the print faintly shows
+uniform vec4 paper; // = vec4(0.95, 0.94, 0.9, 1.0)
+
+const float PI = 3.141592653589793;
+const float EDGE = 0.0015;
+const float SHOW = 0.1;
+const float CREASE = 0.02;
+const vec3 LIGHT = vec3(-0.3995, 0.4494, 0.799);
+
+vec4 front(vec2 st) {
+  return getFromColor(st / vec2(ratio, 1.0));
+}
+
+vec4 back(vec2 st) {
+  vec4 c = front(st);
+  return vec4(mix(paper.rgb, c.rgb, SHOW), c.a * paper.a);
+}
+
+// the face of the packet's top layer: the image itself during the first fold, then the back
+// of the right half, laid mirrored over the left half
+vec4 topFace(vec2 st, bool second) {
+  return second ? back(vec2(ratio - st.x, st.y)) : front(st);
+}
+
+// distance inside the rectangle [0, h] x [0, k] (negative outside)
+float inside(vec2 p, float h, float k) {
+  return min(min(p.x, h - p.x), min(p.y, k - p.y));
+}
+
+// The sheet in its own frame: a flat part [0, h] x [0, k] lying at z = 0 and a flap of the same
+// size hinged on its edge x = h, turned toward the viewer so that it lies along 'along', with the
+// normal n. During the second fold, x and y are swapped so that the crease is always along y.
+// Where the ray o + t * v meets the flap's plane: (t, distance from the hinge, y), t < 0 if never.
+vec3 hitFlap(vec3 o, vec3 v, float h, vec3 n, vec3 along) {
+  float den = dot(n, v);
+  if (abs(den) < 1e-5) return vec3(-1.0, 0.0, 0.0);
+  vec3 hinge = vec3(h, 0.0, 0.0);
+  float t = dot(n, hinge - o) / den;
+  vec3 q = o + t * v;
+  return vec3(t, dot(q - hinge, along), q.y);
+}
+
+// how much the point q is shaded, lit by l: by the flap, and by the flat part once it lifts
+// above the incoming image
+float shadowAt(vec3 q, vec3 l, float h, float k, vec3 n, vec3 along) {
+  float sh = 0.0;
+  if (q.z < -1e-4) {
+    float soft = 0.004 - 0.4 * q.z;
+    sh = smoothstep(-soft, soft, inside(q.xy - q.z / l.z * l.xy, h, k));
+  }
+  vec3 hit = hitFlap(q, l, h, n, along);
+  if (hit.x > 0.0) {
+    float height = hit.x * l.z;
+    float soft = 0.004 + 0.3 * height;
+    sh = max(sh, min(4.0 * n.x * n.x, 1.0) * smoothstep(-soft, soft, inside(hit.yz, h, k)) / (1.0 + 3.0 * height));
+  }
+  return sh;
+}
+
+// a vector of the frame into the frame of the sheet, turned by yaw (around y), pitch (around x)
+// and spin (around z), each given as (cos, sin)
+vec3 toSheet(vec3 v, vec2 yaw, vec2 pitch, vec2 spin) {
+  v = vec3(yaw.x * v.x + yaw.y * v.z, v.y, yaw.x * v.z - yaw.y * v.x);
+  v = vec3(v.x, pitch.x * v.y + pitch.y * v.z, pitch.x * v.z - pitch.y * v.y);
+  return vec3(spin.x * v.x + spin.y * v.y, spin.x * v.y - spin.y * v.x, v.z);
+}
+
+vec4 transition(vec2 uv) {
+  float w = ratio;
+  float shade = clamp(shading, 0.0, 1.0);
+  float s = 2.0 * smoothstep(0.0, 0.62, progress);
+  bool second = s > 1.0;
+  float x = second ? s - 1.0 : s;
+  float a = PI * mix(x, x * x * (3.0 - 2.0 * x), 0.6);
+  float f = clamp((progress - 0.5) / 0.47, 0.0, 1.0);
+
+  float turn = clamp(tilt, 0.0, 1.0) * (smoothstep(0.0, 0.25, progress) - smoothstep(0.4, 0.8, progress));
+  vec2 yaw = vec2(cos(0.45 * turn), sin(0.45 * turn));
+  vec2 pitch = vec2(cos(0.55 * turn), -sin(0.55 * turn));
+  float dist = 2.5 * max(w, 1.0);
+  float recede = dist * 0.35 * turn;
+
+  vec2 dir = length(direction) > 0.0 ? normalize(direction) : vec2(1.0, 0.0);
+  // the point of the sheet held in the middle of the frame slides to the middle of the packet
+  vec2 c = vec2(0.5 * w - 0.25 * w * min(s, 1.0), 0.5 - 0.25 * max(s - 1.0, 0.0));
+  float reach = 0.5 * (abs(dir.x) * w + abs(dir.y)) + length(vec2(0.25 * w, 0.25)) + 0.4;
+  float lift = 0.3 * smoothstep(0.0, 0.5, f);
+  float turned = (dir.x < 0.0 ? 0.7 : -0.7) * f * f;
+  vec2 spin = vec2(cos(turned), sin(turned));
+
+  // the eye, the ray toward the point of the frame and the light, in the frame of the sheet,
+  // where the sheet lies on the plane z = 0 and the incoming image on z = -lift
+  vec3 center = vec3(vec2(0.5 * w, 0.5) + dir * reach * f * f, -recede);
+  vec3 eye = vec3(0.5 * w, 0.5, dist);
+  vec3 e = toSheet(eye - center, yaw, pitch, spin) + vec3(c, 0.0);
+  vec3 d = toSheet(vec3(uv.x * w, uv.y, 0.0) - eye, yaw, pitch, spin);
+  vec3 l = toSheet(LIGHT, yaw, pitch, spin);
+  if (second) {
+    e.xy = e.yx;
+    d.xy = d.yx;
+    l.xy = l.yx;
+  }
+  float h = second ? 0.5 : 0.5 * w;
+  float k = second ? 0.5 * w : 1.0;
+  float creased = sin(a);
+  vec3 n = vec3(-creased, 0.0, cos(a));
+  vec3 along = vec3(cos(a), 0.0, creased);
+
+  vec4 col = getToColor(uv);
+  if (d.z < 0.0) {
+    vec3 g = e + d * (e.z + lift) / -d.z;
+    col.rgb *= 1.0 - 0.7 * shade * (1.0 - f * f) * shadowAt(g, l, h, k, n, along);
+  }
+
+  float t = d.z < 0.0 ? e.z / -d.z : -1.0;
+  vec3 p = e + t * d;
+  float m = clamp(inside(p.xy, h, k) / (EDGE * t) + 1.0, 0.0, 1.0);
+  if (t > 0.0 && m > 0.0) {
+    vec4 img = topFace(second ? p.yx : p.xy, second);
+    float sh = shadowAt(p, l, h, k, n, along);
+    img.rgb *= (1.0 - 0.7 * shade * sh) * (1.0 - 0.5 * shade * creased * exp(-abs(h - p.x) / CREASE));
+    col = mix(col, img, m);
+  }
+
+  vec3 hit = hitFlap(e, d, h, n, along);
+  if (hit.x > 0.0) {
+    float r = hit.y;
+    // edges seen at a grazing angle are narrower on screen
+    float dr = dot(along, normalize(d));
+    float fore = sqrt(max(1.0 - dr * dr, 0.0025));
+    float mf = clamp(min(min(r, h - r) * fore, min(hit.z, k - hit.z)) / (EDGE * hit.x) + 1.0, 0.0, 1.0);
+    if (mf > 0.0) {
+      bool up = dot(n, e - vec3(h, 0.0, 0.0)) > 0.0;
+      vec2 st = vec2(h + r, hit.z);
+      if (second) st = st.yx;
+      vec4 img = up ? topFace(st, second) : back(st);
+      // lit by the light, relative to the sheet lying flat
+      float lit = dot(up ? n : -n, l) - l.z;
+      img.rgb *= max(1.0 + 0.6 * shade * lit, 0.0) * (1.0 - 0.5 * shade * creased * exp(-abs(r) / CREASE));
+      col = mix(col, img, mf);
+    }
+  }
+  return col;
+}
+`,
+    CrossZoom: `
+// License: MIT
+// Author: rectalogic
+// Description: A crossfade through a strong zoom blur
+// ported by gre from https://gist.github.com/rectalogic/b86b90161503a0023231
+
+// Converted from https://github.com/rectalogic/rendermix-basic-effects/blob/master/assets/com/rendermix/CrossZoom/CrossZoom.frag
+// Which is based on https://github.com/evanw/glfx.js/blob/master/src/filters/blur/zoomblur.js
+// With additional easing functions from https://github.com/rectalogic/rendermix-basic-effects/blob/master/assets/com/rendermix/Easing/Easing.glsllib
+
+// Modified for Slidex: the zoom centre is a parameter (center), fixed during the transition
+// (the original drifts it from x = 0.25 to 0.75).
+// @param Zoom centre, from (0, 0) at the bottom left to (1, 1) at the top right
+uniform vec2 center; // = vec2(0.5, 0.5)
+// @range(0, 1) Blur strength
+uniform float strength; // = 0.4
+
+const float PI = 3.141592653589793;
+
+float Linear_ease(in float begin, in float change, in float duration, in float time) {
+    return change * time / duration + begin;
+}
+
+float Exponential_easeInOut(in float begin, in float change, in float duration, in float time) {
+    if (time == 0.0)
+        return begin;
+    else if (time == duration)
+        return begin + change;
+    time = time / (duration / 2.0);
+    if (time < 1.0)
+        return change / 2.0 * pow(2.0, 10.0 * (time - 1.0)) + begin;
+    return change / 2.0 * (-pow(2.0, -10.0 * (time - 1.0)) + 2.0) + begin;
+}
+
+float Sinusoidal_easeInOut(in float begin, in float change, in float duration, in float time) {
+    return -change / 2.0 * (cos(PI * time / duration) - 1.0) + begin;
+}
+
+float rand (vec2 co) {
+  return fract(sin(dot(co.xy ,vec2(12.9898,78.233))) * 43758.5453);
+}
+
+vec4 crossFade(in vec2 uv, in float dissolve) {
+    return mix(getFromColor(uv), getToColor(uv), dissolve);
+}
+
+vec4 transition(vec2 uv) {
+    vec2 texCoord = uv.xy / vec2(1.0).xy;
+
+        float dissolve = Exponential_easeInOut(0.0, 1.0, 1.0, progress);
+
+    // Mirrored sinusoidal loop. 0->strength then strength->0
+    float strength = Sinusoidal_easeInOut(0.0, strength, 0.5, progress);
+
+    vec4 color = vec4(0.0);
+    float total = 0.0;
+    vec2 toCenter = center - texCoord;
+
+    /* randomize the lookup values to hide the fixed number of samples */
+    float offset = rand(uv);
+
+    for (float t = 0.0; t <= 40.0; t++) {
+        float percent = (t + offset) / 40.0;
+        float weight = 4.0 * (percent - percent * percent);
+        color += crossFade(texCoord + toCenter * percent * strength, dissolve) * weight;
+        total += weight;
+    }
+    return color / total;
+}
+`,
+    GlitchBands: `
+// Author: Yoni Maltsman @friendlyspinach
+// License: MIT
+// Description: A crossfade with glitchy horizontal bands and color shifts
+
+// @param Horizontal amplitude of the glitch
+uniform float ampx; // =1.0
+// @param Vertical amplitude of the glitch
+uniform float ampy; //=1.0
+
+vec4 transition (vec2 uv) {
+  vec4 from = getFromColor(uv);
+  vec4 to = getToColor(uv);
+  float r = from.r;
+  float g = from.g;
+  float b = from.b;
+  float sphere = r*r + g*g + b*b - 1.0; //3 to 1
+  float spiralX = cos(sphere - uv.x/(progress + .01));
+  float spiralY = sin(sphere - uv.y/(progress+.01));
+  vec2 st = uv;
+  st.x = fract(ampx*st.x*spiralX); //1 to 2
+  st.y = fract(ampy*st.y*spiralY);
+  vec2 diff = uv - st;
+  from = getFromColor(uv + progress*diff);
+  return mix(from, to, progress);
+}
+`,
+    FacetedGlass: `
+// Author: gre
+// License: MIT
+// Description: The frame is seen through a pane of irregular cut-glass facets, each one showing its own shifted, zoomed and tilted view of the image, with bright beveled edges and thin dark seams; the facets turn to the incoming image one by one, then the glass flattens out and clears
+
+// @range(2, 20) Number of facets across the height of the frame
+uniform float facets; // = 5.0
+// @range(0, 0.3) How far each facet shifts its view of the image at the peak
+uniform float refraction; // = 0.1
+// @range(0, 1) Strength of the highlights and shadows along the beveled edges, and of the glint as each facet turns
+uniform float bevel; // = 0.6
+// @color Color of the light caught by the bevels
+uniform vec4 highlight; // = vec4(1.0, 0.98, 0.92, 1.0)
+// @param Random seed: another value gives other facets, turning in another order
+uniform float seed; // = 0.0
+
+const float AA = 0.0015;
+
+vec2 hash22(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+vec2 mirror(vec2 v) {
+  return 1.0 - abs(1.0 - mod(v, 2.0));
+}
+
+vec4 transition(vec2 uv) {
+  float h = 1.0 - abs(2.0 * progress - 1.0);
+  float amount = h * h * (3.0 - 2.0 * h);
+
+  float n = max(facets, 1.0);
+  vec2 aspect = vec2(ratio, 1.0);
+  // measured in square pixels, so the facets are not stretched
+  vec2 p = uv * aspect * n;
+  vec2 i = floor(p);
+  vec2 f = p - i;
+  vec2 offset = vec2(17.31, 41.97) * seed;
+  float bw = 0.18 * amount;
+
+  vec2 mg = vec2(0.0);
+  vec2 mr = vec2(0.0);
+  float md = 8.0;
+  for (int y = -1; y <= 1; y++) {
+    for (int x = -1; x <= 1; x++) {
+      vec2 g = vec2(float(x), float(y));
+      vec2 r = g + 0.1 + 0.8 * hash22(i + g + offset) - f;
+      float d = dot(r, r);
+      if (d < md) {
+        md = d;
+        mr = r;
+        mg = g;
+      }
+    }
+  }
+
+  // distance to the nearest facet edge, and the direction toward the edges, blended
+  // between neighboring edges near the corners so the bevel lighting turns smoothly
+  float edge = 8.0;
+  vec2 normal = vec2(0.0);
+  for (int y = -2; y <= 2; y++) {
+    for (int x = -2; x <= 2; x++) {
+      vec2 g = mg + vec2(float(x), float(y));
+      vec2 r = g + 0.1 + 0.8 * hash22(i + g + offset) - f;
+      vec2 dr = r - mr;
+      if (dot(dr, dr) > 0.00001) {
+        vec2 dn = normalize(dr);
+        float e = dot(0.5 * (mr + r), dn);
+        edge = min(edge, e);
+        float w = max(1.0 - e / bw, 0.0);
+        normal += dn * w * w;
+      }
+    }
+  }
+  float nl = length(normal);
+  normal = nl > 0.0 ? normal / nl : vec2(0.0);
+
+  vec2 id = i + mg + offset;
+  vec2 h1 = hash22(id + 31.7);
+  vec2 h2 = hash22(id + 59.3);
+  vec2 h3 = hash22(id + 97.1);
+  float angle = 6.2831853 * h1.x;
+  vec2 dir = vec2(cos(angle), sin(angle));
+  vec2 shift = dir * (0.4 + 0.6 * h1.y) * refraction;
+  float zoom = (h2.x - 0.5) * 6.0 * refraction;
+  float tilt = (h2.y - 0.5) * 2.0 * refraction;
+
+  vec2 q = -mr / n;
+  vec2 view = -q * zoom + vec2(-q.y, q.x) * sin(tilt) + q * (cos(tilt) - 1.0);
+
+  float bv = 1.0 - smoothstep(0.0, bw, edge);
+  bv *= bv;
+  vec2 bend = normal * bv * 0.4 * refraction;
+
+  float start = 0.15 + 0.5 * h3.x;
+  float m = smoothstep(start, start + 0.2, progress);
+  vec2 d = amount * (view + bend);
+  vec2 s = amount * shift;
+  vec4 ca = getFromColor(mirror(uv + (s + d) / aspect));
+  vec4 cb = getToColor(mirror(uv + (d - s) / aspect));
+  // mixed premultiplied, so transparent images do not bleed their color
+  vec4 c = mix(vec4(ca.rgb * ca.a, ca.a), vec4(cb.rgb * cb.a, cb.a), m);
+
+  vec2 light = normalize(vec2(-0.6, 0.8));
+  vec2 slope = dir * (0.4 + 0.6 * h1.y);
+  float facetLight = 0.12 * amount * dot(slope, light);
+  float lit = dot(normal, light);
+  float k = clamp(bevel, 0.0, 1.0);
+  float glow = k * bv * max(lit, 0.0) * 1.1 * amount;
+  float shade = k * bv * max(-lit, 0.0) * 0.6 * amount;
+  float turn = sin(3.14159265 * m);
+  glow += k * 0.15 * amount * turn * turn;
+  float seam = 0.6 * amount * (1.0 - smoothstep(0.0, 2.0 * AA, edge / n - 0.5 * AA));
+
+  c.rgb *= (1.0 + facetLight) * (1.0 - shade) * (1.0 - seam);
+  c.rgb += highlight.rgb * highlight.a * glow * c.a;
+  return c.a > 0.0 ? vec4(clamp(c.rgb / c.a, 0.0, 1.0), c.a) : vec4(0.0);
+}
+`,
+    Metamorfose: `
+// Author: Slidex (inspired by DisplacementMap, Travis Fischer, MIT)
+// License: MIT
+// Description: Displacement by a fractal noise map (made in the shader, no texture): the outgoing
+// image is pushed along the map and turns into the incoming one in organic patches, each place
+// at its own moment, with a faint seam of light where the change is happening
+
+// @range(0, 0.3) How far the map pushes the images, in frame heights
+uniform float strength; // = 0.09
+// @range(1, 8) Size of the patches: higher makes smaller patches
+uniform float scale; // = 2.6
+// @range(0.05, 0.4) Softness of the front between the two images
+uniform float softness; // = 0.16
+// @range(0, 0.5) Brightness of the seam where the change is happening
+uniform float seam; // = 0.12
+
+float mmHash(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+float mmNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mmHash(i), mmHash(i + vec2(1.0, 0.0)), f.x),
+             mix(mmHash(i + vec2(0.0, 1.0)), mmHash(i + 1.0), f.x), f.y);
+}
+
+float mmFbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 5; i++) {
+    v += a * mmNoise(p);
+    p = p * 2.03 + vec2(17.1, 9.2);
+    a *= 0.5;
+  }
+  return v;
+}
+
+vec4 transition(vec2 uv) {
+  vec2 q = (uv - 0.5) * vec2(ratio, 1.0) * scale;
+  // when this place changes (0 = first, 1 = last), spread over the whole transition
+  float n = clamp((mmFbm(q) - 0.22) * 1.8, 0.0, 1.0);
+  // the displacement map: a smooth direction field
+  vec2 flow = vec2(mmFbm(q + vec2(5.2, 1.3)), mmFbm(q + vec2(1.7, 9.2))) * 2.0 - 1.0;
+  float w = softness;
+  float a = mix(-w, 1.0 + w, progress);
+  float m = smoothstep(n - w, n + w, a);
+  // the outgoing image is pushed harder as its moment nears, the incoming one settles after it
+  float env = sin(3.14159265 * progress);
+  float pf = smoothstep(n - 3.0 * w, n + w, a) * env;
+  float pt = (1.0 - smoothstep(n - w, n + 3.0 * w, a)) * env;
+  vec2 k = strength / vec2(ratio, 1.0);
+  vec4 cf = getFromColor(clamp(uv + flow * k * pf, 0.0, 1.0));
+  vec4 ct = getToColor(clamp(uv - flow * k * pt, 0.0, 1.0));
+  vec4 c = mix(cf, ct, m);
+  c.rgb += seam * 4.0 * m * (1.0 - m) * env;
+  return c;
+}
+`,
+  };
+  const easeInOutSine = (t) => 0.5 - 0.5 * Math.cos(Math.PI * t);
+  // point: 'center' takes the shader's centre from the [data-portal] element (impact, drop, zoom).
+  const GL_KINDS = {
+    particulas: { shader: 'Disintegrate', duration: 1900, params: { particleSize: 0.0055, spread: 0.85 } },
+    estilhacar: { shader: 'Shatter', duration: 1900, point: 'center', params: { shards: 6, gravity: 1.1 } },
+    liquido: { shader: 'WaterDrop', duration: 1800, point: 'center', params: { refraction: 0.02, highlight: 0.45 } },
+    dobra: { shader: 'PaperFold', duration: 1600, ease: easeInOutSine },
+    tunel: { shader: 'CrossZoom', duration: 1200, point: 'center', params: { strength: 0.4 } },
+    metamorfose: { shader: 'Metamorfose', duration: 1600, ease: easeInOutSine },
+    glitch: { shader: 'GlitchBands', duration: 900 },
+    vidro: { shader: 'FacetedGlass', duration: 1700, params: { facets: 5, refraction: 0.08 } },
+  };
+  const XHTML = 'http://www.w3.org/1999/xhtml';
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const glx = {
+    ok: null, canvas: null, gl: null, quad: null, progs: new Map(), cache: new Map(),
+    epoch: 0, active: null, busyCapture: false, planned: false, log: [], warned: new Set(), maxSize: 4096,
+  };
+
+  function glKindOf(slide) {
+    const k = slide && (slide.dataset.transition || deck.dataset.transition);
+    return k && Object.prototype.hasOwnProperty.call(GL_KINDS, k) ? k : null;
+  }
+  const glUsed = () => !PRINT && !REDUCED && slides.some((s) => glKindOf(s));
+
+  function glInit() {
+    if (glx.ok !== null) return glx.ok;
+    glx.ok = false;
+    if (PRINT || REDUCED) return false;
+    try {
+      const c = document.createElement('canvas');
+      c.className = 'sx-gl-stage';
+      c.setAttribute('aria-hidden', 'true');
+      const gl = c.getContext('webgl', {
+        alpha: false, antialias: false, depth: false, stencil: false,
+        premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance',
+      });
+      if (!gl) { glNote('sem WebGL: as transições de shader viram fade'); return false; }
+      deck.appendChild(c);
+      glx.canvas = c;
+      glx.gl = gl;
+      const dims = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+      glx.maxSize = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE), dims ? dims[0] : 4096);
+      glSetup();
+      c.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault();
+        if (glx.active) glx.active.finish();
+        glx.ok = false;
+        glx.cache.clear();
+        glx.progs.clear();
+      });
+      c.addEventListener('webglcontextrestored', () => { glSetup(); glx.ok = true; glPlan(); });
+      glx.ok = true;
+    } catch (err) {
+      glNote(`WebGL indisponível (${err.message || err}): as transições de shader viram fade`);
+      glx.ok = false;
+    }
+    return glx.ok;
+  }
+
+  function glSetup() {
+    const gl = glx.gl;
+    glx.quad = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, glx.quad);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  }
+
+  function glNote(msg) {
+    if (glx.warned.has(msg)) return;
+    glx.warned.add(msg);
+    console.warn(`[slidex] ${msg}`);
+  }
+
+  // "vec2(1.0, -0.15)" → [1, -0.15]; "0.5" → 0.5; "true" → 1
+  function glslValue(s) {
+    const nums = String(s).replace(/\/\/.*$/, '').replace(/^\s*[biu]?vec\d/, '').match(/-?\d*\.?\d+(e-?\d+)?/gi);
+    if (/^\s*true/.test(s)) return 1;
+    if (/^\s*false/.test(s)) return 0;
+    if (!nums) return 0;
+    return /^\s*[biu]?vec/.test(s) ? nums.map(Number) : Number(nums[0]);
+  }
+
+  function glProgram(name) {
+    if (glx.progs.has(name)) return glx.progs.get(name);
+    const gl = glx.gl;
+    const src = GLSL[name];
+    const vs = 'attribute vec2 sxPos;\nvarying vec2 vUv;\nvoid main() { vUv = sxPos * 0.5 + 0.5; gl_Position = vec4(sxPos, 0.0, 1.0); }';
+    const fs = `precision highp float;\nvarying vec2 vUv;\nuniform sampler2D sxFrom;\nuniform sampler2D sxTo;\nuniform float progress;\nuniform float ratio;\nvec4 getFromColor(vec2 uv) { return texture2D(sxFrom, uv); }\nvec4 getToColor(vec2 uv) { return texture2D(sxTo, uv); }\n${src}\nvoid main() { gl_FragColor = transition(vUv); }`;
+    const compile = (type, text) => {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, text);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+      return sh;
+    };
+    let prog = null;
+    try {
+      const p = gl.createProgram();
+      gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+      gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+      gl.bindAttribLocation(p, 0, 'sxPos');
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      const uniforms = {};
+      src.replace(/uniform\s+(float|int|bool|vec2|vec3|vec4)\s+(\w+)\s*;\s*\/\/\s*=\s*([^\n]+)/g, (m, type, n, val) => {
+        uniforms[n] = { type, value: glslValue(val), loc: gl.getUniformLocation(p, n) };
+        return m;
+      });
+      prog = {
+        p, uniforms,
+        from: gl.getUniformLocation(p, 'sxFrom'), to: gl.getUniformLocation(p, 'sxTo'),
+        progress: gl.getUniformLocation(p, 'progress'), ratio: gl.getUniformLocation(p, 'ratio'),
+      };
+    } catch (err) {
+      glNote(`shader ${name} não compilou: ${String(err.message || err).split('\n')[0]}`);
+    }
+    glx.progs.set(name, prog);
+    return prog;
+  }
+
+  function glUniform(gl, u, v) {
+    if (!u.loc) return;
+    if (u.type === 'float') gl.uniform1f(u.loc, Number(v));
+    else if (u.type === 'int' || u.type === 'bool') gl.uniform1i(u.loc, Number(v));
+    else if (u.type === 'vec2') gl.uniform2fv(u.loc, v);
+    else if (u.type === 'vec3') gl.uniform3fv(u.loc, v);
+    else if (u.type === 'vec4') gl.uniform4fv(u.loc, v);
+  }
+
+  // Device pixels of the stage (the capture and the canvas use the same size).
+  function glSize() {
+    const k = screenScale() * (window.devicePixelRatio || 1);
+    const w = Math.max(320, Math.min(glx.maxSize, Math.round(W * k)));
+    return [w, Math.round(w * H / W)];
+  }
+
+  // ------------------------------------------------ raster: a slide → an image (SVG foreignObject)
+  const escText = (s) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const escAttr = (s) => escText(s).replace(/"/g, '&quot;');
+  // Computed properties that never change how a still image looks (or that the clone sets itself).
+  const SKIP_PROP = /^(--|animation|transition|will-change|cursor|pointer-events|user-select|-webkit-user|caret|scroll-|overscroll|touch-action|-webkit-tap|view-transition|content-visibility|contain-intrinsic|interactivity|field-sizing|speak|position-try|position-visibility|timeline|scroll-timeline|view-timeline|interest|app-region|-webkit-app-region)/;
+  // Properties that do not inherit: compared with the tag's default only (the rest is also
+  // compared with the parent, so an inherited value that returns to the default is written).
+  const NO_INHERIT = /^(margin|padding|border-(?!collapse|spacing)|width|height|min-|max-|inset|top|right|bottom|left|grid|flex|align|justify|place|order|gap|row-gap|column-gap|background|mask|transform|translate|rotate|scale|perspective|backface|position|z-index|display|float|clear|overflow(?!-wrap)|opacity|filter|backdrop|box-|outline|offset|clip-path|object-|aspect|contain|container|column|break|page|isolation|mix-blend|vertical-align|content|counter|block-size|inline-size|shape-(outside|margin|image)|x$|y$|cx$|cy$|r$|rx$|ry$|d$|stop-|flood-|lighting-|baseline-|alignment-baseline|vector-effect|table-layout|unicode-bidi|resize|appearance|text-decoration|text-overflow|text-box|zoom|anchor|reading|-webkit-(box|mask|appearance|border-image|column|line-clamp|perspective|transform|backface))/;
+  const VOID_TAG = /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/;
+  const XML_NAME = /^[A-Za-z_][\w.-]*(:[A-Za-z_][\w.-]*)?$/;
+  let sandbox = null;
+  const defaultStyles = new Map();
+
+  function sandboxDoc() {
+    if (sandbox && sandbox.isConnected && sandbox.contentDocument && sandbox.contentDocument.body) return sandbox.contentDocument;
+    sandbox = document.createElement('iframe');
+    sandbox.className = 'sx-gl-sandbox';
+    sandbox.setAttribute('aria-hidden', 'true');
+    sandbox.tabIndex = -1;
+    sandbox.style.cssText = 'position:fixed;left:-20px;top:-20px;width:10px;height:10px;border:0;visibility:hidden;pointer-events:none';
+    document.body.appendChild(sandbox);
+    const d = sandbox.contentDocument;
+    d.open();
+    d.write('<!doctype html><html><head><style>.sxp::before,.sxp::after{content:""}</style></head><body><svg xmlns="http://www.w3.org/2000/svg"></svg></body></html>');
+    d.close();
+    return d;
+  }
+
+  // Computed style of a fresh element of the same tag (or of its ::before) in an empty document.
+  function defaultsFor(el, pseudo) {
+    const key = `${el.namespaceURI}|${el.localName}|${pseudo || ''}`;
+    let d = defaultStyles.get(key);
+    if (d) return d;
+    const doc = sandboxDoc();
+    const svg = el.namespaceURI === SVGNS;
+    const probe = doc.createElementNS(el.namespaceURI || XHTML, pseudo ? 'span' : el.localName);
+    if (pseudo) probe.setAttribute('class', 'sxp');
+    (svg && !pseudo ? doc.querySelector('svg') : doc.body).appendChild(probe);
+    const cs = doc.defaultView.getComputedStyle(probe, pseudo || null);
+    d = new Map();
+    for (let i = 0; i < cs.length; i++) d.set(cs[i], cs.getPropertyValue(cs[i]));
+    probe.remove();
+    defaultStyles.set(key, d);
+    return d;
+  }
+
+  const URL_IN = /url\("([^"]+)"\)/g;
+  function styleText(cs, def, parent, force, ctx) {
+    let s = '';
+    for (let i = 0; i < cs.length; i++) {
+      const p = cs[i];
+      if (SKIP_PROP.test(p) || (force && p in force)) continue;
+      const v = cs.getPropertyValue(p);
+      if (v === def.get(p) && (NO_INHERIT.test(p) || !parent || v === parent.getPropertyValue(p))) continue;
+      if (v.includes('url(')) {
+        for (const m of v.matchAll(URL_IN)) if (!/^(#|data:)/.test(m[1])) ctx.urls.add(m[1]);
+      }
+      s += `${p}:${v};`;
+    }
+    if (force) for (const k of Object.keys(force)) s += `${k}:${force[k]};`;
+    return s;
+  }
+
+  function addFamilies(ctx, cs) {
+    cs.fontFamily.split(',').forEach((f) => ctx.fams.add(f.trim().replace(/^["']|["']$/g, '').toLowerCase()));
+  }
+
+  // The slide root of the clone is shown flat, whatever the live slide is doing.
+  const ROOT_FORCE = {
+    visibility: 'visible', 'clip-path': 'none', opacity: '1', transform: 'none', filter: 'none',
+    translate: 'none', rotate: 'none', scale: 'none', position: 'absolute', left: '0px', top: '0px',
+    'z-index': 'auto', 'mask-image': 'none',
+  };
+
+  // A canvas/video is copied NOW (WebGL scenes are drawn first, so their buffer is valid) and
+  // becomes an <img> whose data: URI is filled in later (toBlob encodes off the main thread).
+  function snapshotMedia(el, ctx) {
+    const inst = el.tagName === 'CANVAS' ? sceneInstances.find((i) => i.renderer && i.renderer.domElement === el) : null;
+    if (inst) { try { drawScene(inst); } catch (_) { /* segue */ } }
+    const w = el.tagName === 'VIDEO' ? el.videoWidth : el.width;
+    const h = el.tagName === 'VIDEO' ? el.videoHeight : el.height;
+    if (!w || !h || (el.tagName === 'VIDEO' && el.readyState < 2)) {
+      if (el.tagName === 'VIDEO' && el.poster) { ctx.urls.add(el.poster); return el.poster; }
+      return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+    }
+    const copy = document.createElement('canvas');
+    copy.width = w;
+    copy.height = h;
+    const c2 = copy.getContext('2d');
+    try {
+      c2.drawImage(el, 0, 0, w, h);
+      c2.getImageData(0, 0, 1, 1);   // throws when the source is cross-origin (tainted)
+    } catch (_) {
+      ctx.missing.push(el.tagName === 'VIDEO' ? 'vídeo de outra origem (file://)' : 'canvas com imagem de outra origem');
+      return '';
+    }
+    const token = `sx-media-${ctx.media.length}-${Math.random().toString(36).slice(2)}`;
+    ctx.media.push({ token, copy });
+    return token;
+  }
+
+  function serialize(node, parentCS, ctx, root) {
+    if (node.nodeType === 3) return escText(node.data);
+    if (node.nodeType !== 1) return '';
+    const tag = node.localName;
+    const ns = node.namespaceURI || XHTML;
+    const html = ns === XHTML;
+    if (/^(script|style|noscript|template|link|meta|title)$/i.test(tag)) return '';
+    if (node.classList.contains('sx-notes') || node.classList.contains('sx-world-qa')) return '';
+    const cs = getComputedStyle(node);
+    if (html && cs.display === 'none') return '';
+    if (html && /^(iframe|object|embed|portal)$/.test(tag)) { ctx.missing.push(`<${tag}>`); return ''; }
+    const media = html && (tag === 'canvas' || tag === 'video');
+    const outTag = media ? 'img' : tag;
+    let attrs = '';
+    if (!parentCS || (node.parentNode && node.parentNode.namespaceURI !== ns)) {
+      if (!html) attrs += ` xmlns="${ns}"${ns === SVGNS ? ' xmlns:xlink="http://www.w3.org/1999/xlink"' : ''}`;
+    }
+    if (media) {
+      attrs += ` src="${escAttr(snapshotMedia(node, ctx))}"`;
+    } else {
+      for (const a of node.attributes) {
+        const n = a.name;
+        if (!XML_NAME.test(n) || /^(style|class|srcset|sizes|loading|decoding|fetchpriority|contenteditable|tabindex|xmlns(:.*)?)$/i.test(n) || /^(on|data-|aria-)/i.test(n)) continue;
+        let v = a.value;
+        if (html && tag === 'img' && n === 'src') {
+          v = node.currentSrc || node.src;
+          if (!/^data:/.test(v)) ctx.urls.add(v);
+        } else if (!html && tag === 'image' && /(^|:)href$/.test(n)) {
+          v = new URL(v, document.baseURI).href;
+          if (!/^data:/.test(v)) ctx.urls.add(v);
+        }
+        attrs += ` ${n}="${escAttr(v)}"`;
+      }
+      if (html && /^(input|textarea|select)$/.test(tag) && node.value != null && tag !== 'select') attrs += ` value="${escAttr(String(node.value))}"`;
+    }
+    let style = styleText(cs, defaultsFor(node), parentCS, root ? ROOT_FORCE : null, ctx);
+    if (media) style += 'display:' + (cs.display === 'inline' ? 'inline-block' : cs.display) + ';';
+    // ::before / ::after become rules of a generated class.
+    let cls = '';
+    if (html) {
+      ['::before', '::after'].forEach((p) => {
+        const ps = getComputedStyle(node, p);
+        if (!ps.content || ps.content === 'none' || ps.content === 'normal' || ps.display === 'none') return;
+        if (!cls) cls = `sxc${ctx.n++}`;
+        ctx.css.push(`.${cls}${p}{${styleText(ps, defaultsFor(node, p), cs, null, ctx)}}`);
+        if (ps.content !== '""') addFamilies(ctx, ps);
+      });
+    }
+    if ([...node.childNodes].some((c) => c.nodeType === 3 && c.data.trim())) addFamilies(ctx, cs);
+    const open = `<${outTag}${attrs}${cls ? ` class="${cls}"` : ''} style="${escAttr(style)}"`;
+    if (media || (html && VOID_TAG.test(tag))) return `${open}/>`;
+    let inner = '';
+    for (const c of node.childNodes) inner += serialize(c, cs, ctx, false);
+    if (html && tag === 'textarea') inner = escText(node.value || '');
+    return `${open}>${inner}</${outTag}>`;
+  }
+
+  // Running entrances/transitions of a slide are read at (just before) their end, synchronously,
+  // then put back: the capture is the settled slide, and nothing is painted in between.
+  function settleForCapture(slide) {
+    const undo = [];
+    let anims = [];
+    try { anims = slide.getAnimations({ subtree: true }); } catch (_) { anims = []; }
+    anims.forEach((a) => {
+      try {
+        const t = a.effect && a.effect.getComputedTiming();
+        const ct = a.currentTime;
+        if (!t || !Number.isFinite(t.endTime) || t.endTime <= 0 || ct == null || ct >= t.endTime - 1) return;
+        a.currentTime = t.endTime - 0.5;
+        undo.push(() => { try { a.currentTime = ct; } catch (_) { /* segue */ } });
+      } catch (_) { /* segue */ }
+    });
+    $$('[data-count].sx-in', slide).forEach((el) => {
+      const before = el.textContent;
+      const target = Number(el.dataset.count ?? parseFloat(before.replace(/[^\d.-]/g, '')));
+      if (!Number.isFinite(target)) return;
+      el.textContent = formatCount(el, target);
+      undo.push(() => { el.textContent = before; });
+    });
+    return () => undo.reverse().forEach((f) => f());
+  }
+
+  const urlData = new Map();   // url → Promise<data: URI | null>
+  function dataUrlOf(u) {
+    if (/^data:/.test(u)) return Promise.resolve(u);
+    // A page opened from disk cannot read file:// (fetch would only log an error).
+    if (!/^(https?|blob):/i.test(u)) return Promise.resolve(null);
+    if (!urlData.has(u)) {
+      urlData.set(u, fetch(u).then((r) => (r.ok ? r.blob() : null)).then((b) => b && blobToData(b)).catch(() => null));
+    }
+    return urlData.get(u);
+  }
+  const blobToData = (b) => new Promise((resolve) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => resolve(null);
+    r.readAsDataURL(b);
+  });
+
+  // @font-face rules the slide needs, with their files as data: URIs.
+  // Readable stylesheets (inline <style>, the single HTML file, http) give their rules. A deck
+  // opened from disk cannot read its own CSS files, nor the theme's @import of Google Fonts in
+  // them; the page's FontFace objects still say which families, styles, weights and subsets it
+  // loaded, so the same Google Fonts CSS is asked again (CORS) and only those subsets are kept.
+  const normFam = (f) => String(f).trim().replace(/^["']|["']$/g, '').toLowerCase();
+  const normRange = (r) => String(r || 'U+0-10FFFF').toUpperCase().replace(/\s|U\+/g, '').split(',')
+    .map((x) => x.split('-').map((h) => parseInt(h.replace(/\?/g, '0'), 16).toString(16)).join('-')).join(',');
+  let fontFaces = null;
+  function collectFaces() {
+    if (fontFaces) return fontFaces;
+    fontFaces = (async () => {
+      const blocks = [];
+      const seen = new Set();
+      const fromText = (text, base) => (text.match(/@font-face\s*\{[^}]*\}/g) || []).forEach((css) => blocks.push({ css, base }));
+      const fetchCss = async (href) => {
+        if (!href || seen.has(href) || !/^https?:/i.test(href)) return;
+        seen.add(href);
+        try { const r = await fetch(href); if (r.ok) fromText(await r.text(), href); } catch (_) { /* sem rede */ }
+      };
+      const walk = async (sheet, base) => {
+        let rules;
+        try { rules = sheet.cssRules; } catch (_) { await fetchCss(sheet.href); return; }
+        if (sheet.href) seen.add(sheet.href);
+        const here = sheet.href || base;
+        for (const r of rules) {
+          if (r.type === 3) {   // @import
+            let ok = false;
+            try { ok = Boolean(r.styleSheet && r.styleSheet.cssRules); } catch (_) { ok = false; }
+            if (ok) await walk(r.styleSheet, here); else await fetchCss(new URL(r.href, here).href);
+          } else if (r.type === 5) blocks.push({ css: r.cssText, base: here });   // @font-face
+          else if (r.cssRules) await walk({ cssRules: r.cssRules, href: null }, here);
+        }
+      };
+      for (const sheet of Array.from(document.styleSheets)) await walk(sheet, document.baseURI);
+      const famOf = (css) => normFam((css.match(/font-family\s*:\s*([^;]+)/) || [])[1] || '');
+      // Loaded web fonts that no readable rule explains: ask Google Fonts for the same faces.
+      const loaded = [];
+      if (document.fonts) document.fonts.forEach((f) => { if (f.status === 'loaded') loaded.push(f); });
+      const known = new Set(blocks.map((b) => famOf(b.css)));
+      const missing = new Map();
+      loaded.forEach((f) => {
+        const fam = normFam(f.family);
+        if (known.has(fam)) return;
+        if (!missing.has(fam)) missing.set(fam, { name: f.family.replace(/^["']|["']$/g, ''), tuples: new Set() });
+        const w = String(f.weight).trim().split(/\s+/).join('..');
+        missing.get(fam).tuples.add(`${f.style === 'italic' ? 1 : 0},${w}`);
+      });
+      for (const { name, tuples } of missing.values()) {
+        const list = [...tuples].sort((x, y) => (x.split(',')[0] - y.split(',')[0]) || (parseFloat(x.split(',')[1]) - parseFloat(y.split(',')[1])));
+        const ital = list.some((t) => t.startsWith('1,'));
+        const spec = ital ? `ital,wght@${list.join(';')}` : `wght@${list.map((t) => t.split(',')[1]).join(';')}`;
+        await fetchCss(`https://fonts.googleapis.com/css2?family=${encodeURIComponent(name).replace(/%20/g, '+')}:${spec}&display=swap`);
+      }
+      // Only the subsets (unicode-range) the page itself loaded.
+      const loadedKeys = new Set(loaded.map((f) => `${normFam(f.family)}|${f.style}|${normRange(f.unicodeRange)}`));
+      const faces = [];
+      blocks.forEach(({ css, base }) => {
+        const family = famOf(css);
+        if (!family) return;
+        const urls = [];
+        css.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (m, q, u) => { urls.push(/^data:/.test(u) ? u : new URL(u, base).href); return m; });
+        if (!urls.length) return;
+        if (!urls.some((u) => /^data:/.test(u))) {
+          const style = /font-style\s*:\s*italic/.test(css) ? 'italic' : 'normal';
+          const range = (css.match(/unicode-range\s*:\s*([^;}]+)/) || [])[1];
+          if (!loadedKeys.has(`${family}|${style}|${normRange(range)}`)) return;
+        }
+        faces.push({ family, css, urls });
+      });
+      return faces;
+    })();
+    return fontFaces;
+  }
+
+  // The src descriptor of an @font-face block (its data: URIs hold ';' and ',': scan, do not split).
+  function replaceSrc(css, by) {
+    const m = /(^|[;{\s])src\s*:/.exec(css);
+    if (!m) return css;
+    const start = m.index + m[1].length;
+    let i = start + m[0].length - m[1].length;
+    let depth = 0;
+    let q = '';
+    for (; i < css.length; i++) {
+      const c = css[i];
+      if (q) { if (c === q) q = ''; continue; }
+      if (c === '"' || c === "'") q = c;
+      else if (c === '(') depth++;
+      else if (c === ')') depth--;
+      else if (depth === 0 && (c === ';' || c === '}')) break;
+    }
+    return css.slice(0, start) + by + css.slice(i);
+  }
+
+  async function fontCssFor(families, again = false) {
+    const faces = (await collectFaces()).filter((f) => families.has(f.family));
+    const out = [];
+    const have = new Set();
+    for (const f of faces) {
+      let d = null;
+      for (const u of f.urls) { d = await dataUrlOf(u); if (d) break; }
+      if (!d) continue;
+      // One source, embedded (the image cannot load anything from outside).
+      out.push(replaceSrc(f.css, `src: url("${d}")`));
+      have.add(f.family);
+    }
+    // A web font the page shows but the image cannot get would change the text's metrics.
+    const live = new Set();
+    if (document.fonts) document.fonts.forEach((f) => { if (f.status === 'loaded') live.add(normFam(f.family)); });
+    const lost = [...families].filter((f) => live.has(f) && !have.has(f));
+    // The page may have loaded another subset since the faces were collected: once more, fresh.
+    if (lost.length && !again) { fontFaces = null; return fontCssFor(families, true); }
+    return { css: out.join('\n'), lost };
+  }
+
+  // Draws slide m at step s into a canvas of w×h device pixels. live = it is on screen now.
+  async function rasterSlide(m, s, live, w, h) {
+    const slide = m.slide;
+    const ctx = { css: [], fams: new Set(), urls: new Set(), media: [], missing: [], n: 0 };
+    let body = '';
+    const shown = slide.classList.contains('sx-active');
+    if (!live) {
+      setSlideState(m, s, false);
+      applyStepEffects(m, s, true, false);
+    }
+    if (!shown) slide.classList.add('sx-active');   // styles that depend on .sx-active (removed below, same task)
+    const restore = settleForCapture(slide);
+    try {
+      body = serialize(slide, null, ctx, true);
+    } finally {
+      restore();
+      if (!shown) slide.classList.remove('sx-active');
+    }
+    if (ctx.missing.length) return { fail: ctx.missing[0] };
+    for (const u of ctx.urls) {
+      const d = await dataUrlOf(u);
+      if (!d) return { fail: `imagem que a página não pode ler (${u.split('/').pop().slice(0, 60)})` };
+      body = body.split(escText(u)).join(d);
+    }
+    for (const md of ctx.media) {
+      const blob = await new Promise((r) => md.copy.toBlob(r, 'image/png'));
+      const d = blob && await blobToData(blob);
+      if (!d) return { fail: 'canvas não pôde ser copiado' };
+      body = body.split(md.token).join(d);
+    }
+    const fonts = await fontCssFor(ctx.fams);
+    if (fonts.lost.length) return { fail: `fonte que a página não pode ler (${fonts.lost[0]})` };
+    const deckCs = getComputedStyle(deck);
+    const css = escText(`${fonts.css}\n${ctx.css.join('\n')}`);
+    const svg = `<svg xmlns="${SVGNS}" width="${w}" height="${h}"><foreignObject x="0" y="0" width="${w}" height="${h}">`
+      + `<div xmlns="${XHTML}" style="position:relative;overflow:hidden;width:${W}px;height:${H}px;zoom:${w / W};background:${escAttr(deckCs.backgroundColor)};perspective:${escAttr(deckCs.perspective)}">`
+      + `<style>${css}</style>${body}</div></foreignObject></svg>`;
+    const img = new Image();
+    img.decoding = 'sync';
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    try { await img.decode(); } catch (_) { return { fail: 'o navegador não desenhou a imagem do slide' }; }
+    const out = document.createElement('canvas');
+    out.width = w;
+    out.height = h;
+    const c2 = out.getContext('2d');
+    // The image's own document lays the text out (and loads its embedded fonts) on the first
+    // draw: draw, give it a moment, draw again.
+    c2.drawImage(img, 0, 0, w, h);
+    await new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 120 }) : r()));
+    c2.clearRect(0, 0, w, h);
+    c2.drawImage(img, 0, 0, w, h);
+    return { canvas: out };
+  }
+
+  // ------------------------------------------------ pre-capture
+  // What the next navigation may need: the slide on screen (as it is), the next one at step 0
+  // and the previous one at its last step — only across boundaries that use a shader.
+  function glEligible(a, b) {
+    const A = slides[a];
+    const B = slides[b];
+    return Boolean(A && B) && !A.hasAttribute('data-world') && !B.hasAttribute('data-world') && !morphPairs(A, B).length && !morphPairs(B, A).length;
+  }
+  function glNeeds() {
+    if (current < 0) return [];
+    const fwd = current + 1 < slides.length && glKindOf(slides[current + 1]) && glEligible(current, current + 1);
+    const back = current > 0 && glKindOf(slides[current]) && glEligible(current - 1, current);
+    const list = [];
+    if (fwd || back) list.push({ idx: current, step, live: true });
+    if (fwd) list.push({ idx: current + 1, step: 0, live: false });
+    if (back) list.push({ idx: current - 1, step: model[current - 1].steps, live: false });
+    return list;
+  }
+  const capKey = (idx, s) => `${idx}:${s}`;
+  function freshEntry(idx, s) {
+    const e = glx.cache.get(capKey(idx, s));
+    const [w] = glSize();
+    return e && e.tex && e.epoch === glx.epoch && e.w === w ? e : null;
+  }
+
+  function glPlan() {
+    if (glx.planned || PRINT || REDUCED || !glUsed()) return;
+    glx.planned = true;
+    const run = () => { glx.planned = false; glCaptureNext(); };
+    if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 250 }); else Promise.resolve().then(run);
+  }
+
+  async function glCaptureNext() {
+    if (glx.busyCapture || !glInit()) return;
+    // Never while a transition plays (the leaving slide is still on screen) or the deck is busy
+    // opening; the end of the transition plans again.
+    if (transition || glx.active) return;
+    const needs = glNeeds();
+    const keep = new Set(needs.map((n) => capKey(n.idx, n.step)));
+    glx.cache.forEach((e, k) => {
+      if (!keep.has(k)) { if (e.tex) glx.gl.deleteTexture(e.tex); glx.cache.delete(k); }
+    });
+    const job = needs.find((n) => {
+      if (freshEntry(n.idx, n.step)) return false;
+      const e = glx.cache.get(capKey(n.idx, n.step));
+      return !(e && e.fail && e.epoch === glx.epoch);
+    });
+    if (!job) return;
+    // Compile the shaders these boundaries use before the click (no hitch on the first one).
+    [current, current + 1].forEach((i) => { const k = glKindOf(slides[i]); if (k) glProgram(GL_KINDS[k].shader); });
+    glx.busyCapture = true;
+    const epoch = glx.epoch;
+    const at = current;
+    const atStep = step;
+    const [w, h] = glSize();
+    let res;
+    const t0 = performance.now();
+    try {
+      res = await rasterSlide(model[job.idx], job.step, job.live, w, h);
+    } catch (err) {
+      res = { fail: String(err && err.message || err) };
+    }
+    glx.busyCapture = false;
+    // The presenter moved on while it was drawing: a capture of the slide on screen is only
+    // good for the state it was taken in.
+    if (epoch !== glx.epoch || (job.live && (at !== current || atStep !== step))) { glPlan(); return; }
+    const key = capKey(job.idx, job.step);
+    if (res.fail) {
+      glx.cache.set(key, { epoch, fail: res.fail, w });
+      glNote(`slide ${job.idx + 1}: a transição de shader vira fade — ${res.fail}. No HTML único (bundle.mjs) ou servido por http isso não acontece.`);
+    } else {
+      const gl = glx.gl;
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, res.canvas);
+      res.canvas.width = 0;   // the texture keeps the pixels
+      const old = glx.cache.get(key);
+      if (old && old.tex) gl.deleteTexture(old.tex);
+      glx.cache.set(key, { epoch, tex, w, h, ms: Math.round(performance.now() - t0) });
+    }
+    glPlan();
+  }
+
+  function glInvalidate() {
+    glx.epoch++;
+    fontFaces = null;
+    glPlan();
+  }
+
+  // ------------------------------------------------ the transition itself
+  // Where the shader's centre goes (impact, drop, zoom): the [data-portal] of the slide that
+  // leaves (in the forward sense), else of the one that arrives; none = the centre of the stage.
+  function glPoint(a, b) {
+    const el = a.querySelector('[data-portal]') || b.querySelector('[data-portal]');
+    if (!el) return null;
+    // A hidden slide is still laid out (visibility + clip-path): its rects are valid.
+    const dr = deck.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const k = screenScale();
+    const x = (r.left + r.width / 2 - dr.left) / k;
+    const y = (r.top + r.height / 2 - dr.top) / k;
+    return [Math.min(1, Math.max(0, x / W)), Math.min(1, Math.max(0, 1 - y / H))];
+  }
+
+  function glDraw(run) {
+    const gl = glx.gl;
+    const t = Math.min(1, Math.max(0, run.t));
+    const e = run.ease ? run.ease(run.reverse ? 1 - t : t) : (run.reverse ? 1 - t : t);
+    run.dirty = false;
+    gl.viewport(0, 0, glx.canvas.width, glx.canvas.height);
+    gl.useProgram(run.prog.p);
+    gl.bindBuffer(gl.ARRAY_BUFFER, glx.quad);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, run.texA);
+    gl.uniform1i(run.prog.from, 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, run.texB);
+    gl.uniform1i(run.prog.to, 1);
+    gl.uniform1f(run.prog.progress, e);
+    gl.uniform1f(run.prog.ratio, W / H);
+    Object.entries(run.prog.uniforms).forEach(([n, u]) => glUniform(gl, u, n in run.params ? run.params[n] : u.value));
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  // Starts the shader transition from slide fromIdx (at fromStep) to toIdx (at the current step),
+  // or returns 0 (nothing changed: the caller runs the CSS transition).
+  function glTransition(fromIdx, toIdx, dir, fromStep) {
+    if (PRINT || REDUCED || Math.abs(toIdx - fromIdx) !== 1) return 0;
+    const from = slides[fromIdx];
+    const to = slides[toIdx];
+    const boundary = dir >= 0 ? to : from;   // the later slide owns the boundary
+    const kind = glKindOf(boundary);
+    if (!kind) return 0;
+    const say = (mode, reason) => { glx.log.push({ from: fromIdx + 1, to: toIdx + 1, kind, mode, reason }); if (glx.log.length > 50) glx.log.shift(); };
+    if (!glInit()) { say('fade', 'sem WebGL'); return 0; }
+    if (!glEligible(fromIdx, toIdx)) { say('css', 'mundo 3D ou morph neste par'); return 0; }
+    const def = GL_KINDS[kind];
+    const prog = glProgram(def.shader);
+    const a = freshEntry(fromIdx, fromStep);
+    const b = freshEntry(toIdx, step);
+    if (!prog || !a || !b) {
+      const failed = [glx.cache.get(capKey(fromIdx, fromStep)), glx.cache.get(capKey(toIdx, step))].find((e) => e && e.fail);
+      say('fade', !prog ? 'shader não compilou' : failed ? failed.fail : 'imagem do slide ainda não pronta (clique apressado)');
+      glPlan();
+      return 0;
+    }
+    const dur = Number(boundary.dataset.transitionDuration || def.duration);
+    const params = { ...(def.params || {}) };
+    if (def.point) {
+      const pt = dir >= 0 ? glPoint(from, to) : glPoint(to, from);
+      if (pt) params[def.point] = pt;
+    }
+    // Earlier slide = "from" of the shader: going back plays it in reverse.
+    const run = {
+      prog, params, ease: def.ease, reverse: dir < 0, t: 0, dur, t0: performance.now(), raf: 0, dirty: false,
+      texA: dir >= 0 ? a.tex : b.tex, texB: dir >= 0 ? b.tex : a.tex,
+    };
+    const [w, h] = [a.w, a.h];
+    if (glx.canvas.width !== w || glx.canvas.height !== h) { glx.canvas.width = w; glx.canvas.height = h; }
+    glDraw(run);
+    // Moving content (3D, canvas, video) keeps moving while its image stands still: the canvas
+    // fades in over the live old slide and fades out over the live new one (a few frames), so
+    // neither end jumps. Without it, the switch is immediate.
+    const moving = (el) => Boolean(el.querySelector('canvas, video'));
+    const fadeIn = moving(from) ? Math.min(160, dur * 0.1) : 0;
+    const fadeOut = moving(to) ? Math.min(200, dur * 0.12) : 0;
+    let switched = false;
+    // From the switch on, the DOM is the new slide under the canvas: finishing early is clean.
+    const switchDom = () => {
+      if (switched) return;
+      switched = true;
+      setSlideState(model[toIdx], step, false);
+      from.classList.remove('sx-active', 'sx-leaving');
+      to.classList.add('sx-active');
+      setWorldShown(false);
+    };
+    glx.canvas.style.opacity = fadeIn ? '0' : '';
+    glx.canvas.classList.add('is-on');
+    if (!fadeIn) switchDom();
+    else from.classList.add('sx-leaving');
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      cancelAnimationFrame(run.raf);
+      switchDom();
+      glx.canvas.classList.remove('is-on');
+      glx.canvas.style.opacity = '';
+      if (glx.active === run) glx.active = null;
+      if (transition && transition.finish === finish) transition = null;
+      glPlan();
+    };
+    run.finish = finish;
+    const tick = (now) => {
+      if (done) return;
+      const ms = (Number(now) || performance.now()) - run.t0;
+      run.t = Math.min(1, Math.max(0, ms / dur));
+      if (run.t >= 1) { finish(); return; }
+      let o = 1;
+      if (fadeIn && ms < fadeIn) o = ms / fadeIn; else switchDom();
+      if (fadeOut && dur - ms < fadeOut) o = Math.max(0, (dur - ms) / fadeOut);
+      glx.canvas.style.opacity = o < 1 ? o.toFixed(3) : '';
+      if (qaLazy()) run.dirty = true; else glDraw(run);
+      run.raf = requestAnimationFrame(tick);
+    };
+    run.raf = requestAnimationFrame(tick);
+    glx.active = run;
+    transition = { finish };
+    busy(dur);
+    say('gl', '');
+    return dur;
+  }
+
+  if (!PRINT && !REDUCED && glUsed()) {
+    let resizeTimer = 0;
+    window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(glInvalidate, 250); });
+    if (document.fonts) document.fonts.addEventListener('loadingdone', glInvalidate);
+    deck.addEventListener('load', (e) => { if (e.target && e.target.tagName === 'IMG') glInvalidate(); }, true);
+  }
+
   // The step a printed page shows: data-print-step, else the last.
   function printStep(m) {
     const v = m.slide.dataset.printStep;
@@ -1527,6 +3133,7 @@
       return;
     }
     const prev = current;
+    const prevStep = step;
     const dir = prev < 0 ? 1 : Math.sign(index - prev);
     current = index;
     step = Math.min(stepTo, model[index].steps);
@@ -1535,7 +3142,11 @@
     if (prev >= 0) $$('video', slides[prev]).forEach((v) => { cancelAnimationFrame(v._sxRaf); v.pause(); });
     applyStepEffects(m, step, true, false);
     let delay = 0;
-    if (prev >= 0 && !instant && !isOpening) {
+    let shader = false;
+    if (prev >= 0 && !instant && !isOpening && glTransition(prev, index, dir, prevStep)) {
+      // A shader transition brings the whole slide (its step as captured): no entrance on top.
+      shader = true;
+    } else if (prev >= 0 && !instant && !isOpening) {
       // Hide everything that will animate before the slide becomes visible.
       m.groups.forEach((els) => els.forEach(hide));
       delay = runTransition(prev, index, dir) * 0.45;
@@ -1544,7 +3155,7 @@
       slides.forEach((s) => s.classList.remove('sx-leaving'));
       setWorldShown(m.slide.hasAttribute('data-world'));
     }
-    const animate = !instant && step === 0;
+    const animate = !instant && step === 0 && !shader;
     setSlideState(m, step, animate, delay);
     onEnterSlide(m, !animate);
     if (isOpening) {
@@ -1557,6 +3168,7 @@
     }
     updateUI();
     syncHash();
+    glPlan();
     document.dispatchEvent(new CustomEvent('slidex:change', { detail: { index, step } }));
   }
 
@@ -1570,6 +3182,7 @@
       playGroup(m, step, 0);
       applyStepEffects(m, step, false);
       updateUI();
+      glPlan();
       document.dispatchEvent(new CustomEvent('slidex:step', { detail: { index: current, step } }));
     } else if (current < slides.length - 1) {
       goto(current + 1);
@@ -1585,6 +3198,7 @@
       step -= 1;
       applyStepEffects(m, step, false);
       updateUI();
+      glPlan();
     } else if (current > 0) {
       goto(current - 1, { stepTo: model[current - 1].steps });
     }
@@ -2007,5 +3621,28 @@
     busy,
     get busyFor() { return Math.max(0, Math.round(busyUntil - performance.now())); },
     get busyDeclared() { return busyDecl; },
+    // Shader transitions (QA): which exist, whether WebGL runs, which slide images are ready and
+    // what each recent change of slide did ({ from, to, kind, mode: 'gl' | 'fade' | 'css', reason }).
+    transitions: Object.keys(GL_KINDS),
+    // QA: the image a shader transition would use for slide i (0-based) at step s, as a data: URI
+    // (or { fail }), at the stage's device resolution; compare it with a screenshot of the slide.
+    glSnapshot: async (i, s = 0) => {
+      const m = model[i];
+      if (!m || PRINT) return { fail: 'sem slide' };
+      const [w, h] = glSize();
+      const r = await rasterSlide(m, s, i === current && s === step, w, h);
+      if (r.fail) return r;
+      return { url: r.canvas.toDataURL('image/png') };
+    },
+    glStatus: () => ({
+      webgl: glx.ok,
+      active: Boolean(glx.active),
+      ready: [...glx.cache].filter(([, e]) => e.tex && e.epoch === glx.epoch).map(([k]) => k),
+      // ms each ready image took (slide:step → ms; the engine makes them while the slide is shown)
+      timing: Object.fromEntries([...glx.cache].filter(([, e]) => e.tex).map(([k, e]) => [k, e.ms])),
+      size: glx.ok ? glSize() : null,
+      failed: [...glx.cache].filter(([, e]) => e.fail).map(([k, e]) => `${k} ${e.fail}`),
+      log: glx.log.slice(),
+    }),
   };
 })();

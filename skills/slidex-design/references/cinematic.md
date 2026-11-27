@@ -24,6 +24,7 @@ Exemplo vivo de cada uma: `examples/efeitos/index.html`.
 | Personagem/produto que segue o cursor | `video[data-scrub="pointer"]` |
 | Vídeo que avança até um ponto a cada clique | `video` com `data-track="currentTime" data-values="0|1.8|3.5"` |
 | Entrar "dentro" de um detalhe (lente, olho, janela) | `data-portal` no elemento + `data-transition="portal"` no slide seguinte |
+| A passagem para o slide seguinte É a ideia (algo se quebra, se dissolve, se espalha, vira outra coisa) | transição de shader: `data-transition="estilhacar"`, `"particulas"`, `"liquido"`, `"metamorfose"`… (tabela abaixo e em `motion.md`) |
 | Caixas de detecção / rótulos sobre imagem | `.sx-annotate` + `.sx-box` / `.sx-pin` com `data-step` |
 | Visor de câmera/drone sobre mídia | `.sx-hud` + `.sx-hud-data` |
 | Número que gira como contador mecânico | `data-anim="roll"` |
@@ -279,6 +280,30 @@ O engine monta o número gigante que rola (01, 02…), a janela com o passo atua
 
 O slide atual amplia em direção ao elemento `data-portal` e o próximo se abre num círculo que nasce dele. Voltar faz o caminho inverso. Sem `data-portal`, o mergulho é pelo centro.
 
+## Transições de shader (WebGL): quando a passagem é a explicação
+
+Shaders entre imagens dos dois slides, preparadas antes do clique na resolução da tela. Detalhes técnicos, regras e QA em `motion.md`. A escolha é pelo **verbo da passagem**, nunca pelo efeito:
+
+| A passagem diz… | `data-transition` | Ponto (`data-portal`) | Exemplo de assunto |
+|---|---|---|---|
+| "isto se desfez / desapareceu" | `particulas` | — | evaporação, esquecimento, uma hipótese descartada |
+| "isto quebrou" | `estilhacar` | onde bate o impacto | fratura, falha de material, mito derrubado |
+| "isto se espalhou a partir daqui" | `liquido` | onde cai a gota | irrigação, contágio, difusão de um fármaco |
+| "virou a página" | `dobra` | — | capítulo novo, versão nova de um documento |
+| "vamos para dentro / mais perto" | `tunel` | o detalhe onde se mergulha | escala (órgão → célula), zoom num dado |
+| "isto se transformou nisto" | `metamorfose` | — | metamorfose, reação química, um estado que vira outro |
+| "o sinal falhou" | `glitch` | — | erro de sistema, dado corrompido, desinformação |
+| "veja por outro ângulo" | `vidro` | — | outra perspectiva do mesmo problema |
+
+```html
+<section class="sx-slide">…<div class="trinca" data-portal></div>…</section>   <!-- o que se quebra -->
+<section class="sx-slide" data-transition="estilhacar">…o que vem depois da ruptura…</section>
+```
+
+- Um por seção. O slide chega inteiro (as entradas dele não tocam por cima). Voltar toca ao contrário.
+- Cai para `fade` com movimento reduzido, sem WebGL, com clique apressado, com mundo 3D/morph, e — **no deck aberto da pasta** — em slides com imagens locais (o Chrome proíbe ler esses pixels). Entregue e apresente o **HTML único** (`bundle.mjs`): lá tudo funciona.
+- Só uma GPU de verdade mostra a fluidez (60 fps em 4K); o QA (swiftshader) mostra os quadros certos pelo relógio virtual, não a velocidade.
+
 ## Imagem anotada
 
 ```html
@@ -373,4 +398,4 @@ Os filhos se sobrepõem; cada passo traz o próximo por cima, mantendo título e
 - **Numeração de passos:** passos sem número recebem números **depois** do maior número explícito do slide. Num slide que mistura elementos sincronizados (caixa + texto do mesmo passo), numere todos explicitamente. No `?print` o engine avisa o slide que mistura os dois (`console.warn` + `Slidex.printIssues`, impresso pelo `export-pdf`): legendas `data-step="1/2/3"` + imagens com `data-step` sem número viram 6 cliques, não 3.
 - **PDF/QA mostram o estado final** (último passo). Projete esse estado para ser legível.
 - **Sem internet:** o Three.js é local (`slidex/vendor/three.src.js`) e o HTML único embute ele, os vídeos e as fontes. Ainda dependem de rede: KaTeX e o `GLTFLoader` (CDN), e as fontes na **pasta** do deck. Para apresentar offline, entregue o HTML único gerado com internet e confira com `clickthrough` (bloqueia toda a rede).
-- **Desempenho:** parallax, 3D e vídeo pausam fora do slide visível. Mesmo assim, evite mais de 2–3 slides pesados seguidos.
+- **Desempenho:** parallax, 3D e vídeo pausam fora do slide visível. Mesmo assim, evite mais de 2–3 slides pesados seguidos. As transições de shader preparam as fotos dos slides vizinhos enquanto o apresentador fala (dezenas de ms numa máquina boa) e guardam só três texturas na GPU.
