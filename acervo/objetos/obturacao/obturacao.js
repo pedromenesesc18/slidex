@@ -69,8 +69,24 @@
         guta: BIB.gutaPercha ? BIB.gutaPercha(THREE) : new THREE.MeshPhysicalMaterial({ color: '#e2703c', roughness: 0.5, clearcoat: 0.15, sheen: 0.4, sheenColor: new THREE.Color('#ffb48a') }),
         cimento: MI.cimentoEndodontico ? MI.cimentoEndodontico(THREE) : new THREE.MeshPhysicalMaterial({ color: '#ece2cc', roughness: 0.58 }),
       };
-    // a face cortada fica 0,006–0,009 mm à frente da tampa do dente (que está a +0,002): sem z-fighting
-    Object.values(materiais).forEach((m) => { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2; });
+    // a face cortada fica 0,006–0,009 mm à frente da tampa do dente (que está a +0,002): sem z-fighting.
+    // Face cortada: os triângulos achatados no plano podem ficar de costas (dobras entre seções): o
+    // material é de dois lados e, nos vértices achatados (atributo aCorte = 1), a normal é a do plano
+    // sem a inversão de "face de trás" — a tampa fica lisa e iluminada como uma face só.
+    Object.values(materiais).forEach((m) => {
+      m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2;
+      if (m.isShaderMaterial) return;
+      m.side = THREE.DoubleSide;
+      const antes = m.onBeforeCompile; const chaveAntes = m.customProgramCacheKey ? m.customProgramCacheKey.call(m) : '';
+      m.onBeforeCompile = function (shader, r) {
+        if (antes) antes.call(this, shader, r);
+        shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float aCorte;\nvarying float vObCorte;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObCorte = aCorte;');
+        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vObCorte;')
+          .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifndef FLAT_SHADED\nif (vObCorte > 0.5) normal = normalize(vNormal);\n#endif');
+      };
+      m.customProgramCacheKey = () => `${chaveAntes}|obturacao-corte`;
+    });
 
     // ------------------------------------------------ hierarquia
     const grupo = new THREE.Group(); grupo.name = ID;
@@ -149,6 +165,7 @@
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.BufferAttribute(B.slice(), 3));
         g.setAttribute('aReta', new THREE.BufferAttribute(reta, 3));
+        g.setAttribute('aCorte', new THREE.BufferAttribute(new Float32Array(nV), 1));
         g.setIndex(idx);
         g.computeVertexNormals();
         // orientação: a normal tem de apontar para fora da linha central
@@ -164,6 +181,7 @@
         gf.setAttribute('position', new THREE.BufferAttribute(new Float32Array((K + 1) * 3), 3));
         gf.setAttribute('normal', new THREE.BufferAttribute(new Float32Array((K + 1) * 3), 3));
         gf.setAttribute('aReta', new THREE.BufferAttribute(new Float32Array((K + 1) * 3), 3));
+        gf.setAttribute('aCorte', new THREE.BufferAttribute(new Float32Array(K + 1), 1));
         const fi = []; for (let j = 0; j < K; j++) fi.push(0, 1 + j, 1 + ((j + 1) % K));
         gf.setIndex(fi);
         const mf = new THREE.Mesh(gf, cam.material); mf.name = `${cam.nome}Frente`; mf.frustumCulled = false; mf.receiveShadow = true;
@@ -216,23 +234,40 @@
         for (let c = 0; c < 3; c++) Pf[c] = frente.p[c];
         for (let j = 0; j < K; j++) { const a = 3 * (kf * K + j); const b = a + 3 * K; for (let c = 0; c < 3; c++) Pf[3 * (1 + j) + c] = B[a + c] + (B[b + c] - B[a + c]) * ff; }
         for (let v = 0; v <= K; v++) { for (let c = 0; c < 3; c++) Nf[3 * v + c] = -frente.t[c]; Rf[3 * v] = 0.001; Rf[3 * v + 1] = sN; }
+        m.geometry.attributes.aCorte.array.fill(0); mf.geometry.attributes.aCorte.array.fill(0);
+        m.geometry.attributes.aCorte.needsUpdate = true; mf.geometry.attributes.aCorte.needsUpdate = true;
         // corte: o que está do lado +n vai para o plano (face cortada, normal +n), eps à frente.
-        // Cada vértice anda pelo PRÓPRIO RAIO da seção (do centro da seção até ele) até o plano: fica
-        // dentro do canal (a seção é estrelada a partir do centro, por construção). Seção inteira do
-        // lado tirado: colapsa no centro (some).
+        // Por seção: um PIVÔ q dentro do canal e atrás do plano (o centro da seção; se o centro estiver
+        // do lado tirado, o ponto do raio até o vértice mais "atrás" com d = eps/2). Cada vértice do lado
+        // tirado anda no segmento q → vértice até o plano (fica dentro do canal: a seção é estrelada a
+        // partir do centro). Seção inteira do lado tirado: usa o pivô da seção mais perto que tem um.
         if (pl) {
+          const e = cam.eps;
           const dPl = (x, y, z) => (x - pl.o[0]) * pl.n[0] + (y - pl.o[1]) * pl.n[1] + (z - pl.o[2]) * pl.n[2];
-          const achatar = (Pa, Na, centro) => {
-            for (let v = 0; v < Pa.length; v += 3) {
-              const dp = dPl(Pa[v], Pa[v + 1], Pa[v + 2]);
-              if (dp <= cam.eps) continue;
-              const c = centro(v / 3); const dc = dPl(c[0], c[1], c[2]);
-              const t = dc >= cam.eps ? 0 : (cam.eps - dc) / (dp - dc);
-              for (let k = 0; k < 3; k++) { Pa[v + k] = c[k] + (Pa[v + k] - c[k]) * t; Na[v + k] = pl.n[k]; }
-            }
+          const pivo = (c, Pa, ini, n) => {
+            const dc = dPl(c[0], c[1], c[2]);
+            if (dc < e) return c;
+            let jm = -1; let dm = Infinity;
+            for (let j = 0; j < n; j++) { const v = 3 * (ini + j); const d = dPl(Pa[v], Pa[v + 1], Pa[v + 2]); if (d < dm) { dm = d; jm = v; } }
+            if (dm >= e) return null;
+            const t = (dc - e / 2) / (dc - dm);
+            return [0, 1, 2].map((k) => c[k] + (Pa[jm + k] - c[k]) * t);
           };
-          achatar(Pp, Nn, (iv) => { const i = Math.floor(iv / K); return C.ss[i] < sN ? frente.p : C.FR[i].p; });
-          achatar(Pf, Nf, () => frente.p);
+          const Q = []; for (let i = 0; i < C.nS; i++) Q.push(pivo(C.ss[i] < sN ? frente.p : C.FR[i].p, Pp, i * K, K));
+          const qf = pivo(frente.p, Pf, 1, K);
+          if (Q.some(Boolean)) {
+            for (let i = 0; i < C.nS; i++) if (!Q[i]) { for (let r = 1; r < C.nS; r++) { if (Q[i - r]) { Q[i] = Q[i - r]; break; } if (Q[i + r]) { Q[i] = Q[i + r]; break; } } }
+            const mover = (Pa, Na, v, q, Ca) => {
+              const dp = dPl(Pa[v], Pa[v + 1], Pa[v + 2]); if (dp <= e) return;
+              const dq = Math.min(dPl(q[0], q[1], q[2]), e / 2); const t = (e - dq) / (dp - dq);
+              for (let k = 0; k < 3; k++) { Pa[v + k] = q[k] + (Pa[v + k] - q[k]) * t; Na[v + k] = pl.n[k]; }
+              Ca[v / 3] = 1;
+            };
+            const Cm = m.geometry.attributes.aCorte.array; const Cf = mf.geometry.attributes.aCorte.array;
+            for (let i = 0; i < C.nS; i++) for (let j = 0; j < K; j++) mover(Pp, Nn, 3 * (i * K + j), Q[i], Cm);
+            const q2 = qf || Q[Math.min(kf, C.nS - 1)];
+            for (let v = 0; v <= K; v++) mover(Pf, Nf, 3 * v, q2, Cf);
+          } else { m.visible = false; mf.visible = false; }
         }
         // a tampa da frente olha para o topo: inverte o leque se o sentido não bater
         m.geometry.attributes.position.needsUpdate = true; m.geometry.attributes.normal.needsUpdate = true;

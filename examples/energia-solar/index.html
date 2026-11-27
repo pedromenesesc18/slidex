@@ -50,7 +50,7 @@
       <h2 class="sx-title" data-anim="rise">Quatro paradas até a tomada</h2>
     </div>
     <div class="agenda" data-anim="stagger" data-delay="200">
-      <div class="sx-card"><span class="sx-card-num">01</span><div class="sx-h3">A física da luz</div></div>
+      <div class="sx-card"><span class="sx-card-num">01</span><div class="sx-h3" data-morph="parada-luz">A física da luz</div></div>
       <div class="sx-card"><span class="sx-card-num">02</span><div class="sx-h3">Dentro da célula</div></div>
       <div class="sx-card"><span class="sx-card-num">03</span><div class="sx-h3">Tecnologias de painel</div></div>
       <div class="sx-card"><span class="sx-card-num">04</span><div class="sx-h3">Da célula à rede</div></div>
@@ -65,9 +65,9 @@
     <aside class="sx-notes">173 mil terawatts chegam continuamente ao topo da atmosfera. O consumo mundial médio de energia primária fica em torno de 20 TW.</aside>
   </section>
 
-  <!-- 4 · Seção -->
-  <section class="sx-slide sx-bg-accent" data-transition="cube" data-chapter="A física da luz">
-    <h2 class="sx-display" data-anim="reveal" data-duration="1100">A física da luz</h2>
+  <!-- 4 · Seção (ponte: a parada 01 do roteiro volta e vira o título do capítulo) -->
+  <section class="sx-slide sx-bg-accent" data-chapter="A física da luz">
+    <h2 class="sx-display" style="display:inline-block" data-morph-from="parada-luz" data-morph-curve="arco" data-morph-duration="1200">A física da luz</h2>
   </section>
 
   <!-- 5 · Definição -->
@@ -97,7 +97,7 @@
       <h2 class="sx-title" data-anim="rise">Só fótons com energia suficiente geram corrente</h2>
     </div>
     <div class="sx-cols">
-      <div class="sx-formula" data-anim="zoom" data-delay="300"><span class="sx-math">E = h\nu = \dfrac{hc}{\lambda}</span></div>
+      <div class="sx-formula" data-anim="zoom" data-delay="300"><span class="sx-math" data-morph="ehv">E = h\nu = \dfrac{hc}{\lambda}</span></div>
       <dl class="sx-legend" data-anim="stagger" data-stagger="fade" data-delay="500">
         <dt>h</dt><dd>constante de Planck (6,63 × 10⁻³⁴ J·s)</dd>
         <dt>ν</dt><dd>frequência da luz</dd>
@@ -190,28 +190,28 @@
     <div class="sx-compare">
       <div class="sx-card is-winner" data-anim="left" data-delay="200">
         <span class="sx-pill"><span class="sx-dot"></span>Domina o mercado</span>
-        <div class="sx-h3">Monocristalino</div>
+        <div class="sx-h3" style="display:inline-block" data-morph="mono">Monocristalino</div>
         <p>Um único cristal de silício. Eficiência típica de 20 a 23%. Visual escuro e uniforme.</p>
       </div>
       <div class="sx-vs" data-anim="pop" data-delay="500">vs</div>
       <div class="sx-card" data-anim="right" data-delay="200">
         <span class="sx-pill">Em declínio</span>
-        <div class="sx-h3">Policristalino</div>
+        <div class="sx-h3" style="display:inline-block" data-morph="poli">Policristalino</div>
         <p>Vários cristais fundidos. Eficiência típica de 15 a 18%. Mais barato de produzir, mas perdeu espaço.</p>
       </div>
     </div>
     <aside class="sx-notes">A queda de preço do monocristalino na última década tornou o policristalino pouco competitivo.</aside>
   </section>
 
-  <!-- 10 · Gráfico -->
+  <!-- 10 · Gráfico (ponte: os dois cards da comparação viram as linhas do gráfico) -->
   <section class="sx-slide">
     <div class="sx-head">
       <h2 class="sx-title" data-anim="rise">O silício monocristalino lidera</h2>
     </div>
     <div class="sx-bars">
-      <div class="sx-bar-row"><span>Monocristalino</span><div class="sx-bar-track"><div class="sx-bar" style="--v:88" data-anim="grow" data-delay="300"></div></div><span class="sx-bar-value">~22%</span></div>
+      <div class="sx-bar-row"><span data-morph="mono">Monocristalino</span><div class="sx-bar-track"><div class="sx-bar" style="--v:88" data-anim="grow" data-delay="300"></div></div><span class="sx-bar-value">~22%</span></div>
       <div class="sx-bar-row"><span>Filme fino CdTe</span><div class="sx-bar-track"><div class="sx-bar is-muted" style="--v:76" data-anim="grow" data-delay="450"></div></div><span class="sx-bar-value">~19%</span></div>
-      <div class="sx-bar-row"><span>Policristalino</span><div class="sx-bar-track"><div class="sx-bar is-muted" style="--v:68" data-anim="grow" data-delay="600"></div></div><span class="sx-bar-value">~17%</span></div>
+      <div class="sx-bar-row"><span data-morph="poli">Policristalino</span><div class="sx-bar-track"><div class="sx-bar is-muted" style="--v:68" data-anim="grow" data-delay="600"></div></div><span class="sx-bar-value">~17%</span></div>
       <div class="sx-bar-row"><span>Silício amorfo</span><div class="sx-bar-track"><div class="sx-bar is-muted" style="--v:32" data-anim="grow" data-delay="750"></div></div><span class="sx-bar-value">~8%</span></div>
     </div>
     <p class="sx-caption" data-anim="fade" data-delay="1200">Eficiência típica de módulos comerciais, valores aproximados. Recordes de laboratório são mais altos.</p>
@@ -247,11 +247,11 @@
     <aside class="sx-notes">Deixar a turma votar. Resposta: B — E = 1240/1500 ≈ 0,83 eV, abaixo do gap de 1,12 eV do silício.</aside>
   </section>
 
-  <!-- 13 · Resumo -->
+  <!-- 13 · Resumo (ponte: a fórmula do slide 6 volta como a primeira ideia) -->
   <section class="sx-slide" data-chapter="">
     <h2 class="sx-title" data-anim="rise">Três ideias desta aula</h2>
     <ul class="sx-list sx-check" data-anim="stagger" data-delay="300" data-gap="200">
-      <li>A luz chega em pacotes de energia: <strong>E = hν</strong>.</li>
+      <li>A luz chega em pacotes de energia: <strong data-morph-from="ehv">E = hν</strong>.</li>
       <li>A junção p‑n separa as cargas e cria a corrente.</li>
       <li>O inversor converte CC em CA para a casa e a rede.</li>
     </ul>

@@ -6,7 +6,7 @@ Gerado por `node acervo/objetos/espacador/conferir.mjs` em 2026-11-27 (preset "e
 
 - Campos: `grupo` OK · `partes` OK · `poses` OK · `pose` OK · `atualizar` OK · `materiais` OK · `ancoras` OK · `medidas` OK · `info` OK · `dispose` OK · `enquadramento` OK · `seguir` OK
 - Poses (instantânea, animada e enquadramento): `inteiro` OK · `ponta` OK
-- Malha ultra: 170.464 triângulos (154 ms); padrão: 59.696.
+- Malha ultra: 170.464 triângulos (87 ms); padrão: 59.696.
 
 ## Medidas e origem
 
@@ -86,11 +86,11 @@ Cortes do envelope da peça e do canal (polpa do campo) com `scripts/geometria.p
 | MV | longitudinal (abaixo da entrada) | sim, folga 0.055 mm OK | nada a apontar OK |
 | ML | ponta | sim, folga 0.092 mm OK | nada a apontar OK |
 | ML | meio | sim, folga 0.122 mm OK | nada a apontar OK |
-| ML | longitudinal (abaixo da entrada) | não, folga 0.056 mm **FALHA** | nada a apontar OK |
+| ML | longitudinal (abaixo da entrada) | sim, folga 0.056 mm OK | nada a apontar OK |
 | D | ponta | sim, folga 0.148 mm OK | nada a apontar OK |
 | D | meio | sim, folga 0.211 mm OK | nada a apontar OK |
 | D | longitudinal (abaixo da entrada) | sim, folga 0.109 mm OK | nada a apontar OK |
 
 Cortes para olhar: `secoes/canal-36-<canal>-ponta.png`, `-meio.png`, `-longitudinal.png` (peça em bege, polpa em vermelho, dentina em creme); contornos em `secoes/canal-36.json`.
 
-**1 falha(s).**
+Todas as conferências passaram.

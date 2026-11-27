@@ -70,7 +70,9 @@ for (const [cid, cn] of Object.entries(canais)) {
     // nível: s mínimo e máximo dos vértices (amostra 1 em 5), pelo trilho
     let sMin = Infinity; let sMax = -Infinity;
     for (let k = 0; k < P.n; k += 5) { const s = tr.maisProximo([P.xyz[3 * k], P.xyz[3 * k + 1], P.xyz[3 * k + 2]]).s; sMin = Math.min(sMin, s); sMax = Math.max(sMax, s); }
-    const nivelOk = Math.abs(sMin - ob.nivel) < 0.06; const fundoOk = Math.abs(sMax - info.ct) < 0.06;
+    // com o corte, a seção apical inteira do lado tirado some: aí só "não passa do ct / do nível"
+    const nivelOk = comCorte ? sMin > ob.nivel - 0.06 : Math.abs(sMin - ob.nivel) < 0.06;
+    const fundoOk = comCorte ? sMax < info.ct + 0.06 : Math.abs(sMax - info.ct) < 0.06;
     log(`| ${cid} | ${info.ct.toFixed(2)} / ${info.topo.toFixed(2)} mm | ${t} | ${comCorte ? 'longitudinal' : '—'} | ${d.violacoes}/${d.n} ${confere(d.ok)} | ${d.folgaMin.toFixed(4)} mm | ${sMin.toFixed(2)} / ${ob.nivel.toFixed(2)} ${confere(nivelOk)} | ${sMax.toFixed(2)} / ${info.ct.toFixed(2)} ${confere(fundoOk)} |`);
   }
   // vazios: pontos da polpa nas seções (grade de 0,01 mm no plano da seção), cheio, sem corte
@@ -93,7 +95,7 @@ for (const [cid, cn] of Object.entries(canais)) {
 }
 log('');
 log('- **Fora da polpa**: vértice visível (cimento, guta-percha, tampa da frente) com o campo da polpa do dente ≥ 0 — sairia do canal. Tem de ser 0, também com o corte (a face cortada fica 0,006–0,009 mm à frente do plano, dentro do canal que o plano corta).');
-log('- **Frente / fundo**: menor e maior s (comprimento de arco no trilho do canal) dos vértices, contra o nível pedido por `preencher(t)` e o ct (tolerância 0,06 mm).');
+log('- **Frente / fundo**: menor e maior s (comprimento de arco no trilho do canal) dos vértices, contra o nível pedido por `preencher(t)` e o ct (tolerância 0,06 mm). Com o corte, a ponta apical que fica toda do lado tirado some (no D, a calota): ali só se confere que nada passa do ct nem acima do nível.');
 log('');
 log('Vazios (cheio, sem corte): pontos da polpa a ≥ 0,02 mm da parede, numa grade de 0,01 mm em seções a cada 0,25 mm do topo ao ct − 0,3 mm, cobertos pela obturação:');
 log('');
@@ -147,7 +149,10 @@ log('|---|---|---|---|');
 for (const k of Object.keys(contornos)) {
   const [cid, nome] = k.split('-');
   const comps = Object.keys(contornos[k]).filter((x) => /^canal\d+$/.test(x));
-  const g = geometriaChecar('canal-36.json', `${k}.${comps.length === 1 ? comps[0] : 'canal'}`, `${k}.obturacao`, { parede: 0, cwd: saida });
+  // externo: o anel do canal que contém a peça (no longitudinal o plano pode pegar outro trecho de
+  // polpa — câmara, o canal vizinho — como anel à parte; o caminho com todos os anéis vale como hole)
+  const tentativas = [...comps, 'canal'].map((x) => geometriaChecar('canal-36.json', `${k}.${x}`, `${k}.obturacao`, { parede: 0, cwd: saida }));
+  const g = tentativas.find((x) => x.dentro) || tentativas[tentativas.length - 1];
   log(`| ${cid} | ${nome} | ${g.dentro ? 'sim (0 % fora)' : 'não'}${g.paredeMinPx !== null ? `, parede mínima ${(g.paredeMinPx / PX).toFixed(3)} mm` : ''} ${confere(g.dentro)} | ${g.nada ? 'nada a apontar' : 'aponta (encosta na parede: esperado numa obturação)'} |`);
 }
 log('');

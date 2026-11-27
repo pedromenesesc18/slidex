@@ -60,11 +60,11 @@
  "qualidades": {
   "padrao": {
    "triangulos": 76504,
-   "ms": 451
+   "ms": 448
   },
   "ultra": {
    "triangulos": 196236,
-   "ms": 1088
+   "ms": 1053
   }
  },
  "cortes": [
@@ -975,7 +975,7 @@
   ]
  },
  "tamanhos": {
-  "modulo": 2207943,
+  "modulo": 2210721,
   "padrao": 596905,
   "ultra": 1448056
  }

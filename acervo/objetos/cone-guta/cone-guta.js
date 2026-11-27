@@ -102,7 +102,7 @@
     'cone-guta': { tipo: 'cone', material: 'guta', tamanho: 25, conicidade: 0.02, comprimento: 28, ponta: 'arredondada', marca: 'topo', marcaComp: 2.2 },
     'cone-papel': { tipo: 'cone', material: 'papel', tamanho: 25, conicidade: 0.02, comprimento: 28, ponta: 'conica', marca: 'topo', marcaComp: 3.5 },
     espacador: { tipo: 'espacador', material: 'aco', tamanho: 25, conicidade: 0.02, parteTrabalho: 16, comprimento: 25, ponta: 'aguda', aquem: 1 },
-    'agulha-irrigacao': { tipo: 'agulha', calibre: 30, parede: 'normal', ponta: 'lateral', comprimento: 25, seringa: true, janela: 1.0, aquem: 3 },
+    'agulha-irrigacao': { tipo: 'agulha', calibre: 30, parede: 'normal', ponta: 'lateral', comprimento: 25, seringa: true, janela: 1.0, aquem: 2.5 },
   };
   const QUALIDADES = {
     ultra: { volta: 112, dy: 0.04, ponta: 40 },
@@ -169,12 +169,13 @@
       materiais.cabo = MI.plastico(THREE, { cor: corIso, roughness: 0.4 });
     } else {
       materiais.canula = MI.acoInox(THREE, { brilho: 'polido', roughness: 0.1 });
-      materiais.lumen = MI.acoInox(THREE, { color: '#8e939a', roughness: 0.45 });
+      materiais.lumen = MI.acoInox(THREE, { color: '#8e939a', roughness: 0.45, side: THREE.DoubleSide });
+      materiais.borda = MI.acoInox(THREE, { brilho: 'polido', roughness: 0.14, side: THREE.DoubleSide });   // boca e paredes da janela (aresta viva)
       materiais.canhao = MI.plasticoTranslucido(THREE, { cor: (F.coresIsoAgulha && F.coresIsoAgulha[P.calibre]) || '#f0c419', transmission: 0.35, roughness: 0.32 });
       materiais.jato = MI.liquidoIrrigante(THREE, { intensidade: 1.1 });
       if (P.seringa) {
         materiais.cilindro = MI.plasticoTranslucido(THREE, { cor: '#eef3f6', transmission: 0.92, roughness: 0.08, thickness: 0.8, attenuationDistance: 40, depthWrite: false });
-        materiais.liquido = MI.liquidoIrrigante(THREE, { intensidade: 0.55, listras: 0 });
+        materiais.liquido = MI.liquidoIrrigante(THREE, { intensidade: 0.16, listras: 0 });
         materiais.embolo = MI.plastico(THREE, { cor: '#f3f3ef', roughness: 0.35 });
         materiais.borracha = MI.borrachaEmbolo(THREE, { cor: '#2f3238' });
       }
@@ -262,9 +263,12 @@
         for (let i = 0; i < nI - 1; i++) for (let j = 0; j < nV; j++) {
           if (pular && pular(i, j)) continue;
           const a = i * (nV + 1) + j; const b = a + 1; const c = a + nV + 1; const d = c + 1;
-          if (dentro) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d);
+          idx.push(a, c, b, b, c, d);
         }
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
+        // face para fora do eixo (externa) ou para o eixo (lúmen)
+        G.orientarParaFora(g);
+        if (dentro) { const I = g.index.array; for (let t = 0; t < I.length; t += 3) { const x = I[t + 1]; I[t + 1] = I[t + 2]; I[t + 2] = x; } }
         g.computeVertexNormals();
         const Nn = g.attributes.normal.array;
         for (let i = 0; i < nI; i++) { const a = i * (nV + 1); const b = a + nV; for (let c = 0; c < 3; c++) { const m = (Nn[3 * a + c] + Nn[3 * b + c]) / 2; Nn[3 * a + c] = m; Nn[3 * b + c] = m; } }
@@ -299,7 +303,7 @@
         const Nn = g.attributes.normal.array; for (let k = 0; k < Nn.length; k += 3) { Nn[k] = 0; Nn[k + 1] = lateral ? 1 : -1; Nn[k + 2] = 0; }
         if (!lateral) { const I = g.index.array; let s = 0; const Pp = g.attributes.position.array; for (let t = 0; t < I.length; t += 3) { const a = I[t]; const b = I[t + 1]; const c = I[t + 2]; const ux = Pp[3 * b] - Pp[3 * a]; const uz = Pp[3 * b + 2] - Pp[3 * a + 2]; const vx = Pp[3 * c] - Pp[3 * a]; const vz = Pp[3 * c + 2] - Pp[3 * a + 2]; s += uz * vx - ux * vz; } if (s > 0) for (let t = 0; t < I.length; t += 3) { const x = I[t + 1]; I[t + 1] = I[t + 2]; I[t + 2] = x; } }
         g.computeBoundingSphere();
-        malha(marcarReta(g), lateral ? materiais.lumen : materiais.canula, 'boca');
+        malha(marcarReta(g), lateral ? materiais.lumen : materiais.borda, 'boca');
       }
       // paredes da janela (aresta viva: vértices próprios, normal da face)
       if (lateral) {
@@ -324,7 +328,7 @@
         }
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
         g.computeBoundingSphere();
-        malha(marcarReta(g), materiais.canula, 'janela');
+        malha(marcarReta(g), materiais.borda, 'janela');
       }
       DEFORMAVEIS.push('canula', 'lumen', 'boca', ...(lateral ? ['janela'] : []));
       rEnvelope = (y) => (lateral && y < rE ? Math.sqrt(Math.max(0, rE * rE - (rE - y) ** 2)) : rE);

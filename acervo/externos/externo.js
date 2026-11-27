@@ -365,5 +365,43 @@
     return objeto;
   }
 
-  A.externo = { versao: 1, registrar, amostrador, abrirGrade };
+  // ------------------------------------------------------------------ cenário: malha direta (sem campo)
+  // Só para objetos de cena (frasco, bandeja, superfície) — nunca anatomia: sem corte, sem camadas,
+  // sem qualidades (a malha é a do arquivo, limpa). config: { id, nome, partes: [{ nome, material, opcoes }],
+  // medidas, fonte, licenca, credito }; b64 = pacote de malhas (o mesmo formato das malhas pré-geradas).
+  function registrarMalha(cfg, b64) {
+    const ID = cfg.id;
+    function criar(THREE, opts = {}) {
+      const N = A.nucleo; const M = A.materiais; const t0 = agora();
+      const v = N.cache.malhasDePacote(N.cache.desempacotar(N.cache.abrirEnvelope(N.cache.deBase64(b64))));
+      const grupo = new THREE.Group(); grupo.name = ID;
+      const pivo = new THREE.Group(); grupo.add(pivo);
+      const partes = {}; const materiais = {};
+      cfg.partes.forEach((p, i) => {
+        materiais[p.nome] = M && M[p.material] ? M[p.material](THREE, p.opcoes || {}) : new THREE.MeshStandardMaterial({ color: '#cccccc', roughness: 0.5 });
+        const o = new THREE.Mesh(N.geometria(THREE, v.malhas[i]), materiais[p.nome]); o.name = p.nome; o.castShadow = true; o.receiveShadow = true;
+        partes[p.nome] = o; pivo.add(o);
+      });
+      const estado = { giro: 0, velGiro: 0 };
+      const POSES = { inteiro: {} };
+      const pose = (p) => { if (!POSES[p]) throw new Error(`[acervo] ${ID}: pose "${p}" não existe (inteiro)`); return 0; };
+      const atualizar = (dt) => { estado.giro += dt * estado.velGiro; pivo.rotation.y = estado.giro; };
+      function esfera() {
+        const box = new THREE.Box3(); Object.values(partes).forEach((o) => { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox); });
+        const s = box.getBoundingSphere(new THREE.Sphere()); s.centro = s.center.toArray(); s.raio = s.radius; return s;
+      }
+      const dispose = () => grupo.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+      return {
+        grupo, pivo, modelo: pivo, partes, materiais, poses: POSES, estado, pose, atualizar, esfera,
+        enquadramento: () => { const s = esfera(); return { alvo: s.centro, raio: s.raio }; }, cortes: {}, ancoras: {},
+        medidas: cfg.medidas, dispose, ocupado: () => 0,
+        info: { triangulos: v.malhas.reduce((a, m) => a + m.indices.length / 3, 0), ms: Math.round(agora() - t0), origem: 'externo', tipo: 'malha direta (cenário)', fonte: cfg.fonte, licenca: cfg.licenca, credito: cfg.credito },
+      };
+    }
+    const objeto = { id: ID, nome: cfg.nome, origem: 'externo', tipo: 'malha', licenca: cfg.licenca, credito: cfg.credito, fonte: cfg.fonte, medidas: cfg.medidas, criar };
+    A.objetos[ID] = objeto;
+    return objeto;
+  }
+
+  A.externo = { versao: 1, registrar, registrarMalha, amostrador, abrirGrade };
 })(typeof window !== 'undefined' ? window : globalThis);

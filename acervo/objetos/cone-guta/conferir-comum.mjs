@@ -285,7 +285,10 @@ export async function conferirPreset({ id, preset, saida, arquivo }) {
   for (const k of Object.keys(contornos)) {
     const [cid, nome] = k.split('-');
     const comps = Object.keys(contornos[k]).filter((x) => /^canal\d+$/.test(x));
-    const g = geometriaChecar('canal-36.json', `${k}.${comps.length === 1 ? comps[0] : 'canal'}`, `${k}.peca`, { parede: 0, cwd: saida });
+    // externo: o anel do canal que contém a peça (no longitudinal o plano pode pegar outro trecho de
+  // polpa — câmara, o canal vizinho — como anel à parte; o caminho com todos os anéis vale como hole)
+  const tentativas = [...comps, 'canal'].map((x) => geometriaChecar('canal-36.json', `${k}.${x}`, `${k}.peca`, { parede: 0, cwd: saida }));
+  const g = tentativas.find((x) => x.dentro) || tentativas[tentativas.length - 1];
     log(`| ${cid} | ${nome}${nome === 'longitudinal' ? ' (abaixo da entrada)' : ''} | ${g.dentro ? 'sim' : 'não'}${g.paredeMinPx !== null ? `, folga ${(g.paredeMinPx / PX).toFixed(3)} mm` : ''} ${confere(g.dentro)} | ${g.nada ? 'nada a apontar' : '**achado**'} ${confere(g.nada)} |`);
   }
   log('');

@@ -195,7 +195,15 @@ function medir(f, rotulo) {
     return { juntaEmY: t.juntouEm ?? null, entrada: p0.map((v) => +v.toFixed(2)), fim: p1.map((v) => +v.toFixed(2)), comprimento: +comp.toFixed(2), corda: +L.toFixed(2), desvioMax: +desvio.toFixed(2), direcao: d.map((v) => v / (L || 1)) };
   });
   // lado de cada canal: mesial (x < 0 no 36) ou distal
-  canais.forEach((c) => { c.lado = c.entrada[0] < 0 ? 'mesial' : 'distal'; });
+  // lado de cada canal (mesial: x < 0 no 36) pela posição 2 mm abaixo do assoalho (logo abaixo dele as
+  // entradas podem estar unidas por um istmo); a direção (divergência) também é medida a partir dali
+  trilhas.forEach((t, k) => {
+    const p2 = t.pts.find((p) => p[1] <= assoalho - 2) || t.pts[0]; const p1 = t.pts[t.pts.length - 1];
+    canais[k].lado = p2[0] < 0 ? 'mesial' : 'distal';
+    canais[k].a2mm = p2.map((v) => +v.toFixed(2));
+    const d = [p1[0] - p2[0], p1[1] - p2[1], p1[2] - p2[2]]; const L = Math.hypot(...d) || 1;
+    canais[k].direcao = d.map((v) => v / L);
+  });
   const ang = (a, b) => (Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1]) / (Math.hypot(a[0], a[1]) * Math.hypot(b[0], b[1])))) * 180) / Math.PI;
   const media = (l) => { const s = [0, 0, 0]; l.forEach((c) => c.direcao.forEach((v, k) => { s[k] += v; })); return s; };
   const M_ = canais.filter((c) => c.lado === 'mesial'); const D_ = canais.filter((c) => c.lado === 'distal');
@@ -218,8 +226,11 @@ const mR = medir(polpaReal, `${ID} (real, alinhado)`);
 // ------------------------------------------------------------------ a polpa real dentro do NOSSO dente
 const PEw = []; for (let i = 0; i < PE.length / 3; i += 2) PEw.push(aplicar(T, [PE[3 * i], PE[3 * i + 1], PE[3 * i + 2]]));
 const terco = (y) => (y > mR.assoalho ? 'camara' : y > mR.assoalho - (mR.assoalho - mR.fundo) / 3 ? 'cervical' : y > mR.assoalho - (2 * (mR.assoalho - mR.fundo)) / 3 ? 'medio' : 'apical');
-const fora = { camara: [0, 0, 0], cervical: [0, 0, 0], medio: [0, 0, 0], apical: [0, 0, 0] };
-PEw.forEach((p) => { const d = dente36(...p); const t = terco(p[1]); fora[t][2]++; if (d > 0) fora[t][0]++; else if (d > -0.3) fora[t][1]++; });
+const fora = { camara: [0, 0, 0], cervical: [0, 0, 0], medio: [0, 0, 0], apical: [0, 0, 0], 'apical-mesial': [0, 0, 0], 'apical-distal': [0, 0, 0] };
+PEw.forEach((p) => {
+  const d = dente36(...p); const ts = [terco(p[1])]; if (ts[0] === 'apical') ts.push(p[0] < 0 ? 'apical-mesial' : 'apical-distal');
+  ts.forEach((t) => { fora[t][2]++; if (d > 0) fora[t][0]++; else if (d > -0.3) fora[t][1]++; });
+});
 const dentro36 = Object.fromEntries(Object.entries(fora).map(([k, [f, r, n]]) => [k, { foraDoDente: +((100 * f) / Math.max(1, n)).toFixed(1), paredeMenorQue03: +((100 * r) / Math.max(1, n)).toFixed(1), pontos: n }]));
 console.log('polpa real dentro do nosso 36 (% dos pontos da superfície):', JSON.stringify(dentro36));
 // o 36 inteiro (para a tabela): coroa e raízes do modelo

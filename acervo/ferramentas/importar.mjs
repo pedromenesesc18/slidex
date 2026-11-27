@@ -362,14 +362,58 @@ const meio = [0, 1, 2].map((c) => (CX.min[c] + CX.max[c]) / 2);
 todas.forEach((p) => { const P = p.posicoes; for (let v = 0; v < P.length; v += 3) for (let c = 0; c < 3; c++) P[v + c] = (P[v + c] - meio[c]) * ESCALA_ALVO; });
 CX = caixaDe(todas);
 const DIM = [0, 1, 2].map((c) => CX.max[c] - CX.min[c]);
-log(`escala ×${(ESCALA * ESCALA_ALVO).toPrecision(4)} → caixa ${DIM.map((v) => v.toFixed(2)).join(' × ')} mm (x × y × z; y = eixo longo)`);
+log(`escala ×${(ESCALA * ESCALA_ALVO).toPrecision(4)} → caixa ${DIM.map((v) => v.toFixed(2)).join(' × ')} mm (x × y × z${opt('orientar', 'pca') === 'pca' ? '; y = eixo longo' : ''})`);
 
 // =====================================================================================
 // --direto: cenário, malha limpa como está (sem campo)
 // =====================================================================================
-if (flag('direto')) {
-  console.error('--direto (malha de cenário sem campo) ainda não está implementado neste importador: use o caminho padrão (campo) ou importe a malha à mão.');
-  process.exit(2);
+if (flag('direto')) await direto();
+
+// --direto: grava a malha limpa (normais suaves com vinco acima de --vinco graus) e sai
+async function direto() {
+  const VINCO = Math.cos((Number(opt('vinco', 35)) * Math.PI) / 180);
+  globalThis.window = globalThis; globalThis.performance = globalThis.performance || { now: () => Date.now() };
+  const carregar = (rel) => vm.runInThisContext(readFileSync(path.join(ACERVO, rel), 'utf8'), { filename: rel });
+  carregar('nucleo/nucleo.js');
+  const RUNTIME = readFileSync(path.join(ACERVO, 'externos/externo.js'), 'utf8');
+  const N = globalThis.SlidexAcervo.nucleo;
+  const malhas = LIMPAS.map((p) => {
+    const P = p.posicoes; const I = p.indices; const nt = I.length / 3;
+    const fn = new Float64Array(nt * 3); const fu = new Float64Array(nt * 3);
+    for (let t = 0; t < nt; t++) {
+      const a = 3 * I[3 * t]; const b = 3 * I[3 * t + 1]; const c = 3 * I[3 * t + 2];
+      const n = cross([P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]], [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]]);
+      const l = Math.hypot(...n) || 1; for (let k = 0; k < 3; k++) { fn[3 * t + k] = n[k]; fu[3 * t + k] = n[k] / l; }
+    }
+    const inc = Array.from({ length: P.length / 3 }, () => []);
+    for (let t = 0; t < nt; t++) for (let k = 0; k < 3; k++) inc[I[3 * t + k]].push(t);
+    const pos = []; const nor = []; const idx = []; const mapa = new Map();
+    for (let t = 0; t < nt; t++) for (let k = 0; k < 3; k++) {
+      const v = I[3 * t + k]; const s = [0, 0, 0];
+      inc[v].forEach((u) => { if (fu[3 * t] * fu[3 * u] + fu[3 * t + 1] * fu[3 * u + 1] + fu[3 * t + 2] * fu[3 * u + 2] >= VINCO) for (let c = 0; c < 3; c++) s[c] += fn[3 * u + c]; });
+      const l = Math.hypot(...s) || 1; const n = s.map((x) => x / l);
+      const key = `${v}|${n.map((x) => Math.round(x * 500)).join(',')}`;
+      let id = mapa.get(key);
+      if (id === undefined) { id = pos.length / 3; pos.push(P[3 * v], P[3 * v + 1], P[3 * v + 2]); nor.push(...n); mapa.set(key, id); }
+      idx.push(id);
+    }
+    const nv = pos.length / 3;
+    return { campo: 0, posicoes: Float32Array.from(pos), normais: Float32Array.from(nor), indices: nv > 65535 ? Uint32Array.from(idx) : Uint16Array.from(idx) };
+  });
+  const pac = N.cache.pacoteDeMalhas({ malhas, grade: [0, 0, 0], passo: 0, avaliacoes: 0, ms: 0 });
+  const b64 = Buffer.from(N.cache.envelopar(zlib.deflateRawSync(pac, { level: 9 }), true, pac.length)).toString('base64');
+  const hoje = opt('data', new Date().toISOString().slice(0, 10));
+  const cfg = { id: ID, nome: opt('nome', ID), partes: PARTES.map((p) => ({ nome: p.nome, material: p.material })), medidas: { caixa: { x: +DIM[0].toFixed(2), y: +DIM[1].toFixed(2), z: +DIM[2].toFixed(2) }, origem: 'do próprio arquivo' }, fonte: opt('fonte', ''), licenca: opt('licenca', ''), credito: opt('autor', '') };
+  const modulo = `/* Slidex · acervo 3D · ${ID} — item EXTERNO de CENÁRIO (malha direta, sem campo; licença própria: veja LICENCA.md)
+   Gerado por acervo/ferramentas/importar.mjs --direto em ${hoje} a partir de ${path.basename(arquivo)}. Não edite: rode o importador de novo. */
+${RUNTIME}
+(function (r) { r.SlidexAcervo.externo.registrarMalha(${JSON.stringify(cfg)}, '${b64}'); })(typeof window !== 'undefined' ? window : globalThis);
+`;
+  writeFileSync(path.join(SAIDA, `${ID}.js`), modulo);
+  writeFileSync(path.join(SAIDA, 'LICENCA.md'), `# ${ID} — licença e origem (cenário)\n\n| | |\n|---|---|\n| Nome | ${cfg.nome} |\n| Fonte | ${cfg.fonte || '—'} |\n| Autor / crédito | ${cfg.credito || '—'} |\n| Licença | ${cfg.licenca || '—'} |\n| Arquivo de origem | \`${path.basename(arquivo)}\` |\n| Data | ${hoje} |\n\n## O que foi alterado\n\n- malha limpa (solda, degenerados, componentes soltos), em mm, centralizada e orientada (PCA)\n- normais suaves com vinco acima de ${opt('vinco', 35)}°; materiais, texturas e cores do arquivo descartados (materiais do acervo)\n- malha direta (sem campo): sem corte, sem camadas — só para cenário\n`);
+  writeFileSync(path.join(SAIDA, 'catalogo.entrada.json'), `${JSON.stringify({ id: ID, nome: cfg.nome, categoria: 'cenario', nivel: 'externo', origem: 'externo', arquivo: path.relative(ACERVO, path.join(SAIDA, `${ID}.js`)).split(path.sep).join('/'), depende: [], ficha: null, previa: path.relative(ACERVO, path.join(SAIDA, 'previa.png')).split(path.sep).join('/'), poses: ['inteiro'], recursos: ['malha direta (cenário), sem campo'], fonte: cfg.fonte, licenca: cfg.licenca, credito: cfg.credito }, null, 1)}\n`);
+  log(`--direto: ${malhas.reduce((a, m) => a + m.indices.length / 3, 0)} triângulos → ${path.relative(process.cwd(), path.join(SAIDA, `${ID}.js`))} (${(modulo.length / 1e6).toFixed(2)} MB)`);
+  process.exit(0);
 }
 
 // =====================================================================================

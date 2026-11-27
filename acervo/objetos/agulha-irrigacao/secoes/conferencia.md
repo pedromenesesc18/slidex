@@ -6,7 +6,7 @@ Gerado por `node acervo/objetos/agulha-irrigacao/conferir.mjs` em 2026-11-27 (pr
 
 - Campos: `grupo` OK · `partes` OK · `poses` OK · `pose` OK · `atualizar` OK · `materiais` OK · `ancoras` OK · `medidas` OK · `info` OK · `dispose` OK · `enquadramento` OK · `seguir` OK
 - Poses (instantânea, animada e enquadramento): `inteiro` OK · `ponta` OK · `irrigando` OK
-- Malha ultra: 406.912 triângulos (373 ms); padrão: 175.308.
+- Malha ultra: 406.912 triângulos (239 ms); padrão: 175.308.
 
 ## Medidas e origem
 
@@ -20,7 +20,7 @@ Gerado por `node acervo/objetos/agulha-irrigacao/conferir.mjs` em 2026-11-27 (pr
 | ponta | fechada, com janela lateral de 1 mm × 0.188 mm | forma desenhada | OK |
 | canhao | Luer, 4 aletas, rosca de trava | forma desenhada | OK |
 | seringa | desenhada (cilindro Ø 12,6 × 38 mm, sem graduação) | forma desenhada | OK |
-| aquem | 3.000 | escolha de desenho: o valor que cabe no canal NÃO preparado do modelo (conferir.mjs); o X da aula é do autor | OK |
+| aquem | 2.500 | escolha de desenho: o valor que cabe no canal NÃO preparado do modelo (conferir.mjs); o X da aula é do autor | OK |
 
 ## A malha contra a tabela da norma
 
@@ -44,7 +44,7 @@ Distância X da ponta da agulha ao CT em que ela **não prende** no canal não p
 | 30 G | 2.5 mm | 2.5 mm | 0.5 mm | 2.5 mm |
 | 27 G | 4.5 mm | 4.5 mm | 2 mm | 4.5 mm |
 
-**Escolha para as prévias e o deck: 30 G a 2.5 mm do CT** (o menor X da tabela que serve nos três canais). Preset: aquém = 3 mm **FALHA**. No canal preparado a agulha vai mais fundo: o X da aula é do autor.
+**Escolha para as prévias e o deck: 30 G a 2.5 mm do CT** (o menor X da tabela que serve nos três canais). Preset: aquém = 2.5 mm OK. No canal preparado a agulha vai mais fundo: o X da aula é do autor.
 
 Malha da escolha (ultra): todos os vértices visíveis abaixo de y = 9 mm (acima da face oclusal não há dente); a agulha não pode prender: folga ≥ 0,05 mm da parede (receita 2 do encaixe).
 
@@ -84,14 +84,14 @@ Cortes do envelope da peça e do canal (polpa do campo) com `scripts/geometria.p
 |---|---|---|---|
 | MV | ponta | sim, folga 0.062 mm OK | nada a apontar OK |
 | MV | meio | sim, folga 0.164 mm OK | nada a apontar OK |
-| MV | longitudinal (abaixo da entrada) | não, folga 0.063 mm **FALHA** | nada a apontar OK |
+| MV | longitudinal (abaixo da entrada) | sim, folga 0.063 mm OK | nada a apontar OK |
 | ML | ponta | sim, folga 0.062 mm OK | nada a apontar OK |
 | ML | meio | sim, folga 0.165 mm OK | nada a apontar OK |
-| ML | longitudinal (abaixo da entrada) | não, folga 0.064 mm **FALHA** | nada a apontar OK |
+| ML | longitudinal (abaixo da entrada) | sim, folga 0.064 mm OK | nada a apontar OK |
 | D | ponta | sim, folga 0.128 mm OK | nada a apontar OK |
 | D | meio | sim, folga 0.257 mm OK | nada a apontar OK |
 | D | longitudinal (abaixo da entrada) | sim, folga 0.124 mm OK | nada a apontar OK |
 
 Cortes para olhar: `secoes/canal-36-<canal>-ponta.png`, `-meio.png`, `-longitudinal.png` (peça em bege, polpa em vermelho, dentina em creme); contornos em `secoes/canal-36.json`.
 
-**3 falha(s).**
+Todas as conferências passaram.
