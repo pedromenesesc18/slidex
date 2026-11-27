@@ -4,6 +4,24 @@ Caminhos relativos à raiz do plugin. As APIs completas estão nos cabeçalhos d
 
 ## 0. Sempre
 
+**Antes de tudo: referências reais.** Pesquise (WebSearch/WebFetch, catálogos de fabricantes, bancos de imagem científicos, a foto que o autor mandar) e guarde as imagens no scratchpad em `referencias/<id>/` (nunca no repositório). Escreva `objetos/<id>/referencias.md`:
+
+```markdown
+# Referências reais · <id>
+| # | Fonte (URL) | O que mostra | Medidas que dá |
+|---|---|---|---|
+| 1 | … | vista lateral inteira, fabricante A | comprimento total, Ø do cabo |
+| 2 | … | macro da ponta ativa, fabricante B | ângulo da dobra |
+| 3 | … | foto do instrumento do autor (só no scratchpad) | proporções, escala pelo Ø do cabo |
+
+## O que a referência mudou no modelo
+- …
+## Comparação lado a lado
+- <scratchpad>/referencias/<id>/lado-a-lado.png — o que ainda diverge e por quê
+```
+Medir numa foto: use uma medida conhecida da própria peça como régua (Ø do cabo, comprimento de norma) e registre na ficha como "medida da foto, escala por …".
+
+
 ```bash
 node acervo/ferramentas/novo-objeto.mjs <id> --familia instrumentos|isolamento|arcada|nenhuma --nome "…"
 #   → objetos/<id>/: <id>.js (API comum + TODOs; família instrumentos já traz seguir()), ficha.md,

@@ -2,6 +2,13 @@
 
 Use como lista de verificação antes de declarar `piloto`, e ao revisar um objeto existente.
 
+## 0. Referências reais
+
+- [ ] `objetos/<id>/referencias.md` existe, com ≥ 3 referências reais (fonte/URL, o que cada uma mostra, medidas que dá) pesquisadas **antes** de modelar: fotos de fabricantes diferentes e ângulos diferentes (macro da parte ativa), catálogo técnico, foto do autor quando houver; para anatomia, corte/radiografia/micro-CT publicados.
+- [ ] A seção "o que a referência mudou no modelo" diz o que foi ajustado por causa dela.
+- [ ] Há uma imagem lado a lado referência × prévia (mesma orientação e escala) e o que divergia foi corrigido ou listado para o autor.
+- [ ] Nenhuma foto de terceiro dentro do repositório (só no scratchpad); no repositório ficam links e medidas.
+
 ## 1. Forma e anatomia
 
 - [ ] Cada medida está na ficha como **de tabela** (com fonte citável: norma ISO, livro, artigo, catálogo de fabricante) ou **forma desenhada** (declarada, com "para o autor conferir"). Nenhum número sem origem.
@@ -60,6 +67,7 @@ Use como lista de verificação antes de declarar `piloto`, e ao revisar um obje
 
 ## 7. Recuse (ou devolva como pergunta)
 
+- Objeto modelado "de memória", sem referência real pesquisada → não está pronto; volte ao passo de referências.
 - Medida essencial sem fonte → não faça; diga o que falta.
 - Malha externa que não chega ao padrão (dado pobre, ruído que a limpeza não resolve) → fica no levantamento com o motivo.
 - "Deixar o canal mais largo para a lima caber" sem o autor pedir → não; mostre o tamanho que cabe e pergunte.

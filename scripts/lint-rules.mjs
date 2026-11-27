@@ -496,8 +496,8 @@ export function lintDeck() {
 
   // Equilíbrio entre TELA e PONTE. Cada troca de slide é de um de dois tipos:
   //   ponte — algo continua: um elemento voa de um slide para o outro (data-morph / data-morph-from)
-  //           ou o mundo 3D segue atrás dos dois (data-world nos dois: voo de câmera, objeto que
-  //           persiste ou pousa numa data-world-ancora);
+  //           ou o mundo 3D segue atrás dos dois (data-world nos dois, sem data-transition no segundo:
+  //           voo de câmera, objeto que persiste ou pousa numa data-world-ancora);
   //   tela  — a tela inteira troca (data-transition: fade, slide, portal, zoom…).
   // Ponte demais cansa e perde o efeito (vira um único plano-sequência sem capítulos); tela demais
   // desperdiça a continuidade que explica. A meta é alternar com intenção: ponte onde a ideia
@@ -508,7 +508,8 @@ export function lintDeck() {
       const a = originals[k - 1], b = originals[k];
       const ka = new Set(keysOf(a, '[data-morph]', 'data-morph'));
       const morph = keysOf(b, '[data-morph]', 'data-morph').some((x) => ka.has(x)) || b.querySelector('[data-morph-from]');
-      const world = a.hasAttribute('data-world') && b.hasAttribute('data-world');
+      // mundo nos dois slides = voo contínuo, a menos que o slide declare uma troca de tela (a cena corta)
+      const world = a.hasAttribute('data-world') && b.hasAttribute('data-world') && !b.hasAttribute('data-transition');
       kinds.push(morph || world ? 'ponte' : 'tela');
     }
     const n = kinds.length;

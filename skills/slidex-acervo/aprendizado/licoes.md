@@ -63,3 +63,15 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - estado: promovida
 - vezes: 1
 - nota: 2026-11-27: → slidex-acervo/references/pensamento.md §6 (falta virar checagem)
+
+### L-2026-11-27-07 · Referências reais do produto antes de criar
+- tipo: autor
+- skill: acervo
+- quando: 2026-11-27
+- tags: referencia
+- palavras: sempre antes de criar, pesquise referências reais do produto
+- evidência: sonda exploradora feita de memória com pontas iguais; a foto do instrumento do autor mostrou cajado + angulada (2026-11-27)
+- regra: Pesquisar fotos/catálogos reais (vários fabricantes e ângulos, macro da ponta, foto do autor; anatomia publicada) antes de modelar; referencias.md com ≥ 3 e comparação lado a lado no fim
+- checagem: a fazer: conferência que reprova sem referencias.md
+- estado: ativa
+- vezes: 1

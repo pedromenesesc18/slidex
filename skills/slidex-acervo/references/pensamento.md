@@ -41,19 +41,23 @@ Liste os verbos que a aula vai pedir: **girar, cortar, abrir, explodir em partes
 
 ## 4. A ordem de construção
 
-1. **Medidas e referência** (fontes na ficha; tabela × desenho).
-2. **Forma externa** no nível padrão, olhando prévias de 3 ângulos a cada mudança.
-3. **Estrutura interna** derivada da externa; conferir cortes com `geometria.py` (eixo, paredes).
-4. **Materiais** da biblioteca (família) e **luz de estúdio**; comparar com um vizinho de família.
-5. **Comportamento**: poses, `atualizar(dt)`, parâmetros animáveis, âncoras, enquadramento.
-6. **Ultra**: passo fino, malha pré-gerada, detalhe nítido onde a câmera vai chegar perto.
-7. **Conferência** completa e **deck de teste** com quadros.
+1. **Referências reais** (antes de qualquer forma): fotos do produto de vários fabricantes e ângulos, macro da parte ativa, catálogos com medidas, a foto do instrumento do autor; para anatomia, cortes, radiografias e micro-CT publicados. Olhe de verdade: proporção, dobras, transições, acabamento, cor, o que é liso e o que é serrilhado. Registre em `referencias.md`.
+2. **Medidas** (fontes na ficha; tabela × desenho) — muitas saem das próprias referências (catálogo, embalagem, foto com escala conhecida).
+3. **Forma externa** no nível padrão, olhando prévias de 3 ângulos a cada mudança.
+4. **Estrutura interna** derivada da externa; conferir cortes com `geometria.py` (eixo, paredes).
+5. **Materiais** da biblioteca (família) e **luz de estúdio**; comparar com um vizinho de família.
+6. **Comportamento**: poses, `atualizar(dt)`, parâmetros animáveis, âncoras, enquadramento.
+7. **Ultra**: passo fino, malha pré-gerada, detalhe nítido onde a câmera vai chegar perto.
+8. **Comparação com o real**: lado a lado referência × prévia, mesma orientação; corrija o que divergir.
+9. **Conferência** completa e **deck de teste** com quadros.
 
 ## 5. Pensar como o autor vai reprovar
 
 O professor olha e reprova em segundos o que é implausível: canal fora do eixo, coroa achatada, raízes retas e iguais, lima girando no sentido errado, grampo com o arco no lado mesial, lima que "cabe" num canal onde não caberia, instrumento com proporção de brinquedo. Antes de entregar, procure esses defeitos de propósito — com números e com os olhos — e escreva na ficha o que ainda depende do julgamento dele.
 
 ## 6. Lições que já custaram caro
+
+- **Memória não é referência**: a sonda exploradora saiu com as duas pontas iguais, feitas "de cabeça"; a foto do instrumento real do autor mostrou pontas diferentes (cajado + angulada). Pesquise e olhe o produto real antes de modelar.
 
 - **Sinais e sentidos**: a reciprocação estava invertida (curso maior no sentido errado) até um teste medir o sinal de Δrotação. Todo "sentido" (corte, hélice, mesial/distal, vestibular/lingual) tem teste.
 - **Espelhar não é inverter índices**: gere a malha do campo espelhado; normais e triângulos saem certos. E os objetos que encostam no dente espelhado (grampo, lençol) precisam saber o lado.
