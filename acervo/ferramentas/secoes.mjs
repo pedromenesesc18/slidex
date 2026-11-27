@@ -6,9 +6,12 @@
 //   node acervo/ferramentas/secoes.mjs dente-36 --variante acesso [--saida acervo/objetos/dente-36/secoes/acesso]
 //     (o campo do dente COM a cavidade de acesso: os mesmos cortes + VL pelas entradas e
 //      transversais na altura da cavidade)
+//   node acervo/ferramentas/secoes.mjs dente-46 …   (qualquer dente do gerador de dente: dente-36, dente-46…)
 //
-// Cortes do dente-36: o longitudinal do objeto (MD, pelos canais MV e D), MD central, um
-// vestibulolingual por raiz (MV e ML na mesial, D na distal) e transversais em várias alturas.
+// Cortes de um dente (dente-36, dente-46…): o longitudinal do objeto (MD, pelos canais do plano
+// longitudinal da espécie: MV e D no 36/46), MD central, um vestibulolingual por raiz (MV e ML na
+// mesial, D na distal) e transversais em várias alturas. O objeto é carregado com as dependências do
+// catálogo (o gerador de dente e, no 46, a espécie 36).
 // --px = pixels por mm no SVG/PNG (40: parede de 1 mm = 40 px no geometria.py).
 // Saída: <saida>/<corte>.png, <saida>/contornos.json ({ corte: { dente, polpa, raizM, …: "M…Z" } })
 // e <saida>/cortes.json (planos e escala), além do relatório no terminal.
@@ -29,11 +32,19 @@ mkdirSync(saida, { recursive: true });
 
 globalThis.performance = globalThis.performance || { now: () => Date.now() };
 vm.runInThisContext(readFileSync(path.join(ACERVO, 'nucleo/nucleo.js'), 'utf8'));
-vm.runInThisContext(readFileSync(path.join(ACERVO, 'objetos', nome, `${nome}.js`), 'utf8'));
+{
+  // o objeto e as dependências dele (catálogo: ids ou arquivos .js), na ordem
+  const cat = JSON.parse(readFileSync(path.join(ACERVO, 'catalogo.json'), 'utf8'));
+  const item = (x) => cat.objetos.find((o) => o.id === x) || { id: x, arquivo: `objetos/${x}/${x}.js` };
+  const arqs = []; const visto = new Set();
+  const visitar = (x) => { if (visto.has(x)) return; visto.add(x); if (/\.m?js$/.test(x)) { arqs.push(x); return; } (item(x).depende || []).forEach(visitar); arqs.push(item(x).arquivo); };
+  visitar(nome);
+  arqs.forEach((f) => vm.runInThisContext(readFileSync(path.join(ACERVO, f), 'utf8'), { filename: f }));
+}
 const N = globalThis.SlidexAcervo.nucleo;
 const O = globalThis.SlidexAcervo.objetos[nome];
 if (!O || !O.campo) { console.error(`${nome}: objeto sem campo()`); process.exit(1); }
-O.definirLado && O.definirLado('36');
+O.definirLado && O.definirLado(O.lado || '36');
 const CAMPO = variante === 'acesso' ? O.campoAcesso : O.campo;
 if (!CAMPO) { console.error(`${nome}: sem a variante "${variante}"`); process.exit(1); }
 
@@ -55,22 +66,23 @@ function png(arquivo, w, h, rgb) {
 // ------------------------------------------------------------ cortes
 const out = new Float64Array(O.NCAMPOS || 6);
 const cortes = [];
-if (nome === 'dente-36') {
+if (O.dente) {
   const plL = O.planoLongitudinal();
   const I = O.internos;
+  const L = I.LADO;   // x = L·m (36: −1, mesial em −x; 46: +1)
   const yMid = -8;
   cortes.push({ id: 'longitudinal', titulo: 'Longitudinal MD pelos canais MV e D (o corte do objeto)', pl: plL, ret: [-7.5, 7.5, -12.5, 12.5] });
   cortes.push({ id: 'md-central', titulo: 'MD central (z = 0): passa ENTRE MV e ML', pl: N.plano([0, -3, 0], [0, 0, 1], [0, 1, 0]), ret: [-7.5, 7.5, -12.5, 12.5] });
   // vestibulolingual pela raiz mesial (plano x = centro da raiz no terço médio) e pela distal
-  const xM = -I.RAIZ.M.cm(yMid); const xD = -I.RAIZ.D.cm(yMid);
+  const xM = L * I.RAIZ.M.cm(yMid); const xD = L * I.RAIZ.D.cm(yMid);
   cortes.push({ id: 'vl-mesial', titulo: 'VL pela raiz mesial (canais MV e ML)', pl: N.plano([xM, -3, 0], [1, 0, 0], [0, 1, 0]), ret: [-7.5, 7.5, -12.5, 12.5] });
   cortes.push({ id: 'vl-distal', titulo: 'VL pela raiz distal (canal D)', pl: N.plano([xD, -3, 0], [1, 0, 0], [0, 1, 0]), ret: [-7.5, 7.5, -12.5, 12.5] });
   if (variante === 'acesso') {
     // pelas entradas dos canais (elipses das entradas, tiradas da polpa)
     const orif = O.orificios();
     const mM = (orif.find((o) => o.id === 'MV').m + orif.find((o) => o.id === 'ML').m) / 2; const mD = orif.find((o) => o.id === 'D').m;
-    cortes.push({ id: 'vl-entradas-mesiais', titulo: 'VL pelas entradas MV e ML', pl: N.plano([-mM, -3, 0], [1, 0, 0], [0, 1, 0]), ret: [-7.5, 7.5, -12.5, 12.5] });
-    cortes.push({ id: 'vl-entrada-distal', titulo: 'VL pela entrada D', pl: N.plano([-mD, -3, 0], [1, 0, 0], [0, 1, 0]), ret: [-7.5, 7.5, -12.5, 12.5] });
+    cortes.push({ id: 'vl-entradas-mesiais', titulo: 'VL pelas entradas MV e ML', pl: N.plano([L * mM, -3, 0], [1, 0, 0], [0, 1, 0]), ret: [-7.5, 7.5, -12.5, 12.5] });
+    cortes.push({ id: 'vl-entrada-distal', titulo: 'VL pela entrada D', pl: N.plano([L * mD, -3, 0], [1, 0, 0], [0, 1, 0]), ret: [-7.5, 7.5, -12.5, 12.5] });
   }
   [...(variante === 'acesso' ? [7.0, 6.0, 4.0, 1.0] : []), 5.5, 2.0, 0.0, -2.0, O.PLANO_TRANSVERSAL_Y, -8, -10.5, -12.5].forEach((y) => {
     cortes.push({ id: `trans${String(y).replace('.', ',')}`, titulo: `Transversal y = ${y} mm`, pl: N.plano([0, y, 0], [0, 1, 0], [0, 0, -1]), ret: [-7, 7, -7, 7] });

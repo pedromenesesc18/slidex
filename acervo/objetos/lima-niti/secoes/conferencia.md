@@ -50,32 +50,32 @@ Malha da lima escolhida (15/.04, ultra): todos os vértices da parte ativa, da h
 | MV | 13.96 / 12.96 mm | 0 × 2.1 rad | 0/14276 OK | — (fora do dente) | — (ponta acima da entrada) |
 | MV | 13.96 / 12.96 mm | 0.25 × 0 rad | 0/59054 OK | — (fora do dente) | — (ponta acima da entrada) |
 | MV | 13.96 / 12.96 mm | 0.25 × 2.1 rad | 0/59053 OK | — (fora do dente) | — (ponta acima da entrada) |
-| MV | 13.96 / 12.96 mm | 0.5 × 0 rad | 0/89222 OK | 0.226 mm | 9193/9193 OK |
-| MV | 13.96 / 12.96 mm | 0.5 × 2.1 rad | 0/89221 OK | 0.226 mm | 9193/9193 OK |
-| MV | 13.96 / 12.96 mm | 0.75 × 0 rad | 0/110470 OK | 0.152 mm | 6107/6107 OK |
-| MV | 13.96 / 12.96 mm | 0.75 × 2.1 rad | 0/110471 OK | 0.152 mm | 6111/6111 OK |
-| MV | 13.96 / 12.96 mm | 1 × 0 rad | 0/111715 OK | 0.040 mm | 4576/4576 OK |
-| MV | 13.96 / 12.96 mm | 1 × 2.1 rad | 0/111715 OK | 0.041 mm | 4578/4578 OK |
+| MV | 13.96 / 12.96 mm | 0.5 × 0 rad | 0/89222 OK | 0.226 mm | 13906/13906 OK |
+| MV | 13.96 / 12.96 mm | 0.5 × 2.1 rad | 0/89221 OK | 0.226 mm | 13906/13906 OK |
+| MV | 13.96 / 12.96 mm | 0.75 × 0 rad | 0/110470 OK | 0.152 mm | 13906/13906 OK |
+| MV | 13.96 / 12.96 mm | 0.75 × 2.1 rad | 0/110471 OK | 0.152 mm | 13906/13906 OK |
+| MV | 13.96 / 12.96 mm | 1 × 0 rad | 0/111715 OK | 0.040 mm | 13906/13906 OK |
+| MV | 13.96 / 12.96 mm | 1 × 2.1 rad | 0/111715 OK | 0.041 mm | 13906/13906 OK |
 | ML | 14.10 / 13.10 mm | 0 × 0 rad | 0/12782 OK | — (fora do dente) | — (ponta acima da entrada) |
 | ML | 14.10 / 13.10 mm | 0 × 2.1 rad | 0/12782 OK | — (fora do dente) | — (ponta acima da entrada) |
 | ML | 14.10 / 13.10 mm | 0.25 × 0 rad | 0/58375 OK | — (fora do dente) | — (ponta acima da entrada) |
 | ML | 14.10 / 13.10 mm | 0.25 × 2.1 rad | 0/58375 OK | — (fora do dente) | — (ponta acima da entrada) |
-| ML | 14.10 / 13.10 mm | 0.5 × 0 rad | 0/88879 OK | 0.240 mm | 9265/9265 OK |
-| ML | 14.10 / 13.10 mm | 0.5 × 2.1 rad | 0/88879 OK | 0.240 mm | 9265/9265 OK |
-| ML | 14.10 / 13.10 mm | 0.75 × 0 rad | 0/110459 OK | 0.146 mm | 6110/6110 OK |
-| ML | 14.10 / 13.10 mm | 0.75 × 2.1 rad | 0/110459 OK | 0.146 mm | 6110/6110 OK |
-| ML | 14.10 / 13.10 mm | 1 × 0 rad | 0/111715 OK | 0.065 mm | 4577/4577 OK |
-| ML | 14.10 / 13.10 mm | 1 × 2.1 rad | 0/111715 OK | 0.065 mm | 4578/4578 OK |
+| ML | 14.10 / 13.10 mm | 0.5 × 0 rad | 0/88879 OK | 0.240 mm | 13906/13906 OK |
+| ML | 14.10 / 13.10 mm | 0.5 × 2.1 rad | 0/88879 OK | 0.240 mm | 13906/13906 OK |
+| ML | 14.10 / 13.10 mm | 0.75 × 0 rad | 0/110459 OK | 0.146 mm | 13906/13906 OK |
+| ML | 14.10 / 13.10 mm | 0.75 × 2.1 rad | 0/110459 OK | 0.146 mm | 13906/13906 OK |
+| ML | 14.10 / 13.10 mm | 1 × 0 rad | 0/111715 OK | 0.065 mm | 13906/13906 OK |
+| ML | 14.10 / 13.10 mm | 1 × 2.1 rad | 0/111715 OK | 0.065 mm | 13906/13906 OK |
 | D | 12.75 / 11.75 mm | 0 × 0 rad | 0/13214 OK | — (fora do dente) | — (ponta acima da entrada) |
 | D | 12.75 / 11.75 mm | 0 × 2.1 rad | 0/13215 OK | — (fora do dente) | — (ponta acima da entrada) |
 | D | 12.75 / 11.75 mm | 0.25 × 0 rad | 0/56411 OK | — (fora do dente) | — (ponta acima da entrada) |
 | D | 12.75 / 11.75 mm | 0.25 × 2.1 rad | 0/56411 OK | — (fora do dente) | — (ponta acima da entrada) |
-| D | 12.75 / 11.75 mm | 0.5 × 0 rad | 0/85853 OK | 0.324 mm | 9641/9641 OK |
-| D | 12.75 / 11.75 mm | 0.5 × 2.1 rad | 0/85852 OK | 0.324 mm | 9639/9639 OK |
-| D | 12.75 / 11.75 mm | 0.75 × 0 rad | 0/108212 OK | 0.277 mm | 6407/6407 OK |
-| D | 12.75 / 11.75 mm | 0.75 × 2.1 rad | 0/108210 OK | 0.277 mm | 6408/6408 OK |
-| D | 12.75 / 11.75 mm | 1 × 0 rad | 0/111419 OK | 0.110 mm | 4787/4787 OK |
-| D | 12.75 / 11.75 mm | 1 × 2.1 rad | 0/111417 OK | 0.110 mm | 4787/4787 OK |
+| D | 12.75 / 11.75 mm | 0.5 × 0 rad | 0/85853 OK | 0.324 mm | 13906/13906 OK |
+| D | 12.75 / 11.75 mm | 0.5 × 2.1 rad | 0/85852 OK | 0.324 mm | 13906/13906 OK |
+| D | 12.75 / 11.75 mm | 0.75 × 0 rad | 0/108212 OK | 0.277 mm | 13906/13906 OK |
+| D | 12.75 / 11.75 mm | 0.75 × 2.1 rad | 0/108210 OK | 0.277 mm | 13906/13906 OK |
+| D | 12.75 / 11.75 mm | 1 × 0 rad | 0/111419 OK | 0.110 mm | 13906/13906 OK |
+| D | 12.75 / 11.75 mm | 1 × 2.1 rad | 0/111417 OK | 0.110 mm | 13906/13906 OK |
 
 - **Fora do espaço livre**: vértice da lima em esmalte ou dentina (a lima atravessaria a parede). Tem de ser 0.
 - **Folga mínima**: dos vértices dentro do dente, a menor distância (campo da polpa) até a parede do canal. A ponta começa 9 mm acima da entrada (acima da face oclusal) e desce até o CT.

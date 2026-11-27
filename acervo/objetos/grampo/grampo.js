@@ -80,7 +80,8 @@
   function raioDoDente(opts, tipoDente) {
     const D = typeof opts.dente === 'string' ? (A.objetos || {})[opts.dente] : opts.dente;
     if (D && D.campo) {
-      if (D.definirLado) D.definirLado(opts.lado || '36');
+      const ladoD = String(opts.lado || D.lado || '36');   // o dente-46 (módulo próprio) já é o 46
+      if (D.definirLado) D.definirLado(ladoD);
       const nc = D.NCAMPOS || 6; const out = new Float64Array(nc);
       const f = (x, y, z) => { D.campo(x, y, z, out, 0); return out[0]; };
       const r = (fw, y) => {
@@ -93,7 +94,7 @@
       };
       let jac = null;
       const I = D.internos;
-      if (I && I.jac) { const lado = String(opts.lado || '36') === '46' ? 1 : -1; jac = (fw) => I.jac(lado * Math.sin(fw) * 4, Math.cos(fw) * 4); }
+      if (I && I.jac) { const lado = I.LADO !== undefined ? I.LADO : ladoD === '46' ? 1 : -1; jac = (fw) => I.jac(lado * Math.sin(fw) * 4, Math.cos(fw) * 4); }
       return { r, jac, campo: f, real: true };
     }
     const g = tipoDente === 'pre-molar' ? { a: 2.5, b: 3.5, ga: 0.95, gb: 0.5 } : { a: 4.5, b: 4.5, ga: 0.9, gb: 0.85 };

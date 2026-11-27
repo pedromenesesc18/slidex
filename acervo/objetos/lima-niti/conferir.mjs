@@ -16,7 +16,7 @@
 // Saída: relatório no terminal e <saida>/conferencia.md (código de saída 1 se algo reprovar).
 // O encaixe no 36 (camadas, regras, cortes, geometria.py) usa o módulo comum ferramentas/encaixe.mjs.
 import path from 'node:path';
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { carregarAcervo, relatorio, png, coletarVertices, pontos, conferirEncaixe, corte, caminhoSVG, geometriaChecar, envelopeAoLongo, planoLongitudinal } from '../../ferramentas/encaixe.mjs';
 
@@ -25,7 +25,9 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const saida = path.resolve(opt('saida', path.join(AQUI, 'secoes')));
 // três do engine + núcleo + família + limas + o dente-36 (pelo catálogo: arquivo e dependências)
-const { THREE, A } = await carregarAcervo(['materiais/instrumentos.js', 'objetos/lima-niti/lima-niti.js', 'objetos/lima-k/lima-k.js', 'dente-36']);
+// (o gerador de dente, objetos/dente/dente.js, vai antes se existir; carregarAcervo não repete arquivos)
+const GERADOR_DENTE = path.join(AQUI, '..', 'dente', 'dente.js');
+const { THREE, A } = await carregarAcervo(['materiais/instrumentos.js', 'objetos/lima-niti/lima-niti.js', 'objetos/lima-k/lima-k.js', ...(existsSync(GERADOR_DENTE) ? [GERADOR_DENTE] : []), 'dente-36']);
 
 const rel = relatorio(saida);
 const { log, confere } = rel;

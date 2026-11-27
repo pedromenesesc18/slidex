@@ -44,7 +44,8 @@ if (existsSync(path.join(ACERVO, 'materiais/materiais.js'))) carregar('materiais
 const catalogo = JSON.parse(readFileSync(path.join(ACERVO, 'catalogo.json'), 'utf8'));
 const item = (x) => catalogo.objetos.find((o) => o.id === x) || { id: x, arquivo: `objetos/${x}/${x}.js` };
 const ordem = []; const visto = new Set();
-const visitar = (x) => { if (visto.has(x)) return; visto.add(x); (item(x).depende || []).forEach(visitar); ordem.push(item(x)); };
+// (uma dependência pode ser um arquivo .js, como o gerador de dente objetos/dente/dente.js)
+const visitar = (x) => { if (visto.has(x)) return; visto.add(x); if (/\.m?js$/.test(x)) { ordem.push({ id: x, arquivo: x }); return; } (item(x).depende || []).forEach(visitar); ordem.push(item(x)); };
 visitar(id);
 [...new Set(ordem.map((o) => o.materiais).filter(Boolean))].forEach(carregar);
 ordem.forEach((o) => carregar(o.arquivo));
@@ -84,3 +85,6 @@ ${linhas.join('\n')}
   console.log(`${path.relative(process.cwd(), arquivo)}: ${linhas.length} entrada(s), ${(cru / 1e6).toFixed(2)} MB → ${(total / 1e6).toFixed(2)} MB (base64), objeto criado em ${ms} ms`);
   if (obj.dispose) obj.dispose();
 }
+// sai já: o núcleo deixa gravações adiadas (IndexedDB, que não há no Node) de malhas que a limpeza de
+// N.cache.memoria acima já tirou — rodando depois, elas derrubariam o processo com código ≠ 0
+process.exit(0);

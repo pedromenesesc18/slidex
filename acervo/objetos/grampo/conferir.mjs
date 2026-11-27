@@ -33,7 +33,7 @@ const tmp = path.join(os.tmpdir(), `slidex-three-${process.pid}.mjs`);
 writeFileSync(tmp, globalThis.SLIDEX_THREE_SRC);
 const THREE = await import(pathToFileURL(tmp).href);
 const carregar = (rel) => vm.runInThisContext(readFileSync(path.join(ACERVO, rel), 'utf8'), { filename: rel });
-['nucleo/nucleo.js', 'objetos/dente-36/dente-36.js', 'objetos/grampo/grampo.js', 'objetos/lencol/lencol.js', 'objetos/arco-young/arco-young.js'].forEach(carregar);
+['nucleo/nucleo.js', 'objetos/dente/dente.js', 'objetos/dente-36/dente-36.js', 'objetos/grampo/grampo.js', 'objetos/lencol/lencol.js', 'objetos/arco-young/arco-young.js'].forEach(carregar);
 const AC = globalThis.SlidexAcervo;
 const D = AC.objetos['dente-36'];
 D.definirLado('36');

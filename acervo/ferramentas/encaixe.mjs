@@ -20,7 +20,10 @@
 //   coletarVertices(raiz, { em, filtro, partes }) → Pontos   vértices das malhas VISÍVEIS de raiz
 //       em: Object3D do hospedeiro (coordenadas dele; sem `em`, as do mundo — atualize as
 //       matrizes antes: raiz.updateMatrixWorld(true)); partes: nomes de malha aceitos;
-//       filtro(q): q = { x, y, z, malha (nome), obj (Mesh), i, lx, ly, lz (posição na geometria) }.
+//       filtro(q): q = { x, y, z, malha (nome), obj (Mesh), i, lx, ly, lz }. lx, ly, lz = posição na
+//       PEÇA RETA: geometry.userData.reta se a malha se deforma (lima/cone seguindo um canal guardam
+//       ali a forma reta — convenção do acervo), senão o atributo position. Instrumentos: ponta em
+//       ly = 0, então "1 mm da ponta" = q.ly < 1.
 //   pontos(lista)                      → Pontos   de [[x, y, z], …] ou [{ p: [x, y, z], …dados }]
 //       (no filtro de uma regra, q.dados é o item original)
 //   conferirEncaixe({ pontos, camadas, regras }) → { ok, regras: [resultado] }
@@ -63,23 +66,31 @@
 //   const livre = (x, y, z) => { D.campoAcesso(x, y, z, o); if (o[0] > 0) return -Infinity; D.campo(x, y, z, o); return o[3]; };
 //
 // 1) CONE DE GUTA-PERCHA NO CANAL (até o CT, encostando na parede apical):
-//   const tr = A.nucleo.trilho(dente.canais.MV);                     // o mesmo trilho da lima
-//   cone.seguir(dente.canais.MV, { profundidade: 1 }); dente.modelo.add(cone.grupo); dente.modelo.updateMatrixWorld(true);
-//   const P = coletarVertices(cone.grupo, { em: dente.modelo });
+//   const info = cone.seguir(dente.canais.MV, { profundidade: 1 });   // seguir pelo trilho do núcleo
+//   const tr = cone.seguindo.trilho;                                   // (ou A.nucleo.trilho(dente.canais.MV))
+//   const hosp = new THREE.Group(); hosp.add(cone.grupo);              // = dente.modelo (coordenadas dos canais)
+//   const P = coletarVertices(cone.grupo, { em: hosp });
+//   const ponta = cone.ancoras.ponta.getWorldPosition(new THREE.Vector3()).toArray();
 //   conferirEncaixe({ pontos: P, camadas: { livre, polpa: (x, y, z) => (D.campo(x, y, z, o), o[3]) }, regras: [
-//     { nome: 'nada na dentina', tipo: 'dentro', camada: 'livre' },
-//     { nome: 'ponta na polpa', tipo: 'ponta', camada: 'polpa', pontos: (q) => q.ly < 1 },
-//     { nome: 'ponta no CT', tipo: 'medida', valor: () => tr.maisProximo(ponta).s - ct, entre: [-0.05, 0.05], unidade: 'mm' } ] });
-//   (cone "travado": folgaMin no terço apical pequena — use `folgaDe: (q) => q.ly < 3` e confira o número)
+//     { nome: 'nada em esmalte/dentina', tipo: 'dentro', camada: 'livre' },
+//     { nome: 'ponta (1 mm) na polpa', tipo: 'ponta', camada: 'polpa', pontos: (q) => q.ly >= 0 && q.ly < 1 },
+//     { nome: 'ponta no CT', tipo: 'medida', valor: () => tr.maisProximo(ponta).s - info.ct, entre: [-0.05, 0.05], unidade: 'mm' }] });
+//   (cone "travado" no terço apical: `folgaDe: (q) => q.ly < 3` e confira que a folgaMin é pequena)
 //
 // 2) AGULHA DE IRRIGAÇÃO ATÉ X mm DO CT (sem prender: folga em volta da agulha):
-//   { tipo: 'dentro', camada: 'livre', folga: 0.05 }                  // não encosta (≥ 0,05 mm)
-//   { tipo: 'medida', nome: 'ponta → CT', valor: () => ct - tr.maisProximo(pontaDaAgulha).s, entre: [X - 0.1, X + 0.1], unidade: 'mm' }
+//   agulha.seguir(canal, { ct: info.ct - X, … }) e as regras
+//   { nome: 'não prende', tipo: 'dentro', camada: 'livre', folga: 0.05 }          // ≥ 0,05 mm da parede
+//   { nome: 'ponta → CT', tipo: 'medida', valor: () => ct - tr.maisProximo(pontaDaAgulha).s, entre: [X - 0.1, X + 0.1], unidade: 'mm' }
 //
-// 3) GRAMPO NO DENTE (garras tocando o colo, sem penetrar):
-//   const dente = (x, y, z) => (D.campo(x, y, z, o, 0), o[0]);
-//   regras: [{ nome: 'nada entra no dente', tipo: 'fora', camada: 'dente', folga: -0.01 },
-//     ...['MV', 'DV', 'ML', 'DL'].map((k) => ({ nome: `ponta ${k} toca`, tipo: 'toca', camada: 'dente', entre: [-0.01, 0.05], pontos: (q) => perto(q, g.ancoras[`ponta${k}`]) }))]
+// 3) GRAMPO NO DENTE (garras tocando o colo, sem penetrar) — testado com o grampo do acervo:
+//   g.pose('assentado', { instantaneo: true }); const hosp = new THREE.Group(); hosp.add(g.grupo);
+//   const P = coletarVertices(g.grupo, { em: hosp });
+//   const perto = (nome, r = 1.2) => { const a = g.ancoras[nome].getWorldPosition(new THREE.Vector3());
+//     return (q) => (q.x - a.x) ** 2 + (q.y - a.y) ** 2 + (q.z - a.z) ** 2 < r * r; };
+//   conferirEncaixe({ pontos: P, camadas: { dente: (x, y, z) => (D.campo(x, y, z, o, 0), o[0]) }, regras: [
+//     { nome: 'nada entra no dente', tipo: 'fora', camada: 'dente', folga: -0.01 },
+//     ...['MV', 'DV', 'ML', 'DL'].map((k) => ({ nome: `ponta ${k} toca o colo`, tipo: 'toca', camada: 'dente', entre: [-0.01, 0.05], pontos: perto(`ponta${k}`) }))] });
+//   (dá 0,020 mm sem penetrar e 0,020–0,037 mm por ponta, como objetos/grampo/conferir.mjs)
 //
 // 4) OBTURAÇÃO PREENCHENDO O CANAL: o objeto é a obturação; 'dentro' da polpa com folga 0 e, ao
 //   contrário, amostre a polpa (pontos de uma grade no canal) com 'dentro' da obturação para medir
@@ -185,15 +196,19 @@ export function coletarVertices(raiz, { em = null, filtro = null, partes = null 
       const M = inv ? inv.clone().multiply(o.matrixWorld) : o.matrixWorld;
       const e = M.elements;
       const P = o.geometry.attributes.position;
+      // malha que se deforma (curvar, seguir um canal): a forma reta fica em geometry.userData.reta
+      // (convenção do acervo) e é ela que vai em lx, ly, lz — "a ponta" = ly perto de 0 na peça reta
+      const reta = o.geometry.userData && o.geometry.userData.reta && o.geometry.userData.reta.length === P.count * 3 ? o.geometry.userData.reta : null;
       const k = malhas.length; malhas.push(o); nomes.push(o.name);
       q.malha = o.name; q.obj = o;
       for (let i = 0; i < P.count; i++) {
-        const lx = P.getX(i); const ly = P.getY(i); const lz = P.getZ(i);
+        const vx = P.getX(i); const vy = P.getY(i); const vz = P.getZ(i);
         // o mesmo que Vector3.applyMatrix4 (com a divisão por w)
-        const w = 1 / (e[3] * lx + e[7] * ly + e[11] * lz + e[15]);
-        const x = (e[0] * lx + e[4] * ly + e[8] * lz + e[12]) * w;
-        const y = (e[1] * lx + e[5] * ly + e[9] * lz + e[13]) * w;
-        const z = (e[2] * lx + e[6] * ly + e[10] * lz + e[14]) * w;
+        const w = 1 / (e[3] * vx + e[7] * vy + e[11] * vz + e[15]);
+        const x = (e[0] * vx + e[4] * vy + e[8] * vz + e[12]) * w;
+        const y = (e[1] * vx + e[5] * vy + e[9] * vz + e[13]) * w;
+        const z = (e[2] * vx + e[6] * vy + e[10] * vz + e[14]) * w;
+        const lx = reta ? reta[3 * i] : vx; const ly = reta ? reta[3 * i + 1] : vy; const lz = reta ? reta[3 * i + 2] : vz;
         if (filtro) { q.x = x; q.y = y; q.z = z; q.i = i; q.lx = lx; q.ly = ly; q.lz = lz; if (!filtro(q)) continue; }
         xyz.push(x, y, z); local.push(lx, ly, lz); malha.push(k);
       }

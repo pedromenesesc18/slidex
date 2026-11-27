@@ -1,10 +1,10 @@
 # dente-36 · conferência do acesso coronário e das linhas centrais dos canais
 
-Gerado por `node acervo/objetos/dente-36/conferir.mjs` em 2026-11-27 (malha padrao). Mede o CAMPO e a MALHA gerada, não os parâmetros.
+Gerado por `node acervo/objetos/dente/conferir.mjs --dente dente-36` em 2026-11-27 (malha padrao). Mede o CAMPO e a MALHA gerada, não os parâmetros.
 
 ## 1. Linhas centrais dos canais (`dente.canais`)
 
-Extraídas da polpa do campo (centro das seções perpendiculares, grade de 0,03 mm, passo de 0,1 mm) em 308 ms.
+Extraídas da polpa do campo (centro das seções perpendiculares, grade de 0,03 mm, passo de 0,1 mm) em 311 ms.
 
 | Canal | Pontos | Comprimento (entrada → forame) | Entrada (x, y, z) | Forame (x, y, z) | Ø entrada / meio / 1 mm do forame (menor–maior) | Desvio do eixo desenhado |
 |---|---|---|---|---|---|---|
@@ -54,7 +54,7 @@ Eixo do contorno da polpa no corte longitudinal (`geometria.py eixo`) × linha c
 
 (O plano longitudinal passa pelos eixos MV e D com resíduo de ~0,16 mm: a projeção da linha central e o eixo 2D do contorno não coincidem exatamente; o limite é 0,25 mm.)
 
-Malhas: dente inteiro + acesso, qualidade padrao, 3944 ms (acesso: 255.516 triângulos).
+Malhas: dente inteiro + acesso, qualidade padrao, 4045 ms (acesso: 255.516 triângulos).
 
 ## 3. Paredes da cavidade: não perfuram
 
@@ -73,7 +73,7 @@ Malhas: dente inteiro + acesso, qualidade padrao, 3944 ms (acesso: 255.516 triâ
 
 ## 5. O resto do dente não muda
 
-- Campo: 183430/183430 pontos aleatórios a mais de 0,6 mm da cavidade e 0,1 mm da polpa com o mesmo sinal nos 6 campos (mesma forma) OK; 23163/23163 pontos a menos de 0,3 mm de uma superfície do dente inteiro (longe da cavidade e dos canais) com o valor idêntico OK. (Dentro da dentina o valor muda perto da cavidade e dos canais: a distância passa a contar a superfície nova; a forma não muda.)
+- Campo: 183130/183130 pontos aleatórios a mais de 0,6 mm da cavidade e 0,1 mm da polpa com o mesmo sinal nos 6 campos (mesma forma) OK; 22728/22728 pontos a menos de 0,3 mm de uma superfície do dente inteiro (longe da cavidade e dos canais) com o valor idêntico OK. (Dentro da dentina o valor muda perto da cavidade e dos canais: a distância passa a contar a superfície nova; a forma não muda.)
 - Malha "esmalte": 30539/30539 vértices do dente inteiro (a mais de 1,2 mm da cavidade e 0,5 mm dos canais) presentes, idênticos, na malha com acesso (100,00 %) OK
 - Malha "dentina": 50741/50741 vértices do dente inteiro (a mais de 1,2 mm da cavidade e 0,5 mm dos canais) presentes, idênticos, na malha com acesso (100,00 %) OK
 - Malha "polpa": 7246/7246 vértices do dente inteiro (a mais de 1,2 mm da cavidade) presentes, idênticos, na malha com acesso (100,00 %) OK

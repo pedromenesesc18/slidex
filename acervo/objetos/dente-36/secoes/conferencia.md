@@ -1,6 +1,6 @@
 # dente-36 · conferência de anatomia (geometria.py)
 
-Gerado por `acervo/ferramentas/conferir-dente-36.sh` em 2026-11-27. Cortes do campo do objeto a 40 px/mm
+Gerado por `acervo/ferramentas/conferir-dente.sh dente-36` em 2026-11-27. Cortes do campo do objeto a 40 px/mm
 (parede de 0,8 mm = 32 px). Imagens: `<corte>.png` (esmalte cinza-claro, dentina, polpa vermelha, cemento).
 
 ```

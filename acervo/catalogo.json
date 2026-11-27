@@ -14,7 +14,9 @@
       "categoria": "dente",
       "nivel": "piloto",
       "arquivo": "objetos/dente-36/dente-36.js",
-      "depende": [],
+      "depende": [
+        "objetos/dente/dente.js"
+      ],
       "malhasPreGeradas": {
         "padrao": "nucleo/cache/dente-36.padrao.malha.js",
         "ultra": "nucleo/cache/dente-36.ultra.malha.js",
@@ -47,7 +49,8 @@
         "qualidade ultra/padrão",
         "abrir(t): abertura progressiva da cavidade de acesso (sem regerar malha)",
         "canais: linhas centrais 3D com diâmetro",
-        "esfera(pose): centro e raio só do dente"
+        "esfera(pose): centro e raio só do dente",
+        "gerado pelo gerador de dente (objetos/dente/dente.js): a espécie 36 é só a tabela de dados"
       ],
       "fonte": "geometria procedural (campo de distância) com medidas de tabela (Wheeler) — ver ficha.md",
       "licenca": "MIT (código do Slidex); sem malha de terceiros",
@@ -69,7 +72,80 @@
           "ver": "pose=acesso&abrir=0.5"
         }
       ],
-      "conferir": "bash acervo/ferramentas/conferir-dente-36.sh && node acervo/objetos/dente-36/conferir.mjs"
+      "conferir": "bash acervo/ferramentas/conferir-dente.sh dente-36 && node acervo/objetos/dente/conferir.mjs --dente dente-36",
+      "gerador": "objetos/dente/dente.js"
+    },
+    {
+      "id": "dente-46",
+      "nome": "Primeiro molar inferior direito (46) com canais",
+      "categoria": "dente",
+      "nivel": "piloto",
+      "arquivo": "objetos/dente-46/dente-46.js",
+      "depende": [
+        "objetos/dente/dente.js",
+        "dente-36"
+      ],
+      "malhasPreGeradas": {
+        "padrao": "nucleo/cache/dente-46.padrao.malha.js",
+        "ultra": "nucleo/cache/dente-46.ultra.malha.js",
+        "acesso-padrao": "nucleo/cache/dente-46.acesso.padrao.malha.js",
+        "acesso-ultra": "nucleo/cache/dente-46.acesso.ultra.malha.js"
+      },
+      "ficha": "objetos/dente-46/ficha.md",
+      "previa": "objetos/dente-46/previa.png",
+      "mostra": [
+        "o espelho EXATO do dente-36 no plano sagital (campo46(x, y, z) = campo36(−x, y, z)): a mesma anatomia conferida, do lado direito",
+        "coroa com 5 cúspides (MV, DV, D, ML, DL), sulcos, fossetas e cristas marginais",
+        "duas raízes (mesial curva, larga no sentido VL, com depressões; distal mais reta) e furca",
+        "esmalte (só na coroa), dentina, cemento (abaixo da JAC), câmara pulpar com cornos",
+        "canais MV, ML (Vertucci IV) e D (achatado), cada um no eixo da sua raiz, com forame",
+        "cavidade de acesso coronário derivada do próprio modelo (projeção da câmara e das entradas MV, ML e D, paredes divergentes para oclusal), com abertura progressiva",
+        "linhas centrais dos canais (dente.canais: MV, ML, D) tiradas da polpa, com diâmetro local, da entrada ao forame"
+      ],
+      "poses": [
+        "inteiro",
+        "corte-longitudinal",
+        "corte-transversal",
+        "explodido",
+        "raiox",
+        "acesso",
+        "acesso-corte"
+      ],
+      "recursos": [
+        "giro (turntable)",
+        "cortar(plano) em qualquer plano",
+        "âncoras para rótulos",
+        "qualidade ultra/padrão",
+        "abrir(t): abertura progressiva da cavidade de acesso (sem regerar malha)",
+        "canais: linhas centrais 3D com diâmetro",
+        "esfera(pose): centro e raio só do dente",
+        "gerado pelo gerador de dente (objetos/dente/dente.js): a espécie 46 é o espelho da 36 (mesmos dados)"
+      ],
+      "fonte": "espelho do dente-36 (geometria procedural com medidas de tabela de Wheeler) — ver ficha.md",
+      "licenca": "MIT (código do Slidex); sem malha de terceiros",
+      "credito": "Slidex",
+      "conferencias": "objetos/dente-46/secoes/conferencia.md",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ],
+      "importar": "node acervo/ferramentas/usar.mjs <deck> dente-46",
+      "previasExtras": [
+        {
+          "arquivo": "acesso-oclusal",
+          "titulo": "acesso visto de oclusal",
+          "ver": "pose=acesso&vista=oclusal"
+        },
+        {
+          "arquivo": "abertura",
+          "titulo": "abertura (metade)",
+          "ver": "pose=acesso&abrir=0.5"
+        }
+      ],
+      "conferir": "bash acervo/ferramentas/conferir-dente.sh dente-46 && node acervo/objetos/dente/conferir.mjs --dente dente-46",
+      "gerador": "objetos/dente/dente.js",
+      "semMalhasDe": [
+        "dente-36"
+      ]
     },
     {
       "id": "arcada",

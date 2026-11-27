@@ -44,10 +44,11 @@
   // raio do colo do dente na direção φ (0 = vestibular, +90° = distal), logo acima da JAC
   function contornoDoDente(D, lado) {
     if (!D || !D.campo) return null;
-    if (D.definirLado) D.definirLado(lado || '36');
+    const ladoD = String(lado || D.lado || '36');   // o dente-46 (módulo próprio) já é o 46
+    if (D.definirLado) D.definirLado(ladoD);
     const out = new Float64Array(D.NCAMPOS || 6);
     const f = (x, y, z) => { D.campo(x, y, z, out, 0); return out[0]; };
-    const I = D.internos; const L = String(lado || '36') === '46' ? 1 : -1;
+    const I = D.internos; const L = I && I.LADO !== undefined ? I.LADO : ladoD === '46' ? 1 : -1;
     const jac = (fw) => (I && I.jac ? I.jac(L * Math.sin(fw) * 4, Math.cos(fw) * 4) : 0);
     const r = (fw, y) => { const sx = Math.sin(fw); const sz = Math.cos(fw); let a = 1; let b = 9.5; for (let k = 0; k < 26; k++) { const m = (a + b) / 2; if (f(sx * m, y, sz * m) < 0) a = m; else b = m; } return (a + b) / 2; };
     return { r, jac, campo: f };

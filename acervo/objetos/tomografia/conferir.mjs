@@ -19,7 +19,7 @@ const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i
 const voxel = Number(opt('voxel', 0.3));
 const SAIDA = path.join(AQUI, 'secoes'); mkdirSync(SAIDA, { recursive: true });
 globalThis.performance = globalThis.performance || { now: () => Date.now() };
-for (const f of ['nucleo/nucleo.js', 'objetos/dente-36/dente-36.js', 'objetos/arcada/arcada.js', 'objetos/tomografia/tomografia.js']) vm.runInThisContext(readFileSync(path.join(ACERVO, f), 'utf8'));
+for (const f of ['nucleo/nucleo.js', 'objetos/dente/dente.js', 'objetos/dente-36/dente-36.js', 'objetos/arcada/arcada.js', 'objetos/tomografia/tomografia.js']) vm.runInThisContext(readFileSync(path.join(ACERVO, f), 'utf8'));
 const AC = globalThis.SlidexAcervo; const N = AC.nucleo; const T = AC.objetos.tomografia; const O36 = AC.objetos['dente-36'];
 O36.definirLado('36');
 

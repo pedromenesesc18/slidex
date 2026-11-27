@@ -1,7 +1,7 @@
 # lima-niti · lima endodôntica de NiTi (rotatória / reciprocante)
 
 **Nível:** piloto (medidas conferidas por QA automático sobre a malha; falta a conferência do autor).
-**Arquivo:** `lima-niti.js` (script clássico; precisa de `../../materiais/instrumentos.js`; usa `../../nucleo/nucleo.js` para o bloco de canal simulado, se carregado).
+**Arquivo:** `lima-niti.js` (script clássico; precisa de `../../materiais/instrumentos.js`; usa `../../nucleo/nucleo.js` para o bloco de canal simulado, se carregado; `seguir` precisa dele: o trilho do núcleo).
 **Licença:** MIT (código do Slidex). Nenhuma malha de terceiros: a forma é procedural. Nenhuma marca: a lima é genérica (sem nome, sem anel de fabricante).
 
 ![prévia](previa.png)
@@ -31,7 +31,7 @@ Prévias (ultra, capturadas no SwiftShader, sem GPU — servem para conferir for
 
 ## Seguir um canal qualquer (`seguir`)
 
-`lima.seguir(curva, { profundidade, ct, recuo, acima, retoAte })` deforma a parte ativa ao longo de uma **linha central 3D qualquer** (pontos em mm, da entrada para o forame; ou um canal do dente-36, `dente.canais.MV`), com a **hélice girando em volta do eixo curvo**: cada seção é posta num referencial que não torce ao longo da curva (rotation-minimizing frame) e girada de `estado.rot`. A rotação e a reciprocação continuam iguais (o curso maior da reciprocação no sentido de corte da rotação). Acima da entrada, a lima continua **reta**, com a haste e o cabo, na direção do trecho do canal logo abaixo da entrada (os primeiros `retoAte` = 0,6 mm da curva são o funil da entrada, onde o centro da seção escorrega para a câmara: a lima não o segue).
+`lima.seguir(curva, { profundidade, ct, recuo, acima, retoAte })` deforma a parte ativa ao longo de uma **linha central 3D qualquer** (pontos em mm, da entrada para o forame; ou um canal do dente-36, `dente.canais.MV`), com a **hélice girando em volta do eixo curvo**: cada seção é posta num referencial que não torce ao longo da curva (rotation-minimizing frame) e girada de `estado.rot`. A matemática é a do **trilho do núcleo** (`SlidexAcervo.nucleo.trilho`, a mesma que cone, espaçador e agulha usam; `lima.seguindo.trilho` devolve o trilho em uso). A rotação e a reciprocação continuam iguais (o curso maior da reciprocação no sentido de corte da rotação). Acima da entrada, a lima continua **reta**, com a haste e o cabo, na direção do trecho do canal logo abaixo da entrada (os primeiros `retoAte` = 0,6 mm da curva são o funil da entrada, onde o centro da seção escorrega para a câmara: a lima não o segue).
 
 - `profundidade` 0..1 (`estado.profundidade`, animável com `pose({ profundidade: 1 })`): a ponta vai de `acima` mm sobre a entrada até o **comprimento de trabalho** `ct` (padrão: comprimento da curva − `recuo`, `recuo` = 1 mm).
 - Coordenadas: as da curva. Pendure `lima.grupo` no mesmo espaço (para os canais do dente-36: `dente.modelo.add(lima.grupo)`). No modo seguir, o giro de vitrine e o canal simulado ficam desligados. `seguir(null)` volta ao normal.
@@ -83,7 +83,7 @@ Folga mínima em mm (negativa = entra na dentina). **Escolha: 15/.04**, a maior 
 - **Dentro do canal**: na pose `curvada`, todos os vértices da parte ativa ficam dentro do canal simulado (folga mínima ~0,10 mm): a deformação segue o eixo do canal, sem atravessar a parede — o mesmo critério "nada sai pela parede" do 36.
 - Seções transversais para olhar: `secoes/secao-triangular.png`, `secoes/secao-S.png`, `secoes/secao-quadrada.png`.
 - `scripts/geometria.py` (QA de anatomia) não se aplica à lima sozinha: não é objeto anatômico.
-- **Seguindo os canais do 36** (15/.04, malha ultra): em MV, ML e D, profundidades 0 a 1 e dois giros, **nenhum vértice** da parte ativa, da haste ou do cabo em esmalte ou dentina (a lima passa pela cavidade de acesso e fica no espaço do canal); a ponta (1 mm) dentro da polpa em todo o trajeto; folga mínima no comprimento de trabalho 0,040 mm (MV), 0,065 (ML), 0,110 (D). Cortes perpendiculares (ponta e meio) e longitudinal (plano do canal) com `geometria.py checar`: lima dentro do canal, **critério do snapshot: nada a apontar** em todos (`secoes/canal-36-*.png`).
+- **Seguindo os canais do 36** (15/.04, malha ultra): em MV, ML e D, profundidades 0 a 1 e dois giros, **nenhum vértice** da parte ativa, da haste ou do cabo em esmalte ou dentina (a lima passa pela cavidade de acesso e fica no espaço do canal); a ponta (1 mm) dentro da polpa em todo o trajeto; folga mínima no comprimento de trabalho 0,040 mm (MV), 0,065 (ML), 0,110 (D). Cortes perpendiculares (ponta e meio) e longitudinal (plano do canal) com `geometria.py checar`: lima dentro do canal, **critério do snapshot: nada a apontar** em todos (`secoes/canal-36-*.png`). Camadas, regras e cortes pelo módulo comum `../../ferramentas/encaixe.mjs`.
 
 ## O que o autor deve conferir antes de "conferido"
 

@@ -11,9 +11,10 @@
        um deck usa. Abre QUALQUER objeto do catálogo (catalogo.js), com os materiais da família, as
        dependências e as malhas pré-geradas dele, na ordem certa (como o usar.mjs copia para um deck).
        ver.html?obj=lencol&pose=esticado&qualidade=ultra&tema=claro&limpo&parado&giro=0.6
-       dente-36: &vista=oclusal (câmera de cima) · &abrir=0.4 (abertura da cavidade de acesso, 0..1).
-       Lima no canal do 36: ver.html?obj=lima-niti&canal=MV&profundidade=1&tamanho=15&conicidade=0.04
-       (carrega o dente-36, abre o acesso em corte e a lima segue a linha central do canal pedido).
+       dentes (dente-36, dente-46): &vista=oclusal (câmera de cima) · &abrir=0.4 (abertura da cavidade, 0..1).
+       Lima no canal: ver.html?obj=lima-niti&canal=MV&profundidade=1&tamanho=15&conicidade=0.04[&dente=dente-46]
+       (carrega o dente pedido — o 36 sem &dente —, abre o acesso em corte e a lima segue a linha central do canal).
+       grampo/lençol: &dente=dente-46 troca o dente em que eles se ajustam.
        Teclas 1–9: poses · G: giro · Q: ultra ↔ padrão. ?limpo esconde a barra (prévias). */
     .sx-slide[data-world] { background: transparent; }
     .barra { position: absolute; left: 50%; bottom: 56px; transform: translateX(-50%); display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
@@ -64,14 +65,26 @@
     const id = q.get('obj') || 'dente-36';
     const item = (x) => cat.objetos.find((o) => o.id === x);
     if (!item(id)) { document.write(`<p style="position:absolute;top:40%;width:100%;text-align:center;color:#f5f5f7;font:500 28px system-ui">"${id.replace(/[<>&"]/g, '')}" não está no catálogo: ${cat.objetos.map((o) => o.id).join(', ')}</p>`); window.acervoVerErro = true; return; }
-    const ordem = []; const visto = new Set();
-    const visitar = (x) => { if (visto.has(x) || !item(x)) return; visto.add(x); (item(x).depende || []).forEach(visitar); ordem.push(item(x)); };
-    // dependências opcionais (a lima no canal do 36): só quando a composição pede
-    if (q.get('canal')) (item(id).opcional || []).forEach(visitar);
+    // dependências: ids do catálogo ou arquivos (.js, como o gerador de dente); "semMalhasDe": só o
+    // código da dependência (o dente-46 usa a espécie 36, não as malhas do 36)
+    const ehArquivo = (x) => /\.m?js$/.test(x);
+    const ordem = []; const visto = new Set(); const comMalhas = new Set();
+    const visitar = (x, malhas = true) => {
+      if (malhas) comMalhas.add(x);
+      if (visto.has(x)) return;
+      if (ehArquivo(x)) { visto.add(x); ordem.push({ id: x, arquivo: x }); return; }
+      if (!item(x)) return;
+      visto.add(x); const o = item(x);
+      (o.depende || []).forEach((d) => visitar(d, malhas && !(o.semMalhasDe || []).includes(d)));
+      ordem.push(o);
+    };
+    // dependência opcional (a lima no canal do dente; o dente do grampo/lençol): só quando a composição pede
+    const denteId = q.get('dente') || 'dente-36';
+    if (q.get('canal') || q.get('dente')) visitar(denteId);
     visitar(id);
     const familias = [...new Set(ordem.map((o) => o.materiais).filter(Boolean))];
     const arquivos = ['nucleo/nucleo.js', 'materiais/materiais.js', ...familias, 'luz/estudio.js', 'render/render.js', 'luz/hdri/studio_small_03.hdr.js', 'luz/hdri/monochrome_studio_02.hdr.js'];
-    ordem.forEach((o) => { Object.values(o.malhasPreGeradas || {}).forEach((m) => arquivos.push(m)); arquivos.push(o.arquivo); });
+    ordem.forEach((o) => { if (comMalhas.has(o.id)) Object.values(o.malhasPreGeradas || {}).forEach((m) => arquivos.push(m)); arquivos.push(o.arquivo); });
     window.acervoVerArquivos = arquivos;
     arquivos.forEach((f) => document.write(`<script src="${f}"><\/script>`));
   })();
@@ -83,8 +96,9 @@
     const id = q.get('obj') || 'dente-36';
     const tema = q.get('tema') === 'claro' ? 'claro' : 'escuro';
     if (window.acervoVerErro) return;
-    // dente-36: câmera por pose (azimute°, elevação°, distância mm, alvo y). Os outros: enquadramento
-    // do próprio objeto (enquadramento(pose) → { alvo, raio }) ou a esfera que envolve o grupo.
+    // dentes (dente-36, dente-46…): câmera por pose (azimute°, elevação°, distância mm, alvo y); no
+    // dente do lado direito o azimute troca de sinal (a mesma vista, espelhada). Os outros:
+    // enquadramento do próprio objeto (enquadramento(pose) → { alvo, raio }) ou a esfera do grupo.
     const CAM36 = {
       inteiro: [24, 8, 78, 0], 'corte-longitudinal': [null, 3, 70, -0.3], 'corte-transversal': [14, 64, 50, -4.5],
       explodido: [14, 10, 118, 3], raiox: [22, 8, 78, 0],
@@ -98,14 +112,15 @@
       camera.fov = fov; camera.near = 2; camera.far = 4000; camera.updateProjectionMatrix();
       const render = AC.render.instalar(api, { dof: { foco: 78, abertura: 0.00009, maxblur: 0.005 } });
       let luz = null;   // criada quando o tamanho do objeto é conhecido (luzes e sombra na escala dele)
-      const D = AC.objetos['dente-36'];
+      const ehDente = Boolean(AC.objetos[id] && AC.objetos[id].dente);
+      const D = AC.objetos[q.get('dente') || 'dente-36'];
       // opções que os objetos entendem (as que um objeto não usa, ele ignora)
       const opts = { qualidade: render.preset.malha, sincrono: api.print };
-      if (D && id !== 'dente-36') opts.dente = D;
-      // composição: a lima no canal do 36 (dente em acesso + corte, a lima segue a linha central)
+      if (D && !ehDente) opts.dente = D;
+      // composição: a lima no canal do dente (dente em acesso + corte, a lima segue a linha central)
       const canal = q.get('canal');
       let dente = null;
-      if (canal && D && id !== 'dente-36') {
+      if (canal && D && !ehDente) {
         ['tamanho', 'conicidade', 'comprimento'].forEach((k) => { if (q.has(k)) opts[k] = Number(q.get(k)); });
         opts.cursor = false;
         dente = D.criar(THREE, { qualidade: render.preset.malha });
@@ -118,7 +133,7 @@
         obj.seguir(dente.canais[canal], { profundidade: q.has('profundidade') ? Number(q.get('profundidade')) : 1 });
         if (q.has('motor')) obj.pose({ motor: 1, modo: q.get('motor') }, { instantaneo: true });
       } else api.scene.add(obj.grupo);
-      if (id === 'dente-36' && q.has('abrir')) obj.abrir(Number(q.get('abrir')));
+      if (ehDente && q.has('abrir')) obj.abrir(Number(q.get('abrir')));
       const poses = Object.keys(obj.poses || {});
       let pose = q.get('pose') || (poses.includes('inteiro') ? 'inteiro' : poses[0]);
       let giro = q.has('parado') ? 0 : 0.3;
@@ -143,8 +158,9 @@
           const e = (4 * Math.PI) / 180; const d = Number(q.get('distancia') || 118); const y = Number(q.get('alvoY') || 5);
           return { pos: new THREE.Vector3(d * Math.cos(e) * Math.sin(az), y + d * Math.sin(e), d * Math.cos(e) * Math.cos(az)), at: new THREE.Vector3(0, y, 0) };
         }
-        if (id === 'dente-36') {
+        if (ehDente) {
           let [az, el, d, y] = CAM36[pose] || CAM36.inteiro;
+          if (obj.especie && obj.especie.lado > 0 && !/corte-longitudinal|acesso-corte/.test(pose)) az = -az;   // lado direito: a mesma vista, espelhada
           if (vista === 'oclusal') { az = 0; el = 88; d = 60; y = 1; }
           const a = (az * Math.PI) / 180; const e = (el * Math.PI) / 180;
           return { pos: new THREE.Vector3(d * Math.cos(e) * Math.sin(a), y + d * Math.sin(e), d * Math.cos(e) * Math.cos(a)), at: new THREE.Vector3(0, y, 0) };
@@ -166,19 +182,20 @@
         document.querySelectorAll('#barra button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pose === p)));
       };
       const comecar = () => {
-        if (id === 'dente-36' && obj.cortes && obj.cortes.longitudinal) { const nL = obj.cortes.longitudinal.plano.n; CAM36['corte-longitudinal'][0] = (Math.atan2(nL[0], nL[2]) * 180) / Math.PI; }
-        if (id === 'dente-36' && obj.cortes && obj.cortes.longitudinal) { const nL = obj.cortes.longitudinal.plano.n; CAM36['acesso-corte'][0] = (Math.atan2(nL[0], nL[2]) * 180) / Math.PI; }
-        if (id === 'dente-36' && CAM36['corte-longitudinal'][0] === null) CAM36['corte-longitudinal'][0] = 0;
+        if (ehDente && obj.cortes && obj.cortes.longitudinal) { const nL = obj.cortes.longitudinal.plano.n; CAM36['corte-longitudinal'][0] = (Math.atan2(nL[0], nL[2]) * 180) / Math.PI; }
+        if (ehDente && obj.cortes && obj.cortes.longitudinal) { const nL = obj.cortes.longitudinal.plano.n; CAM36['acesso-corte'][0] = (Math.atan2(nL[0], nL[2]) * 180) / Math.PI; }
+        if (ehDente && CAM36['corte-longitudinal'][0] === null) CAM36['corte-longitudinal'][0] = 0;
         if (!poses.includes(pose)) pose = poses[0];
         if (obj.pose && !dente) obj.pose(pose, { instantaneo: true });
-        if (id === 'dente-36' && q.has('abrir')) obj.abrir(Number(q.get('abrir')));
+        if (ehDente && q.has('abrir')) obj.abrir(Number(q.get('abrir')));
         if (obj.atualizar) obj.atualizar(0);
         if (dente) dente.atualizar(0);
         medir();
-        luz = AC.luz.estudio(api, { tema, sombras: render.preset.sombras, raio: id === 'dente-36' ? 16 : Math.max(12, esfera.r) });
+        luz = AC.luz.estudio(api, { tema, sombras: render.preset.sombras, raio: ehDente ? 16 : Math.max(12, esfera.r) });
         luz.focar(obj.grupo, esfera.c.clone());
         ir(pose, true);
-        if (q.has('giro') && obj.estado) obj.estado.giro = Number(q.get('giro'));
+        // dente do lado direito (46): o giro inicial também troca de sinal (a mesma vista do 36, espelhada)
+        if (q.has('giro') && obj.estado) obj.estado.giro = Number(q.get('giro')) * (ehDente && obj.especie && obj.especie.lado > 0 ? -1 : 1);
         document.getElementById('nome').textContent = AC.objetos[id].nome || id;
         const info = obj.info || {};
         document.getElementById('detalhe').textContent = [render.qualidade === 'ultra' ? 'ultra' : 'padrão', info.triangulos ? `${Math.round(info.triangulos).toLocaleString('pt-BR')} triângulos` : '', info.msMalha !== undefined ? `malha em ${info.msMalha} ms` : ''].filter(Boolean).join(' · ');

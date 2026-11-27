@@ -8,7 +8,10 @@
 //     luz/hdri/<id>.hdr.js e os addons do three em <deck>/slidex/vendor/addons/ (se faltarem);
 //   - "materiais": o arquivo de materiais da FAMÍLIA (materiais/instrumentos.js, isolamento.js, arcada.js);
 //   - "depende": outros objetos do acervo, copiados e carregados ANTES (ex.: lima-k → lima-niti;
-//     tomografia → dente-36 e arcada; grampo e lençol → dente-36), em qualquer profundidade;
+//     tomografia → dente-36 e arcada; grampo e lençol → dente-36), em qualquer profundidade; ou
+//     ARQUIVOS (.js) que vão antes (o gerador de dente, objetos/dente/dente.js, para dente-36 e dente-46);
+//   - "semMalhasDe": dependências de que só o código vai (o dente-46 usa a espécie do dente-36, não as
+//     malhas dele): as malhas pré-geradas delas não são copiadas, a não ser que você as peça também;
 //   - "malhasPreGeradas": as malhas já geradas (.malha.js; o deck abre sem esperar a malha). --sem-malhas pula.
 //   - "opcional": objetos que este USA se estiverem no deck, sem depender deles (a lima-niti segue os canais
 //     do dente-36 só se o deck também tiver o dente: peça os dois, `usar.mjs <deck> dente-36 lima-niti`).
@@ -34,17 +37,22 @@ const item = (id, quem) => {
   return o;
 };
 
-// ordem de carga: cada objeto depois das suas dependências (busca em profundidade; ciclo = erro)
-const ordem = []; const visto = new Map();
-const visitar = (id, quem) => {
-  if (visto.get(id) === 'feito') return;
+// ordem de carga: cada objeto depois das suas dependências (busca em profundidade; ciclo = erro).
+// Uma dependência pode ser um ARQUIVO (termina em .js: o gerador de dente, objetos/dente/dente.js) em
+// vez de um id. "semMalhasDe": dependências de que o objeto só usa o código/dados (o dente-46 usa a
+// espécie 36, não as malhas do 36): as malhas delas só vão se outro caminho (ou o pedido) as quiser.
+const ehArquivo = (x) => /\.m?js$/.test(x);
+const ordem = []; const visto = new Map(); const comMalhas = new Set();
+const visitar = (id, quem, malhas) => {
+  if (malhas) comMalhas.add(id);
+  if (visto.get(id) === 'feito') { if (malhas && !ehArquivo(id)) (item(id).depende || []).forEach((d) => !(item(id).semMalhasDe || []).includes(d) && visitar(d, id, true)); return; }
   if (visto.get(id) === 'andando') { console.error(`dependência circular no catálogo: ${quem} → ${id}`); process.exit(1); }
   visto.set(id, 'andando');
-  (item(id, quem).depende || []).forEach((d) => visitar(d, id));
+  if (!ehArquivo(id)) { const o = item(id, quem); (o.depende || []).forEach((d) => visitar(d, id, malhas && !(o.semMalhasDe || []).includes(d))); }
   visto.set(id, 'feito'); ordem.push(id);
 };
-pedidos.forEach((id) => visitar(id, null));
-const objetos = ordem.map((id) => item(id));
+pedidos.forEach((id) => visitar(id, null, true));
+const objetos = ordem.map((id) => (ehArquivo(id) ? { id, arquivo: id, soArquivo: true } : item(id)));
 
 const copiados = [];
 const copiar = (rel) => {
@@ -75,10 +83,10 @@ const familias = [...new Set(objetos.map((o) => o.materiais).filter(Boolean))];
 (opt('hdri', 'studio_small_03')).split(',').filter(Boolean).forEach((h) => tags.push(`<script src="${copiar(`luz/hdri/${h}.hdr.js`)}"></script>`));
 // objetos (dependências primeiro), cada um com as suas malhas pré-geradas antes
 objetos.forEach((o) => {
-  if (!args.includes('--sem-malhas')) Object.values(o.malhasPreGeradas || {}).forEach((m) => tags.push(`<script src="${copiar(m)}"></script>`));
+  if (!args.includes('--sem-malhas') && comMalhas.has(o.id)) Object.values(o.malhasPreGeradas || {}).forEach((m) => tags.push(`<script src="${copiar(m)}"></script>`));
   tags.push(`<script src="${copiar(o.arquivo)}"></script>`);
 });
-const extras = ordem.filter((id) => !pedidos.includes(id));
+const extras = ordem.filter((id) => !pedidos.includes(id) && !ehArquivo(id));
 console.log(`Acervo copiado para ${path.join(deck, 'acervo')} (${copiados.length} arquivos${extras.length ? `; dependências: ${extras.join(', ')}` : ''}).`);
 console.log('Cole DEPOIS de <script src="slidex/slidex.js"> e ANTES da sua cena:\n');
 console.log(tags.join('\n'));

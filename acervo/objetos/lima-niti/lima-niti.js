@@ -416,7 +416,9 @@
     // malhas que curvam (parte ativa, partes da fratura): posições e normais de base
     const deformaveis = ['parteAtiva', 'restante', 'tampaRestante', 'fragmento', 'tampaFragmento'].map((k) => {
       const g = partes[k].geometry;
-      return { nome: k, malha: partes[k], P0: g.attributes.position.array.slice(), N0: g.attributes.normal.array.slice(), sujo: false, chave: '' };
+      const d = { nome: k, malha: partes[k], P0: g.attributes.position.array.slice(), N0: g.attributes.normal.array.slice(), sujo: false, chave: '' };
+      g.userData.reta = d.P0;   // a forma reta (antes de curvar/seguir): o encaixe mede a ponta por ela
+      return d;
     });
 
     // ------------------------------------------------ âncoras (rótulos)
