@@ -1,5 +1,5 @@
 /*!
- * Slidex engine 2026.11.27 — runtime for cinematic HTML slide decks.
+ * Slidex engine 2026.11.28 — runtime for cinematic HTML slide decks.
  * (The version is a date: QA tools compare it, and the file's hash, with the plugin's engine.)
  * Zero dependencies. Slides are authored on a fixed 1920×1080 canvas
  * and scaled to fit any screen.
@@ -15,7 +15,17 @@
  *   data-state="name"        → (on a step) adds "name" to the slide's data-state when revealed
  *   data-track="--var|attr|currentTime" data-values="a|b|c"
  *                            → value follows the step (CSS var, attribute, video time)
- *   data-morph="id"          → element flies between consecutive slides sharing the id
+ *   data-morph="id"          → BRIDGE ELEMENT: the element of two neighbouring slides sharing the
+ *                              id IS the transition: it flies from its box to the new one, its two
+ *                              looks blended and scaled uniformly (text never stretches), shape
+ *                              (radius, background, border, shadow, colour) interpolated, still
+ *                              animating; the old slide leaves at once, the new one's rest enters
+ *                              as it lands. ← flies back. Options (on the LATER slide's element):
+ *     data-morph-curve="arco|arco-baixo|reto [bend]"  path (default reto; bend 0.3)
+ *     data-morph-duration="ms"  data-morph-delay="ms"  per pair
+ *     data-morph-gap="ms"       (on the slide or the deck) stagger between pairs (default 70)
+ *   data-morph-from="id"     → non-consecutive bridge: comes back from [data-morph="id"] of the
+ *                              nearest earlier slide (the cover's object in the closing slide)
  *   data-portal              → the "portal" transition dives through this element
  *   data-count="1234"        → animated counter (data-decimals, data-prefix, data-suffix)
  *   data-depth="0.5"         → pointer parallax layer inside .sx-parallax
@@ -25,6 +35,11 @@
  *                            → ONE persistent 3D world behind the whole deck. Slides with
  *                              data-world are transparent and show it; the scene hears every
  *                              slide/step change (onSlide) and flies its camera between shots.
+ *   data-world-ancora[="name"] (an empty box in a data-world slide) → BRIDGE OBJECT: where the
+ *                              world's object stands in THIS slide's layout; the scene reads it
+ *                              with api.anchor(slide) and places the object with api.fit(box, r)
+ *   data-world-fundo="#hex"  → (on data-world slides) the world's backdrop colour; the engine
+ *                              eases it from slide to slide (api.background) and prints it
  *   data-camera="state: 61% 31% 2.2; other: 40% 50% 1.6; later: none"
  *                            → camera dive: while the slide has that state, the element zooms so
  *                              the focus point (in % of the element) lands at the slide centre
@@ -45,7 +60,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '2026.11.27';
+  const VERSION = '2026.11.28';
   const W = 1920;
   const H = 1080;
   const root = document.documentElement;
@@ -179,6 +194,8 @@
   }
   const slides = $$('.sx-slide', deck);
   if (!slides.length) return;
+  // data-world-fundo="#hex": the colour of the world behind that slide (the CSS paints it in print).
+  slides.forEach((sl) => { if (sl.dataset.worldFundo) sl.style.setProperty('--sx-world-fundo', sl.dataset.worldFundo); });
 
   if (params.get('theme')) root.dataset.theme = params.get('theme');
   if (PRINT) root.classList.add('sx-print');
@@ -493,7 +510,12 @@
   }
 
   function hide(el) {
-    el.getAnimations().forEach((a) => a.cancel());
+    // Entrances (WAAPI) are cancelled; the element's own CSS loops (a spinning part, a pulse) are
+    // not: a cancelled CSS animation never restarts, and the element would be frozen when it shows.
+    el.getAnimations().forEach((a) => {
+      if (typeof CSSAnimation !== 'undefined' && (a instanceof CSSAnimation || a instanceof CSSTransition)) return;
+      a.cancel();
+    });
     el.classList.remove('sx-in');
     if (el.dataset.anim === 'draw') resetDraw(el, true);
     if (el.dataset.sxRoll) setRollFinal(el, false);
@@ -1061,8 +1083,45 @@
         label: (el, obj, opts = {}) => {
           if (el && obj) inst.labels.push({ el, obj, offset: opts.offset || [0, 0, 0], world: Boolean(opts.world), px: opts.px || [0, 0] });
         },
+        // BRIDGE OBJECT (persistent world): the slide says WHERE the object goes, in its own
+        // layout. anchor(slide, name?) → the box (slide px, untransformed) of the slide's
+        // [data-world-ancora] (or [data-world-ancora="name"]) + its center, or null:
+        //   { el, name, x, y, w, h, cx, cy }
+        anchor: (s, name) => {
+          const sl = s || slides[current];
+          if (!sl) return null;
+          const el = name ? sl.querySelector(`[data-world-ancora="${CSS.escape(name)}"]`) : sl.querySelector('[data-world-ancora]');
+          if (!el) return null;
+          const b = layoutBox(el, sl);
+          return { el, name: el.dataset.worldAncora || '', x: b.x, y: b.y, w: b.w, h: b.h, cx: b.x + b.w / 2, cy: b.y + b.h / 2 };
+        },
+        // fit(box, radius, { camera, out }) → the world point where an object of bounding radius
+        // `radius` (scene units) centred there is seen at the box's centre, with its diameter
+        // ≈ the box's smaller side — for that camera (default: the scene camera as it is now;
+        // pass a fixed reference camera when the real one flies). The object flies between the
+        // anchors of the slides by damping its position toward fit() of each one.
+        fit: (box, radius, o = {}) => {
+          const cam = o.camera || camera;
+          const out = o.out || new THREE.Vector3();
+          if (!box) return out;
+          cam.updateMatrixWorld();
+          const nx = (box.cx / W) * 2 - 1;
+          const ny = 1 - (box.cy / H) * 2;
+          const frac = Math.max(1e-3, Math.min(box.w, box.h) / H);
+          const dist = radius / (Math.tan((cam.fov * Math.PI) / 360) * frac);
+          const dir = new THREE.Vector3(nx, ny, 0.5).unproject(cam).sub(cam.position).normalize();
+          const fwd = cam.getWorldDirection(new THREE.Vector3());
+          return out.copy(cam.position).addScaledVector(dir, dist / Math.max(1e-3, dir.dot(fwd)));
+        },
+        // Continuous background: data-world-fundo="#hex" on the data-world slides. The engine
+        // eases the colour from one slide to the next (instant in print, a jump, reduced motion)
+        // and paints it behind the canvas (.sx-world); a scene that paints its own backdrop reads
+        // it here every frame (null when no slide declares one).
+        get background() { return inst.bg ? inst.bg.cur : null; },
       };
       host._sxScene = inst;
+      const fundos = global ? slides.filter((sl) => sl.dataset.worldFundo) : [];
+      if (fundos.length) inst.bg = { cur: new THREE.Color(fundos[0].dataset.worldFundo), target: new THREE.Color(fundos[0].dataset.worldFundo) };
       sizeScene(inst);
       try { sceneDefs.get(host.dataset.scene)(api); } catch (err) { console.error('[slidex] cena', host.dataset.scene, err); }
       sceneInstances.push(inst);
@@ -1103,6 +1162,15 @@
     const t = (now - inst.t0) / 1000;
     const dt = Math.min(0.1, inst.last ? Math.max(0, now - inst.last) / 1000 : 1 / 60);
     inst.last = now;
+    if (inst.bg) {
+      // the backdrop colour follows the slide (time constant 0.3 s)
+      const c = inst.bg.cur;
+      const k = 1 - Math.exp(-dt / 0.3);
+      c.r += (inst.bg.target.r - c.r) * k;
+      c.g += (inst.bg.target.g - c.g) * k;
+      c.b += (inst.bg.target.b - c.b) * k;
+      if (!PRINT) inst.host.style.backgroundColor = `#${c.getHexString()}`;
+    }
     inst.frames.forEach((fn) => fn(t, now, dt));
     if (qaLazy()) { inst.dirty = true; return; }
     drawScene(inst);
@@ -1110,6 +1178,9 @@
   function drawScene(inst) {
     inst.dirty = false;
     inst.renderer.render(inst.scene, inst.camera);
+    // a morph flying a copy of this canvas: the copy gets this very frame (a WebGL buffer is only
+    // readable right after it is drawn)
+    if (inst.mirrors && inst.mirrors.size) inst.mirrors.forEach((c) => copyCanvas(inst.renderer.domElement, c));
     if (inst.labels.length && !PRINT) placeLabels(inst, inst.global ? slides[current] : inst.slide);
   }
   function renderNow() {
@@ -1167,6 +1238,10 @@
       const key = `${m.index}:${s}`;
       if (inst.key === key && !isOpening) return;
       inst.key = key;
+      if (inst.bg && m.slide.dataset.worldFundo) {
+        inst.bg.target.set(m.slide.dataset.worldFundo);
+        if (instant || PRINT || isOpening) inst.bg.cur.copy(inst.bg.target);   // reduced motion keeps the colour fade (no motion)
+      }
       inst.slideFns.forEach((fn) => fn({ index: m.index, slide: m.slide, step: s, instant: Boolean(instant || REDUCED), opening: isOpening }));
     });
   }
@@ -1350,21 +1425,28 @@
         const zoom = Math.max(2, r1 / Math.max(r0, 60));
         opts.duration = d * 1.4;
         opts.easing = 'cubic-bezier(0.7, 0, 0.2, 1)';
+        // The opening slide grows back to full size by the time the circle reaches its nearest
+        // edge: a portal off-centre (a part of a 3D object) never shows the slide's edges inside
+        // the circle.
+        const edge = Math.min(cx, W - cx, cy, H - cy);
+        const pe = Math.min(1, Math.max(0.15, (edge - r0) / Math.max(1, r1 - r0)));
         if (fwd) {
           outF = [
             { transformOrigin: at, transform: 'scale(1)', filter: 'blur(0)' },
             { transformOrigin: at, transform: `scale(${zoom.toFixed(2)})`, filter: 'blur(6px)' },
           ];
           inF = [
-            { clipPath: `circle(${r0.toFixed(1)}px at ${at})`, transformOrigin: at, transform: 'scale(0.6)' },
-            { clipPath: `circle(${r1.toFixed(1)}px at ${at})`, transformOrigin: at, transform: 'scale(1)' },
+            { offset: 0, clipPath: `circle(${r0.toFixed(1)}px at ${at})`, transformOrigin: at, transform: 'scale(0.6)' },
+            { offset: pe, transformOrigin: at, transform: 'scale(1)' },
+            { offset: 1, clipPath: `circle(${r1.toFixed(1)}px at ${at})`, transformOrigin: at, transform: 'scale(1)' },
           ];
           to.style.zIndex = '2';
         } else {
           // Going back: the current slide shrinks into the portal of the previous one.
           outF = [
-            { clipPath: `circle(${r1.toFixed(1)}px at ${at})`, transformOrigin: at, transform: 'scale(1)' },
-            { clipPath: `circle(${r0.toFixed(1)}px at ${at})`, transformOrigin: at, transform: 'scale(0.6)' },
+            { offset: 0, clipPath: `circle(${r1.toFixed(1)}px at ${at})`, transformOrigin: at, transform: 'scale(1)' },
+            { offset: 1 - pe, transformOrigin: at, transform: 'scale(1)' },
+            { offset: 1, clipPath: `circle(${r0.toFixed(1)}px at ${at})`, transformOrigin: at, transform: 'scale(0.6)' },
           ];
           inF = [
             { transformOrigin: at, transform: `scale(${zoom.toFixed(2)})`, filter: 'blur(6px)' },
@@ -1383,13 +1465,479 @@
     return [outF, inF, opts];
   }
 
-  function morphPairs(from, to) {
+  // ---------------------------------------------------------------- morph: the bridge element
+  // data-morph="id" on one element of two slides: across that boundary the element IS the
+  // transition. It leaves the old slide, flies (straight or in an arc) and becomes the element of
+  // the new one, while the rest of the old slide leaves quickly and the rest of the new one enters
+  // after it lands. Both looks travel together from box A to box B and blend in flight (the old
+  // one fading out, the new one fading in), each scaled UNIFORMLY (text never stretches; text to
+  // text follows the font-size ratio). What changes shape is interpolated on a "shell" around them:
+  // border-radius, background-color, border, box-shadow, opacity, and the text color: a circle
+  // becomes a card, a number becomes a bar. Going back (←) flies the same path in reverse.
+  //   data-morph-curve="arco | arco-baixo | reto" [+ bend, e.g. "arco 0.4"]  path of the pair
+  //   data-morph-duration="ms"   data-morph-delay="ms"                       per pair
+  //   data-morph-gap="ms" (on the later slide or the deck)  stagger between pairs (default 70)
+  //   data-morph-from="id"  (non-consecutive) this element comes back from [data-morph="id"] of
+  //                         an earlier slide — the cover's object returning at the end — even when
+  //                         the slide before is another one; going back (←) it flies home and fades.
+  // Options are read on the element of the LATER slide (like data-transition). The element stays
+  // alive in flight: it flies as a live copy with its computed styles, whose running CSS/WAAPI/SMIL
+  // animations continue from the same instant, and whose canvases (a 3D scene included) are copied
+  // every frame from the live source; the destination's infinite animations are put in phase with
+  // the source, so it lands at the same angle it left. Reduced motion: a plain crossfade (no flight).
+  // A pair inside a step that is not revealed at that moment does not fly. An animated ancestor of
+  // the destination (data-anim on its card) shows at once: the element is the entrance.
+  const MORPH_SEL = '[data-morph], [data-morph-from]';
+  const morphKeys = (el) => [el.dataset.morph, el.dataset.morphFrom].filter(Boolean);
+  const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const lerp = (a, b, t) => a + (b - a) * t;
+  function cubicBezier(x1, y1, x2, y2) {
+    const cx = 3 * x1; const bx = 3 * (x2 - x1) - cx; const ax = 1 - cx - bx;
+    const cy = 3 * y1; const by = 3 * (y2 - y1) - cy; const ay = 1 - cy - by;
+    const X = (t) => ((ax * t + bx) * t + cx) * t;
+    const dX = (t) => (3 * ax * t + 2 * bx) * t + cx;
+    return (x) => {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      let lo = 0; let hi = 1; let t = x;
+      for (let i = 0; i < 10; i++) {
+        const e = X(t) - x;
+        if (Math.abs(e) < 1e-6) break;
+        if (e > 0) hi = t; else lo = t;
+        const d = dX(t);
+        t = Math.abs(d) > 1e-6 ? t - e / d : (lo + hi) / 2;
+        if (t <= lo || t >= hi) t = (lo + hi) / 2;
+      }
+      return ((ay * t + by) * t + cy) * t;
+    };
+  }
+  const easeInOutFn = cubicBezier(0.65, 0, 0.35, 1);
+
+  // Is el visible at step s of slide model m (not inside a step revealed later)?
+  function shownAt(el, m, s) {
+    for (let n = el.closest('[data-step]'); n && m.slide.contains(n); n = n.parentElement && n.parentElement.closest('[data-step]')) {
+      if (m.groups.findIndex((els) => els.includes(n)) > s) return false;
+    }
+    return true;
+  }
+  // Where a data-morph-from element comes from: [data-morph="key"] on the nearest EARLIER slide
+  // (the last place the audience saw it), else the first one after.
+  function morphOrigin(key, exclude) {
+    const at = slides.indexOf(exclude);
+    const found = $$(`[data-morph="${CSS.escape(key)}"]`, deck)
+      .filter((e) => !exclude.contains(e) && e.closest('.sx-slide') && !e.closest('[data-print-clone]'));
+    const before = found.filter((e) => slides.indexOf(e.closest('.sx-slide')) < at);
+    return before.length ? before[before.length - 1] : found[0] || null;
+  }
+  // Pairs between two slides: { src, dst, remote? }. dir < 0 = going back. fromAt/toAt = [model,
+  // step] drop elements hidden at that moment (omitted by the shader planner: any pair counts).
+  function morphPairs(from, to, dir = 1, fromAt = null, toAt = null) {
+    const ok = (el, at) => !at || shownAt(el, at[0], at[1]);
+    const fromEls = $$(MORPH_SEL, from).filter((e) => ok(e, fromAt));
+    const used = new Set();
     const pairs = [];
-    $$('[data-morph]', to).forEach((el) => {
-      const src = from.querySelector(`[data-morph="${CSS.escape(el.dataset.morph)}"]`);
-      if (src) pairs.push([src, el]);
+    $$(MORPH_SEL, to).filter((e) => ok(e, toAt)).forEach((dst) => {
+      const keys = morphKeys(dst);
+      const free = fromEls.filter((e) => !used.has(e));
+      const src = (dst.dataset.morph && free.find((e) => e.dataset.morph === dst.dataset.morph))
+        || free.find((e) => morphKeys(e).some((k) => keys.includes(k)));
+      if (src) { used.add(src); pairs.push({ src, dst }); return; }
+      if (dir > 0 && dst.dataset.morphFrom) {
+        const origin = morphOrigin(dst.dataset.morphFrom, to);
+        if (origin) pairs.push({ src: origin, dst, remote: 'in' });
+      }
     });
+    if (dir < 0) {
+      fromEls.forEach((src) => {
+        if (used.has(src) || !src.dataset.morphFrom) return;
+        const origin = morphOrigin(src.dataset.morphFrom, from);
+        if (origin) pairs.push({ src, dst: origin, remote: 'out' });
+      });
+    }
     return pairs;
+  }
+  const hasMorph = (A, B) => morphPairs(A, B, 1).length + morphPairs(B, A, -1).length + morphPairs(B, A, 1).length + morphPairs(A, B, -1).length > 0;
+
+  function deckBox(el) {
+    const r = el.getBoundingClientRect();
+    const d = deck.getBoundingClientRect();
+    const k = screenScale();
+    return { x: (r.left - d.left) / k, y: (r.top - d.top) / k, w: r.width / k, h: r.height / k };
+  }
+  const colorAlpha = (c) => {
+    if (!c || c === 'transparent') return 0;
+    const m = /^rgba?\(([^)]+)\)/.exec(c);
+    if (m) { const p = m[1].split(/[\s,/]+/).filter(Boolean); return p.length > 3 ? parseFloat(p[3]) : 1; }
+    const s = /\/\s*([\d.]+)(%?)\s*\)$/.exec(c);
+    return s ? parseFloat(s[1]) / (s[2] ? 100 : 1) : 1;
+  };
+  function morphLook(el, box) {
+    const cs = getComputedStyle(el);
+    const px = (v, ref) => { const n = parseFloat(v) || 0; return /%$/.test(String(v).trim()) ? (n / 100) * ref : n; };
+    const corner = (c) => {
+      const [rx, ry = rx] = cs.getPropertyValue(`border-${c}-radius`).trim().split(/\s+/);
+      return Math.min(px(rx, box.w), px(ry, box.h), Math.min(box.w, box.h) / 2);
+    };
+    const radius = ['top-left', 'top-right', 'bottom-right', 'bottom-left'].map(corner);
+    const borderW = cs.borderTopStyle === 'none' ? 0 : parseFloat(cs.borderTopWidth) || 0;
+    return {
+      bg: cs.backgroundColor, color: cs.color, shadow: cs.boxShadow, opacity: Number(cs.opacity),
+      radius, borderW, borderC: cs.borderTopColor, borderS: cs.borderTopStyle,
+      clips: cs.overflowX !== 'visible' || cs.overflowY !== 'visible',
+      fs: parseFloat(cs.fontSize) || 16, align: cs.textAlign,
+      painted: colorAlpha(cs.backgroundColor) > 0.01 || borderW > 0 || (cs.boxShadow && cs.boxShadow !== 'none'),
+    };
+  }
+  const hasOwnText = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
+  const textish = (el) => hasOwnText(el) && !el.querySelector('img, svg, canvas, video');
+  const morphSig = (el) => `${el.localName}|${el.innerHTML.replace(/\s+(class|style|id|data-[\w-]+|aria-[\w-]+)="[^"]*"/g, '').replace(/\s+/g, ' ').trim()}`;
+
+  // A live copy of el with its computed styles inlined (selectors of its slide do not reach the
+  // overlay), ::before/::after as generated classes, canvases/videos as canvases to mirror.
+  const MORPH_SKIP = /^(transition|will-change|cursor|pointer-events|user-select|-webkit-user|caret|scroll-|overscroll|touch-action|-webkit-tap|view-transition|content-visibility|contain-intrinsic|interactivity|field-sizing|speak|position-try|position-visibility|interest|app-region|-webkit-app-region)/;
+  function morphStyle(cs, def, parent) {
+    let s = '';
+    for (let i = 0; i < cs.length; i++) {
+      const p = cs[i];
+      if (MORPH_SKIP.test(p)) continue;
+      const v = cs.getPropertyValue(p);
+      if (v === def.get(p) && (NO_INHERIT.test(p) || !parent || v === parent.getPropertyValue(p))) continue;
+      if (!NO_INHERIT.test(p) && parent && v === parent.getPropertyValue(p)) continue;
+      s += `${p}:${v};`;
+    }
+    return s;
+  }
+  function morphClone(el, ctx, rootParentCS) {
+    let count = 0;
+    const walk = (node, parentCS, isRoot) => {
+      if (node.nodeType === 3) return document.createTextNode(node.data);
+      if (node.nodeType !== 1 || ++count > 1500) return null;
+      const tag = node.localName;
+      if (/^(script|style|noscript|template)$/.test(tag) || (node.classList && node.classList.contains('sx-notes'))) return null;
+      const cs = getComputedStyle(node);
+      if (cs.display === 'none') return null;
+      const html = (node.namespaceURI || XHTML) === XHTML;
+      const media = html && (tag === 'canvas' || tag === 'video');
+      let c;
+      if (media) {
+        c = document.createElement('canvas');
+        c.width = (tag === 'video' ? node.videoWidth : node.width) || 2;
+        c.height = (tag === 'video' ? node.videoHeight : node.height) || 2;
+        ctx.media.push([node, c]);
+      } else {
+        c = node.cloneNode(false);
+        [...c.attributes].forEach((a) => { if (/^(id|class|style|data-.*|aria-.*|tabindex|contenteditable|autoplay)$/i.test(a.name)) c.removeAttribute(a.name); });
+      }
+      let style = morphStyle(cs, defaultsFor(node), parentCS);
+      if (media) style += `display:${cs.display === 'inline' ? 'inline-block' : cs.display};`;
+      c.setAttribute('style', style);
+      if (cs.animationName && cs.animationName !== 'none') c.style.animationPlayState = 'running';
+      if (html && !media) {
+        ['::before', '::after'].forEach((p) => {
+          const ps = getComputedStyle(node, p);
+          if (!ps.content || ps.content === 'none' || ps.content === 'normal' || ps.display === 'none') return;
+          const cls = `sx-mc${ctx.n++}`;
+          c.classList.add(cls);
+          ctx.css.push(`.${cls}${p}{${morphStyle(ps, defaultsFor(node, p), cs)}}`);
+        });
+      }
+      ctx.map.push([node, c]);
+      if (!media) for (const ch of node.childNodes) { const k = walk(ch, cs, false); if (k) c.appendChild(k); }
+      if (isRoot) {
+        Object.entries({ position: 'absolute', left: '0px', top: '0px', right: 'auto', bottom: 'auto', margin: '0px', opacity: '1', visibility: 'visible', float: 'none', 'z-index': 'auto' })
+          .forEach(([k, v]) => c.style.setProperty(k, v));
+      }
+      return c;
+    };
+    return walk(el, rootParentCS, true);
+  }
+  // Infinite animations of a subtree, by path + name (to put two subtrees in phase).
+  function loopAnims(root) {
+    const out = [];
+    const all = [root, ...root.querySelectorAll('*')];
+    all.forEach((el, i) => {
+      let list = [];
+      try { list = el.getAnimations(); } catch (_) { list = []; }
+      list.forEach((a) => {
+        const name = a.animationName || a.id || '';
+        const timing = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
+        if (!name || !timing || timing.iterations !== Infinity || a.currentTime == null) return;
+        out.push({ key: `${i}|${name}`, name, a });
+      });
+    });
+    return out;
+  }
+  function phaseLike(dstRoot, srcRoot) {
+    const src = loopAnims(srcRoot);
+    if (!src.length) return;
+    loopAnims(dstRoot).forEach((d) => {
+      const s = src.find((x) => x.key === d.key) || src.find((x) => x.name === d.name);
+      if (s) { try { d.a.currentTime = s.a.currentTime; } catch (_) { /* segue */ } }
+    });
+  }
+  // The copy continues every animation of the original from the same instant.
+  function syncCopy(map) {
+    map.forEach(([orig, copy]) => {
+      let oa = [];
+      try { oa = orig.getAnimations(); } catch (_) { oa = []; }
+      const ca = copy.getAnimations();
+      oa.forEach((a) => {
+        try {
+          if (typeof CSSTransition !== 'undefined' && a instanceof CSSTransition) return;
+          if (typeof CSSAnimation !== 'undefined' && a instanceof CSSAnimation) {
+            const c = ca.find((x) => x.animationName === a.animationName);
+            if (c && a.currentTime != null) c.currentTime = a.currentTime;
+          } else if (a.effect && a.effect.getKeyframes && !a.effect.pseudoElement && !/^(idle|finished)$/.test(a.playState)) {
+            const n = copy.animate(a.effect.getKeyframes(), a.effect.getTiming());
+            n.currentTime = a.currentTime;
+            n.playbackRate = a.playbackRate;
+          }
+        } catch (_) { /* segue */ }
+      });
+      if (orig.localName === 'svg' && orig.getCurrentTime && copy.setCurrentTime && orig.querySelector('animate, animateTransform, animateMotion, set')) {
+        try { copy.setCurrentTime(orig.getCurrentTime()); } catch (_) { /* segue */ }
+      }
+    });
+  }
+  function copyCanvas(src, dst) {
+    try {
+      const w = src.tagName === 'VIDEO' ? src.videoWidth : src.width;
+      const h = src.tagName === 'VIDEO' ? src.videoHeight : src.height;
+      if (!w || !h) return;
+      if (dst.width !== w || dst.height !== h) { dst.width = w; dst.height = h; }
+      const c2 = dst.getContext('2d');
+      c2.clearRect(0, 0, w, h);
+      c2.drawImage(src, 0, 0, w, h);
+    } catch (_) { /* segue */ }
+  }
+
+  // Elements of a slide that are not the bridge (nor contain it): the "rest" that enters after it.
+  function morphRest(slide, keep, withAnimated) {
+    const out = [];
+    const walk = (el) => {
+      [...el.children].forEach((c) => {
+        if (c.matches('.sx-notes, script, style, template, .sx-world-shot, .sx-world-qa, .sx-morph-layer')) return;
+        if (keep.some((k) => c === k)) return;
+        if (keep.some((k) => c.contains(k))) { walk(c); return; }
+        if (!withAnimated && c.matches('[data-anim], [data-step], [data-count]')) return;
+        if (getComputedStyle(c).display === 'none') return;
+        out.push(c);
+      });
+    };
+    walk(slide);
+    return out;
+  }
+
+  // Runs the bridge flight; returns { total, enter } (ms: whole transition, entrance of the rest).
+  function runMorph(from, to, dir, pairs, anims, cleanup) {
+    const late = dir >= 0 ? to : from;
+    const D = Number(late.dataset.transitionDuration || deck.dataset.transitionDuration || 1000);
+    const gap = Number(late.dataset.morphGap ?? deck.dataset.morphGap ?? 70);
+    const layer = document.createElement('div');
+    layer.className = 'sx-morph-layer';
+    layer.setAttribute('aria-hidden', 'true');
+    deck.appendChild(layer);
+    const layerCS = getComputedStyle(layer);
+    const ctx = { css: [], n: 0, map: [], media: [] };
+    const restoreStyle = new Map();
+    const hideReal = (el) => {
+      if (!restoreStyle.has(el)) restoreStyle.set(el, [el.style.getPropertyValue('opacity'), el.style.getPropertyPriority('opacity')]);
+      el.style.setProperty('opacity', '0', 'important');
+    };
+    const showReal = (el) => {
+      const r = restoreStyle.get(el);
+      if (!r) return;
+      restoreStyle.delete(el);
+      if (r[0]) el.style.setProperty('opacity', r[0], r[1]); else el.style.removeProperty('opacity');
+    };
+    const hosts = [];
+    let flightEnd = 0;
+    // Measure everything first (one layout read), then build.
+    const plan = pairs.map((pair, i) => {
+      const { src, dst } = pair;
+      const later = dir >= 0 ? dst : src;
+      const other = dir >= 0 ? src : dst;
+      const opt = (k) => later.dataset[k] ?? other.dataset[k];
+      if (pair.remote !== 'out') {
+        dst.dataset.morphActive = '1';
+        showFinal(dst);
+        // an animated ancestor (data-anim on the card) appears at once: the element is the entrance
+        for (let n = dst.parentElement; n && n !== to; n = n.parentElement) {
+          if (n.matches('[data-anim], [data-count]') && !n.closest('[data-step]:not(.sx-in)')) { n.dataset.morphActive = '1'; showFinal(n); hosts.push(n); }
+        }
+      }
+      const a = deckBox(src);
+      const b = deckBox(dst);
+      return {
+        pair, a, b, i,
+        la: morphLook(src, a), lb: morphLook(dst, b),
+        dur: Math.max(120, Number(opt('morphDuration') || D)),
+        delay: Math.max(0, Number(opt('morphDelay') || 0)) + i * gap,
+        curve: String(opt('morphCurve') || 'reto').trim().split(/\s+/),
+        same: morphSig(src) === morphSig(dst),
+        text: textish(src) && textish(dst),
+        natA: { w: src.offsetWidth || a.w, h: src.offsetHeight || a.h },
+        natB: { w: dst.offsetWidth || b.w, h: dst.offsetHeight || b.h },
+      };
+    });
+    plan.forEach((p) => { if (p.pair.remote !== 'out') phaseLike(p.pair.dst, p.pair.src); });
+    const css = document.createElement('style');
+    layer.appendChild(css);
+    plan.forEach((p) => {
+      const { pair, a, b, la, lb, dur, delay } = p;
+      const { src, dst, remote } = pair;
+      flightEnd = Math.max(flightEnd, delay + dur);
+      const container = la.painted || lb.painted;
+      const clip = container && (la.clips || lb.clips || la.radius.some((r) => r > 0.5) || lb.radius.some((r) => r > 0.5));
+      const shell = document.createElement('div');
+      shell.className = 'sx-morph-shell';
+      if (clip) shell.style.overflow = 'hidden';
+      const mapA = ctx.map.length;
+      const cA = morphClone(src, ctx, layerCS);
+      const mapB = ctx.map.length;
+      const cB = morphClone(dst, ctx, layerCS);
+      if (!cA || !cB) { shell.remove(); return; }
+      if (container) {
+        [cA, cB].forEach((c) => {
+          c.style.backgroundColor = 'transparent';
+          c.style.boxShadow = 'none';
+          c.style.borderColor = 'transparent';
+          if (!c.style.backgroundImage || c.style.backgroundImage === 'none') c.style.borderRadius = '0px';   // an image keeps its shape
+        });
+      }
+      const wrap = (c, nat) => {
+        const w = document.createElement('div');
+        w.className = 'sx-morph-content';
+        w.style.width = `${nat.w}px`;
+        w.style.height = `${nat.h}px`;
+        w.appendChild(c);
+        return w;
+      };
+      const wA = wrap(cA, p.natA);
+      const wB = wrap(cB, p.natB);
+      shell.append(wB, wA);
+      layer.appendChild(shell);
+      p.map = [ctx.map.slice(mapA, mapB), ctx.map.slice(mapB)];
+      p.shell = shell; p.cA = cA; p.cB = cB; p.wA = wA; p.wB = wB; p.container = container;
+      if (remote !== 'in') hideReal(src);
+      if (remote !== 'out') hideReal(dst);
+    });
+    css.textContent = ctx.css.join('\n');
+    // keep the copies alive: animations in phase, canvases mirrored
+    plan.forEach((p) => { if (p.map) { syncCopy(p.map[0]); syncCopy(p.map[1]); } });
+    const mirrors = [];
+    ctx.media.forEach(([orig, copy]) => {
+      const inst = orig.tagName === 'CANVAS' ? sceneInstances.find((s) => s.renderer && s.renderer.domElement === orig) : null;
+      if (inst) {
+        try { drawScene(inst); } catch (_) { /* segue */ }
+        (inst.mirrors = inst.mirrors || new Set()).add(copy);
+        cleanup.push(() => inst.mirrors.delete(copy));
+      } else mirrors.push([orig, copy]);
+      copyCanvas(orig, copy);
+    });
+    if (mirrors.length) {
+      let raf = 0;
+      const tick = () => { mirrors.forEach(([o, c]) => copyCanvas(o, c)); raf = requestAnimationFrame(tick); };
+      raf = requestAnimationFrame(tick);
+      cleanup.push(() => cancelAnimationFrame(raf));
+    }
+
+    // the flights
+    const N = 36;
+    plan.forEach((p) => {
+      if (!p.shell) return;
+      const { a, b, la, lb, dur, delay, pair } = p;
+      const ca = { x: a.x + a.w / 2, y: a.y + a.h / 2 };
+      const cb = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+      let ctl = null;
+      const kind = p.curve[0];
+      if (/^arco/.test(kind)) {
+        const dx = cb.x - ca.x; const dy = cb.y - ca.y;
+        const len = Math.hypot(dx, dy);
+        if (len > 1) {
+          let nx = dy / len; let ny = -dx / len;                   // a normal of the chord…
+          const up = kind !== 'arco-baixo';
+          if (Math.abs(ny) > 0.05 ? (ny > 0) === up : (nx > 0) === ((ca.x + cb.x) / 2 > W / 2)) { nx = -nx; ny = -ny; }   // …upward (or toward the centre)
+          const bend = Number(p.curve[1]) || 0.3;
+          ctl = { x: (ca.x + cb.x) / 2 + nx * len * bend, y: (ca.y + cb.y) / 2 + ny * len * bend };
+        }
+      }
+      // uniform scale of the contents: font-size ratio (text) or fit (everything else)
+      const k = Math.max(0.02, p.text ? lb.fs / la.fs : Math.min(b.w / Math.max(a.w, 1), b.h / Math.max(a.h, 1)));
+      const ax = p.container ? 0.5 : (/^(left|start|-webkit-left|justify)$/.test(lb.align) ? 0 : /^(right|end|-webkit-right)$/.test(lb.align) ? 1 : 0.5);
+      const ay = 0.5;
+      const opA = (t) => {
+        if (pair.remote === 'in') return sstep(0, 0.18, t) * (1 - sstep(0.32, 0.62, t));
+        return p.same ? 1 - sstep(0.3, 0.9, t) : 1 - sstep(0.06, 0.42, t);
+      };
+      const opB = (t) => (p.same && pair.remote !== 'in' ? sstep(0, 0.22, t) : sstep(0.28, 0.68, t));
+      const shellOp = (t, e) => lerp(la.opacity, lb.opacity, e)
+        * (pair.remote === 'in' ? sstep(0, 0.18, t) : 1)
+        * (pair.remote === 'out' ? 1 - sstep(0.55, 1, t) : 1);
+      const geo = []; const fa = []; const fb = [];
+      for (let i = 0; i <= N; i++) {
+        const t = i / N;
+        const e = easeInOutFn(t);
+        let cx; let cy;
+        if (ctl) { const u = 1 - e; cx = u * u * ca.x + 2 * u * e * ctl.x + e * e * cb.x; cy = u * u * ca.y + 2 * u * e * ctl.y + e * e * cb.y; } else { cx = lerp(ca.x, cb.x, e); cy = lerp(ca.y, cb.y, e); }
+        const w = lerp(a.w, b.w, e); const h = lerp(a.h, b.h, e);
+        geo.push({ offset: t, left: `${(cx - w / 2).toFixed(2)}px`, top: `${(cy - h / 2).toFixed(2)}px`, width: `${w.toFixed(2)}px`, height: `${h.toFixed(2)}px`, opacity: shellOp(t, e).toFixed(4) });
+        // contents follow the shell (a container fills it all the way); text follows the font ratio
+        const sA = p.text ? Math.pow(k, e) : Math.min(w / Math.max(a.w, 1), h / Math.max(a.h, 1));
+        const tf = (s) => `translate(${-ax * 100}%, ${-ay * 100}%) scale(${s.toFixed(5)})`;
+        fa.push({ offset: t, transform: tf(sA), opacity: opA(t).toFixed(4) });
+        fb.push({ offset: t, transform: tf(sA / k), opacity: opB(t).toFixed(4) });
+      }
+      const timing = { duration: dur, delay, easing: 'linear', fill: 'both' };
+      [p.wA, p.wB].forEach((w) => { w.style.left = `${ax * 100}%`; w.style.top = `${ay * 100}%`; w.style.transformOrigin = `${ax * 100}% ${ay * 100}%`; });
+      const flight = p.shell.animate(geo, timing);
+      anims.push(flight, p.wA.animate(fa, timing), p.wB.animate(fb, timing));
+      const look = { duration: dur, delay, easing: EASE.inOut, fill: 'both' };
+      if (p.container) {
+        const r = (l) => l.radius.map((x) => `${x.toFixed(1)}px`).join(' ');
+        const sh = (l) => (l.shadow && l.shadow !== 'none' ? l.shadow : 'none');
+        const bw = Math.max(la.borderW, lb.borderW);
+        p.shell.style.borderStyle = bw ? (lb.borderS !== 'none' ? lb.borderS : la.borderS) : 'none';
+        const A = { backgroundColor: la.bg, borderRadius: r(la), boxShadow: sh(la), borderWidth: `${la.borderW}px`, borderColor: la.borderW ? la.borderC : 'transparent' };
+        const B = { backgroundColor: lb.bg, borderRadius: r(lb), boxShadow: sh(lb), borderWidth: `${lb.borderW}px`, borderColor: lb.borderW ? lb.borderC : 'transparent' };
+        // a shape that only one side has (a number becoming a bar) is painted while the other
+        // look is gone, not as a dim box behind it
+        const frames = !la.painted ? [{ ...A, offset: 0 }, { ...A, offset: 0.12 }, { ...B, offset: 0.75 }, { ...B, offset: 1 }]
+          : !lb.painted ? [{ ...A, offset: 0 }, { ...A, offset: 0.25 }, { ...B, offset: 0.88 }, { ...B, offset: 1 }] : [A, B];
+        anims.push(p.shell.animate(frames, look));
+      }
+      if (la.color !== lb.color) [p.cA, p.cB].forEach((c) => anims.push(c.animate([{ color: la.color }, { color: lb.color }], look)));
+      // landing: the real element takes over in the same frame the copy reaches its box
+      flight.finished.then(() => {
+        if (p.landed) return;
+        p.landed = true;
+        if (pair.remote !== 'out') showReal(pair.dst);
+        p.shell.remove();
+      }).catch(() => {});
+    });
+
+    // choreography: the old slide leaves at once, short; the new one's rest enters as it lands
+    const outDur = Math.min(360, Math.max(180, D * 0.3));
+    anims.push(from.animate([{ opacity: 1 }, { opacity: 0 }], { duration: outDur, easing: 'cubic-bezier(0.4, 0, 0.6, 1)', fill: 'both' }));
+    const enter = Math.max(0, flightEnd - Math.min(420, D * 0.4));
+    const keep = pairs.filter((x) => x.remote !== 'out').map((x) => x.dst).concat(hosts);
+    let at = enter;
+    let g = 55;
+    morphRest(to, keep, dir < 0).forEach((el, i) => {
+      const move = dir >= 0 && getComputedStyle(el).translate === 'none';
+      anims.push(el.animate(
+        move ? [{ opacity: 0, translate: '0 18px' }, { opacity: 1, translate: '0 0' }] : [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 520, delay: at, easing: EASE.out, fill: 'backwards' },
+      ));
+      if (i < 10) { at += g; g *= 0.85; }
+    });
+    cleanup.push(() => {
+      layer.remove();
+      [...restoreStyle.keys()].forEach(showReal);
+      pairs.forEach(({ dst }) => { delete dst.dataset.morphActive; });
+      hosts.forEach((n) => { delete n.dataset.morphActive; });
+    });
+    return { total: Math.max(flightEnd, at + 520), enter };
   }
 
   function finishTransition() {
@@ -1404,11 +1952,13 @@
     $$('.sx-world', deck).forEach((w) => { w.style.visibility = on ? '' : 'hidden'; });
   }
 
-  function runTransition(fromIdx, toIdx, dir) {
+  // Returns the delay (ms) for the entrances of the new slide.
+  function runTransition(fromIdx, toIdx, dir, fromStep = 0, toStep = 0) {
     const from = slides[fromIdx];
     const to = slides[toIdx];
-    const pairs = REDUCED ? [] : morphPairs(from, to);
+    const pairs = REDUCED ? [] : morphPairs(from, to, dir, [model[fromIdx], fromStep], [model[toIdx], toStep]);
     const anims = [];
+    const cleanup = [];
     let done = false;
 
     from.classList.add('sx-leaving');
@@ -1419,50 +1969,20 @@
       if (done) return;
       done = true;
       anims.forEach((a) => a.cancel());
+      cleanup.forEach((f) => { try { f(); } catch (err) { console.error('[slidex] morph', err); } });
       setWorldShown(to.hasAttribute('data-world'));
       from.classList.remove('sx-leaving', 'sx-active');
       from.style.zIndex = '';
       to.style.zIndex = '';
-      pairs.forEach(([src, dst]) => {
-        src.style.opacity = '';
-        delete dst.dataset.morphActive;
-        dst.style.position = dst.dataset.sxPos || '';
-        dst.style.zIndex = '';
-        delete dst.dataset.sxPos;
-      });
-      transition = null;
+      if (transition && transition.finish === finish) transition = null;
       glPlan();
     };
 
     let total = 0;
+    let enter = 0;
     if (pairs.length) {
-      // Magic-move: old slide fades on top; shared elements fly to their new place.
-      const d = Number(to.dataset.transitionDuration || deck.dataset.transitionDuration || 1000);
-      total = d;
       from.style.zIndex = '1';
-      pairs.forEach(([src, dst]) => {
-        const a = src.getBoundingClientRect();
-        const b = dst.getBoundingClientRect();
-        dst.dataset.morphActive = '1';
-        showFinal(dst);
-        dst.dataset.sxPos = dst.style.position;
-        if (getComputedStyle(dst).position === 'static') dst.style.position = 'relative';
-        dst.style.zIndex = '5';
-        src.style.opacity = '0';
-        const k = screenScale();
-        const dx = (a.left - b.left) / k;
-        const dy = (a.top - b.top) / k;
-        const sx = b.width ? a.width / b.width : 1;
-        const sy = b.height ? a.height / b.height : 1;
-        anims.push(dst.animate(
-          [
-            { transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` },
-            { transformOrigin: '0 0', transform: 'none' },
-          ],
-          { duration: d, easing: EASE.inOut }
-        ));
-      });
-      anims.push(from.animate([{ opacity: 1 }, { opacity: 0 }], { duration: d * 0.6, easing: EASE.inOut, fill: 'both' }));
+      ({ total, enter } = runMorph(from, to, dir, pairs, anims, cleanup));
     } else {
       let [outF, inF, opts] = slideTransition(from, to, dir);
       // Between two opaque slides a crossfade leaves BOTH half visible mid-way: two texts on
@@ -1484,12 +2004,13 @@
         anims.push(from.animate(outF, { ...opts, duration: outDur }));
         anims.push(to.animate(inF, opts));
       }
+      enter = total * 0.45;
     }
 
     transition = { finish };
     if (!total) finish();
     else Promise.all(anims.map((a) => a.finished)).then(finish).catch(() => {});
-    return total;
+    return enter;
   }
 
   // ---------------------------------------------------------------- WebGL transitions (shaders)
@@ -2870,7 +3391,7 @@ vec4 transition(vec2 uv) {
   function glEligible(a, b) {
     const A = slides[a];
     const B = slides[b];
-    return Boolean(A && B) && !A.hasAttribute('data-world') && !B.hasAttribute('data-world') && !morphPairs(A, B).length && !morphPairs(B, A).length;
+    return Boolean(A && B) && !A.hasAttribute('data-world') && !B.hasAttribute('data-world') && !hasMorph(A, B);
   }
   function glNeeds() {
     if (current < 0) return [];
@@ -3149,7 +3670,7 @@ vec4 transition(vec2 uv) {
     } else if (prev >= 0 && !instant && !isOpening) {
       // Hide everything that will animate before the slide becomes visible.
       m.groups.forEach((els) => els.forEach(hide));
-      delay = runTransition(prev, index, dir) * 0.45;
+      delay = runTransition(prev, index, dir, prevStep, step);
     } else {
       slides.forEach((s, i) => s.classList.toggle('sx-active', i === index));
       slides.forEach((s) => s.classList.remove('sx-leaving'));

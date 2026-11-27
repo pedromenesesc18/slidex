@@ -45,7 +45,7 @@ Depois escolha o **menor sistema** que entrega isso:
 | Transição com comportamento material reconhecível | `data-morph` levando o objeto recorrente de um slide ao outro; `portal` para "entrar" num detalhe (1× no deck) |
 | Ilustração ou detalhe do mundo do assunto | Ícones SVG desenhados para o tema, num traço só; imagem anotada (`sx-annotate`, `sx-box`, `sx-pin`) |
 | Descoberta que revela utilidade real | `data-state` destacando uma parte do diagrama; `sx-before-after`; `sx-swap` |
-| Fechamento que amarra | O encerramento retoma o objeto da capa, agora com a resposta. `data-morph` só liga slides **consecutivos**: use-o entre o penúltimo e o último slide |
+| Fechamento que amarra | O encerramento retoma o objeto da capa, agora com a resposta. `data-morph-from="id"` no elemento do encerramento traz de volta o `[data-morph="id"]` de onde ele foi visto por último (a capa, o herói do slide 3), sem slides intermediários |
 
 Derive o tratamento do **mecanismo do assunto e do mundo visual do deck**, não de um catálogo de efeitos.
 
@@ -87,5 +87,5 @@ Quando a personalidade parecer conquistada, passe para `polish.md`.
 
 ## Ideias para o engine
 
-- Morph entre slides não consecutivos (ex.: `data-morph-from="capa"` no encerramento), para o objeto da capa voltar no fim sem slides intermediários.
+- ~~Morph entre slides não consecutivos~~ **Feito** (engine 2026.11.28): `data-morph-from="id"`; voltando (←) o objeto refaz o caminho e some.
 - Som opcional por passo, desligado por padrão e ativado pelo apresentador com uma tecla, para decks em que o som faz parte do assunto (música, idiomas).

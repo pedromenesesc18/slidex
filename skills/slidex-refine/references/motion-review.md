@@ -38,7 +38,7 @@ Mapeie a superfície de motion antes de julgar.
 4. **Varredura no HTML:**
 
 ```bash
-grep -nE 'data-(anim|step|delay|duration|gap|decay|stagger|transition|morph|portal|state|track|values|scene|depth|scrub|tilt)|sx-(marquee|bg-aurora|reacts|parallax|mark)|is-live' index.html
+grep -nE 'data-(anim|step|delay|duration|gap|decay|stagger|transition|morph|morph-[a-z]+|portal|state|track|values|scene|depth|scrub|tilt|world-ancora|world-fundo)|sx-(marquee|bg-aurora|reacts|parallax|mark)|is-live' index.html
 grep -nE '@keyframes|animation:|transition:|ease-in[^-]|transition: *all|blur\(|will-change|slidex:(step|change)|Slidex\.scene|onFrame' index.html
 ```
 
@@ -138,7 +138,7 @@ Aditiva, separada das correções. Ver "Encontrar oportunidades". No máximo 4 n
 
 ### 9. Estado final e robustez
 
-Cace: PDF (`?print`) diferente do último passo; elemento com `opacity: 0` inicial em CSS própria que nunca recebe o estado final sem JS; `data-morph` só de um lado; `data-portal` ausente quando o slide seguinte usa `portal`; passos sem número misturados com numerados num slide que sincroniza elementos; `data-values` com menos valores do que passos sem intenção.
+Cace: PDF (`?print`) diferente do último passo; elemento com `opacity: 0` inicial em CSS própria que nunca recebe o estado final sem JS; `data-morph` só de um lado (o lint acusa `morph-sem-par`); `data-morph` num bloco de largura cheia (a caixa que voa é a coluna, não o texto) ou texto solto no mesmo pai do elemento-ponte (aparece antes do resto); `data-portal` ausente quando o slide seguinte usa `portal`; passos sem número misturados com numerados num slide que sincroniza elementos; `data-values` com menos valores do que passos sem intenção.
 
 ## Escala de severidade
 
@@ -179,7 +179,7 @@ Limites: o que roda por `requestAnimationFrame` não congela (o texto do `count`
 |---|---|---|
 | **0 ms** | O estado de partida está certo? | Elemento do passo já visível antes do clique; resto do slide anterior |
 | **150 ms** | O clique já produziu movimento visível? | Passo com `data-delay` inicial: nada se move; transição longa demais com conteúdo ainda vazio |
-| **400 ms** | O protagonista lidera? O crossfade lê como um objeto só? | Apoio à frente do protagonista; dois estados sobrepostos legíveis (morph/`fade` com textos diferentes no mesmo lugar); blur de tela cheia "lavando" o slide |
+| **400 ms** | O protagonista lidera? O crossfade lê como um objeto só? | Apoio à frente do protagonista; dois estados sobrepostos legíveis (morph/`fade` com textos diferentes no mesmo lugar); blur de tela cheia "lavando" o slide; numa ponte: o resto do slide novo já entrando antes do elemento chegar, texto esticado, caixa vazia sem nenhuma das duas aparências, dois pares cruzando um por cima do outro |
 | **800 ms** | O grupo lê como onda? | Fila (um item por vez, cada um esperando o anterior) ou bloco (todos na mesma fase). Onda: 2–3 itens em fases diferentes ao mesmo tempo |
 | **Assentado** | Igual ao PDF? Nada preso? | Diferença em relação a `?print`; elemento meio transparente; contador sem o valor final |
 | **Reduzido, 150 ms e assentado** | Nada se desloca? Nada some? | Conteúdo ausente; parallax ou cena girando; corte seco escuro ↔ claro |
@@ -206,6 +206,8 @@ const r = await page.evaluate(() => {
 ```
 
 Teste em todo slide com cena 3D, vídeo, `data-state` ou script próprio: avance e volte no meio do movimento e confirme que o objeto inverte a partir de onde está.
+
+Nas pontes (`data-morph`): → e ← no meio do voo, e um salto pelo índice (`Slidex.goto`) para o slide do `data-morph-from`. Depois, `document.querySelectorAll('.sx-morph-layer').length === 0` (nenhuma cópia órfã) e nenhum elemento com `opacity` `!important` em `style` (o motor esconde o original assim enquanto a cópia voa).
 
 ### Câmera lenta
 
@@ -275,7 +277,7 @@ Confira antes de cada corte:
 - **`stagger` removido do pai:** os filhos que tinham `data-anim` próprio continuam animando, agora todos juntos. Remova também dos filhos ou converta em `fade` do contêiner.
 - **Estado inicial escondido em CSS própria** (`opacity: 0` à espera de `@keyframes`, `animation-fill-mode: both`): apague a animação sem o estado inicial e o elemento fica invisível para sempre.
 - **Scripts que esperam a animação** (`setTimeout` do tamanho de uma duração, `finished.then`, ouvintes de `slidex:step`): remova junto.
-- **`data-morph` de um lado só:** o par some em silêncio; remova dos dois slides.
+- **`data-morph` de um lado só:** o par some em silêncio; remova dos dois slides (e o `data-morph-from` que aponta para ele).
 - **`data-portal` removido:** o `portal` passa a mergulhar pelo centro.
 - **`.sx-reacts` removido:** a mudança de estado vira salto (ok se for a intenção).
 - **Contador removido:** o valor final precisa continuar escrito no HTML.
@@ -309,7 +311,8 @@ Restrição também aqui. Espere rejeitar a maioria dos candidatos. Lista curta 
 | Costura | Sinal no deck | Sugestão típica |
 |---|---|---|
 | Ordem sem build | Processo, fórmula em partes, alternativas → resposta, todos visíveis de uma vez | `data-step` (numerados se houver sincronia) |
-| Teletransporte entre slides | O mesmo objeto (logo, gráfico, item da agenda) em slides consecutivos, em lugares diferentes | `data-morph` |
+| Teletransporte entre slides | O mesmo objeto (item da agenda, ícone, número, gráfico) em slides consecutivos, em lugares ou papéis diferentes | Elemento-ponte: `data-morph` nos dois (`data-morph-curve="arco"` quando ele "pula" de lugar); o círculo que vira card e o número que vira barra também. Objeto da capa que volta no fim: `data-morph-from` |
+| Objeto 3D que reaparece em vários slides | A mesma peça em cenas separadas, cada uma num canto | Objeto-ponte: um mundo persistente (`data-world`) com `data-world-ancora` por slide e `data-world-fundo` contínuo (`pensamento-cinematico.md`, "A ponte") |
 | Estados duplicados | Dois ou três slides quase iguais que só destacam partes diferentes de um diagrama | Um slide com passos `data-state` + `.sx-reacts` |
 | Diagrama de leitura sequencial estático | Fluxograma, ciclo, linha do tempo | Nós com `stagger` + `pop`; setas `draw` atrasadas |
 | Revelação plana | Número de impacto ou frase de virada sem preparação | `zoom` na transição + `count`/`roll` + legenda atrasada |
@@ -372,7 +375,8 @@ Trocas de nível:
 | `tiles` | Uma animação por célula: `data-cols` 14 numa área 16:9 ≈ 112; 24 ≈ 330 | Muitos nós; prefira `data-cols` ≤ 16 em área grande |
 | `count` | Texto via `requestAnimationFrame` (thread principal) | Barato, mas engasga se a página estiver ocupada; use algarismos tabulares |
 | `sx-mark` | `background-size` (pintura), 1,1 s com 0,7 s de atraso | Pequeno; ok |
-| Transição `fade`, `slide`, `cover`, morph | `opacity`/`transform` | Baratas |
+| Transição `fade`, `slide`, `cover` | `opacity`/`transform` | Baratas |
+| Elemento-ponte (`data-morph`) | Cópias vivas numa camada: `transform`/`opacity` no conteúdo; `left/top/width/height` e cor/raio/sombra numa caixa isolada (`position: absolute`, `contain`) | Baixo-médio: a cópia é montada no clique (estilos computados de cada nó; evite pontes com centenas de nós); canvas e cena 3D copiados a cada quadro durante o voo |
 | Transição `cube` | 3D + `filter: brightness` nos dois slides | Médio |
 | Transição `zoom` | `blur(8px)` + escala + opacidade nos dois slides inteiros | Alto |
 | Transição `blur` | `blur(16px)` nos dois slides inteiros | A mais cara das transições; use 1–2× por deck |
@@ -387,7 +391,7 @@ Trocas de nível:
 | Motor | Thread |
 |---|---|
 | `requestAnimationFrame` (`count`, cenas 3D, parallax, rebobinar vídeo) | Principal, sempre |
-| WAAPI (`element.animate`: todas as entradas, transições e morph do engine) | Pode ser acelerado |
+| WAAPI (`element.animate`: todas as entradas, transições e o conteúdo do morph) | Pode ser acelerado (a caixa do morph, que muda de tamanho, roda na principal) |
 | Transições e `@keyframes` CSS | Pode ser acelerado |
 
 Acelerados com segurança: `transform` e `opacity`. Em progresso: `filter`, `clip-path`, `background-color`. O padrão a vigiar é **motion enquanto a página trabalha**: a transição para um slide com cena 3D (primeira renderização), KaTeX sendo montado, vídeo decodificando. Nesses destinos, use transição só de `opacity`/`transform` (`fade`, `slide`, `cover`), nunca `zoom`/`blur`/`portal`.

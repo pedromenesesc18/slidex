@@ -34,6 +34,24 @@
 //      renderer.localClippingEnabled = true;
 //      const cortes = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0), new THREE.Plane(new THREE.Vector3(0, 0, -1), 0)];
 //      const mat = new THREE.MeshStandardMaterial({ color, clippingPlanes: cortes, clipIntersection: true, side: THREE.DoubleSide });
+//  - OBJETO-PONTE (o mesmo objeto atravessa os slides e muda de lugar NA COMPOSIÇÃO de cada um:
+//    centro na capa, ao lado do texto, pousado num card): a câmera fica parada e o OBJETO voa.
+//    Cada slide marca onde ele fica com uma caixa vazia <div data-world-ancora style="left…;
+//    top…; width…; height…"></div>, e a cena pergunta ao engine:
+//      const REF = camera.clone();            // câmera de referência parada (a real pode mergulhar)
+//      const box = api.anchor(slide);         // { x, y, w, h, cx, cy } em px do slide
+//      api.fit(box, raio, { camera: REF, out: alvo });   // ponto 3D onde um objeto de raio `raio`
+//                                             // aparece no centro da caixa, com o diâmetro dela
+//    e no onFrame leva a posição até o alvo com uma MOLA (sai devagar, acelera, assenta), girando
+//    sempre (o objeto continua vivo). Pouso: comece o voo acima da âncora (api.fit de uma caixa
+//    deslocada para cima). Vista explodida: a pose do objeto (acervo: dente.pose('explodido')),
+//    com o raio da pose explodida. FUNDO CONTÍNUO: data-world-fundo="#hex" em cada slide do
+//    mundo; o engine leva a cor de um slide ao outro e a cena lê api.background a cada quadro
+//    (pinte o fundo da cena com ela). ENTRAR NO OBJETO: um <i data-portal> preso a uma parte
+//    (api.label) + data-transition="portal" no slide seguinte; nesse slide (opaco, com data-shot)
+//    a câmera anda pelo raio câmera → parte SEM GIRAR (a parte fica no mesmo ponto da tela,
+//    onde o portal abre). Exemplo completo: skills/slidex-design/references/pensamento-cinematico.md
+//    ("Objeto-ponte").
 // O material também é do assunto: vidro com fresnel quando o interior importa, opaco fosco quando
 // a forma importa, traço/desenho (linhas, toon) quando é um esquema, pontos quando é dado medido.
 // Não repita "objeto translúcido com interior colorido" porque ele aparece num exemplo.

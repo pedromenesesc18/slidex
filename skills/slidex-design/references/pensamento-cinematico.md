@@ -122,6 +122,37 @@ A troca de slide é um movimento como qualquer outro e passa pela mesma pergunta
 
 Teste: complete "o slide anterior ___ e vira o próximo". Se o verbo não está no original, a transição é enfeite — tire. Uma transição de shader por seção, no máximo; duas seguidas apagam o sentido das duas. E o WOW nunca substitui o efeito dentro do slide: ele só **liga** dois slides que já se explicam sozinhos.
 
+### A ponte: o mesmo objeto, em outro papel
+
+Às vezes a passagem é um **objeto**: algo do slide anterior viaja e vira parte do próximo, e a transição é o próprio objeto. Isso explica uma coisa só: **é o mesmo**. O dente que era um item da lista vira o assunto do slide seguinte; o número que o autor deu cresce e vira a barra do gráfico; a etapa (um círculo numerado) abre e vira o card com o texto dela; a lima que estava no canto vai para o centro, girando, porque agora ela é o assunto. A plateia não precisa reler para saber de onde aquilo veio.
+
+**Quando usar:** o original trata os dois como a mesma coisa (o item da agenda e a seção que ele anuncia, o valor e o gráfico que o mostra, o objeto da capa e o mesmo objeto no fim). Complete: "o ___ do slide anterior é o ___ deste". Se a frase sai natural e é do original, a ponte explica.
+
+**Quando NÃO usar:** dois elementos só parecidos (um ícone de dente e outro dente diferente), sem relação (o logo voando para virar um título), ou "para dar movimento" a uma troca de slide qualquer. Ponte em todo slide vira ruído e tira o peso das que contam. Uma ou duas por seção, como qualquer efeito de passagem. E o número só vira barra se a barra mostrar **aquele** número.
+
+Há duas pontes no Slidex:
+
+**Elemento-ponte (HTML, `data-morph`).** O mesmo `data-morph="id"` nos dois slides. O motor voa uma cópia viva das duas aparências da caixa A para a B, misturando uma na outra, sem esticar o texto (escala uniforme; texto segue a razão do tamanho da fonte) e interpolando a forma: raio, cor de fundo, borda, sombra, cor do texto (o círculo vira card, o número vira barra). Animações que estavam rodando nele (CSS, SVG, canvas, cena 3D) continuam no voo e pousam no mesmo ponto do giro. O resto do slide antigo sai logo, curto; o resto do novo entra escalonado quando ele pousa. ← refaz o caminho. Opções no elemento do slide **seguinte**:
+
+| Atributo | O que faz |
+|---|---|
+| `data-morph-curve="arco"` (`arco-baixo`, `reto`; `"arco 0.4"` curva mais) | Trajetória em arco: objeto que "pula" para outro lugar; reto (padrão) para deslocamentos curtos |
+| `data-morph-duration="1200"`, `data-morph-delay="100"` | Tempo de cada par (padrão: `data-transition-duration` do slide, 1000 ms) |
+| `data-morph-gap="90"` (no slide ou no deck) | Escalonamento entre vários pares do mesmo slide (padrão 70 ms) |
+| `data-morph-from="id"` | Ponte **não consecutiva**: o elemento volta de onde o `[data-morph="id"]` estava no último slide em que apareceu (o objeto da capa no encerramento). Voltando (←), ele refaz o caminho e some |
+
+Cuidados: ponha `data-morph` no elemento do tamanho do que se vê (um `<h2>` de largura cheia mede a coluna inteira; use `display: inline-block`), e texto solto ao lado dele no mesmo pai vai num `<span>` (só elementos entram escalonados). Um par dentro de um passo ainda não revelado não voa. O lint acusa `data-morph` sem par (`morph-sem-par`).
+
+**Objeto-ponte (3D, mundo persistente).** Um objeto 3D atravessa vários slides do mundo (`data-world`) e muda de lugar **na composição de cada slide**: no centro da capa, ao lado do texto, aberto em camadas, pousado num card. A câmera fica parada; o objeto voa, sempre vivo (girando no próprio eixo). Cada slide diz onde ele fica com uma caixa vazia `<div data-world-ancora style="left; top; width; height">`, e a cena usa `api.anchor(slide)` + `api.fit(caixa, raio)` (veja `templates/world/mundo.js`, "OBJETO-PONTE"). O que dá para fazer com ele:
+
+- **Mudar de lugar e de papel:** centro → ao lado do texto → num card; giro e inclinação por slide.
+- **Abrir:** a vista explodida ou o corte do próprio objeto (acervo: `dente.pose('explodido' | 'corte-longitudinal')`), com rótulos presos às partes (`api.label`).
+- **Entrar nele:** um `<i data-portal>` preso a uma parte (a câmara pulpar) e `data-transition="portal"` no slide seguinte: a câmera mergulha pela parte enquanto o novo slide abre a partir dela. A parte vira a porta.
+- **Pousar:** o voo do último slide começa acima da âncora e assenta num elemento desenhado do layout (um alvo, um card).
+- **Fundo contínuo:** `data-world-fundo="#hex"` em cada slide do mundo; a cor passa de um slide ao outro junto com o objeto (laranja → claro → escuro), sem corte.
+
+Exemplo calibrado: o 36 do acervo em capa (centro) → ao lado do texto → camadas → corte com a porta na câmara pulpar → slide "dentro" aberto pelo portal → pouso no alvo de um card. Os rótulos são os nomes das partes do modelo; o texto dos slides fala da encenação, não de fatos clínicos. Num deck de verdade, cada slide da ponte carrega o conteúdo do original, e a ponte só mostra que é o mesmo dente.
+
 ## 7. Realismo vem da referência, não da memória
 
 Quando o objeto existe no mundo do público (instrumento, aparelho, peça, tecido), **peça ou procure a foto de referência** e liste as partes visíveis antes de modelar. O primeiro modelo "genérico" da pinça (um X de tesoura) foi recusado por quem a usa; o segundo só funcionou depois de listar: bicos longos com pontas dobradas e estriadas, articulação com parafuso, mola, trava, cabo em anel. E mostre o **uso real** (a pinça segura pelos furos, aperta, abre o grampo, leva, solta), não só o objeto parado.

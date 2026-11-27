@@ -165,7 +165,7 @@ Um slide é explicativo e é visto à distância, então vive na faixa de cima. 
 | Diagrama que se desenha (explicação) | 1200–1600 ms | `draw` 1600 padrão; até 220 ms entre traços |
 | Destaque/apagar parte de um diagrama (`data-state`) | 300–500 ms | CSS própria: `transition: opacity 400ms ease` |
 | Movimento espacial de estado (vista explodida, câmera) | 900–1100 ms | `.sx-reacts` (transform 1,1 s `EASE.inOut`) |
-| Transição entre slides | Impeccable: 300–500 ms para transição de view | Padrão do engine 900 ms (fade = ×0,8 = 720 ms; cube ×1,2 = 1080; portal ×1,4 = 1260; morph 1000). Em decks longos e rápidos (aula com 40+ slides), `data-transition-duration="600"` no `<main class="sx-deck">` |
+| Transição entre slides | Impeccable: 300–500 ms para transição de view | Padrão do engine 900 ms (fade = ×0,8 = 720 ms; cube ×1,2 = 1080; portal ×1,4 = 1260; morph 1000 por par, `data-morph-duration`). Em decks longos e rápidos (aula com 40+ slides), `data-transition-duration="600"` no `<main class="sx-deck">` |
 
 **Orçamento por slide.** Calcule quando o slide "assenta":
 
@@ -173,7 +173,7 @@ Um slide é explicativo e é visto à distância, então vive na faixa de cima. 
 assenta ≈ 0,45 × duração da transição + maior (data-delay + duração) entre as entradas
 ```
 
-As entradas começam a 45% da transição (fade padrão: 0,45 × 720 = 324 ms; morph: 450 ms). Metas:
+As entradas começam a 45% da transição (fade padrão: 0,45 × 720 = 324 ms). Numa ponte (`data-morph`) o resto do slide novo entra perto do pouso: fim do último voo − 40% da duração (morph de 1000 ms: 600 ms), escalonado. Metas:
 
 | Slide | Assentado em |
 |---|---|
@@ -182,7 +182,7 @@ As entradas começam a 45% da transição (fade padrão: 0,45 × 720 = 324 ms; m
 | Diagrama desenhando | pode passar, desde que o apresentador fale *sobre* o desenho |
 | Passo de build | ≤ 600–800 ms (o apresentador já está falando do item) |
 
-Exemplo real (`examples/energia-solar`, slide 2): morph de 1000 ms → título em 450 ms, quatro cards em `stagger` a partir de 650 ms, último card começa em 924 ms e termina em **1724 ms**. Acima da meta de rotina; para encurtar, `data-gap="60"` e `data-duration="600"` nos cards → assenta em ~1,4 s.
+Exemplo real (`examples/energia-solar`, slide 2): morph de 1000 ms → título em 600 ms, quatro cards em `stagger` a partir de 800 ms, último card começa em ~1074 ms e termina em **~1874 ms**. Acima da meta de rotina; para encurtar, `data-gap="60"` e `data-duration="600"` nos cards → assenta em ~1,4 s.
 
 #### Escalonamento (stagger)
 
@@ -279,13 +279,13 @@ A transição é a do slide **de destino**. Padrão no `<main class="sx-deck" da
 | `cube` | Rotação 3D | Abertura de seção | 1–2 por deck | Médio: 3D + `brightness` |
 | `portal` | Mergulho através de `data-portal` | Ir "para dentro" de um detalhe | 1 por deck | Médio-alto: blur + clip-path |
 | `none` | Corte seco | Antes/depois, comparação instantânea | Quando o corte é a mensagem | Zero |
-| `data-morph` | O mesmo objeto atravessa | Continuidade entre slides consecutivos | Quantas a história pedir | Baixo (transform) |
+| `data-morph` (elemento-ponte) | O mesmo objeto atravessa e muda de papel (ícone → herói, círculo → card, número → barra) | Continuidade entre slides vizinhos; `data-morph-from` para o que volta de longe | Uma ou duas por seção | Baixo-médio (cópia viva + caixa que muda de tamanho) |
 
 Regras:
 
 - **Um efeito cinematográfico por seção.** `zoom`, `cube`, `portal`, `blur` são viradas, não rotina.
 - **Nunca dois slides pesados seguidos** (transição cara + cena 3D/vídeo no destino): a transição disputa a GPU com a primeira renderização da cena.
-- **Morph é continuidade, não enfeite.** Ideal para formas, imagens, ícones, números e cards; em texto, proporções parecidas. Em estados densos que mudam de largura *e* altura, morphe a forma e deixe o conteúdo trocar por fade.
+- **Morph é continuidade, não enfeite.** Ideal para formas, imagens, ícones, números e cards. O motor nunca estica: as duas aparências voam juntas com escala uniforme (texto pela razão da fonte) e se misturam; a forma (raio, fundo, borda, sombra, cor) se interpola numa caixa em volta. Em estados densos que mudam de largura *e* altura, ponha o `data-morph` no contêiner (o card) e deixe o conteúdo dele trocar dentro. Quando usar e quando não: `pensamento-cinematico.md`, "A ponte".
 - **Escuro ↔ claro** (`sx-bg-inverse` → slide claro) pede crossfade, nunca `none`: salto de brilho incomoda.
 - **Para encurtar o deck inteiro**, `data-transition-duration` no deck; as entradas começam a 45% da transição, então tudo chega antes.
 

@@ -144,7 +144,7 @@ Não existem no detector original; nascem dos princípios da `slidex-design` e d
 | `too-many-items` | quality | Acima do limite de memória de trabalho | `sx-list`/`ul`/`ol` com > 4 `li`; `sx-steps` fora de 3–5; `sx-timeline` fora de 4–6; `sx-grid-*` com número de filhos que deixa linha incompleta; `sx-options` ≠ 4 (info) | Agrupar, revelar por passos, dividir; `distill` | sim | warn |
 | `step-numbering-mix` | quality | Armadilha dos passos (`motion.md`) | Slide com `[data-step]` numerado e `[data-step]` sem número ao mesmo tempo | Numerar todos os passos | sim | warn |
 | `animated-parent-and-children` | slop | Duas camadas de entrada (`craft.md`) | Elemento com `data-anim` (≠ `stagger`) contendo descendente com `data-anim` que não está dentro de um `[data-step]` próprio | Uma entrada por contêiner; `animate` | sim | warn |
-| `morph-in-animated-parent` | quality | Morph quebrado (`motion.md`) | `[data-morph]` com ancestral `[data-anim]` | Tirar o `data-anim` do pai | sim | warn |
+| `morph-sem-par` | quality | Elemento-ponte que não voa (**implementada**) | `[data-morph="id"]` sem o mesmo id no slide anterior nem no seguinte e sem nenhum `[data-morph-from="id"]` no deck; `[data-morph-from="id"]` sem nenhum `[data-morph="id"]`. Substitui `morph-in-animated-parent`, que ficou obsoleta: desde o engine 2026.11.28 o pai animado do destino aparece de uma vez (o elemento é a entrada) | Pôr o mesmo id no vizinho, ou tirar | sim | warn |
 | `uniform-stagger` | slop | Escalonamento de metrônomo | `data-decay="1"` em `[data-anim="stagger"]` | Remover o `data-decay` (padrão 0,82); variar o tratamento | sim | info |
 | `fit-below-floor` | quality | `data-fit` encolheu demais | `[data-fit]` com tamanho final < 30 px (prosa) ou < 60 px (título); o engine encolhe até 12 px | Reescrever, dividir ou aumentar a caixa | sim | warn |
 | `svg-missing-label` | quality | Diagrama sem texto alternativo | `svg.sx-diagram`, ou `svg` com `<text>`, sem `aria-hidden` e sem `role="img"` + `aria-label` não vazio; `<img>` sem atributo `alt` | `role="img"` + `aria-label` descrevendo o mecanismo; `alt` | sim | warn |
@@ -214,7 +214,7 @@ Não existem no detector original; nascem dos princípios da `slidex-design` e d
 - **Ordenar e cortar depois de juntar** os achados do snapshot e do lint.
 - **Contraste sobre mídia e tamanho em SVG** (`low-contrast` e `tiny-text` estendidas): as duas maiores lacunas do QA atual para slides.
 - **Lista de tamanhos fixos do engine** gerada a partir de `slidex.css`, para `design-system-font-size` não precisar de manutenção manual.
-- **Regras novas de estrutura** (`notes-missing`, `pending-marker`, `step-numbering-mix`, `animated-parent-and-children`, `morph-in-animated-parent`, `fit-below-floor`, `svg-missing-label`): são as mais baratas de implementar (só seletores) e pegam erros que hoje só a crítica humana encontra.
+- **Regras novas de estrutura** (`notes-missing`, `pending-marker`, `step-numbering-mix`, `animated-parent-and-children`, `fit-below-floor`, `svg-missing-label`): são as mais baratas de implementar (só seletores) e pegam erros que hoje só a crítica humana encontra.
 
 ## Ajustes do uso real (plano do estudo)
 

@@ -475,6 +475,25 @@ export function lintDeck() {
   const chapterless = originals.length >= 12 && !document.querySelector('[data-chapter]');
   if (chapterless) pushDeck({ level: 'info', rule: 'wayfinding', category: 'quality', msg: `${originals.length} slides sem capítulos — marque aberturas de seção com data-chapter` });
 
+  // Elemento-ponte (data-morph) sem par: ele não voa, some em silêncio. Um par liga slides
+  // vizinhos (mesmo data-morph); data-morph-from="id" liga a um [data-morph="id"] de qualquer slide.
+  const keysOf = (s, sel, attr) => (s ? Array.from(s.querySelectorAll(sel)).map((e) => e.getAttribute(attr)) : []);
+  const fromKeys = new Set(originals.flatMap((s) => keysOf(s, '[data-morph-from]', 'data-morph-from')));
+  const allKeys = new Set(originals.flatMap((s) => keysOf(s, '[data-morph]', 'data-morph')));
+  originals.forEach((s, k) => {
+    const i = slides.indexOf(s);
+    const near = new Set([...keysOf(originals[k - 1], '[data-morph], [data-morph-from]', 'data-morph'), ...keysOf(originals[k - 1], '[data-morph-from]', 'data-morph-from'),
+      ...keysOf(originals[k + 1], '[data-morph]', 'data-morph'), ...keysOf(originals[k + 1], '[data-morph-from]', 'data-morph-from')]);
+    s.querySelectorAll('[data-morph]').forEach((el) => {
+      const id = el.getAttribute('data-morph');
+      if (!near.has(id) && !fromKeys.has(id)) add(i, 'morph-sem-par', 'quality', 'warn', `data-morph="${id}" sem par no slide vizinho: ${label(el)} não voa (some em silêncio) — ponha o mesmo data-morph no elemento do slide anterior ou seguinte, ou tire`);
+    });
+    s.querySelectorAll('[data-morph-from]').forEach((el) => {
+      const id = el.getAttribute('data-morph-from');
+      if (!allKeys.has(id)) add(i, 'morph-sem-par', 'quality', 'warn', `data-morph-from="${id}" não acha nenhum [data-morph="${id}"] no deck: ${label(el)} não volta de lugar nenhum`);
+    });
+  });
+
   window.scrollTo(0, 0);
   return { slides: out, deck };
 }

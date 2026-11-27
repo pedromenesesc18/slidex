@@ -103,5 +103,5 @@ Termine revisando o diff do `index.html`: remova mudanças acidentais, código �
 ## Ideias para o engine
 
 - Modo de QA interativo no `snapshot.mjs` (`--steps`): captura cada passo e um quadro no meio de cada transição de slides marcados, para não depender de script Playwright manual.
-- Checagens que hoje são manuais: passos com numeração mista no mesmo slide, `data-morph` sem par no slide vizinho, morph dentro de pai animado, seção longa (> 6 slides) sem nova abertura `data-chapter` (hoje `wayfinding` só avisa quando não há nenhum capítulo), slide de conteúdo sem `sx-notes` como aviso (hoje é só uma marca no resumo).
+- Checagens que hoje são manuais: passos com numeração mista no mesmo slide, seção longa (> 6 slides) sem nova abertura `data-chapter` (hoje `wayfinding` só avisa quando não há nenhum capítulo), slide de conteúdo sem `sx-notes` como aviso (hoje é só uma marca no resumo).
 - Medir o piso de 22 px (hoje o aviso é abaixo de 18 px).

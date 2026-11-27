@@ -991,6 +991,9 @@ html:not(.sx-print) .sx-slide:not(.sx-static) :is([data-anim], [data-step], [dat
 .sx-slide[data-world] { background: transparent; }
 .sx-print .sx-world { display: none; }
 .sx-print .sx-slide[data-world] { isolation: isolate; background: var(--sx-bg); }
+/* data-world-fundo: the continuous backdrop colour of the world (the engine eases it live and
+   sets --sx-world-fundo on each such slide; the printed page gets the slide's own colour). */
+.sx-print .sx-slide[data-world][data-world-fundo] { background: var(--sx-world-fundo, var(--sx-bg)); }
 .sx-world-shot { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 /* Pixel-QA stills of every step / pose of the world (?print only): never painted. */
 .sx-world-qa { display: none !important; }
@@ -1062,3 +1065,11 @@ html:not(.sx-print) .sx-slide:not(.sx-static) :is([data-anim], [data-step], [dat
 .sx-reduced :is(.sx-carousel-ring, .sx-reel-num > div, .sx-reel-window > ol, .sx-reel-window > ul) { transition-duration: 0.25s; animation: none; }
 /* Visually hidden, still read by screen readers and the QA title check */
 .sx-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ------------------------------------------------------------------ morph (bridge element)
+   The engine flies live copies of the pair in this layer, above both slides, and removes it
+   when the element lands. Nothing here is ever printed. */
+.sx-morph-layer { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: visible; contain: layout style; }
+.sx-morph-shell { position: absolute; box-sizing: border-box; border: 0 solid transparent; }
+.sx-morph-content { position: absolute; }
+.sx-print .sx-morph-layer { display: none; }
