@@ -1,19 +1,19 @@
-/* Slidex · acervo 3D · sonda-exploradora — Sonda exploradora (dupla, pontas em foice).
+/* Slidex · acervo 3D · sonda-exploradora — Sonda exploradora dupla, pontas em foice espelhadas (forma desenhada; nº 5 de catálogo a conferir).
 
-   ESQUELETO gerado por acervo/ferramentas/novo-objeto.mjs (preset de um gerador): troque os TODO.
+   Preset "sonda-exploradora" do GERADOR instrumental-mao (cabo + haste + ponta ativa): cabo de torno recartilhado, haste cônica e ponta aguda. Poses: inteiro, ponta, pontaB, uso.
 
-   Script clássico. Usa o gerador de instrumental-mao: carregue, nesta ordem, acervo/nucleo/nucleo.js → acervo/materiais/instrumentos.js →
-   acervo/objetos/instrumental-mao/instrumental-mao.js (e as dependências dele) → este arquivo (usar.mjs segue o "depende").
+   Script clássico. Carregue, nesta ordem: acervo/nucleo/nucleo.js → acervo/materiais/instrumentos.js →
+   acervo/objetos/instrumental-mao/instrumental-mao.js → este arquivo (usar.mjs segue o "depende").
 
-     const o = SlidexAcervo.objetos['sonda-exploradora'].criar(THREE, { qualidade: 'ultra' });
+     const o = SlidexAcervo.objetos['sonda-exploradora'].criar(THREE, { qualidade, cabo: { diametro, comprimento } });
+     scene.add(o.grupo); o.pose('inteiro'); onFrame((t, now, dt) => o.atualizar(dt));
 
-   Preset "sonda-exploradora" do gerador + OPCOES abaixo (o que muda em relação a ele). Números de tabela e
-   forma desenhada: ficha.md. API: a mesma de instrumental-mao (ver objetos/instrumental-mao/ficha.md). */
+   Medidas (norma/catálogo × forma desenhada): ficha.md. API: a do gerador (objetos/instrumental-mao/ficha.md). */
 (function (raiz) {
   'use strict';
   const A = (raiz.SlidexAcervo = raiz.SlidexAcervo || {});
   A.objetos = A.objetos || {};
-  // TODO: só o que difere do preset (cada número com origem na ficha)
+  // o preset já tem tudo; OPCOES = o que este objeto muda nele (nada)
   const OPCOES = {};
   A.objetos['sonda-exploradora'] = {
     id: 'sonda-exploradora',

@@ -216,15 +216,23 @@
         for (let c = 0; c < 3; c++) Pf[c] = frente.p[c];
         for (let j = 0; j < K; j++) { const a = 3 * (kf * K + j); const b = a + 3 * K; for (let c = 0; c < 3; c++) Pf[3 * (1 + j) + c] = B[a + c] + (B[b + c] - B[a + c]) * ff; }
         for (let v = 0; v <= K; v++) { for (let c = 0; c < 3; c++) Nf[3 * v + c] = -frente.t[c]; Rf[3 * v] = 0.001; Rf[3 * v + 1] = sN; }
-        // corte: o que está do lado +n vai para o plano (face cortada, normal +n), eps à frente
+        // corte: o que está do lado +n vai para o plano (face cortada, normal +n), eps à frente.
+        // Cada vértice anda pelo PRÓPRIO RAIO da seção (do centro da seção até ele) até o plano: fica
+        // dentro do canal (a seção é estrelada a partir do centro, por construção). Seção inteira do
+        // lado tirado: colapsa no centro (some).
         if (pl) {
-          const achatar = (Pa, Na) => {
+          const dPl = (x, y, z) => (x - pl.o[0]) * pl.n[0] + (y - pl.o[1]) * pl.n[1] + (z - pl.o[2]) * pl.n[2];
+          const achatar = (Pa, Na, centro) => {
             for (let v = 0; v < Pa.length; v += 3) {
-              const d = (Pa[v] - pl.o[0]) * pl.n[0] + (Pa[v + 1] - pl.o[1]) * pl.n[1] + (Pa[v + 2] - pl.o[2]) * pl.n[2];
-              if (d > cam.eps) { for (let c = 0; c < 3; c++) { Pa[v + c] -= (d - cam.eps) * pl.n[c]; Na[v + c] = pl.n[c]; } }
+              const dp = dPl(Pa[v], Pa[v + 1], Pa[v + 2]);
+              if (dp <= cam.eps) continue;
+              const c = centro(v / 3); const dc = dPl(c[0], c[1], c[2]);
+              const t = dc >= cam.eps ? 0 : (cam.eps - dc) / (dp - dc);
+              for (let k = 0; k < 3; k++) { Pa[v + k] = c[k] + (Pa[v + k] - c[k]) * t; Na[v + k] = pl.n[k]; }
             }
           };
-          achatar(Pp, Nn); achatar(Pf, Nf);
+          achatar(Pp, Nn, (iv) => { const i = Math.floor(iv / K); return C.ss[i] < sN ? frente.p : C.FR[i].p; });
+          achatar(Pf, Nf, () => frente.p);
         }
         // a tampa da frente olha para o topo: inverte o leque se o sentido não bater
         m.geometry.attributes.position.needsUpdate = true; m.geometry.attributes.normal.needsUpdate = true;

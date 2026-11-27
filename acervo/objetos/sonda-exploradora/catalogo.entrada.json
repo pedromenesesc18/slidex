@@ -2,7 +2,7 @@
   "id": "sonda-exploradora",
   "nome": "Sonda exploradora (dupla, pontas em foice)",
   "categoria": "instrumento",
-  "nivel": "rascunho",
+  "nivel": "piloto",
   "arquivo": "objetos/sonda-exploradora/sonda-exploradora.js",
   "materiais": "materiais/instrumentos.js",
   "depende": [
@@ -11,17 +11,25 @@
   "ficha": "objetos/sonda-exploradora/ficha.md",
   "previa": "objetos/sonda-exploradora/previa.png",
   "mostra": [
-    "TODO: o que o objeto mostra (uma linha por parte)"
+    "sonda dupla, pontas em foice (curva de 115°) espelhadas, ponta aguda",
+    "cabo de torno Ø 6,35 mm recartilhado"
   ],
   "poses": [
-    "TODO: as poses do gerador que este preset usa"
+    "inteiro",
+    "ponta",
+    "pontaB",
+    "uso"
   ],
   "recursos": [
-    "TODO",
+    "cabo de torno com recartilhado em losango na malha (não textura)",
+    "aço acetinado no cabo e polido na haste (escovado no shader)",
+    "apontar(ponto, direcao, { cabo }): a ponta ativa encosta num ponto (ex.: entrada de canal)",
+    "enquadramento(pose)",
+    "âncoras para rótulos",
     "qualidade ultra/padrão"
   ],
-  "fonte": "TODO: geometria procedural com medidas de … (fonte) — ver ficha.md",
-  "licenca": "MIT (código do Slidex); sem malha de terceiros",
+  "fonte": "forma desenhada (o nº 5 de catálogo brasileiro não tem geometria publicada); cabo de Ø 6,35 mm de patente/estudo de ergonomia — ver ficha.md",
+  "licenca": "MIT (código do Slidex); sem malha de terceiros; sem marca",
   "credito": "Slidex",
   "conferencias": "objetos/sonda-exploradora/secoes/conferencia.md",
   "conferir": "node acervo/objetos/sonda-exploradora/conferir.mjs",
@@ -29,6 +37,5 @@
     "postprocessing/EffectComposer"
   ],
   "familia": "instrumentos",
-  "importar": "node acervo/ferramentas/usar.mjs <deck> sonda-exploradora",
-  "opcional": []
+  "importar": "node acervo/ferramentas/usar.mjs <deck> sonda-exploradora"
 }

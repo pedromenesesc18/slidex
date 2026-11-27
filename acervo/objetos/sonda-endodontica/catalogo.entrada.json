@@ -2,7 +2,7 @@
   "id": "sonda-endodontica",
   "nome": "Sonda endodôntica (dupla, tipo DG16: 45° e 70°)",
   "categoria": "instrumento",
-  "nivel": "rascunho",
+  "nivel": "piloto",
   "arquivo": "objetos/sonda-endodontica/sonda-endodontica.js",
   "materiais": "materiais/instrumentos.js",
   "depende": [
@@ -11,17 +11,26 @@
   "ficha": "objetos/sonda-endodontica/ficha.md",
   "previa": "objetos/sonda-endodontica/previa.png",
   "mostra": [
-    "TODO: o que o objeto mostra (uma linha por parte)"
+    "sonda dupla de pontas RETAS de 16 mm, a 45° e a 70° do eixo do cabo (tipo DG16), ponta aguda",
+    "no 36 com acesso: a ponta na entrada dos canais MV, ML e D, sem tocar esmalte/dentina (conferido pelo módulo de encaixe)"
   ],
   "poses": [
-    "TODO: as poses do gerador que este preset usa"
+    "inteiro",
+    "ponta",
+    "pontaB",
+    "uso"
   ],
   "recursos": [
-    "TODO",
-    "qualidade ultra/padrão"
+    "cabo de torno com recartilhado em losango na malha (não textura)",
+    "aço acetinado no cabo e polido na haste (escovado no shader)",
+    "apontar(ponto, direcao, { cabo }): a ponta ativa encosta num ponto (ex.: entrada de canal)",
+    "enquadramento(pose)",
+    "âncoras para rótulos",
+    "qualidade ultra/padrão",
+    "posicionarNo36 (conferencia.mjs): a receita da ponta na entrada de cada canal"
   ],
-  "fonte": "TODO: geometria procedural com medidas de … (fonte) — ver ficha.md",
-  "licenca": "MIT (código do Slidex); sem malha de terceiros",
+  "fonte": "geometria procedural; 16 mm, 45° e 70° de catálogos de distribuidores (modelo DG16); diâmetros desenhados — ver ficha.md",
+  "licenca": "MIT (código do Slidex); sem malha de terceiros; sem marca",
   "credito": "Slidex",
   "conferencias": "objetos/sonda-endodontica/secoes/conferencia.md",
   "conferir": "node acervo/objetos/sonda-endodontica/conferir.mjs",
@@ -30,5 +39,14 @@
   ],
   "familia": "instrumentos",
   "importar": "node acervo/ferramentas/usar.mjs <deck> sonda-endodontica",
-  "opcional": []
+  "opcional": [
+    "dente-36"
+  ],
+  "previasExtras": [
+    {
+      "arquivo": "assoalho-36",
+      "titulo": "no assoalho do 36 com acesso (entrada do MV)",
+      "ver": "deck temporário (ver ficha)"
+    }
+  ]
 }

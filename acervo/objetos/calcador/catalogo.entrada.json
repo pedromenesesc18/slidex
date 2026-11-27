@@ -2,7 +2,7 @@
   "id": "calcador",
   "nome": "Calcador vertical (plugger) duplo de ponta plana",
   "categoria": "instrumento",
-  "nivel": "rascunho",
+  "nivel": "piloto",
   "arquivo": "objetos/calcador/calcador.js",
   "materiais": "materiais/instrumentos.js",
   "depende": [
@@ -11,17 +11,27 @@
   "ficha": "objetos/calcador/ficha.md",
   "previa": "objetos/calcador/previa.png",
   "mostra": [
-    "TODO: o que o objeto mostra (uma linha por parte)"
+    "calcador duplo de ponta PLANA (bisel de 0,03–0,045 mm), parte ativa de 21 mm com conicidade .02",
+    "pares de diâmetro de catálogo: 0,40/0,45 · 0,50/0,75 · 1,00/1,15 mm (opts.par)",
+    "haste com desvio de 25°"
   ],
   "poses": [
-    "TODO: as poses do gerador que este preset usa"
+    "inteiro",
+    "ponta",
+    "pontaB",
+    "uso"
   ],
   "recursos": [
-    "TODO",
+    "opts.par: fino | medio | grosso | [a, b]",
+    "cabo de torno com recartilhado em losango na malha (não textura)",
+    "aço acetinado no cabo e polido na haste (escovado no shader)",
+    "apontar(ponto, direcao, { cabo }): a ponta ativa encosta num ponto (ex.: entrada de canal)",
+    "enquadramento(pose)",
+    "âncoras para rótulos",
     "qualidade ultra/padrão"
   ],
-  "fonte": "TODO: geometria procedural com medidas de … (fonte) — ver ficha.md",
-  "licenca": "MIT (código do Slidex); sem malha de terceiros",
+  "fonte": "geometria procedural; diâmetros e 21 mm de catálogo público de fabricante — ver ficha.md",
+  "licenca": "MIT (código do Slidex); sem malha de terceiros; sem marca",
   "credito": "Slidex",
   "conferencias": "objetos/calcador/secoes/conferencia.md",
   "conferir": "node acervo/objetos/calcador/conferir.mjs",
@@ -29,6 +39,5 @@
     "postprocessing/EffectComposer"
   ],
   "familia": "instrumentos",
-  "importar": "node acervo/ferramentas/usar.mjs <deck> calcador",
-  "opcional": []
+  "importar": "node acervo/ferramentas/usar.mjs <deck> calcador"
 }

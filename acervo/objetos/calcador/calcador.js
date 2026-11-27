@@ -1,19 +1,20 @@
-/* Slidex · acervo 3D · calcador — Calcador vertical (plugger) duplo de ponta plana.
+/* Slidex · acervo 3D · calcador — Calcador vertical (plugger) duplo de ponta PLANA, parte ativa de 21 mm.
 
-   ESQUELETO gerado por acervo/ferramentas/novo-objeto.mjs (preset de um gerador): troque os TODO.
+   Preset "calcador" do GERADOR instrumental-mao (cabo + haste + ponta ativa): pares de diâmetro de catálogo: opts.par = 'fino' (0,40/0,45) | 'medio' (0,50/0,75, padrão) | 'grosso'
+   (1,00/1,15) ou [a, b] em mm. Poses: inteiro, ponta, pontaB, uso.
 
-   Script clássico. Usa o gerador de instrumental-mao: carregue, nesta ordem, acervo/nucleo/nucleo.js → acervo/materiais/instrumentos.js →
-   acervo/objetos/instrumental-mao/instrumental-mao.js (e as dependências dele) → este arquivo (usar.mjs segue o "depende").
+   Script clássico. Carregue, nesta ordem: acervo/nucleo/nucleo.js → acervo/materiais/instrumentos.js →
+   acervo/objetos/instrumental-mao/instrumental-mao.js → este arquivo (usar.mjs segue o "depende").
 
-     const o = SlidexAcervo.objetos['calcador'].criar(THREE, { qualidade: 'ultra' });
+     const o = SlidexAcervo.objetos['calcador'].criar(THREE, { qualidade, par: 'fino' | 'medio' | 'grosso' | [a, b] });
+     scene.add(o.grupo); o.pose('inteiro'); onFrame((t, now, dt) => o.atualizar(dt));
 
-   Preset "calcador" do gerador + OPCOES abaixo (o que muda em relação a ele). Números de tabela e
-   forma desenhada: ficha.md. API: a mesma de instrumental-mao (ver objetos/instrumental-mao/ficha.md). */
+   Medidas (norma/catálogo × forma desenhada): ficha.md. API: a do gerador (objetos/instrumental-mao/ficha.md). */
 (function (raiz) {
   'use strict';
   const A = (raiz.SlidexAcervo = raiz.SlidexAcervo || {});
   A.objetos = A.objetos || {};
-  // TODO: só o que difere do preset (cada número com origem na ficha)
+  // o preset já tem tudo; OPCOES = o que este objeto muda nele (nada)
   const OPCOES = {};
   A.objetos['calcador'] = {
     id: 'calcador',

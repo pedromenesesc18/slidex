@@ -1,19 +1,20 @@
-/* Slidex · acervo 3D · escavador — Escavador endodôntico de haste longa (colher).
+/* Slidex · acervo 3D · escavador — Escavador endodôntico de haste longa, colher nas duas pontas.
 
-   ESQUELETO gerado por acervo/ferramentas/novo-objeto.mjs (preset de um gerador): troque os TODO.
+   Preset "escavador" do GERADOR instrumental-mao (cabo + haste + ponta ativa): colher (campo de distância do núcleo) de Ø 1 / 1,5 / 2 mm (opts.diametro, padrão 1,5), contra-ângulo de 75°.
+   Poses: inteiro, ponta, pontaB, uso.
 
-   Script clássico. Usa o gerador de instrumental-mao: carregue, nesta ordem, acervo/nucleo/nucleo.js → acervo/materiais/instrumentos.js →
-   acervo/objetos/instrumental-mao/instrumental-mao.js (e as dependências dele) → este arquivo (usar.mjs segue o "depende").
+   Script clássico. Carregue, nesta ordem: acervo/nucleo/nucleo.js → acervo/materiais/instrumentos.js →
+   acervo/objetos/instrumental-mao/instrumental-mao.js → este arquivo (usar.mjs segue o "depende").
 
-     const o = SlidexAcervo.objetos['escavador'].criar(THREE, { qualidade: 'ultra' });
+     const o = SlidexAcervo.objetos['escavador'].criar(THREE, { qualidade, diametro: 1 | 1.5 | 2 });
+     scene.add(o.grupo); o.pose('inteiro'); onFrame((t, now, dt) => o.atualizar(dt));
 
-   Preset "escavador" do gerador + OPCOES abaixo (o que muda em relação a ele). Números de tabela e
-   forma desenhada: ficha.md. API: a mesma de instrumental-mao (ver objetos/instrumental-mao/ficha.md). */
+   Medidas (norma/catálogo × forma desenhada): ficha.md. API: a do gerador (objetos/instrumental-mao/ficha.md). */
 (function (raiz) {
   'use strict';
   const A = (raiz.SlidexAcervo = raiz.SlidexAcervo || {});
   A.objetos = A.objetos || {};
-  // TODO: só o que difere do preset (cada número com origem na ficha)
+  // o preset já tem tudo; OPCOES = o que este objeto muda nele (nada)
   const OPCOES = {};
   A.objetos['escavador'] = {
     id: 'escavador',

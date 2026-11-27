@@ -2,7 +2,7 @@
   "id": "pinca-clinica",
   "nome": "Pinça clínica (tipo College, angulada)",
   "categoria": "instrumento",
-  "nivel": "rascunho",
+  "nivel": "piloto",
   "arquivo": "objetos/pinca-clinica/pinca-clinica.js",
   "materiais": "materiais/instrumentos.js",
   "depende": [
@@ -11,17 +11,27 @@
   "ficha": "objetos/pinca-clinica/ficha.md",
   "previa": "objetos/pinca-clinica/previa.png",
   "mostra": [
-    "TODO: o que o objeto mostra (uma linha por parte)"
+    "pinça de algodão tipo College angulada (ISO 15098-3 tipo 1): l 150, lâmina 10 mm a 40°, h1 8, b1 1,3, b2 1,1",
+    "cabo e pontas serrilhados (geometria), pino-guia, pernas unidas no fim",
+    "abre e fecha (estado.abrir)"
   ],
   "poses": [
-    "TODO: as poses do gerador que este preset usa"
+    "inteiro",
+    "fechada",
+    "ponta",
+    "uso"
   ],
   "recursos": [
-    "TODO",
+    "estado.abrir 0..1",
+    "cabo de torno com recartilhado em losango na malha (não textura)",
+    "aço acetinado no cabo e polido na haste (escovado no shader)",
+    "apontar(ponto, direcao, { cabo }): a ponta ativa encosta num ponto (ex.: entrada de canal)",
+    "enquadramento(pose)",
+    "âncoras para rótulos",
     "qualidade ultra/padrão"
   ],
-  "fonte": "TODO: geometria procedural com medidas de … (fonte) — ver ficha.md",
-  "licenca": "MIT (código do Slidex); sem malha de terceiros",
+  "fonte": "geometria procedural (varredura de seção retangular arredondada) com as medidas da ISO 15098-3:2000, tabela 1 — ver ficha.md",
+  "licenca": "MIT (código do Slidex); sem malha de terceiros; sem marca",
   "credito": "Slidex",
   "conferencias": "objetos/pinca-clinica/secoes/conferencia.md",
   "conferir": "node acervo/objetos/pinca-clinica/conferir.mjs",
@@ -29,6 +39,5 @@
     "postprocessing/EffectComposer"
   ],
   "familia": "instrumentos",
-  "importar": "node acervo/ferramentas/usar.mjs <deck> pinca-clinica",
-  "opcional": []
+  "importar": "node acervo/ferramentas/usar.mjs <deck> pinca-clinica"
 }

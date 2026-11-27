@@ -2,7 +2,7 @@
   "id": "escavador",
   "nome": "Escavador endodôntico de haste longa (colher)",
   "categoria": "instrumento",
-  "nivel": "rascunho",
+  "nivel": "piloto",
   "arquivo": "objetos/escavador/escavador.js",
   "materiais": "materiais/instrumentos.js",
   "depende": [
@@ -11,17 +11,27 @@
   "ficha": "objetos/escavador/ficha.md",
   "previa": "objetos/escavador/previa.png",
   "mostra": [
-    "TODO: o que o objeto mostra (uma linha por parte)"
+    "colher oval de Ø 1 / 1,5 / 2 mm (opts.diametro) nas duas pontas, borda cortante, por campo de distância",
+    "haste longa com contra-ângulo de 75°",
+    "comprimento ≤ 178 mm (ISO 13397-4)"
   ],
   "poses": [
-    "TODO: as poses do gerador que este preset usa"
+    "inteiro",
+    "ponta",
+    "pontaB",
+    "uso"
   ],
   "recursos": [
-    "TODO",
+    "opts.diametro: 1 | 1.5 | 2",
+    "cabo de torno com recartilhado em losango na malha (não textura)",
+    "aço acetinado no cabo e polido na haste (escovado no shader)",
+    "apontar(ponto, direcao, { cabo }): a ponta ativa encosta num ponto (ex.: entrada de canal)",
+    "enquadramento(pose)",
+    "âncoras para rótulos",
     "qualidade ultra/padrão"
   ],
-  "fonte": "TODO: geometria procedural com medidas de … (fonte) — ver ficha.md",
-  "licenca": "MIT (código do Slidex); sem malha de terceiros",
+  "fonte": "geometria procedural; Ø da colher de catálogo público de fabricante; forma da colher e da haste desenhada — ver ficha.md",
+  "licenca": "MIT (código do Slidex); sem malha de terceiros; sem marca",
   "credito": "Slidex",
   "conferencias": "objetos/escavador/secoes/conferencia.md",
   "conferir": "node acervo/objetos/escavador/conferir.mjs",
@@ -29,6 +39,5 @@
     "postprocessing/EffectComposer"
   ],
   "familia": "instrumentos",
-  "importar": "node acervo/ferramentas/usar.mjs <deck> escavador",
-  "opcional": []
+  "importar": "node acervo/ferramentas/usar.mjs <deck> escavador"
 }

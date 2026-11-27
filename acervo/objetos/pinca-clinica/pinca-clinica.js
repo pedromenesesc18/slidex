@@ -1,19 +1,20 @@
-/* Slidex · acervo 3D · pinca-clinica — Pinça clínica (tipo College, angulada).
+/* Slidex · acervo 3D · pinca-clinica — Pinça clínica (de algodão) tipo College, angulada (ISO 15098-3 tipo 1).
 
-   ESQUELETO gerado por acervo/ferramentas/novo-objeto.mjs (preset de um gerador): troque os TODO.
+   Preset "pinca-clinica" do GERADOR instrumental-mao (cabo + haste + ponta ativa): l 150, lâmina 10 mm a 40°, h1 8, b1 1,3, b2 1,1; cabo e pontas serrilhados, pino-guia. estado.abrir 0..1
+   (aberta em repouso). Poses: inteiro (aberta), fechada, ponta, uso.
 
-   Script clássico. Usa o gerador de instrumental-mao: carregue, nesta ordem, acervo/nucleo/nucleo.js → acervo/materiais/instrumentos.js →
-   acervo/objetos/instrumental-mao/instrumental-mao.js (e as dependências dele) → este arquivo (usar.mjs segue o "depende").
+   Script clássico. Carregue, nesta ordem: acervo/nucleo/nucleo.js → acervo/materiais/instrumentos.js →
+   acervo/objetos/instrumental-mao/instrumental-mao.js → este arquivo (usar.mjs segue o "depende").
 
-     const o = SlidexAcervo.objetos['pinca-clinica'].criar(THREE, { qualidade: 'ultra' });
+     const o = SlidexAcervo.objetos['pinca-clinica'].criar(THREE, { qualidade });
+     scene.add(o.grupo); o.pose('inteiro'); onFrame((t, now, dt) => o.atualizar(dt));
 
-   Preset "pinca-clinica" do gerador + OPCOES abaixo (o que muda em relação a ele). Números de tabela e
-   forma desenhada: ficha.md. API: a mesma de instrumental-mao (ver objetos/instrumental-mao/ficha.md). */
+   Medidas (norma/catálogo × forma desenhada): ficha.md. API: a do gerador (objetos/instrumental-mao/ficha.md). */
 (function (raiz) {
   'use strict';
   const A = (raiz.SlidexAcervo = raiz.SlidexAcervo || {});
   A.objetos = A.objetos || {};
-  // TODO: só o que difere do preset (cada número com origem na ficha)
+  // o preset já tem tudo; OPCOES = o que este objeto muda nele (nada)
   const OPCOES = {};
   A.objetos['pinca-clinica'] = {
     id: 'pinca-clinica',

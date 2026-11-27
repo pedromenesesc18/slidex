@@ -1,19 +1,22 @@
-/* Slidex · acervo 3D · sonda-endodontica — Sonda endodôntica (dupla, tipo DG16: 45° e 70°).
+/* Slidex · acervo 3D · sonda-endodontica — Sonda endodôntica dupla tipo DG16: pontas retas de 16 mm a 45° (A) e a 70° (B).
 
-   ESQUELETO gerado por acervo/ferramentas/novo-objeto.mjs (preset de um gerador): troque os TODO.
+   Preset "sonda-endodontica" do GERADOR instrumental-mao (cabo + haste + ponta ativa): para localizar as entradas dos canais. No 36 com acesso: dente.modelo.add(s.grupo);
+   s.apontar(entrada, direcao, { cabo }) — receita conferida em objetos/instrumental-mao/conferencia.mjs
+   (posicionarNo36: a ponta 0,25 mm além de dente.canais[c].pontos[0], na direção do canal). Poses: inteiro,
+   ponta, pontaB, uso.
 
-   Script clássico. Usa o gerador de instrumental-mao: carregue, nesta ordem, acervo/nucleo/nucleo.js → acervo/materiais/instrumentos.js →
-   acervo/objetos/instrumental-mao/instrumental-mao.js (e as dependências dele) → este arquivo (usar.mjs segue o "depende").
+   Script clássico. Carregue, nesta ordem: acervo/nucleo/nucleo.js → acervo/materiais/instrumentos.js →
+   acervo/objetos/instrumental-mao/instrumental-mao.js → este arquivo (usar.mjs segue o "depende").
 
-     const o = SlidexAcervo.objetos['sonda-endodontica'].criar(THREE, { qualidade: 'ultra' });
+     const o = SlidexAcervo.objetos['sonda-endodontica'].criar(THREE, { qualidade });
+     scene.add(o.grupo); o.pose('inteiro'); onFrame((t, now, dt) => o.atualizar(dt));
 
-   Preset "sonda-endodontica" do gerador + OPCOES abaixo (o que muda em relação a ele). Números de tabela e
-   forma desenhada: ficha.md. API: a mesma de instrumental-mao (ver objetos/instrumental-mao/ficha.md). */
+   Medidas (norma/catálogo × forma desenhada): ficha.md. API: a do gerador (objetos/instrumental-mao/ficha.md). */
 (function (raiz) {
   'use strict';
   const A = (raiz.SlidexAcervo = raiz.SlidexAcervo || {});
   A.objetos = A.objetos || {};
-  // TODO: só o que difere do preset (cada número com origem na ficha)
+  // o preset já tem tudo; OPCOES = o que este objeto muda nele (nada)
   const OPCOES = {};
   A.objetos['sonda-endodontica'] = {
     id: 'sonda-endodontica',

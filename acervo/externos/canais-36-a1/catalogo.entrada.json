@@ -1,0 +1,37 @@
+{
+ "id": "canais-36-a1",
+ "nome": "Sistema de canais de um 36 real (micro-CT): 2 canais — tipo A1 (Jonker)",
+ "categoria": "dente",
+ "nivel": "externo",
+ "origem": "externo",
+ "arquivo": "externos/canais-36-a1/canais-36-a1.js",
+ "depende": [],
+ "malhasPreGeradas": {
+  "padrao": "externos/canais-36-a1/canais-36-a1.padrao.malha.js",
+  "ultra": "externos/canais-36-a1/canais-36-a1.ultra.malha.js"
+ },
+ "ficha": "externos/canais-36-a1/ficha.md",
+ "previa": "externos/canais-36-a1/previa.png",
+ "poses": [
+  "inteiro",
+  "corte-longitudinal",
+  "corte-transversal",
+  "acesa"
+ ],
+ "recursos": [
+  "forma real (escaneamento de terceiros), não procedural",
+  "campo de distância → malha do núcleo (ultra/padrão)",
+  "cortar(plano) com tampa pintada pelo campo",
+  "giro (turntable)",
+  "âncoras tiradas do dado",
+  "esfera(pose)/enquadramento(pose)"
+ ],
+ "fonte": "https://doi.org/10.25403/UPresearchdata.25922332",
+ "licenca": "CC BY 4.0",
+ "credito": "Casper Jonker (University of Pretoria)",
+ "conferencias": "externos/canais-36-a1/secoes/",
+ "importar": "node acervo/ferramentas/usar.mjs <deck> canais-36-a1",
+ "addons": [
+  "postprocessing/EffectComposer"
+ ]
+}

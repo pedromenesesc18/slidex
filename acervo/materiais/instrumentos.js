@@ -396,3 +396,29 @@
   if (F.juntar) F.juntar();
 })(typeof window !== 'undefined' ? window : globalThis);
 // ---- fim obturação ----
+// ---- torno / instrumental clínico ----
+// Materiais do instrumental de mão (objetos/instrumental-mao: espelho, sondas, calcador, escavador,
+// pinça clínica). Acrescenta à família sem trocar nada do que existe; o gerador tem fallback se este
+// bloco faltar. Números de render (rugosidade, cor), não dados de aula.
+(function (raiz) {
+  'use strict';
+  const A = raiz.SlidexAcervo || {};
+  const F = A.familias && A.familias.instrumentos;
+  if (!F) return;
+  const cat = {
+    acoAcetinado: { rotulo: 'Aço inox acetinado (cabo de instrumento)', base: 'jateado/escovado fino: metal claro, rugosidade ~0,34 com estrias de escovado em anel (torneado); menos brilho que o polido da haste' },
+    espelhoFrontal: { rotulo: 'Espelho de superfície frontal (ródio)', base: 'camada refletora na face de cima do vidro (sem imagem dupla): metal quase perfeito, levemente frio; reflete o HDRI do estúdio (modo "env" do espelho clínico)' },
+    vidroEspelho: { rotulo: 'Vidro do espelho (borda)', base: 'vidro de soda-cal visto pela borda: esverdeado, liso, verniz alto; opaco para não custar um passe de transmissão' },
+  };
+  const fis = (THREE, base, o = {}) => { const x = { ...o }; ['cor', 'eixo'].forEach((k) => delete x[k]); return new THREE.MeshPhysicalMaterial({ ...base, ...x }); };
+  const novos = {
+    acoAcetinado: (THREE, o = {}) => F.materiais.escovado(fis(THREE, { color: o.cor || '#cdd1d6', metalness: 1, roughness: 0.34, envMapIntensity: 1.15 }, o), { densidade: 42, forca: 0.14, eixo: o.eixo }),
+    espelhoFrontal: (THREE, o = {}) => fis(THREE, { color: o.cor || '#e4e8ec', metalness: 1, roughness: 0.018, envMapIntensity: 1.45 }, o),
+    vidroEspelho: (THREE, o = {}) => fis(THREE, { color: o.cor || '#a9c2ba', roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.1 }, o),
+  };
+  Object.entries(novos).forEach(([k, f]) => { if (!(k in F.materiais)) F.materiais[k] = f; });
+  Object.entries(cat).forEach(([k, v]) => { if (!(k in F.catalogo)) F.catalogo[k] = v; });
+  if (F.materiais.catalogo && F.materiais.catalogo !== F.catalogo) Object.entries(cat).forEach(([k, v]) => { if (!(k in F.materiais.catalogo)) F.materiais.catalogo[k] = v; });
+  if (F.juntar) F.juntar();
+})(typeof window !== 'undefined' ? window : globalThis);
+// ---- fim torno / instrumental clínico ----
