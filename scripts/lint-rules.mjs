@@ -750,11 +750,23 @@ export function lintPixels() {
   const heavySel = '[data-scene], canvas, .sx-parallax, [data-scrub], .sx-hero-type, .sx-before-after, .sx-swap, [data-anim="tiles"], [data-camera], video[data-chapters], .sx-carousel';
   // Pages that data-print="passos" adds (one per step) are copies of one slide, not slides.
   const live = slides.map((s, i) => i).filter((i) => !slides[i].hasAttribute('data-print-clone'));
-  const heavy = slides.map((s) => {
+  // Heavy transitions: the 3D ones (portal, cube) and the WebGL shaders (Slidex.transitions,
+  // motion.md "Transições de shader"). A slide without its own value uses the deck default
+  // (<main class="sx-deck" data-transition>), as the engine does.
+  const SHADER_T = /^(particulas|estilhacar|liquido|dobra|tunel|metamorfose|glitch|vidro)$/;
+  const HEAVY_T = /^(portal|cube|particulas|estilhacar|liquido|dobra|tunel|metamorfose|glitch|vidro)$/;
+  const deckEl = document.querySelector('.sx-deck');
+  const deckT = ((deckEl && deckEl.dataset.transition) || '').trim();
+  if (HEAVY_T.test(deckT) && !deckIgnore.has('cinematic-density')) {
+    deck.push({ level: 'warn', rule: 'cinematic-density', category: 'quality', type: 'cinematic-density', msg: `transição padrão do deck é "${deckT}" (<main class="sx-deck" data-transition="${deckT}">): toda troca de slide ${SHADER_T.test(deckT) ? 'vira um shader' : `vira um ${deckT}`} — é a transição mais forte do Slidex, um por seção no máximo; deixe o padrão em fade (ou slide) e ponha "${deckT}" só no slide em que o efeito explica a passagem` });
+  }
+  const heavy = slides.map((s, i) => {
     const why = [];
     const own = s.querySelector(heavySel);
     if (own) why.push(own.matches('canvas') ? 'canvas' : own.tagName === 'VIDEO' ? 'vídeo' : (own.className && typeof own.className === 'string' ? own.className.split(' ')[0] : '') || [...own.attributes].map((a) => a.name).find((n) => n.startsWith('data-')) || own.tagName.toLowerCase());
-    if (/portal|cube/.test(s.dataset.transition || '')) why.push(`transição ${s.dataset.transition}`);
+    const t = (s.dataset.transition || '').trim();
+    // nothing transitions into the first slide: the deck default does not count there
+    if (HEAVY_T.test(t || (i === live[0] ? '' : deckT))) why.push(t ? `transição ${t}` : `transição ${deckT} (padrão do deck)`);
     if (s.hasAttribute('data-world') && s.querySelector('[data-step]:not(.sx-world-qa)')) why.push('mundo 3D com passos');
     return why;
   });

@@ -288,6 +288,7 @@ const liveToPrint = await page.evaluate(() => [...document.querySelectorAll('.sx
 }
 marca('layout de impressão');
 const deckIssues = lint.deck;
+deckIssues.push(...(pix.deck || []));
 {
   let note = null;
   try { note = deckEngineNote(file); } catch (_) { /* unreadable deck copy: no note */ }
