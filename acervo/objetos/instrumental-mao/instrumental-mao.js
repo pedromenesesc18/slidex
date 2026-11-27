@@ -82,13 +82,6 @@
   // raios: [[d, r], …] com d = distância À PONTA (mm) — a conicidade lida da ponta para trás.
   // fim: 'aguda' (calota do próprio raio da ponta) | 'plana' (face plana com bisel rb) | 'colher'.
   const DENTRO = 1.2;
-  function pontaFoice(espelhar) {
-    return {
-      nome: 'foice', fim: 'aguda',
-      caminho: [...(espelhar ? [{ girar: Math.PI }] : []), { reto: DENTRO + 9 }, { curva: 25 * GRAU, raio: 10 }, { reto: 7, marco: 'haste' }, { curva: 115 * GRAU, raio: 3.4, marco: 'curva' }, { reto: 1.6 }],
-      raios: [[0, 0.035], [0.6, 0.15], [3, 0.36], [8, 0.55], [14, 0.8], [22, 1.05], [60, 1.15]],
-    };
-  }
   // Sonda exploradora dupla da REFERÊNCIA DO AUTOR (foto do instrumento dele, escala pelo Ø 6,35 do
   // cabo; ajuste de segmentos aos pontos da linha central medidos na foto, erro RMS 0,12–0,13 mm):
   // A = cajado (sobe, passa por cima e desce com a ponta para baixo); B = angulada (desce um pouco,
@@ -154,7 +147,7 @@
     if (P.tipo !== 'pinca') {
       m.caboDiametro = { valor: cabo.diametro, origem: cabo.diametro === 6.35 ? `tabela: ${FONTE.cabo}` : (cabo.diametro === 10 ? `tabela: ${FONTE.cabo}` : DESENHO) };
       m.caboComprimento = { valor: cabo.comprimento, origem: DESENHO };
-      m.recartilhado = { valor: { passo: 0.9, profundidade: 0.18 }, origem: DESENHO };
+      m.recartilhado = { valor: { passo: 0.9, profundidade: 0.18 }, origem: preset === 'sonda-exploradora' ? `${DESENHO} (a foto mostra o recartilhado contínuo no centro do cabo; o passo está abaixo da resolução)` : DESENHO };
     }
     if (P.tipo === 'espelho') {
       const d1 = P.espelho.d1;
@@ -167,8 +160,15 @@
       m.angulosHaste = { valor: { dobra: 22, espessuraCaixa: 2.15 }, origem: DESENHO };
     }
     if (preset === 'sonda-exploradora') {
-      m.pontas = { valor: 'foice, 115° em raio 3,4 mm', origem: `${DESENHO} (nº 5 de catálogo brasileiro: geometria não publicada — conferir com o instrumento do autor)` };
-      m.diametroPonta = { valor: { 'd0,6': 0.3, d3: 0.72 }, origem: DESENHO };
+      const FOTO = 'medida da foto do autor (instrumento dele), escala pelo Ø do cabo (6,35 mm = 19 px; ±1 px ≈ ±5 %)';
+      m.caboComprimento = { valor: 105.3, origem: `${FOTO}: cilindro 92,9 + cones 6,0/6,35` };
+      m.caboCone = { valor: { comprimento: 6.2, diametroBoca: 2.0 }, origem: FOTO };
+      m.caboFaixaLisa = { valor: 3.5, origem: `${FOTO} (faixa lisa com anel entre o cone e o recartilhado)` };
+      m.pontaA = { valor: { forma: 'cajado', reto: 10.0, curva1: [37.5, 3.25], subida: 8.9, curva2: [-121.1, 8.0], final: 3.85, alturaTopo: 7.7, pontaAbaixoDoEixo: 3.2, abertura: 22.3 }, origem: `${FOTO}; segmentos ajustados à linha central medida (erro RMS 0,13 mm)` };
+      m.pontaB = { valor: { forma: 'angulada', reto: 9.25, curva1: [-21.8, 1.8], desce: 7.4, curva2: [60.3, 1.8], sobe: 19.0, curva3: [72.5, 2.0], final: 1.6, alturaPonta: 13.0 }, origem: `${FOTO}; segmentos ajustados à linha central medida (erro RMS 0,12 mm)` };
+      m.diametroHaste = { valor: 1.25, origem: `${FOTO} (3–4 px: no limite da resolução)` };
+      m.diametroPonta = { valor: { 'd0,6': 0.24, d3: 0.6 }, origem: `${DESENHO} (abaixo da resolução da foto)` };
+      m.numeracao = { valor: 'não confirmada', origem: 'pergunta ao autor (a foto não mostra a numeração com segurança)' };
     }
     if (preset === 'sonda-endodontica') {
       m.comprimentoPontas = { valor: 16, origem: `tabela: ${FONTE.dg16}` };

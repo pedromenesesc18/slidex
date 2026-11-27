@@ -100,9 +100,9 @@
   // (cada número: tabela com fonte acima, ou forma desenhada — ficha.md)
   const PRESETS = {
     'cone-guta': { tipo: 'cone', material: 'guta', tamanho: 25, conicidade: 0.02, comprimento: 28, ponta: 'arredondada', marca: 'topo', marcaComp: 2.2 },
-    'cone-papel': { tipo: 'cone', material: 'papel', tamanho: 25, conicidade: 0.02, comprimento: 28, ponta: 'conica', marca: 'topo', marcaComp: 3.5 },
+    'cone-papel': { tipo: 'cone', material: 'papel', tamanho: 25, conicidade: 0.02, comprimento: 28, ponta: 'conica', marca: 'topo', marcaComp: 2.0, topo: 'reto' },
     espacador: { tipo: 'espacador', material: 'aco', tamanho: 25, conicidade: 0.02, parteTrabalho: 16, comprimento: 25, ponta: 'aguda', aquem: 1 },
-    'agulha-irrigacao': { tipo: 'agulha', calibre: 30, parede: 'normal', ponta: 'lateral', comprimento: 25, seringa: true, janela: 1.0, aquem: 2.5 },
+    'agulha-irrigacao': { tipo: 'agulha', calibre: 30, parede: 'normal', ponta: 'lateral', comprimento: 25, seringa: true, janela: 0.6, janelas: 1, aquem: 2.5 },
   };
   const QUALIDADES = {
     ultra: { volta: 112, dy: 0.04, ponta: 40 },
@@ -152,7 +152,9 @@
     // ------------------------------------------------ materiais (um por parte)
     const corIso = (F.coresIsoLima && F.coresIsoLima[P.tamanho]) || '#d22b2b';
     const BIB = A.materiais || {};
-    const guta = () => (BIB.gutaPercha ? BIB.gutaPercha(THREE) : new THREE.MeshPhysicalMaterial({ color: '#e2703c', roughness: 0.5, clearcoat: 0.15, sheen: 0.4, sheenColor: new THREE.Color('#ffb48a') }));
+    // guta-percha da biblioteca, com a cor puxada para o salmão das fotos de cones (referencias.md;
+    // opção corGuta) — a cor varia por fabricante: forma desenhada
+    const guta = () => { const m = BIB.gutaPercha ? BIB.gutaPercha(THREE) : new THREE.MeshPhysicalMaterial({ roughness: 0.5, clearcoat: 0.15, sheen: 0.4, sheenColor: new THREE.Color('#ffb48a') }); m.color.set(P.corGuta || (F.corGutaReferencia || '#e2683a')); return m; };
     const materiais = {};
     let umidadeU = null;
     if (tipo === 'cone') {
@@ -208,7 +210,8 @@
     if (tipo === 'cone') {
       // ---------------------------------------------- cone (guta-percha ou papel)
       const rTopo = raioPeca(L);
-      const eTopo = Math.min(0.22, rTopo * 0.7);   // topo arredondado (forma desenhada)
+      // topo arredondado na guta; quase reto no papel (corte do rolo) — referências em referencias.md
+      const eTopo = P.topo === 'reto' ? Math.min(0.05, rTopo * 0.15) : Math.min(0.22, rTopo * 0.7);
       const perfil = [{ r: 0, y: 0, duro: false }, ...amostrarPerfil(raioPeca, 0, L - eTopo, q.dy * (P.material === 'papel' ? 1 : 1.5), q.ponta, PONTA.lp + KC)];
       for (let k = 1; k <= 10; k++) { const a = (k / 10) * (Math.PI / 2); perfil.push({ r: k === 10 ? 0 : rTopo * Math.cos(a), y: L - eTopo + eTopo * Math.sin(a), duro: false }); }
       const g = marcarReta(G.revolucao(THREE, perfil, { n: q.volta }));
@@ -230,11 +233,15 @@
       malha(marcarReta(G.revolucao(THREE, perfil, { n: q.volta })), materiais.corpo, 'corpo'); DEFORMAVEIS.push('corpo');
       rEnvelope = rColo; yFimDeformavel = L + 0.6;
       const rh = rColo(L);
-      const HC = 11;
-      const perfilCabo = G.arredondar([[rh * 0.98, L - 0.05], [0.7, L + 0.02, 0.05], [0.95, L + 0.6, 0.35], [2.0, L + 2.2, 0.7], [2.15, L + 3.0, 0.4], [2.08, L + 9.7, 0.6], [1.72, L + 10.75, 0.6], [0, L + HC]], 8);
-      // anel liso (sem estrias) no meio do cabo: distingue o espaçador da lima (forma desenhada)
-      const estria = (th, y) => smoothstep(L + 3.1, L + 3.8, y) * (1 - smoothstep(L + 5.6, L + 6.0, y)) + smoothstep(L + 7.0, L + 7.4, y) * (1 - smoothstep(L + 9.0, L + 9.7, y));
-      malha(G.revolucao(THREE, perfilCabo, { n: q.volta * 2, densificar: 0.12, mod: (th, y, r) => r - 0.18 * estria(th, y) * Math.pow(Math.max(0, Math.cos(8 * th)), 10) }), materiais.cabo, 'cabo');
+      const HC = 9;   // proporção cabo × haste das fotos (referencias.md): forma desenhada
+      // cabo em barril com as duas pontas arredondadas e um colar curto onde a haste entra (fotos de
+      // espaçadores digitais: referencias.md); medidas do cabo: forma desenhada
+      const perfilCabo = G.arredondar([[rh * 0.98, L - 0.05], [0.62, L + 0.02, 0.05], [0.66, L + 0.5, 0.12], [1.5, L + 0.85, 0.45], [2.05, L + 2.0, 0.8], [2.08, L + 7.5, 0.8], [1.55, L + 8.8, 0.6], [0, L + HC]], 8);
+      // sulcos em ANEL na empunhadura (as fotos de espaçadores digitais mostram anéis, não estrias
+      // longitudinais como as da lima: referencias.md) — passo e profundidade: forma desenhada
+      const faixa = (y) => smoothstep(L + 2.4, L + 2.8, y) * (1 - smoothstep(L + 7.3, L + 7.8, y));
+      const anel = (y) => Math.pow(Math.max(0, Math.cos(((y - (L + 2.6)) / 1.0) * Math.PI * 2)), 6);
+      malha(G.revolucao(THREE, perfilCabo, { n: q.volta, densificar: 0.05, mod: (th, y, r) => r - 0.16 * faixa(y) * anel(y) }), materiais.cabo, 'cabo');
       RIGIDAS.push('cabo');
       TOPO = L + HC; CENTRO_Y = TOPO / 2;
       medidasExtra.parteTrabalho = Lw; medidasExtra.cabo = HC;
@@ -248,13 +255,26 @@
       const yTopoCanula = Lc + 3;                                              // entra 3 mm no canhão (escondido)
       const lateral = P.ponta === 'lateral';
       const nV = q.volta;
-      // janela lateral (fenda retangular, centrada em +x): y de yw0 a yw1, largura angular ±wA
-      const yw0 = lateral ? 0.18 + rE : 0; const yw1 = lateral ? yw0 + P.janela : 0;
-      const wA = lateral ? Math.min(1.1, (0.75 * rI) / rE + 0.25) : 0;
-      // anéis em y (com yw0/yw1 exatos)
-      const ys = []; { let y = lateral ? rE : 0; const fim = yTopoCanula; while (y < fim - 1e-9) { ys.push(y); y += y < 2 ? q.dy * 0.75 : q.dy * 3; } ys.push(fim); if (lateral) [yw0, yw1].forEach((v) => { if (!ys.some((x) => Math.abs(x - v) < 1e-6)) ys.push(v); }); ys.sort((a, b) => a - b); }
+      // janela lateral: fenda de pontas redondas (estádio), centrada em +x (e em −x com janelas: 2, "costas
+      // com costas"), logo acima da calota; comprimento P.janela, largura = Ø do lúmen (forma desenhada
+      // a partir das referências: ver referencias.md)
+      const yw0 = lateral ? 1.15 * rE : 0; const yw1 = lateral ? yw0 + P.janela : 0;
+      const hJ = rI;                       // meia-largura da fenda (mm de arco)
+      const wA = lateral ? hJ / rE : 0;    // meia-largura angular
+      const centrosJ = lateral ? (P.janelas === 2 ? [Math.PI / 2, (3 * Math.PI) / 2] : [Math.PI / 2]) : [];
+      // anéis em y: finos na janela (a borda redonda da fenda precisa deles)
+      const ys = []; {
+        let y = lateral ? rE : 0; const fim = yTopoCanula; const fino = P.qualidade === 'ultra' ? 0.008 : 0.016;
+        while (y < fim - 1e-9) { ys.push(y); const naFaixa = lateral && y > yw0 - 0.05 && y < yw1 + 0.05; y += naFaixa ? fino : y < 2 ? q.dy * 0.75 : q.dy * 3; }
+        ys.push(fim); ys.sort((a, b) => a - b);
+      }
       const ths = []; for (let j = 0; j <= nV; j++) ths.push((j / nV) * 2 * Math.PI);
-      const naJanela = (th, y) => lateral && y > yw0 - 1e-6 && y < yw1 + 1e-6 && Math.abs(Math.atan2(Math.sin(th - Math.PI / 2), Math.cos(th - Math.PI / 2))) < wA - 1e-9;
+      const ymJ = (yw0 + yw1) / 2; const meioJ = Math.max(0, (yw1 - yw0) / 2 - hJ);
+      const naJanela = (th, y) => {
+        if (!lateral) return false;
+        const dy = Math.max(0, Math.abs(y - ymJ) - meioJ);
+        return centrosJ.some((c) => { const u = rE * Math.atan2(Math.sin(th - c), Math.cos(th - c)); return u * u + dy * dy < hJ * hJ; });
+      };
       // superfície em grade (anéis × volta): pular(i, j) tira o quadrilátero (i..i+1, j..j+1)
       function grade(aneis, pular, dentro) {
         const nI = aneis.length; const pos = new Float32Array(nI * (nV + 1) * 3); const uv = new Float32Array(nI * (nV + 1) * 2);
@@ -305,26 +325,20 @@
         g.computeBoundingSphere();
         malha(marcarReta(g), lateral ? materiais.lumen : materiais.borda, 'boca');
       }
-      // paredes da janela (aresta viva: vértices próprios, normal da face)
+      // paredes da janela (aresta viva: vértices próprios): em cada lado de um quadrilátero da fenda que
+      // dá para um quadrilátero cheio, uma parede do tubo externo ao lúmen (normal para dentro da fenda)
       if (lateral) {
         const pos = []; const nor = [];
         const quad = (p0, p1, p2, p3, n) => { [p0, p1, p2, p0, p2, p3].forEach((p) => { pos.push(...p); nor.push(...n); }); };
-        const jIn = []; for (let j = 0; j < nV; j++) if (naJanela(jMeio(j), (yw0 + yw1) / 2)) jIn.push(j);
-        const ja = jIn[0]; const jb = jIn[jIn.length - 1] + 1;
         const pE = (th, y) => [rE * Math.sin(th), y, rE * Math.cos(th)]; const pI = (th, y) => [rI * Math.sin(th), y, rI * Math.cos(th)];
-        // laterais (θ fixo): y de yw0 a yw1
-        const ysJ = ys.filter((y) => y >= yw0 - 1e-9 && y <= yw1 + 1e-9);
-        for (let i = 0; i < ysJ.length - 1; i++) {
-          const y0 = ysJ[i]; const y1 = ysJ[i + 1];
-          const ta = ths[ja]; const tb = ths[jb];
-          quad(pE(ta, y0), pI(ta, y0), pI(ta, y1), pE(ta, y1), [Math.cos(ta), 0, -Math.sin(ta)]);
-          quad(pE(tb, y1), pI(tb, y1), pI(tb, y0), pE(tb, y0), [-Math.cos(tb), 0, Math.sin(tb)]);
-        }
-        // fundo e topo da janela (y fixo)
-        for (let j = ja; j < jb; j++) {
-          const t1 = ths[j]; const t2 = ths[j + 1];
-          quad(pE(t2, yw0), pI(t2, yw0), pI(t1, yw0), pE(t1, yw0), [0, 1, 0]);
-          quad(pE(t1, yw1), pI(t1, yw1), pI(t2, yw1), pE(t2, yw1), [0, -1, 0]);
+        const buraco = (i, j) => i >= 0 && i < ys.length - 1 && naJanela((ths[(j + nV) % nV] + ths[(j + nV) % nV + 1]) / 2, (ys[i] + ys[i + 1]) / 2);
+        for (let i = 0; i < ys.length - 1; i++) for (let j = 0; j < nV; j++) {
+          if (!buraco(i, j)) continue;
+          const y0 = ys[i]; const y1 = ys[i + 1]; const t0 = ths[j]; const t1 = ths[j + 1];
+          if (!buraco(i, j + 1)) quad(pE(t1, y0), pI(t1, y0), pI(t1, y1), pE(t1, y1), [-Math.cos(t1), 0, Math.sin(t1)]);
+          if (!buraco(i, j - 1)) quad(pE(t0, y1), pI(t0, y1), pI(t0, y0), pE(t0, y0), [Math.cos(t0), 0, -Math.sin(t0)]);
+          if (!buraco(i + 1, j)) quad(pE(t0, y1), pI(t0, y1), pI(t1, y1), pE(t1, y1), [0, -1, 0]);
+          if (!buraco(i - 1, j)) quad(pE(t1, y0), pI(t1, y0), pI(t0, y0), pE(t0, y0), [0, 1, 0]);
         }
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
         g.computeBoundingSphere();
@@ -359,7 +373,7 @@
       malha(G.revolucao(THREE, perfilC, { n: q.volta * 2, densificar: 0.12, mod: (th, y, r) => (r > 1.6 ? r + 0.32 * aleta(th, y) + orelha(th, y) : r) }), materiais.canhao, 'canhao');
       RIGIDAS.push('canhao');
       TOPO = yH + H;
-      medidasExtra.canula = { rExt: rE, rInt: rI, comprimentoExposto: Lc, janela: lateral ? { de: yw0, ate: yw1, largura: Number((2 * wA * rE).toFixed(3)) } : null };
+      medidasExtra.canula = { rExt: rE, rInt: rI, comprimentoExposto: Lc, janela: lateral ? { de: yw0, ate: yw1, largura: Number((2 * hJ).toFixed(3)), janelas: centrosJ.length } : null };
       // seringa (desenhada): bico Luer dentro do canhão, cilindro transparente com o líquido, êmbolo
       if (P.seringa) {
         const yS = yH + 5.0;                  // bico da seringa encaixado no canhão
@@ -400,7 +414,7 @@
     ancora('ponta', [0, 0, 0]);
     if (tipo !== 'agulha') { ancora('d3', [rEnvelope(3), 3, 0]); ancora('d16', [rEnvelope(16), 16, 0]); }
     if (tipo === 'cone') ancora('topo', [raioPeca(L - 1), L - 1, 0]);
-    if (tipo === 'espacador') ancora('cabo', [2.2, P.comprimento + 5, 0]);
+    if (tipo === 'espacador') ancora('cabo', [2.1, P.comprimento + 4.5, 0]);
     if (tipo === 'agulha') { ancora('janela', P.ponta === 'lateral' ? [medidasExtra.canula.rExt, (medidasExtra.canula.janela.de + medidasExtra.canula.janela.ate) / 2, 0] : [0, 0, 0]); ancora('canhao', [2, P.comprimento + 5, 0]); }
     const ANCORAS_RETAS = {}; Object.entries(ancoras).forEach(([k, a]) => { ANCORAS_RETAS[k] = a.position.toArray(); });
 
@@ -565,7 +579,7 @@
       medidas.diametroInterno = med(Number((2 * C.rInt).toFixed(4)), `tabela: ${NORMAS.iso9626.fonte} (mínimo ${T.internoMin[P.parede === 'fina' ? 'fina' : 'normal']}, parede ${P.parede}); +0,015 mm: forma desenhada`);
       medidas.corCanhao = med((F.coresIsoAgulha || {})[P.calibre], 'tabela: ISO 6009 (cor do canhão pelo calibre; familias.instrumentos.coresIsoAgulha) — conferir');
       medidas.comprimento = med(C.comprimentoExposto, 'forma desenhada (comprimento exposto da cânula)');
-      medidas.ponta = med(P.ponta === 'lateral' ? `fechada, com janela lateral de ${P.janela} mm × ${C.janela.largura} mm` : 'aberta (corte reto)', 'forma desenhada');
+      medidas.ponta = med(P.ponta === 'lateral' ? `fechada (calota), ${C.janela.janelas === 2 ? 'duas janelas costas com costas' : 'uma janela lateral'} em fenda de pontas redondas, ${P.janela} mm × ${C.janela.largura} mm, logo acima da calota` : 'aberta (corte reto, lúmen à mostra)', 'forma desenhada a partir das referências (referencias.md): fenda perto da ponta fechada, largura ~ Ø do lúmen');
       medidas.canhao = med('Luer, 4 aletas, rosca de trava', 'forma desenhada');
       medidas.seringa = med(P.seringa ? medidasExtra.seringa : 'sem seringa', 'forma desenhada');
     }
@@ -576,7 +590,7 @@
       centroY: CENTRO_Y, ocupado: () => anim.restante(), umidade, preset,
       seguir, get seguindo() { return seg ? { trilho: seg.tr, ct: seg.ctCanal, alvo: seg.ct, aquem: seg.aquem, acima: seg.acima, sPonta: seg.tr.sPonta(estado.profundidade, seg.ct, seg.acima), comprimento: seg.tr.comprimento } : null; },
       referencial: (s) => (seg ? seg.tr.em(s, { p: [0, 0, 0], t: [0, 0, 0], n1: [0, 0, 0], n2: [0, 0, 0] }) : null),
-      internos: { raio: rEnvelope, D0, conicidade: TAPER, yFimDeformavel, DEFORMAVEIS, RIGIDAS, ponta: PONTA },
+      internos: { raio: rEnvelope, D0, conicidade: TAPER, yFimDeformavel, DEFORMAVEIS, RIGIDAS, ponta: PONTA, janela: medidasExtra.canula ? medidasExtra.canula.janela : null },
     };
   }
 

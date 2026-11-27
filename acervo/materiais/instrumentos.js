@@ -341,13 +341,13 @@
     float obRuido(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
       return mix(mix(obHash(i), obHash(i + vec2(1.0, 0.0)), u.x), mix(obHash(i + vec2(0.0, 1.0)), obHash(i + vec2(1.0, 1.0)), u.x), u.y); }`;
   function papelAbsorvente(THREE, o = {}) {
-    const mat = new THREE.MeshPhysicalMaterial({ color: o.cor || '#e8e3d7', roughness: 0.9, metalness: 0, sheen: 0.4, sheenRoughness: 0.75, sheenColor: new THREE.Color('#ffffff'), envMapIntensity: 0.8 });
+    const mat = new THREE.MeshPhysicalMaterial({ color: o.cor || '#f0eee8', roughness: 0.9, metalness: 0, sheen: 0.4, sheenRoughness: 0.75, sheenColor: new THREE.Color('#ffffff'), envMapIntensity: 0.8 });
     const u = o.umidade || {
       uUmFrente: { value: -1 },                 // mm da ponta (peça reta) até onde está úmido; < 0 = seco
       uUmBorda: { value: o.borda ?? 0.9 },      // largura da transição (mm)
       uUmCor: { value: new THREE.Color(o.corUmida || '#7d6e5a') },
       uFibra: { value: o.fibras ?? 1 },
-      uHelice: { value: o.passoHelice ?? 2.6 }, // passo da emenda do enrolamento (mm) — forma desenhada
+      uHelice: { value: o.passoHelice ?? 3.5 }, // passo da emenda do enrolamento (mm) — forma desenhada (fotos)
     };   // o.umidade: os uniforms de outro papel (a faixa colorida do colo molha junto com o corpo)
     mat.userData.umidade = u;
     return encadear(mat, 'papel-obturacao', (shader) => {
@@ -361,12 +361,12 @@
           vec2 q = vec2(a * rr * 70.0, r.y * 3.0);
           float f = 0.55 * obRuido(q) + 0.3 * obRuido(q * vec2(2.3, 1.7) + 7.0) + 0.15 * obRuido(q * vec2(5.1, 3.3) + 3.0);
           float h = fract(a / 6.2831853 + r.y / uHelice); float costura = smoothstep(0.0, 0.025, h) * smoothstep(0.0, 0.025, 1.0 - h);
-          return f * mix(0.75, 1.0, costura); }
+          return f * mix(0.55, 1.0, costura); }
         float obUmido(vec3 r) { if (uUmFrente < 0.0) return 0.0; float j = (obRuido(vec2(atan(r.x, r.z) * 3.0, r.y * 2.0)) - 0.5) * uUmBorda * 0.7;
           return 1.0 - smoothstep(uUmFrente - 0.5 * uUmBorda, uUmFrente + 0.5 * uUmBorda, r.y + j); }`)
         .replace('#include <color_fragment>', `#include <color_fragment>
         float obF = obFibra(vReta); float obU = obUmido(vReta);
-        diffuseColor.rgb *= mix(1.0, 0.9 + 0.16 * obF, uFibra);
+        diffuseColor.rgb *= mix(1.0, 0.86 + 0.2 * obF, uFibra);
         diffuseColor.rgb = mix(diffuseColor.rgb, uUmCor * (0.92 + 0.12 * obF), obU);`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = clamp(mix(roughnessFactor + 0.08 * uFibra * (obF - 0.5), 0.34, obU), 0.05, 1.0);`);
@@ -391,6 +391,9 @@
     });
   }
   Object.assign(F.materiais, { papelAbsorvente, cimentoEndodontico, liquidoIrrigante });
+  // cor da guta-percha dos cones e da obturação: salmão das fotos de fabricantes (catálogo DiaDent,
+  // Coltene ROEKO; ver objetos/cone-guta/referencias.md). Varia por fabricante: forma desenhada.
+  F.corGutaReferencia = '#e2683a';
   Object.assign(F.catalogo, cat);
   if (F.materiais.catalogo && F.materiais.catalogo !== F.catalogo) Object.assign(F.materiais.catalogo, cat);
   if (F.juntar) F.juntar();

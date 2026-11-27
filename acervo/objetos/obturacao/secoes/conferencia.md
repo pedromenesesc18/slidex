@@ -6,7 +6,7 @@ Gerado por `node acervo/objetos/obturacao/conferir.mjs` em 2026-11-27 (malha ult
 
 - Campos: `grupo` OK · `partes` OK · `poses` OK · `pose` OK · `atualizar` OK · `materiais` OK · `ancoras` OK · `medidas` OK · `info` OK · `dispose` OK · `enquadramento` OK · `seguir` OK · `preencher` OK · `cortar` OK
 - Poses: `inteiro` OK · `vazio` OK · `metade` OK · `cheio` OK
-- Malha ultra no canal MV (sem seguir: nasce solta, no MV): 164.928 triângulos, 430 seções × 96 raios, 773 ms; padrão: 48.272 triângulos, 242 ms.
+- Malha ultra no canal MV (sem seguir: nasce solta, no MV): 164.928 triângulos, 430 seções × 96 raios, 692 ms; padrão: 48.272 triângulos, 182 ms.
 
 | Medida | Valor | Origem | |
 |---|---|---|---|
@@ -22,11 +22,11 @@ Gerado por `node acervo/objetos/obturacao/conferir.mjs` em 2026-11-27 (malha ult
 | Canal | ct / topo | Preenchimento | Corte | Vértices fora da polpa | Folga mínima | Frente (s) medida / pedida | Fundo (s) / ct |
 |---|---|---|---|---|---|---|---|
 | MV | 12.96 / 0.60 mm | 0.25 | — | 0/82754 OK | 0.0099 mm | 9.87 / 9.87 OK | 12.96 / 12.96 OK |
-| MV | 12.96 / 0.60 mm | 0.25 | longitudinal | 0/82754 OK | 0.0099 mm | 9.87 / 9.87 OK | 12.96 / 12.96 OK |
+| MV | 12.96 / 0.60 mm | 0.25 | longitudinal | 0/83564 OK | 0.0099 mm | 9.87 / 9.87 OK | 12.96 / 12.96 OK |
 | MV | 12.96 / 0.60 mm | 0.5 | — | 0/82754 OK | 0.0099 mm | 6.78 / 6.78 OK | 12.96 / 12.96 OK |
-| MV | 12.96 / 0.60 mm | 0.5 | longitudinal | 0/82754 OK | 0.0099 mm | 6.78 / 6.78 OK | 12.96 / 12.96 OK |
+| MV | 12.96 / 0.60 mm | 0.5 | longitudinal | 0/84800 OK | 0.0099 mm | 6.78 / 6.78 OK | 12.96 / 12.96 OK |
 | MV | 12.96 / 0.60 mm | 1 | — | 0/82754 OK | 0.0099 mm | 0.60 / 0.60 OK | 12.96 / 12.96 OK |
-| MV | 12.96 / 0.60 mm | 1 | longitudinal | 0/82754 OK | 0.0099 mm | 0.60 / 0.60 OK | 12.96 / 12.96 OK |
+| MV | 12.96 / 0.60 mm | 1 | longitudinal | 0/87260 OK | 0.0099 mm | 0.60 / 0.60 OK | 12.96 / 12.96 OK |
 | ML | 13.10 / 0.60 mm | 0.25 | — | 0/83714 OK | 0.0099 mm | 9.97 / 9.97 OK | 13.10 / 13.10 OK |
 | ML | 13.10 / 0.60 mm | 0.25 | longitudinal | 0/83714 OK | 0.0099 mm | 9.97 / 9.97 OK | 13.10 / 13.10 OK |
 | ML | 13.10 / 0.60 mm | 0.5 | — | 0/83714 OK | 0.0099 mm | 6.85 / 6.85 OK | 13.10 / 13.10 OK |
@@ -34,11 +34,11 @@ Gerado por `node acervo/objetos/obturacao/conferir.mjs` em 2026-11-27 (malha ult
 | ML | 13.10 / 0.60 mm | 1 | — | 0/83714 OK | 0.0096 mm | 0.58 / 0.60 OK | 13.10 / 13.10 OK |
 | ML | 13.10 / 0.60 mm | 1 | longitudinal | 0/83714 OK | 0.0096 mm | 0.58 / 0.60 OK | 13.10 / 13.10 OK |
 | D | 11.75 / 0.60 mm | 0.25 | — | 0/75074 OK | 0.0086 mm | 8.96 / 8.96 OK | 11.75 / 11.75 OK |
-| D | 11.75 / 0.60 mm | 0.25 | longitudinal | 0/75074 OK | 0.0087 mm | 8.96 / 8.96 OK | 11.67 / 11.75 OK |
+| D | 11.75 / 0.60 mm | 0.25 | longitudinal | 0/76298 OK | 0.0086 mm | 8.96 / 8.96 OK | 11.75 / 11.75 OK |
 | D | 11.75 / 0.60 mm | 0.5 | — | 0/75074 OK | 0.0083 mm | 6.17 / 6.17 OK | 11.75 / 11.75 OK |
-| D | 11.75 / 0.60 mm | 0.5 | longitudinal | 0/75074 OK | 0.0083 mm | 6.17 / 6.17 OK | 11.67 / 11.75 OK |
+| D | 11.75 / 0.60 mm | 0.5 | longitudinal | 0/77414 OK | 0.0083 mm | 6.17 / 6.17 OK | 11.75 / 11.75 OK |
 | D | 11.75 / 0.60 mm | 1 | — | 0/75074 OK | 0.0080 mm | 0.60 / 0.60 OK | 11.75 / 11.75 OK |
-| D | 11.75 / 0.60 mm | 1 | longitudinal | 0/75074 OK | 0.0080 mm | 0.60 / 0.60 OK | 11.67 / 11.75 OK |
+| D | 11.75 / 0.60 mm | 1 | longitudinal | 0/79634 OK | 0.0080 mm | 0.60 / 0.60 OK | 11.75 / 11.75 OK |
 
 - **Fora da polpa**: vértice visível (cimento, guta-percha, tampa da frente) com o campo da polpa do dente ≥ 0 — sairia do canal. Tem de ser 0, também com o corte (a face cortada fica 0,006–0,009 mm à frente do plano, dentro do canal que o plano corta).
 - **Frente / fundo**: menor e maior s (comprimento de arco no trilho do canal) dos vértices, contra o nível pedido por `preencher(t)` e o ct (tolerância 0,06 mm). Com o corte, a ponta apical que fica toda do lado tirado some (no D, a calota): ali só se confere que nada passa do ct nem acima do nível.

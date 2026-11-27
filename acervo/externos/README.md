@@ -68,6 +68,10 @@ O importador lê **GLB/glTF** (sem Draco/meshopt: descomprima antes), **OBJ**, *
 
 Ele grava `externos/<id>/`: `<id>.js` (máquina + config + campo), `<id>.padrao.malha.js` e `<id>.ultra.malha.js`, `LICENCA.md` (fonte, autor, licença, data, o que mudou, fidelidade), `catalogo.entrada.json`, `importacao.json` (limpeza, fidelidade, medidas por fatia, tamanhos) e `secoes/` (cortes PNG + `contornos.json` para `scripts/geometria.py`). Faltam à mão: `ficha.md`, prévias (`node acervo/ferramentas/previa.mjs objeto <id>`, que aceita itens de `externos/` fora do catálogo) e o deck de teste com os portões.
 
+**Ensaio de ida e volta (`--tipo dente`)**: as superfícies do nosso `dente-36` (dente, dentina, polpa) exportadas em STL e importadas de volta com `--tipo dente` voltam com |d| médio de 0,001–0,002 mm (máximo 0,03) e, no deck de teste, o corte com esmalte, dentina, polpa e tampa fica igual ao do 36 original. Tamanho: com três camadas de um molar inteiro na grade de 0,05 mm o módulo passa de 14 MB — para dente inteiro use `--passo-campo 0.08` (~4× menor) e `--ultra 0.08 --padrao 0.12` (os passos do 36).
+
+**Conferência dos cortes**: `secoes/contornos.json` traz, por corte, `externo` (o dente) e `polpa`. Num item `--tipo dente`: `python3 scripts/geometria.py checar acervo/externos/<id>/secoes/contornos.json::longitudinal-xy.externo acervo/externos/<id>/secoes/contornos.json::longitudinal-xy.polpa` (no ensaio de ida e volta do 36: "nada a apontar"; o forame saindo pelo ápice é aceito). Num item só de polpa, use `eixo` (não há externo): veja `secoes/conferencia.md` dos itens.
+
 **Fidelidade**: o relatório mede a distância de cada vértice da malha original até a superfície reconstruída (média, p95, máximo). Nos três itens: média 0,002–0,004 mm; o máximo sobe (até 0,5 mm no B2) onde um ramo é mais fino que a grade — use `--passo-campo 0.03` se o ramo importar (a grade cresce ~4×).
 
 ### Cenário: `--direto`

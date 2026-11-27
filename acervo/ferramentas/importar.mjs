@@ -7,7 +7,7 @@
 //        [--orientar pca|nao] [--virar] [--espelhar-x] [--girar rx,ry,rz (graus, depois do PCA)]
 //        [--passo-campo 0.05] [--faixa 0.8] [--suavizar 0] [--min-componente 0.002]
 //        [--ultra 0.05 --padrao 0.08] (passo da malha de cada qualidade, mm)
-//        [--familia dente|polpa|osso|cenario] [--licenca "…" --autor "…" --fonte URL --data AAAA-MM-DD]
+//        [--familia dente|polpa|osso|cenario] [--licenca "…" --autor "…" --fonte URL --obra "título original" --data AAAA-MM-DD]
 //        [--sem-malhas] (não pré-gera as malhas) [--direto] (só para CENÁRIO: malha direta, sem campo)
 //
 // O CAMINHO PADRÃO é malha → campo de distância → núcleo (o mesmo dos objetos procedurais):
@@ -761,7 +761,7 @@ const relatorio = {
 writeFileSync(path.join(SAIDA, 'importacao.json'), JSON.stringify(relatorio, null, 1));
 const alteracoes = [
   `solda de vértices; ${LIMPAS.map((p) => `${p.nome}: ${p.qa.degenerados} triângulo(s) degenerado(s) e ${p.qa.duplicados} duplicado(s) tirados; ${p.qa.componentesTirados} componente(s) solto(s) com < ${(Number(opt('min-componente', 0.002)) * 100).toFixed(1)}% da área tirado(s) (${(p.qa.fracaoAreaTirada * 100).toFixed(2)}% da área)`).join('; ')}`,
-  `escala ×${(ESCALA * ESCALA_ALVO).toPrecision(4)} para mm; centralizado; girado para o eixo longo em +y (PCA${flag('virar') ? ', virado' : ''}${flag('espelhar-x') ? ', espelhado em x' : ''}${opt('girar') ? `, + giro ${opt('girar')}°` : ''})`,
+  `escala ×${(ESCALA * ESCALA_ALVO).toPrecision(4)} para mm; centralizado; girado para o eixo longo em +y (PCA${flag('virar') ? ', virado' : ''}${flag('espelhar-x') ? ', espelhado em x' : ''}${opt('girar') ? `, + giro ${opt('girar')}°` : ''}${opt('rotacao') ? ', + rotação para o referencial do dente-36 (alinhamento ICP do comparar-36.mjs)' : ''})`,
   `convertido em campo de distância com sinal (grade ${H} mm, faixa ±${FAIXA} mm, 8 bits${SUAV ? `, suavização gaussiana σ = ${SUAV} mm` : ''}); a superfície exibida é a do campo, interpolada por B-spline cúbica (suaviza ~${(0.6 * H).toFixed(2)} mm) e malhada pelo núcleo do acervo (passos ${config.qualidades.ultra.passo} e ${config.qualidades.padrao.passo} mm)`,
   `fidelidade: ${Object.entries(fidelidade).map(([k, f]) => `${k} |d| médio ${f.media} mm, p95 ${f.p95} mm, máximo ${f.max} mm`).join('; ')}`,
   'materiais, luz e render do acervo (nenhuma textura ou cor do arquivo de origem)',
@@ -781,7 +781,7 @@ writeFileSync(path.join(SAIDA, 'LICENCA.md'), `# ${ID} — licença e origem
 
 ## Crédito a exibir
 
-${config.credito || '—'} — ${NOME}. ${config.fonte || ''} — ${config.licenca || ''}. Alterado (veja abaixo).
+${config.credito || '—'} — ${opt('obra') ? `"${opt('obra')}"` : NOME}. ${config.fonte || ''} — ${config.licenca || ''}. Alterado (veja abaixo).
 
 ## O que foi alterado
 

@@ -61,6 +61,8 @@ O Impeccable, por sua vez, cita conteúdo derivado de [platform-design-skills](h
 
 - `acervo/objetos/pinca-palmer/`, `acervo/objetos/grampo/`, `acervo/objetos/lencol/`, `acervo/objetos/arco-young/`, `acervo/objetos/arco-ostby/` e `acervo/materiais/isolamento.js` (família isolamento absoluto): geometria procedural do Slidex (varredura, campo de distância, malha deformada na CPU, extrusão), sem malha, textura nem imagem de terceiros e sem marca registrada nem número de catálogo no nome exibido. A forma foi desenhada sobre as fotos do material do autor (que não entram no acervo); medidas de referência (só números): colo do primeiro molar e do segundo pré-molar inferiores em *Wheeler's Dental Anatomy, Physiology and Occlusion* (Nelson & Ash); tamanhos comerciais do lençol (5×5 e 6×6 pol) e comprimento usual de pinça porta-grampo em catálogos de fabricantes.
 
+- `acervo/externos/canais-36-b2/`, `canais-36-a1/`, `canais-36-radix/`: sistemas de canais de primeiros molares inferiores escaneados por micro-CT, de **Casper Jonker, University of Pretoria** (figshare, DOI 10.25403/UPresearchdata.25922332), **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/). Alterados: limpos, convertidos em campo de distância e remalhados pelo núcleo do acervo; detalhes em cada `LICENCA.md`. Itens de `acervo/externos/` são de uso pessoal do autor; cada um registra a própria licença.
+
 ## Imagens de exemplo
 
 - `examples/efeitos/assets/mona-lisa.jpg`: *Mona Lisa*, Leonardo da Vinci, domínio público, via Wikimedia Commons (arquivo “Mona Lisa, by Leonardo da Vinci, from C2RMF retouched.jpg”).

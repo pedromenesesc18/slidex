@@ -125,11 +125,11 @@ export async function conferirPreset({ id, preset, saida, arquivo }) {
         // janela: nenhum triângulo da superfície externa dentro da fenda; paredes da janela existem
         const J = c.medidas.ponta.valor; const jan = c.internos && c.partes.janela;
         const I = c.partes.canula.geometry.index.array; let dentro = 0;
-        const yw = [0.18 + rMax, 0.18 + rMax + PR.janela];
+        const JN = c.internos.janela; const yw = [JN.de + JN.largura / 2, JN.ate - JN.largura / 2]; const meiaAng = (0.4 * JN.largura) / rMax;
         for (let t = 0; t < I.length; t += 3) {
           let cx = 0; let cy = 0; let cz = 0; for (let k = 0; k < 3; k++) { cx += Pc[3 * I[t + k]]; cy += Pc[3 * I[t + k] + 1]; cz += Pc[3 * I[t + k] + 2]; }
           cx /= 3; cy /= 3; cz /= 3; const ang = Math.atan2(cx, cz);
-          if (cy > yw[0] + 0.01 && cy < yw[1] - 0.01 && Math.abs(ang - Math.PI / 2) < 0.05) dentro++;
+          if (cy > yw[0] && cy < yw[1] && Math.abs(ang - Math.PI / 2) < meiaAng) dentro++;
         }
         const Pk = c.partes.canula.geometry.attributes.position.array; let yMin = Infinity; for (let v = 0; v < Pk.length; v += 3) yMin = Math.min(yMin, Pk[v + 1]);
         pontaOk = dentro === 0 && !!jan && yMin < 1e-6 && yMinL > 0.1;

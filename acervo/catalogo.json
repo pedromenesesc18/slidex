@@ -897,6 +897,117 @@
       ],
       "familia": "instrumentos",
       "importar": "node acervo/ferramentas/usar.mjs <deck> pinca-clinica"
+    },
+    {
+      "id": "canais-36-b2",
+      "nome": "Sistema de canais de um 36 real (micro-CT): 3 canais — tipo B2 (Jonker)",
+      "categoria": "dente",
+      "nivel": "externo",
+      "origem": "externo",
+      "arquivo": "externos/canais-36-b2/canais-36-b2.js",
+      "depende": [],
+      "malhasPreGeradas": {
+        "padrao": "externos/canais-36-b2/canais-36-b2.padrao.malha.js",
+        "ultra": "externos/canais-36-b2/canais-36-b2.ultra.malha.js"
+      },
+      "ficha": "externos/canais-36-b2/ficha.md",
+      "previa": "externos/canais-36-b2/previa.png",
+      "poses": [
+        "inteiro",
+        "corte-longitudinal",
+        "corte-transversal",
+        "acesa"
+      ],
+      "recursos": [
+        "forma real (escaneamento de terceiros), não procedural",
+        "campo de distância → malha do núcleo (ultra/padrão)",
+        "cortar(plano) com tampa pintada pelo campo",
+        "giro (turntable)",
+        "âncoras tiradas do dado",
+        "esfera(pose)/enquadramento(pose)"
+      ],
+      "fonte": "https://doi.org/10.25403/UPresearchdata.25922332",
+      "licenca": "CC BY 4.0",
+      "credito": "Casper Jonker (University of Pretoria)",
+      "conferencias": "externos/canais-36-b2/secoes/",
+      "importar": "node acervo/ferramentas/usar.mjs <deck> canais-36-b2",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ]
+    },
+    {
+      "id": "canais-36-a1",
+      "nome": "Sistema de canais de um 36 real (micro-CT): 2 canais — tipo A1 (Jonker)",
+      "categoria": "dente",
+      "nivel": "externo",
+      "origem": "externo",
+      "arquivo": "externos/canais-36-a1/canais-36-a1.js",
+      "depende": [],
+      "malhasPreGeradas": {
+        "padrao": "externos/canais-36-a1/canais-36-a1.padrao.malha.js",
+        "ultra": "externos/canais-36-a1/canais-36-a1.ultra.malha.js"
+      },
+      "ficha": "externos/canais-36-a1/ficha.md",
+      "previa": "externos/canais-36-a1/previa.png",
+      "poses": [
+        "inteiro",
+        "corte-longitudinal",
+        "corte-transversal",
+        "acesa"
+      ],
+      "recursos": [
+        "forma real (escaneamento de terceiros), não procedural",
+        "campo de distância → malha do núcleo (ultra/padrão)",
+        "cortar(plano) com tampa pintada pelo campo",
+        "giro (turntable)",
+        "âncoras tiradas do dado",
+        "esfera(pose)/enquadramento(pose)"
+      ],
+      "fonte": "https://doi.org/10.25403/UPresearchdata.25922332",
+      "licenca": "CC BY 4.0",
+      "credito": "Casper Jonker (University of Pretoria)",
+      "conferencias": "externos/canais-36-a1/secoes/",
+      "importar": "node acervo/ferramentas/usar.mjs <deck> canais-36-a1",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ]
+    },
+    {
+      "id": "canais-36-radix",
+      "nome": "Sistema de canais de um 36 real (micro-CT) com radix entomolaris",
+      "categoria": "dente",
+      "nivel": "externo",
+      "origem": "externo",
+      "arquivo": "externos/canais-36-radix/canais-36-radix.js",
+      "depende": [],
+      "malhasPreGeradas": {
+        "padrao": "externos/canais-36-radix/canais-36-radix.padrao.malha.js",
+        "ultra": "externos/canais-36-radix/canais-36-radix.ultra.malha.js"
+      },
+      "ficha": "externos/canais-36-radix/ficha.md",
+      "previa": "externos/canais-36-radix/previa.png",
+      "poses": [
+        "inteiro",
+        "corte-longitudinal",
+        "corte-transversal",
+        "acesa"
+      ],
+      "recursos": [
+        "forma real (escaneamento de terceiros), não procedural",
+        "campo de distância → malha do núcleo (ultra/padrão)",
+        "cortar(plano) com tampa pintada pelo campo",
+        "giro (turntable)",
+        "âncoras tiradas do dado",
+        "esfera(pose)/enquadramento(pose)"
+      ],
+      "fonte": "https://doi.org/10.25403/UPresearchdata.25922332",
+      "licenca": "CC BY 4.0",
+      "credito": "Casper Jonker (University of Pretoria)",
+      "conferencias": "externos/canais-36-radix/secoes/",
+      "importar": "node acervo/ferramentas/usar.mjs <deck> canais-36-radix",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ]
     }
   ],
   "materiais": "materiais/materiais.js",

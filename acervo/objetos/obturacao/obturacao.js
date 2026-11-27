@@ -67,7 +67,7 @@
     const materiais = liquido
       ? { liquido: MI.liquidoIrrigante ? MI.liquidoIrrigante(THREE, { intensidade: 0.95, listras: 0.6, velocidade: -3 }) : new THREE.MeshBasicMaterial({ color: '#bfe6ff', transparent: true, opacity: 0.3 }) }
       : {
-        guta: BIB.gutaPercha ? BIB.gutaPercha(THREE) : new THREE.MeshPhysicalMaterial({ color: '#e2703c', roughness: 0.5, clearcoat: 0.15, sheen: 0.4, sheenColor: new THREE.Color('#ffb48a') }),
+        guta: (() => { const m = BIB.gutaPercha ? BIB.gutaPercha(THREE) : new THREE.MeshPhysicalMaterial({ roughness: 0.5, clearcoat: 0.15, sheen: 0.4, sheenColor: new THREE.Color('#ffb48a') }); m.color.set(P.corGuta || (F && F.corGutaReferencia) || '#e2683a'); return m; })(),
         cimento: MI.cimentoEndodontico ? MI.cimentoEndodontico(THREE) : new THREE.MeshPhysicalMaterial({ color: '#ece2cc', roughness: 0.58 }),
       };
     // CORTE: no shader, cada material descarta o que está do lado +n do plano (além de eps da camada);

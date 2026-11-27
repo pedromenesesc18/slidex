@@ -18,7 +18,8 @@ try {
 } catch { /* sem materiais */ }
 
 const cartao = (o) => {
-  const previas = o.poses.filter((p) => existsSync(path.join(ACERVO, 'objetos', o.id, 'previas', `${p}.png`)));
+  const pasta = o.arquivo ? path.dirname(o.arquivo) : `objetos/${o.id}`;   // objetos/<id> ou externos/<id>
+  const previas = (o.poses || []).filter((p) => existsSync(path.join(ACERVO, pasta, 'previas', `${p}.png`)));
   return `
   <article class="obj">
     <a class="previa" href="ver.html?obj=${esc(o.id)}"><img src="${esc(o.previa)}" alt="Prévia: ${esc(o.nome)}"></a>
@@ -26,9 +27,9 @@ const cartao = (o) => {
       <p class="nivel nivel-${esc(o.nivel)}">${esc(o.nivel)}</p>
       <h2>${esc(o.nome)}</h2>
       <h3>O que mostra</h3>
-      <ul>${o.mostra.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
+      <ul>${(o.mostra || [o.fonte || '']).map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
       <h3>Poses</h3>
-      <div class="poses">${previas.map((p) => `<a href="ver.html?obj=${esc(o.id)}&amp;pose=${esc(p)}"><img src="objetos/${esc(o.id)}/previas/${esc(p)}.png" alt="${esc(p)}"><span>${esc(p)}</span></a>`).join('')}${(o.previasExtras || []).filter((x) => existsSync(path.join(ACERVO, 'objetos', o.id, 'previas', `${x.arquivo}.png`))).map((x) => `<a href="ver.html?obj=${esc(o.id)}&amp;${esc(x.ver)}"><img src="objetos/${esc(o.id)}/previas/${esc(x.arquivo)}.png" alt="${esc(x.titulo)}"><span>${esc(x.titulo)}</span></a>`).join('')}</div>
+      <div class="poses">${previas.map((p) => `<a href="ver.html?obj=${esc(o.id)}&amp;pose=${esc(p)}"><img src="${esc(pasta)}/previas/${esc(p)}.png" alt="${esc(p)}"><span>${esc(p)}</span></a>`).join('')}${(o.previasExtras || []).filter((x) => existsSync(path.join(ACERVO, pasta, 'previas', `${x.arquivo}.png`))).map((x) => `<a href="ver.html?obj=${esc(o.id)}&amp;${esc(x.ver)}"><img src="${esc(pasta)}/previas/${esc(x.arquivo)}.png" alt="${esc(x.titulo)}"><span>${esc(x.titulo)}</span></a>`).join('')}</div>
       <h3>Licença e crédito</h3>
       <p>${esc(o.licenca)} · ${esc(o.credito)}. Fonte: ${esc(o.fonte)}.</p>
       <h3>Conferências</h3>
