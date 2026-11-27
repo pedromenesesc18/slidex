@@ -957,9 +957,13 @@ function nucleo(raiz) {
   // quadros: o deck continua a 60 fps enquanto a malha nasce. Devolve uma Promise.
   function fatiado(gerador, orcamento = 8) {
     return new Promise((ok, erro) => {
+      // orçamento adaptativo: se os quadros estão lentos (GPU fraca, muito para desenhar), cada
+      // fatia pode ser maior (metade do intervalo entre fatias, até 60 ms) — termina sem travar
+      let ultimo = agora();
       const passo = () => {
-        const t = agora(); let r;
-        try { do { r = gerador.next(); } while (!r.done && agora() - t < orcamento); } catch (e) { erro(e); return; }
+        const t = agora(); const orc = Math.min(60, Math.max(orcamento, (t - ultimo) * 0.5)); let r;
+        try { do { r = gerador.next(); } while (!r.done && agora() - t < orc); } catch (e) { erro(e); return; }
+        ultimo = agora();
         if (r.done) ok(r.value); else setTimeout(passo, 0);
       };
       setTimeout(passo, 0);

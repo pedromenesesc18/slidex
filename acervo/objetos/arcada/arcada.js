@@ -807,7 +807,7 @@ function arcadaFabrica(raiz) {
   // ---------------------------------------------------------------- tarefas (worker) e cache
   // =====================================================================================
   const QUALIDADES = {
-    ultra: { dente: 0.13, gengiva: 0.28 },
+    ultra: { dente: 0.15, gengiva: 0.3 },
     padrao: { dente: 0.2, gengiva: 0.42 },
     rascunho: { dente: 0.26, gengiva: 0.5 },
   };
