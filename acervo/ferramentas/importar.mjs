@@ -616,7 +616,7 @@ const config = {
   }
   config.medidas = {
     origem: 'tiradas do próprio dado (superfície reconstruída do campo), não de tabela; UM indivíduo',
-    caixa: { x: +DIM[0].toFixed(2), y: +DIM[1].toFixed(2), z: +DIM[2].toFixed(2), nota: 'x = 2º eixo do PCA, y = eixo longo (lado mais largo para cima), z = 3º eixo' },
+    caixa: { x: +DIM[0].toFixed(2), y: +DIM[1].toFixed(2), z: +DIM[2].toFixed(2), nota: opt('rotacao') ? 'referencial girado por --rotacao (ex.: o do dente-36 achado pelo comparar-36.mjs: x distal, y oclusal, z vestibular — estimado, veja a ficha)' : opt('orientar', 'pca') === 'pca' ? 'x = 2º eixo do PCA, y = eixo longo (coroa/câmara para cima), z = 3º eixo' : 'eixos do arquivo' },
     volumes: Object.fromEntries(CAMPOS.map((c) => [c.nome, +c.volume.toFixed(2)])),
     fatias,
   };

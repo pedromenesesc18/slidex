@@ -60,11 +60,11 @@
  "qualidades": {
   "padrao": {
    "triangulos": 76504,
-   "ms": 448
+   "ms": 418
   },
   "ultra": {
    "triangulos": 196236,
-   "ms": 1053
+   "ms": 774
   }
  },
  "cortes": [
@@ -117,7 +117,7 @@
    "x": 9.83,
    "y": 17.69,
    "z": 4.73,
-   "nota": "x = 2º eixo do PCA, y = eixo longo (lado mais largo para cima), z = 3º eixo"
+   "nota": "referencial girado por --rotacao (ex.: o do dente-36 achado pelo comparar-36.mjs: x distal, y oclusal, z vestibular — estimado, veja a ficha)"
   },
   "volumes": {
    "polpa": 47.22
@@ -975,7 +975,7 @@
   ]
  },
  "tamanhos": {
-  "modulo": 2210721,
+  "modulo": 2210787,
   "padrao": 596905,
   "ultra": 1448056
  }
