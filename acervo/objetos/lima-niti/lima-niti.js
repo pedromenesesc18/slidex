@@ -469,7 +469,7 @@
           let resta = VEL.reciprocacao * estado.motor * dt;
           while (resta > 0) {
             const d = Math.min(resta, curso.falta);
-            estado.rot += curso.dir * d * sentido; curso.falta -= d; resta -= d;
+            estado.rot -= curso.dir * d * sentido; curso.falta -= d; resta -= d;   // curso maior (corte) no sentido de corte da rotação
             if (curso.falta <= 1e-9) curso = curso.dir > 0 ? { dir: -1, falta: RECIP.alivio } : { dir: 1, falta: RECIP.corte };
           }
         } else estado.rot -= sentido * VEL.rotacao * estado.motor * dt;   // corte: horário visto do cabo
