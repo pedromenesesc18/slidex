@@ -39,11 +39,11 @@ Gerado por `node acervo/objetos/pinca-clinica/conferir.mjs` em 2026-11-27 (quali
 | pinoGuia | "presente" | tabela: ISO 15098-3:2000 (pinça tipo College), 4.2–4.5 e tabela 1 (tipo 1, angulada) — retirada em 2020; a ISO 15098:2024 que a substitui não foi conferida, 4.5 (obrigatório); posição e diâmetro: forma desenhada | OK |
 | serrilhas | "cabo e pontas serrilhados" | tabela: ISO 15098-3:2000 (pinça tipo College), 4.2–4.5 e tabela 1 (tipo 1, angulada) — retirada em 2020; a ISO 15098:2024 que a substitui não foi conferida, 4.3–4.4; passo e profundidade: forma desenhada | OK |
 | larguraCabo | 6.4 | forma desenhada | OK |
-| abertura | 12 | forma desenhada | OK |
+| abertura | 8 | forma desenhada | OK |
 
 ## Malha medida
 
-447296 triângulos · 276 ms · caixa no referencial do modelo 12,3 × 150,0 × 6,8 mm (eixo do cabo = y)
+447296 triângulos · 388 ms · caixa no referencial do modelo 9,8 × 150,0 × 6,8 mm (eixo do cabo = y)
 
 | Medida | Malha | Faixa | Origem | |
 |---|---|---|---|---|
@@ -54,6 +54,6 @@ Gerado por `node acervo/objetos/pinca-clinica/conferir.mjs` em 2026-11-27 (quali
 | b2: espessura da lâmina a 3 mm da ponta | 1,134 mm | 0,90 – 1,30 | tabela: ISO 15098-3 | OK |
 | b3: comprimento da lâmina (extremidade → vértice do ângulo) | 10,541 mm | 9,00 – 11,00 | tabela: ISO 15098-3 | OK |
 | pino-guia | presente | — | tabela: ISO 15098-3, 4.5 | OK |
-| abertura (inteiro: aberta) | 12,0 mm entre as pontas | — | forma desenhada | — |
+| abertura (inteiro: aberta) | 8,0 mm entre as pontas | — | forma desenhada | — |
 
 Todas as conferências passaram.

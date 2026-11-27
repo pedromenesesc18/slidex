@@ -41,12 +41,5 @@
   "importar": "node acervo/ferramentas/usar.mjs <deck> sonda-endodontica",
   "opcional": [
     "dente-36"
-  ],
-  "previasExtras": [
-    {
-      "arquivo": "assoalho-36",
-      "titulo": "no assoalho do 36 com acesso (entrada do MV)",
-      "ver": "deck temporário (ver ficha)"
-    }
   ]
 }

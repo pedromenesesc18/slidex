@@ -43,7 +43,7 @@ Gerado por `node acervo/objetos/espelho-clinico/conferir.mjs` em 2026-11-27 (qua
 
 ## Malha medida
 
-244336 triângulos · 263 ms · caixa no referencial do modelo 13,5 × 156,6 × 22,0 mm (eixo do cabo = y)
+244336 triângulos · 141 ms · caixa no referencial do modelo 13,5 × 156,6 × 22,0 mm (eixo do cabo = y)
 
 | Medida | Malha | Faixa | Origem | |
 |---|---|---|---|---|

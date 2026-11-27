@@ -243,9 +243,10 @@ function dot3(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 // entrada (dentro do orifício). Camadas do 36: livre (cavidade/fora → −∞; senão, a polpa), polpa.
 export const POSICAO_36 = {
   // cabo: para onde o cabo vai (vetor no referencial do modelo do 36: +y oclusal, +z vestibular, +x distal)
-  MV: { ponta: 'A', cabo: [-0.25, 1, 0.9], alem: 0.25 },
-  ML: { ponta: 'A', cabo: [-0.25, 1, 0.9], alem: 0.25 },
-  D: { ponta: 'A', cabo: [0.3, 1, 0.9], alem: 0.25 },
+  // (o cabo para lingual-distal e para cima: longe de uma câmera vestibular, que vê a cavidade)
+  MV: { ponta: 'A', cabo: [0.3, 1, -0.8], alem: 0.25 },
+  ML: { ponta: 'A', cabo: [0.3, 1, -0.8], alem: 0.25 },
+  D: { ponta: 'A', cabo: [0.3, 1, -0.8], alem: 0.25 },
 };
 export function direcaoEntrada(canal, mm = 1.5) {
   const P = canal.pontos; const p0 = P[0];

@@ -175,7 +175,7 @@
       m.pinoGuia = { valor: 'presente', origem: `tabela: ${FONTE.iso15098}, 4.5 (obrigatório); posição e diâmetro: forma desenhada` };
       m.serrilhas = { valor: 'cabo e pontas serrilhados', origem: `tabela: ${FONTE.iso15098}, 4.3–4.4; passo e profundidade: forma desenhada` };
       m.larguraCabo = { valor: 6.4, origem: DESENHO };
-      m.abertura = { valor: 12, origem: DESENHO };
+      m.abertura = { valor: 8, origem: DESENHO };
     }
     return m;
   }
@@ -462,7 +462,7 @@
       caixa: pol(), rosca: pol(), colar: pol(),
       vidro: MI.vidroEspelho ? MI.vidroEspelho(THREE) : new THREE.MeshPhysicalMaterial({ color: '#a9c2ba', roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.1 }),
       espelho: MI.espelhoFrontal ? MI.espelhoFrontal(THREE) : new THREE.MeshPhysicalMaterial({ color: '#e6e9ec', metalness: 1, roughness: 0.02, envMapIntensity: 1.4 }),
-      pinca: acet(), pincaB: acet(), pino: pol(),
+      pinca: acet({ eixo: 'u' }), pincaB: acet({ eixo: 'u' }), pino: pol(),   // pinça: escovado ao longo das pernas (estampada, não torneada)
       ...(o || {}),
     };
   }
@@ -790,7 +790,7 @@
     const cam = geos.cam; const Lt = geos.Lt;
     const iPino = cam.S.findIndex((s) => Lt - s < 58);
     const pP = cam.P[iPino];
-    const pinoG = G2pino(THREE, 0.6, 2 * (0.9 + 0.75) + 2 * 3.8 + 0.6);   // atravessa a perna de baixo mesmo aberta
+    const pinoG = G2pino(THREE, 0.6, 2 * (0.9 + 0.75) + 2 * 2.6 + 0.5);   // atravessa a perna de baixo mesmo aberta
     const pino = malha(pinoG, materiais.pino, 'pino', gs);
     pino.position.set(pP[0], pP[1], pP[2]);
     // tampa de solda: um disco liso no fim (as duas pernas unidas)
@@ -804,8 +804,8 @@
     ancora('cotovelo', cam.marcos.cotovelo.p);
     ancora('solda', [0, L, 0]);
     pontas.A = { p: tipC, t: T1, n: cam.N[i1], caminho: cam, comprimento: Lt, raio: () => B2 / 2 };
-    // abertura: cada perna gira em volta da solda; abrir = 1 → ~12 mm entre as pontas
-    const PHI = Math.atan2(6, L);
+    // abertura: cada perna gira em volta da solda; abrir = 1 → ~8 mm entre as pontas
+    const PHI = Math.atan2(4, L);
     const abrir = (u) => { grupos.pernaSup.rotation.z = -PHI * u; grupos.pernaInf.rotation.z = PHI * u; };
     abrir(1);
     return { pontas, grupos, abrir, comprimento: L, Ls, Lb, alfa: ALFA };

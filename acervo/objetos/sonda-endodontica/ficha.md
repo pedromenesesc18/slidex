@@ -1,48 +1,63 @@
-# sonda-endodontica · Sonda endodôntica (dupla, tipo DG16: 45° e 70°)
+# sonda-endodontica · sonda endodôntica (dupla, tipo DG16: 45° e 70°)
 
-**Nível:** rascunho (esqueleto de 2026-11-27; vira **piloto** quando o QA automático passar e **conferido** quando o autor conferir — registre quem e quando aqui).
-**Arquivo:** `sonda-endodontica.js` (script clássico; precisa de `../../nucleo/nucleo.js`; usa `../../materiais/instrumentos.js` (família instrumentos); preset "sonda-endodontica" do gerador `../instrumental-mao/instrumental-mao.js`, carregado antes).
-**Licença:** MIT (código do Slidex). TODO: malha de terceiros? Só CC0/CC-BY/MIT, com crédito no catálogo e em THIRD_PARTY_NOTICES.md.
+**Nível:** piloto (QA automático sobre a malha passou em 2026-11-27; falta a conferência do autor — registre aqui quem e quando).
+**Arquivo:** `sonda-endodontica.js` (script clássico, preset "sonda-endodontica" do gerador [`instrumental-mao`](../instrumental-mao/ficha.md); carregue `../../nucleo/nucleo.js`, `../../materiais/instrumentos.js` e `../instrumental-mao/instrumental-mao.js` antes).
+**Licença:** MIT (código do Slidex). Procedural, sem malha de terceiros, sem marca nem logotipo.
 
 ![prévia](previa.png)
 
-Prévias (`node acervo/ferramentas/previa.mjs objeto sonda-endodontica --pose <pose> --saida acervo/objetos/sonda-endodontica/previas/<pose>.png`): TODO.
+Prévias (ultra no SwiftShader, sem GPU — servem para conferir forma e composição; a nitidez real só aparece numa GPU): `previas/inteiro.png`, `previas/ponta.png`, `previas/pontaB.png`, `previas/uso.png`, `previas/assoalho-36.png` (no assoalho do 36 com acesso, deck temporário).
 
 ## O que mostra
 
-- TODO: a forma (o que é), em uma linha por parte. **Só objeto e técnica**: nada do que se diz sobre ele numa aula (indicação, protocolo, número clínico).
+- Sonda **dupla** de pontas **retas e longas (16 mm)**, a **45°** (A) e a **70°** (B) do eixo do cabo, afinando até ponta aguda: a sonda que procura as **entradas dos canais** no assoalho da câmara.
+- No **36 com acesso**: a ponta A na entrada de MV, ML e D, sem tocar esmalte/dentina (conferido; prévia no assoalho abaixo).
 
 ## Poses
 
 | Pose | O que faz |
 |---|---|
-| `inteiro` | TODO |
-| `deitado` | TODO |
+| `inteiro` | cabo na horizontal, giro lento |
+| `ponta` / `pontaB` | a ponta de 45° / 70° de perto |
+| `uso` | a ponta A para baixo, cabo para cima |
+| (`apontar`) | a ponta numa entrada de canal (receita abaixo) |
 
 ## Medidas e fontes (`medidas` no módulo)
 
 | Medida | Valor | Origem |
 |---|---|---|
-| TODO (ex.: diâmetro na ponta) | TODO | **medida de TABELA** — fonte (norma, livro, página) |
-| TODO (ex.: comprimento do cabo) | TODO | forma desenhada |
+| Comprimento das pontas retas | 16 mm | **catálogos de distribuidores** (descrição do modelo DG16: "both tips are 16 mm in length") |
+| Ângulos | 45° (A) e 70° (B) | **idem** ("set at different angles of 45° and 70°"); **lido como o desvio entre a ponta reta e o eixo do cabo** — conferir |
+| Ø a 0,5 / 4 / 16 mm da ponta | 0,20 / 0,54 / 0,96 mm | forma desenhada |
+| Dobra (raio 3 mm), haste de 12 mm | — | forma desenhada |
+| Cabo | Ø 6,35 mm, recartilhado em losango (passo 0,9, 0,18 mm) | Ø: **patente US 6.257.887** (≈ ¼"); recartilhado e comprimento: forma desenhada |
 
-"Medida de tabela" = número com fonte. "Forma desenhada" = valor escolhido para parecer certo, **não** número de aula: são esses os pontos que o autor deve conferir. O que o original não dá não se inventa: vira pergunta abaixo.
+"Forma desenhada" = valor escolhido para parecer certo, **não** número de aula: são os pontos que o autor deve conferir.
 
 ## Conferências feitas (automáticas)
 
-`node acervo/objetos/sonda-endodontica/conferir.mjs` → `secoes/conferencia.md` (API comum, poses, medidas com origem, tamanho da malha; com `--canal MV|ML|D`, o objeto seguindo o canal do dente-36 pelo módulo de encaixe). TODO: o que a conferência mede e os números que deu.
+`node acervo/objetos/sonda-endodontica/conferir.mjs` → `secoes/conferencia.md` (o trabalho está em `../instrumental-mao/conferencia.mjs`): API comum, todas as poses e enquadramentos, cada medida com origem e a **malha medida**:
+
+- Ø do cabo 6,350 mm; ponta A 44,95° e 16,0 mm retos; ponta B 69,95° e 16,0 mm retos (fatias perpendiculares à ponta: centróides na linha até o começo da dobra); Ø a 0,5 / 4 mm 0,20 / 0,54 mm.
+- **Encaixe no 36 com acesso** (`ferramentas/encaixe.mjs`, hospedeiro `dente-36` do gerador de dente, coordenadas do modelo do dente): ponta A alinhada à direção do canal na entrada (média do 1º 1,5 mm de `dente.canais[c].pontos`), ponta 0,25 mm além de `pontos[0]`, cabo para lingual-distal. Nos três canais: **nada da sonda em esmalte/dentina** (folga mínima 0,274 MV · 0,241 ML · 0,408 D mm, na boca do canal), ponta (0,5 mm) dentro do canal, ponta a 0,250 mm da entrada, folga da haste às paredes da cavidade 0,45 / 0,55 / 0,57 mm, ponta (1 mm) a 0,26 / 0,23 / 0,37 mm da parede do orifício. Cortes longitudinais pelo eixo da ponta (`secoes/encaixe-36-MV.png`, `-ML`, `-D`) passados por `scripts/geometria.py checar`: sonda dentro do espaço livre.
 
 ## O que o autor deve conferir
 
-1. TODO: cada "forma desenhada" da tabela de medidas.
-2. TODO: perguntas em aberto (o que o original não traz).
+1. A leitura dos ângulos (45°/70° entre a ponta e o cabo) e o comprimento das pontas contra a sonda que você usa; se as duas pontas dobram para o mesmo lado ou para lados opostos (aqui: opostos).
+2. Os diâmetros da ponta (desenhados).
+3. A posição de uso no 36 (a ponta alinhada ao canal, 0,25 mm dentro do orifício; o cabo para lingual-distal) — é forma, não protocolo.
 
 ## API
 
 ```js
-const o = SlidexAcervo.objetos['sonda-endodontica'].criar(THREE, { qualidade: 'ultra' | 'padrao' });
-scene.add(o.grupo);
-o.pose('inteiro' | 'deitado', { instantaneo, duracao });   // → segundos
-onFrame((t, now, dt) => o.atualizar(dt));
-o.ancoras.ponta, o.ancoras.meio · o.medidas · o.info · o.enquadramento(pose) · o.dispose()
+const s = SlidexAcervo.objetos['sonda-endodontica'].criar(THREE, { qualidade: 'ultra' });
+// no 36 com acesso (a receita conferida: conferencia.mjs, posicionarNo36):
+dente.pose('acesso'); dente.modelo.add(s.grupo);
+const P = dente.canais.MV.pontos;                       // pontos[0] = entrada
+const d = direcaoDaEntrada(P);                           // média do 1º 1,5 mm (normalizada)
+s.apontar(P[0].map((x, i) => x + d[i] * 0.25), d, { cabo: [0.3, 1, -0.8] });
+s.apontar(outro, d2, { cabo, recuo: 2.5 });             // recuo: sobe ao longo do canal (animável)
+s.ancoras.ponta (rótulo "entrada do canal") / pontaB / cotovelo / haste / cabo
 ```
+
+Coordenadas e o resto da API: [ficha do gerador](../instrumental-mao/ficha.md).

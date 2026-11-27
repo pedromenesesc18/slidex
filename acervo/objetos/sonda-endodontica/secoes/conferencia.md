@@ -39,7 +39,7 @@ Gerado por `node acervo/objetos/sonda-endodontica/conferir.mjs` em 2026-11-27 (q
 
 ## Malha medida
 
-306832 triângulos · 178 ms · caixa no referencial do modelo 29,3 × 145,8 × 6,3 mm (eixo do cabo = y)
+306832 triângulos · 227 ms · caixa no referencial do modelo 29,3 × 145,8 × 6,3 mm (eixo do cabo = y)
 
 | Medida | Malha | Faixa | Origem | |
 |---|---|---|---|---|
@@ -57,43 +57,43 @@ Hospedeiro: `dente-36` (gerador `objetos/dente/dente.js`), coordenadas do MODELO
 
 ### Canal MV
 
-Entrada (-1,70; -0,40; 1,25) · direção (-0,292; -0,943; 0,159) · ponta em (-1,77; -0,64; 1,29) · Ø do canal na entrada 1,08 mm · cabo para (-0.25; 1; 0.9)
+Entrada (-1,70; -0,40; 1,25) · direção (-0,292; -0,943; 0,159) · ponta em (-1,77; -0,64; 1,29) · Ø do canal na entrada 1,08 mm · cabo para (0.3; 1; -0.8)
 
 | Regra | Pontos | Violações | Folga mínima / valor | |
 |---|---|---|---|---|
-| nada da sonda em esmalte/dentina | 9426 | 0 | 0.274 mm em (-1.60, -0.35, 1.23) | OK |
-| ponta (0,5 mm) dentro do canal | 855 | 0 | 0.264 mm em (-1.56, -0.26, 1.21) | OK |
+| nada da sonda em esmalte/dentina | 9430 | 0 | 0.274 mm em (-1.60, -0.35, 1.23) | OK |
+| ponta (0,5 mm) dentro do canal | 855 | 0 | 0.264 mm em (-1.56, -0.26, 1.20) | OK |
 | ponta → entrada (pontos[0]) | — | — | 0.250 mm (entre 0 e 0.3) | OK |
-| folga da haste às paredes da cavidade (fora do 1,2 mm da ponta) | 8172 | 0 | 0.453 mm em (-1.51, 0.57, 1.18) | OK |
-| ponta (1 mm) junto da parede do orifício | 1140 | — | 0.264 mm (entre 0 e 0.6) em (-1.56, -0.26, 1.21) | OK |
+| folga da haste às paredes da cavidade (fora do 1,2 mm da ponta) | 8176 | 0 | 0.452 mm em (-1.51, 0.57, 1.19) | OK |
+| ponta (1 mm) junto da parede do orifício | 1140 | — | 0.264 mm (entre 0 e 0.6) em (-1.56, -0.26, 1.20) | OK |
 
 Corte longitudinal pelo eixo da ponta: `encaixe-36-MV.png` (branco = sonda, vermelho = canal, bege = dentina/esmalte, preto = cavidade/fora). `scripts/geometria.py checar`: sonda dentro do espaço livre OK.
 
 ### Canal ML
 
-Entrada (-1,63; -0,30; -1,13) · direção (-0,308; -0,928; -0,208) · ponta em (-1,70; -0,53; -1,18) · Ø do canal na entrada 1,23 mm · cabo para (-0.25; 1; 0.9)
+Entrada (-1,63; -0,30; -1,13) · direção (-0,308; -0,928; -0,208) · ponta em (-1,70; -0,53; -1,18) · Ø do canal na entrada 1,23 mm · cabo para (0.3; 1; -0.8)
 
 | Regra | Pontos | Violações | Folga mínima / valor | |
 |---|---|---|---|---|
-| nada da sonda em esmalte/dentina | 9507 | 0 | 0.241 mm em (-1.58, -0.34, -1.11) | OK |
-| ponta (0,5 mm) dentro do canal | 855 | 0 | 0.231 mm em (-1.53, -0.25, -1.08) | OK |
+| nada da sonda em esmalte/dentina | 9503 | 0 | 0.241 mm em (-1.58, -0.34, -1.10) | OK |
+| ponta (0,5 mm) dentro do canal | 855 | 0 | 0.231 mm em (-1.54, -0.25, -1.08) | OK |
 | ponta → entrada (pontos[0]) | — | — | 0.250 mm (entre 0 e 0.3) | OK |
-| folga da haste às paredes da cavidade (fora do 1,2 mm da ponta) | 8253 | 0 | 0.553 mm em (-1.41, 0.66, -1.02) | OK |
-| ponta (1 mm) junto da parede do orifício | 1140 | — | 0.231 mm (entre 0 e 0.6) em (-1.53, -0.25, -1.08) | OK |
+| folga da haste às paredes da cavidade (fora do 1,2 mm da ponta) | 8249 | 0 | 0.553 mm em (-1.42, 0.66, -1.02) | OK |
+| ponta (1 mm) junto da parede do orifício | 1140 | — | 0.231 mm (entre 0 e 0.6) em (-1.54, -0.25, -1.08) | OK |
 
 Corte longitudinal pelo eixo da ponta: `encaixe-36-ML.png` (branco = sonda, vermelho = canal, bege = dentina/esmalte, preto = cavidade/fora). `scripts/geometria.py checar`: sonda dentro do espaço livre OK.
 
 ### Canal D
 
-Entrada (1,67; -0,40; 0,01) · direção (0,284; -0,959; -0,010) · ponta em (1,74; -0,64; 0,00) · Ø do canal na entrada 1,72 mm · cabo para (0.3; 1; 0.9)
+Entrada (1,67; -0,40; 0,01) · direção (0,284; -0,959; -0,010) · ponta em (1,74; -0,64; 0,00) · Ø do canal na entrada 1,72 mm · cabo para (0.3; 1; -0.8)
 
 | Regra | Pontos | Violações | Folga mínima / valor | |
 |---|---|---|---|---|
-| nada da sonda em esmalte/dentina | 9287 | 0 | 0.408 mm em (1.57, -0.35, 0.01) | OK |
-| ponta (0,5 mm) dentro do canal | 855 | 0 | 0.383 mm em (1.53, -0.25, 0.01) | OK |
+| nada da sonda em esmalte/dentina | 9287 | 0 | 0.408 mm em (1.57, -0.35, 0.00) | OK |
+| ponta (0,5 mm) dentro do canal | 855 | 0 | 0.383 mm em (1.53, -0.25, 0.00) | OK |
 | ponta → entrada (pontos[0]) | — | — | 0.250 mm (entre 0 e 0.3) | OK |
-| folga da haste às paredes da cavidade (fora do 1,2 mm da ponta) | 8033 | 0 | 0.567 mm em (1.53, 0.58, 0.01) | OK |
-| ponta (1 mm) junto da parede do orifício | 1140 | — | 0.373 mm (entre 0 e 0.6) em (1.49, -0.16, 0.01) | OK |
+| folga da haste às paredes da cavidade (fora do 1,2 mm da ponta) | 8033 | 0 | 0.567 mm em (1.53, 0.58, 0.02) | OK |
+| ponta (1 mm) junto da parede do orifício | 1140 | — | 0.373 mm (entre 0 e 0.6) em (1.49, -0.16, 0.00) | OK |
 
 Corte longitudinal pelo eixo da ponta: `encaixe-36-D.png` (branco = sonda, vermelho = canal, bege = dentina/esmalte, preto = cavidade/fora). `scripts/geometria.py checar`: sonda dentro do espaço livre OK.
 

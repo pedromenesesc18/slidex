@@ -1,48 +1,64 @@
-# espelho-clinico · Espelho clínico (cabo e cabeça plana nº 4)
+# espelho-clinico · espelho clínico (cabo e cabeça plana nº 4)
 
-**Nível:** rascunho (esqueleto de 2026-11-27; vira **piloto** quando o QA automático passar e **conferido** quando o autor conferir — registre quem e quando aqui).
-**Arquivo:** `espelho-clinico.js` (script clássico; precisa de `../../nucleo/nucleo.js`; usa `../../materiais/instrumentos.js` (família instrumentos); preset "espelho-clinico" do gerador `../instrumental-mao/instrumental-mao.js`, carregado antes).
-**Licença:** MIT (código do Slidex). TODO: malha de terceiros? Só CC0/CC-BY/MIT, com crédito no catálogo e em THIRD_PARTY_NOTICES.md.
+**Nível:** piloto (QA automático sobre a malha passou em 2026-11-27; falta a conferência do autor — registre aqui quem e quando).
+**Arquivo:** `espelho-clinico.js` (script clássico, preset "espelho-clinico" do gerador [`instrumental-mao`](../instrumental-mao/ficha.md); carregue `../../nucleo/nucleo.js`, `../../materiais/instrumentos.js` e `../instrumental-mao/instrumental-mao.js` antes).
+**Licença:** MIT (código do Slidex). Procedural, sem malha de terceiros, sem marca nem logotipo.
 
 ![prévia](previa.png)
 
-Prévias (`node acervo/ferramentas/previa.mjs objeto espelho-clinico --pose <pose> --saida acervo/objetos/espelho-clinico/previas/<pose>.png`): TODO.
+Prévias (ultra no SwiftShader, sem GPU — servem para conferir forma e composição; a nitidez real só aparece numa GPU): `previas/inteiro.png`, `previas/ponta.png`, `previas/uso.png`, `previas/desmontado.png`.
 
 ## O que mostra
 
-- TODO: a forma (o que é), em uma linha por parte. **Só objeto e técnica**: nada do que se diz sobre ele numa aula (indicação, protocolo, número clínico).
+- **Cabeça plana Ø 22 mm** (tamanho 4 da ISO 9873): caixa de aço polido com **borda formada abaixo da superfície de visão**, vidro (borda esverdeada visível no bisel) e **camada refletora frontal** (sem imagem dupla).
+- **Reflexo real** (ultra): a cena espelhada de verdade, com o estúdio como céu do reflexo; no padrão, metal polido que reflete o HDRI. Custo na ficha do gerador (+1 render da cena por quadro).
+- **Haste** com dobra de 22° e **colar**; a ponta da haste é a **rosca M2,5 × 0,45** (filete na malha) que entra no **soquete** do cabo.
+- **Cabo** de torno recartilhado com cúpula na ponta; conjunto montado 156,6 mm (≤ 178 mm da norma).
 
 ## Poses
 
 | Pose | O que faz |
 |---|---|
-| `inteiro` | TODO |
-| `deitado` | TODO |
+| `inteiro` | cabo na horizontal, cabeça à direita, giro lento |
+| `ponta` | a face do espelho de frente, de perto (o reflexo aparece) |
+| `uso` | cabeça embaixo com a face para a câmera, cabo para cima e para a direita |
+| `desmontado` | a cabeça desrosqueia girando (3 voltas) e sai 9 mm: aparece a rosca |
 
 ## Medidas e fontes (`medidas` no módulo)
 
 | Medida | Valor | Origem |
 |---|---|---|
-| TODO (ex.: diâmetro na ponta) | TODO | **medida de TABELA** — fonte (norma, livro, página) |
-| TODO (ex.: comprimento do cabo) | TODO | forma desenhada |
+| Ø da caixa (d1) | 22 mm (nº 4; `espelho: { d1 }` aceita 16–30 de 2 em 2) | **ISO 9873:1998, tabela 1** (designação = Ø nominal da caixa) |
+| Ø da superfície de visão (d2) | 20 mm | **ISO 9873:1998, tabela 1**: d2 ≥ d1 − 2,5 mm; o valor dentro do limite é forma desenhada |
+| Borda da caixa abaixo da superfície de visão | 0,115 mm | **ISO 9873:1998, 4.3.1** (exigência); o degrau é forma desenhada |
+| Rosca haste/cabo | M2,5 × 0,45 | **ISO 9873:1998, 4.1.2** (M2,5 pela ISO 724; passo normal 0,45) |
+| Comprimento total | 156,6 mm | **ISO 9873:1998, 4.1.1**: ≤ 178 mm; o valor é forma desenhada |
+| Tipo | plano, refletor de face anterior | **ISO 9873:1998, 3.6–3.7** (tipos previstos); a escolha é do autor |
+| Dobra da haste (22°), espessura da caixa (2,15), vidro (1 mm), comprimento da rosca (5 mm) | — | forma desenhada (o comprimento de engate está numa figura não legível na prévia) |
+| Cabo | Ø 6,35 mm, recartilhado em losango (passo 0,9, 0,18 mm) | Ø: **patente US 6.257.887** (≈ ¼"); recartilhado e comprimento: forma desenhada |
 
-"Medida de tabela" = número com fonte. "Forma desenhada" = valor escolhido para parecer certo, **não** número de aula: são esses os pontos que o autor deve conferir. O que o original não dá não se inventa: vira pergunta abaixo.
+"Forma desenhada" = valor escolhido para parecer certo, **não** número de aula: são os pontos que o autor deve conferir.
 
 ## Conferências feitas (automáticas)
 
-`node acervo/objetos/espelho-clinico/conferir.mjs` → `secoes/conferencia.md` (API comum, poses, medidas com origem, tamanho da malha; com `--canal MV|ML|D`, o objeto seguindo o canal do dente-36 pelo módulo de encaixe). TODO: o que a conferência mede e os números que deu.
+`node acervo/objetos/espelho-clinico/conferir.mjs` → `secoes/conferencia.md` (o trabalho está em `../instrumental-mao/conferencia.mjs`): API comum, todas as poses e enquadramentos, cada medida com origem e a **malha medida**:
+
+- Ø da caixa 21,989 mm; Ø da borda interna (d2) 20,000 mm (≥ 19,5); borda 0,115 mm abaixo da superfície de visão; rosca Ø maior 2,500 mm e passo 0,449 mm (pelos mínimos do raio ao longo de uma geratriz); conjunto 156,6 mm; reflexo "real" no ultra.
 
 ## O que o autor deve conferir
 
-1. TODO: cada "forma desenhada" da tabela de medidas.
-2. TODO: perguntas em aberto (o que o original não traz).
+1. Tamanho da cabeça (nº 4, 22 mm) e tipo (plano × de aumento; refletor frontal × posterior).
+2. Ângulo da dobra da haste e o desenho do cabo (o espelho da clínica pode ter cabo oco, oitavado, de outra marca de rosca — a ISO 9873:2019 admite também a rosca imperial nº 4-48 UNF, segundo resumos; não conferido).
+3. Se a ISO 9873:2019 (vigente) mudou algum número da edição de 1998 usada aqui.
 
 ## API
 
 ```js
-const o = SlidexAcervo.objetos['espelho-clinico'].criar(THREE, { qualidade: 'ultra' | 'padrao' });
-scene.add(o.grupo);
-o.pose('inteiro' | 'deitado', { instantaneo, duracao });   // → segundos
-onFrame((t, now, dt) => o.atualizar(dt));
-o.ancoras.ponta, o.ancoras.meio · o.medidas · o.info · o.enquadramento(pose) · o.dispose()
+const e = SlidexAcervo.objetos['espelho-clinico'].criar(THREE, { qualidade: 'ultra', reflexo: 'real' | 'env', resolucaoReflexo: 1024 });
+scene.add(e.grupo);
+e.pose('inteiro' | 'ponta' | 'uso' | 'desmontado');
+e.apontar(ponto, direcao, { cabo });   // o centro da face encosta no ponto, a face olhando contra a direção
+e.ancoras.espelho / aro / rosca / haste / cabo / serrilha · e.reflexo.renders (renders feitos)
 ```
+
+Coordenadas e o resto da API: [ficha do gerador](../instrumental-mao/ficha.md).

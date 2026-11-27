@@ -40,7 +40,7 @@ Gerado por `node acervo/objetos/escavador/conferir.mjs` em 2026-11-27 (qualidade
 
 ## Malha medida
 
-422628 triângulos · 289 ms · caixa no referencial do modelo 18,7 × 156,7 × 6,3 mm (eixo do cabo = y)
+422628 triângulos · 349 ms · caixa no referencial do modelo 18,7 × 156,7 × 6,3 mm (eixo do cabo = y)
 
 | Medida | Malha | Faixa | Origem | |
 |---|---|---|---|---|

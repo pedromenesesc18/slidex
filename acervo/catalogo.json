@@ -592,6 +592,311 @@
       ],
       "familia": "isolamento",
       "importar": "node acervo/ferramentas/usar.mjs <deck> arco-ostby"
+    },
+    {
+      "id": "instrumental-mao",
+      "nome": "Instrumental clínico de mão (gerador: cabo, haste e ponta ativa)",
+      "categoria": "instrumento",
+      "nivel": "piloto",
+      "arquivo": "objetos/instrumental-mao/instrumental-mao.js",
+      "materiais": "materiais/instrumentos.js",
+      "depende": [],
+      "ficha": "objetos/instrumental-mao/ficha.md",
+      "previa": "objetos/instrumental-mao/previa.png",
+      "mostra": [
+        "GERADOR comum: cabo de torno (Ø 6,35 mm, recartilhado, anéis, ponteiras em trombeta) + haste/pescoço varrido com curvas + ponta ativa intercambiável",
+        "presets: espelho-clinico, sonda-exploradora, sonda-endodontica, calcador, escavador, pinca-clinica (cada um também é objeto do acervo)",
+        "sozinho: a sonda endodôntica (preset padrão)"
+      ],
+      "poses": [
+        "inteiro",
+        "ponta",
+        "pontaB",
+        "uso"
+      ],
+      "recursos": [
+        "gerar(THREE, opts, preset) (convenção de objeto-gerador)",
+        "cabo de torno com recartilhado em losango na malha (não textura)",
+        "aço acetinado no cabo e polido na haste (escovado no shader)",
+        "apontar(ponto, direcao, { cabo }): a ponta ativa encosta num ponto (ex.: entrada de canal)",
+        "enquadramento(pose)",
+        "âncoras para rótulos",
+        "qualidade ultra/padrão",
+        "util: caminho, varrer, refletor (reflexo plano real)"
+      ],
+      "fonte": "geometria procedural (peças de torno, varredura de seção, colher por campo de distância) com medidas da ISO 9873, ISO 724, ISO 15098-3 e de catálogo público de fabricante — ver ficha.md",
+      "licenca": "MIT (código do Slidex); sem malha de terceiros; sem marca",
+      "credito": "Slidex",
+      "conferencias": "objetos/instrumental-mao/secoes/conferencia.md",
+      "conferir": "node acervo/objetos/instrumental-mao/conferir.mjs",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ],
+      "familia": "instrumentos",
+      "importar": "node acervo/ferramentas/usar.mjs <deck> instrumental-mao",
+      "opcional": [
+        "dente-36"
+      ]
+    },
+    {
+      "id": "espelho-clinico",
+      "nome": "Espelho clínico (cabo e cabeça plana nº 4)",
+      "categoria": "instrumento",
+      "nivel": "piloto",
+      "arquivo": "objetos/espelho-clinico/espelho-clinico.js",
+      "materiais": "materiais/instrumentos.js",
+      "depende": [
+        "instrumental-mao"
+      ],
+      "ficha": "objetos/espelho-clinico/ficha.md",
+      "previa": "objetos/espelho-clinico/previa.png",
+      "mostra": [
+        "cabeça plana Ø 22 mm (nº 4, ISO 9873): caixa de aço com borda formada abaixo da superfície de visão (Ø 20), vidro e camada refletora frontal",
+        "haste com dobra, colar e rosca M2,5 × 0,45 (ISO 724) que entra no soquete do cabo",
+        "cabo de torno recartilhado com cúpula na ponta; conjunto ≤ 178 mm (ISO 9873)",
+        "reflexo REAL da cena (ultra) ou do estúdio (padrão)"
+      ],
+      "poses": [
+        "inteiro",
+        "ponta",
+        "uso",
+        "desmontado"
+      ],
+      "recursos": [
+        "reflexo: \"real\" (render espelhado, +1 render por quadro) | \"env\"",
+        "desmontado: a cabeça desrosqueia girando e mostra a rosca",
+        "cabo de torno com recartilhado em losango na malha (não textura)",
+        "aço acetinado no cabo e polido na haste (escovado no shader)",
+        "apontar(ponto, direcao, { cabo }): a ponta ativa encosta num ponto (ex.: entrada de canal)",
+        "enquadramento(pose)",
+        "âncoras para rótulos",
+        "qualidade ultra/padrão"
+      ],
+      "fonte": "geometria procedural com medidas da ISO 9873:1998 (tabela 1, 4.1, 4.3.1) e ISO 724 — ver ficha.md",
+      "licenca": "MIT (código do Slidex); sem malha de terceiros; sem marca",
+      "credito": "Slidex",
+      "conferencias": "objetos/espelho-clinico/secoes/conferencia.md",
+      "conferir": "node acervo/objetos/espelho-clinico/conferir.mjs",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ],
+      "familia": "instrumentos",
+      "importar": "node acervo/ferramentas/usar.mjs <deck> espelho-clinico"
+    },
+    {
+      "id": "sonda-exploradora",
+      "nome": "Sonda exploradora (dupla, pontas em foice)",
+      "categoria": "instrumento",
+      "nivel": "piloto",
+      "arquivo": "objetos/sonda-exploradora/sonda-exploradora.js",
+      "materiais": "materiais/instrumentos.js",
+      "depende": [
+        "instrumental-mao"
+      ],
+      "ficha": "objetos/sonda-exploradora/ficha.md",
+      "previa": "objetos/sonda-exploradora/previa.png",
+      "mostra": [
+        "sonda dupla, pontas em foice (curva de 115°) espelhadas, ponta aguda",
+        "cabo de torno Ø 6,35 mm recartilhado"
+      ],
+      "poses": [
+        "inteiro",
+        "ponta",
+        "pontaB",
+        "uso"
+      ],
+      "recursos": [
+        "cabo de torno com recartilhado em losango na malha (não textura)",
+        "aço acetinado no cabo e polido na haste (escovado no shader)",
+        "apontar(ponto, direcao, { cabo }): a ponta ativa encosta num ponto (ex.: entrada de canal)",
+        "enquadramento(pose)",
+        "âncoras para rótulos",
+        "qualidade ultra/padrão"
+      ],
+      "fonte": "forma desenhada (o nº 5 de catálogo brasileiro não tem geometria publicada); cabo de Ø 6,35 mm de patente/estudo de ergonomia — ver ficha.md",
+      "licenca": "MIT (código do Slidex); sem malha de terceiros; sem marca",
+      "credito": "Slidex",
+      "conferencias": "objetos/sonda-exploradora/secoes/conferencia.md",
+      "conferir": "node acervo/objetos/sonda-exploradora/conferir.mjs",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ],
+      "familia": "instrumentos",
+      "importar": "node acervo/ferramentas/usar.mjs <deck> sonda-exploradora"
+    },
+    {
+      "id": "sonda-endodontica",
+      "nome": "Sonda endodôntica (dupla, tipo DG16: 45° e 70°)",
+      "categoria": "instrumento",
+      "nivel": "piloto",
+      "arquivo": "objetos/sonda-endodontica/sonda-endodontica.js",
+      "materiais": "materiais/instrumentos.js",
+      "depende": [
+        "instrumental-mao"
+      ],
+      "ficha": "objetos/sonda-endodontica/ficha.md",
+      "previa": "objetos/sonda-endodontica/previa.png",
+      "mostra": [
+        "sonda dupla de pontas RETAS de 16 mm, a 45° e a 70° do eixo do cabo (tipo DG16), ponta aguda",
+        "no 36 com acesso: a ponta na entrada dos canais MV, ML e D, sem tocar esmalte/dentina (conferido pelo módulo de encaixe)"
+      ],
+      "poses": [
+        "inteiro",
+        "ponta",
+        "pontaB",
+        "uso"
+      ],
+      "recursos": [
+        "cabo de torno com recartilhado em losango na malha (não textura)",
+        "aço acetinado no cabo e polido na haste (escovado no shader)",
+        "apontar(ponto, direcao, { cabo }): a ponta ativa encosta num ponto (ex.: entrada de canal)",
+        "enquadramento(pose)",
+        "âncoras para rótulos",
+        "qualidade ultra/padrão",
+        "posicionarNo36 (conferencia.mjs): a receita da ponta na entrada de cada canal"
+      ],
+      "fonte": "geometria procedural; 16 mm, 45° e 70° de catálogos de distribuidores (modelo DG16); diâmetros desenhados — ver ficha.md",
+      "licenca": "MIT (código do Slidex); sem malha de terceiros; sem marca",
+      "credito": "Slidex",
+      "conferencias": "objetos/sonda-endodontica/secoes/conferencia.md",
+      "conferir": "node acervo/objetos/sonda-endodontica/conferir.mjs",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ],
+      "familia": "instrumentos",
+      "importar": "node acervo/ferramentas/usar.mjs <deck> sonda-endodontica",
+      "opcional": [
+        "dente-36"
+      ]
+    },
+    {
+      "id": "calcador",
+      "nome": "Calcador vertical (plugger) duplo de ponta plana",
+      "categoria": "instrumento",
+      "nivel": "piloto",
+      "arquivo": "objetos/calcador/calcador.js",
+      "materiais": "materiais/instrumentos.js",
+      "depende": [
+        "instrumental-mao"
+      ],
+      "ficha": "objetos/calcador/ficha.md",
+      "previa": "objetos/calcador/previa.png",
+      "mostra": [
+        "calcador duplo de ponta PLANA (bisel de 0,03–0,045 mm), parte ativa de 21 mm com conicidade .02",
+        "pares de diâmetro de catálogo: 0,40/0,45 · 0,50/0,75 · 1,00/1,15 mm (opts.par)",
+        "haste com desvio de 25°"
+      ],
+      "poses": [
+        "inteiro",
+        "ponta",
+        "pontaB",
+        "uso"
+      ],
+      "recursos": [
+        "opts.par: fino | medio | grosso | [a, b]",
+        "cabo de torno com recartilhado em losango na malha (não textura)",
+        "aço acetinado no cabo e polido na haste (escovado no shader)",
+        "apontar(ponto, direcao, { cabo }): a ponta ativa encosta num ponto (ex.: entrada de canal)",
+        "enquadramento(pose)",
+        "âncoras para rótulos",
+        "qualidade ultra/padrão"
+      ],
+      "fonte": "geometria procedural; diâmetros e 21 mm de catálogo público de fabricante — ver ficha.md",
+      "licenca": "MIT (código do Slidex); sem malha de terceiros; sem marca",
+      "credito": "Slidex",
+      "conferencias": "objetos/calcador/secoes/conferencia.md",
+      "conferir": "node acervo/objetos/calcador/conferir.mjs",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ],
+      "familia": "instrumentos",
+      "importar": "node acervo/ferramentas/usar.mjs <deck> calcador"
+    },
+    {
+      "id": "escavador",
+      "nome": "Escavador endodôntico de haste longa (colher)",
+      "categoria": "instrumento",
+      "nivel": "piloto",
+      "arquivo": "objetos/escavador/escavador.js",
+      "materiais": "materiais/instrumentos.js",
+      "depende": [
+        "instrumental-mao"
+      ],
+      "ficha": "objetos/escavador/ficha.md",
+      "previa": "objetos/escavador/previa.png",
+      "mostra": [
+        "colher oval de Ø 1 / 1,5 / 2 mm (opts.diametro) nas duas pontas, borda cortante, por campo de distância",
+        "haste longa com contra-ângulo de 75°",
+        "comprimento ≤ 178 mm (ISO 13397-4)"
+      ],
+      "poses": [
+        "inteiro",
+        "ponta",
+        "pontaB",
+        "uso"
+      ],
+      "recursos": [
+        "opts.diametro: 1 | 1.5 | 2",
+        "cabo de torno com recartilhado em losango na malha (não textura)",
+        "aço acetinado no cabo e polido na haste (escovado no shader)",
+        "apontar(ponto, direcao, { cabo }): a ponta ativa encosta num ponto (ex.: entrada de canal)",
+        "enquadramento(pose)",
+        "âncoras para rótulos",
+        "qualidade ultra/padrão"
+      ],
+      "fonte": "geometria procedural; Ø da colher de catálogo público de fabricante; forma da colher e da haste desenhada — ver ficha.md",
+      "licenca": "MIT (código do Slidex); sem malha de terceiros; sem marca",
+      "credito": "Slidex",
+      "conferencias": "objetos/escavador/secoes/conferencia.md",
+      "conferir": "node acervo/objetos/escavador/conferir.mjs",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ],
+      "familia": "instrumentos",
+      "importar": "node acervo/ferramentas/usar.mjs <deck> escavador"
+    },
+    {
+      "id": "pinca-clinica",
+      "nome": "Pinça clínica (tipo College, angulada)",
+      "categoria": "instrumento",
+      "nivel": "piloto",
+      "arquivo": "objetos/pinca-clinica/pinca-clinica.js",
+      "materiais": "materiais/instrumentos.js",
+      "depende": [
+        "instrumental-mao"
+      ],
+      "ficha": "objetos/pinca-clinica/ficha.md",
+      "previa": "objetos/pinca-clinica/previa.png",
+      "mostra": [
+        "pinça de algodão tipo College angulada (ISO 15098-3 tipo 1): l 150, lâmina 10 mm a 40°, h1 8, b1 1,3, b2 1,1",
+        "cabo e pontas serrilhados (geometria), pino-guia, pernas unidas no fim",
+        "abre e fecha (estado.abrir)"
+      ],
+      "poses": [
+        "inteiro",
+        "fechada",
+        "ponta",
+        "uso"
+      ],
+      "recursos": [
+        "estado.abrir 0..1",
+        "cabo de torno com recartilhado em losango na malha (não textura)",
+        "aço acetinado no cabo e polido na haste (escovado no shader)",
+        "apontar(ponto, direcao, { cabo }): a ponta ativa encosta num ponto (ex.: entrada de canal)",
+        "enquadramento(pose)",
+        "âncoras para rótulos",
+        "qualidade ultra/padrão"
+      ],
+      "fonte": "geometria procedural (varredura de seção retangular arredondada) com as medidas da ISO 15098-3:2000, tabela 1 — ver ficha.md",
+      "licenca": "MIT (código do Slidex); sem malha de terceiros; sem marca",
+      "credito": "Slidex",
+      "conferencias": "objetos/pinca-clinica/secoes/conferencia.md",
+      "conferir": "node acervo/objetos/pinca-clinica/conferir.mjs",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ],
+      "familia": "instrumentos",
+      "importar": "node acervo/ferramentas/usar.mjs <deck> pinca-clinica"
     }
   ],
   "materiais": "materiais/materiais.js",

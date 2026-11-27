@@ -410,9 +410,9 @@
     espelhoFrontal: { rotulo: 'Espelho de superfície frontal (ródio)', base: 'camada refletora na face de cima do vidro (sem imagem dupla): metal quase perfeito, levemente frio; reflete o HDRI do estúdio (modo "env" do espelho clínico)' },
     vidroEspelho: { rotulo: 'Vidro do espelho (borda)', base: 'vidro de soda-cal visto pela borda: esverdeado, liso, verniz alto; opaco para não custar um passe de transmissão' },
   };
-  const fis = (THREE, base, o = {}) => { const x = { ...o }; ['cor', 'eixo'].forEach((k) => delete x[k]); return new THREE.MeshPhysicalMaterial({ ...base, ...x }); };
+  const fis = (THREE, base, o = {}) => { const x = { ...o }; ['cor', 'eixo', 'densidadeU'].forEach((k) => delete x[k]); return new THREE.MeshPhysicalMaterial({ ...base, ...x }); };
   const novos = {
-    acoAcetinado: (THREE, o = {}) => F.materiais.escovado(fis(THREE, { color: o.cor || '#cdd1d6', metalness: 1, roughness: 0.34, envMapIntensity: 1.15 }, o), { densidade: 42, forca: 0.14, eixo: o.eixo }),
+    acoAcetinado: (THREE, o = {}) => F.materiais.escovado(fis(THREE, { color: o.cor || '#cdd1d6', metalness: 1, roughness: 0.34, envMapIntensity: 1.15 }, o), { densidade: o.eixo === 'u' ? (o.densidadeU ?? 420) : 42, forca: 0.14, eixo: o.eixo }),
     espelhoFrontal: (THREE, o = {}) => fis(THREE, { color: o.cor || '#e4e8ec', metalness: 1, roughness: 0.018, envMapIntensity: 1.45 }, o),
     vidroEspelho: (THREE, o = {}) => fis(THREE, { color: o.cor || '#a9c2ba', roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.1 }, o),
   };

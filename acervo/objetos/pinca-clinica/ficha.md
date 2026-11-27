@@ -1,48 +1,63 @@
-# pinca-clinica · Pinça clínica (tipo College, angulada)
+# pinca-clinica · pinça clínica (tipo College, angulada)
 
-**Nível:** rascunho (esqueleto de 2026-11-27; vira **piloto** quando o QA automático passar e **conferido** quando o autor conferir — registre quem e quando aqui).
-**Arquivo:** `pinca-clinica.js` (script clássico; precisa de `../../nucleo/nucleo.js`; usa `../../materiais/instrumentos.js` (família instrumentos); preset "pinca-clinica" do gerador `../instrumental-mao/instrumental-mao.js`, carregado antes).
-**Licença:** MIT (código do Slidex). TODO: malha de terceiros? Só CC0/CC-BY/MIT, com crédito no catálogo e em THIRD_PARTY_NOTICES.md.
+**Nível:** piloto (QA automático sobre a malha passou em 2026-11-27; falta a conferência do autor — registre aqui quem e quando).
+**Arquivo:** `pinca-clinica.js` (script clássico, preset "pinca-clinica" do gerador [`instrumental-mao`](../instrumental-mao/ficha.md); carregue `../../nucleo/nucleo.js`, `../../materiais/instrumentos.js` e `../instrumental-mao/instrumental-mao.js` antes).
+**Licença:** MIT (código do Slidex). Procedural, sem malha de terceiros, sem marca nem logotipo.
 
 ![prévia](previa.png)
 
-Prévias (`node acervo/ferramentas/previa.mjs objeto pinca-clinica --pose <pose> --saida acervo/objetos/pinca-clinica/previas/<pose>.png`): TODO.
+Prévias (ultra no SwiftShader, sem GPU — servem para conferir forma e composição; a nitidez real só aparece numa GPU): `previas/inteiro.png`, `previas/fechada.png`, `previas/ponta.png`, `previas/uso.png`.
 
 ## O que mostra
 
-- TODO: a forma (o que é), em uma linha por parte. **Só objeto e técnica**: nada do que se diz sobre ele numa aula (indicação, protocolo, número clínico).
+- **Pinça de algodão tipo College, tipo 1 (angulada)**: duas pernas de aço acetinado (escovado ao longo do comprimento), unidas no fim, que estreitam até **lâminas** dobradas a 40°.
+- **Serrilha** transversal na face de fora do cabo e **dentes** nas faces internas das pontas (relevo na malha), **pino-guia** atravessando as pernas.
+- Abre e fecha (`estado.abrir`, as pernas giram em volta da solda; aberta em repouso).
 
 ## Poses
 
 | Pose | O que faz |
 |---|---|
-| `inteiro` | TODO |
-| `deitado` | TODO |
+| `inteiro` | aberta, de lado, em 3/4 (as pernas largas aparecem), giro lento |
+| `fechada` | as pontas se tocam |
+| `ponta` | as lâminas de perto |
+| `uso` | fechada, pontas para baixo |
 
 ## Medidas e fontes (`medidas` no módulo)
 
 | Medida | Valor | Origem |
 |---|---|---|
-| TODO (ex.: diâmetro na ponta) | TODO | **medida de TABELA** — fonte (norma, livro, página) |
-| TODO (ex.: comprimento do cabo) | TODO | forma desenhada |
+| l (comprimento, fechada) | 150 ± 5 mm | **ISO 15098-3:2000, 4.2 e tabela 1** |
+| b1 (largura da lâmina a 3 mm da ponta) | 1,3 ± 0,2 mm | **ISO 15098-3:2000, tabela 1** |
+| b2 (espessura da lâmina a 3 mm da ponta) | 1,1 ± 0,2 mm | **idem** |
+| b3 (comprimento da lâmina, ponta → vértice do ângulo) | 10 ± 1 mm | **idem** |
+| h1 (eixo → extremidade da lâmina) | 8 ± 1 mm | **idem** |
+| α (ângulo da lâmina, tipo 1) | 40° ± 5° | **idem** |
+| Pino-guia, cabo serrilhado, pontas serrilhadas ou lisas | presentes | **ISO 15098-3:2000, 4.3–4.5** (exigências); posição e passos: forma desenhada |
+| Largura do cabo (6,4 mm), espessura das pernas (1,5), folga entre as pernas, abertura (8 mm) | — | forma desenhada |
+| Cabo | Ø 6,35 mm, recartilhado em losango (passo 0,9, 0,18 mm) | Ø: **patente US 6.257.887** (≈ ¼"); recartilhado e comprimento: forma desenhada |
 
-"Medida de tabela" = número com fonte. "Forma desenhada" = valor escolhido para parecer certo, **não** número de aula: são esses os pontos que o autor deve conferir. O que o original não dá não se inventa: vira pergunta abaixo.
+"Forma desenhada" = valor escolhido para parecer certo, **não** número de aula: são os pontos que o autor deve conferir.
 
 ## Conferências feitas (automáticas)
 
-`node acervo/objetos/pinca-clinica/conferir.mjs` → `secoes/conferencia.md` (API comum, poses, medidas com origem, tamanho da malha; com `--canal MV|ML|D`, o objeto seguindo o canal do dente-36 pelo módulo de encaixe). TODO: o que a conferência mede e os números que deu.
+`node acervo/objetos/pinca-clinica/conferir.mjs` → `secoes/conferencia.md` (o trabalho está em `../instrumental-mao/conferencia.mjs`): API comum, todas as poses e enquadramentos, cada medida com origem e a **malha medida**:
+
+- Fechada: l 150,000 mm; h1 7,397 mm; α 40,0°; b1 1,267 mm; b2 1,134 mm; b3 10,54 mm (pelos pontos de medição da tabela 2 da norma); pino-guia presente; abertura 8 mm entre as pontas (inteiro).
 
 ## O que o autor deve conferir
 
-1. TODO: cada "forma desenhada" da tabela de medidas.
-2. TODO: perguntas em aberto (o que o original não traz).
+1. A ISO 15098-3:2000 foi **retirada em 2020**; a ISO 15098:2024 (vigente) não foi conferida.
+2. h1 saiu 7,4 mm (dentro de 8 ± 1, mas abaixo do nominal) e b3 10,54 (dentro de 10 ± 1): se o autor quiser o nominal exato, ajusta-se a lâmina.
+3. Largura do cabo, posição do pino-guia, abertura em repouso (desenhados).
 
 ## API
 
 ```js
-const o = SlidexAcervo.objetos['pinca-clinica'].criar(THREE, { qualidade: 'ultra' | 'padrao' });
-scene.add(o.grupo);
-o.pose('inteiro' | 'deitado', { instantaneo, duracao });   // → segundos
-onFrame((t, now, dt) => o.atualizar(dt));
-o.ancoras.ponta, o.ancoras.meio · o.medidas · o.info · o.enquadramento(pose) · o.dispose()
+const p = SlidexAcervo.objetos['pinca-clinica'].criar(THREE, { qualidade: 'ultra' });
+p.pose('inteiro' | 'fechada' | 'ponta' | 'uso');
+p.estado.abrir = 0..1;   // ou por pose
+p.ancoras.pontas / serrilha / pino / cotovelo / solda · p.grupos.pernas.pernaSup / pernaInf
 ```
+
+Coordenadas e o resto da API: [ficha do gerador](../instrumental-mao/ficha.md).

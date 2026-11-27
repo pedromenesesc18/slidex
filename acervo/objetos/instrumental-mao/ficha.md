@@ -1,49 +1,80 @@
-# instrumental-mao · Instrumental clínico de mão (gerador: cabo, haste e ponta ativa)
+# instrumental-mao · instrumental clínico de mão (gerador: cabo, haste e ponta ativa)
 
-**Nível:** rascunho (esqueleto de 2026-11-27; vira **piloto** quando o QA automático passar e **conferido** quando o autor conferir — registre quem e quando aqui).
-**Arquivo:** `instrumental-mao.js` (script clássico; precisa de `../../nucleo/nucleo.js`; usa `../../materiais/instrumentos.js` (família instrumentos)).
-**Licença:** MIT (código do Slidex). TODO: malha de terceiros? Só CC0/CC-BY/MIT, com crédito no catálogo e em THIRD_PARTY_NOTICES.md.
+**Nível:** piloto (QA automático sobre a malha de todos os presets passou em 2026-11-27; falta a conferência do autor — registre aqui quem e quando).
+**Arquivo:** `instrumental-mao.js` (script clássico; precisa de `../../nucleo/nucleo.js` e `../../materiais/instrumentos.js`, família instrumentos).
+**Licença:** MIT (código do Slidex). Procedural, sem malha de terceiros, **sem marca nem logotipo** na peça. O reflexo plano reescreve o método do `Reflector` dos exemplos do three.js (MIT).
 
 ![prévia](previa.png)
 
-Prévias (`node acervo/ferramentas/previa.mjs objeto instrumental-mao --pose <pose> --saida acervo/objetos/instrumental-mao/previas/<pose>.png`): TODO.
+Prévias (ultra no SwiftShader, sem GPU — forma e composição; a nitidez real só numa GPU): `previa.png` (a sonda endodôntica, preset padrão), `previas/bandeja.png` (os seis numa bandeja) e `previas/comparacao.png` (sonda endodôntica e espelho ao lado da `seringa-carpule` e da `pinca-palmer`, sob a mesma luz de estúdio: mesmo aço, mesma luz de recorte — parecem do mesmo acervo; o vidro da seringa brilha mais). As duas últimas saem de um deck de teste (`previa.mjs deck`); cada preset tem as dele na própria pasta.
 
-## O que mostra
+Um gerador, seis objetos finos (como a `lima-k` é preset da `lima-niti`): [`espelho-clinico`](../espelho-clinico/ficha.md), [`sonda-exploradora`](../sonda-exploradora/ficha.md), [`sonda-endodontica`](../sonda-endodontica/ficha.md), [`calcador`](../calcador/ficha.md), [`escavador`](../escavador/ficha.md), [`pinca-clinica`](../pinca-clinica/ficha.md). Sozinho (`criar`), o gerador devolve a sonda endodôntica.
 
-- TODO: a forma (o que é), em uma linha por parte. **Só objeto e técnica**: nada do que se diz sobre ele numa aula (indicação, protocolo, número clínico).
+## Como é feito
 
-## Poses
+- **Cabo** (peça de torno): perfil `(r, y)` com bisel em todo canto (`geo.arredondar` → `geo.revolucao`): ponteira em trombeta (côncava), colar, anel, **recartilhado em losango** (relevo de 0,18 mm na própria malha, função `mod` da revolução, densificado só nas zonas de pega), anel, trecho liso com sulco central; nos duplos, o espelho disso na outra ponta; no espelho clínico, soquete rosqueado numa ponta e cúpula na outra.
+- **Haste e ponta ativa**: linha central por segmentos (`reto`, `curva` de raio dado, `girar` do plano das curvas) com referencial analítico sem torção; **varredura** de seção (círculo, ou retângulo arredondado na pinça) com raio lido da ponta para trás (`raios: [[d, r], …]`), normais pela grade (sem costura) e tampa **aguda** (calota) ou **plana com bisel** (calcador). uv: v = comprimento (o escovado vira anéis, aço torneado).
+- **Colher** do escavador: campo de distância (casca de elipsoide cortada ao meio, borda cortante, pescoço por união suave) malhado pelo núcleo (`N.malhar`, com cache).
+- **Espelho**: caixa e vidro por revolução, camada refletora frontal num disco; haste com dobra e **rosca M2,5 × 0,45** de verdade (filete triangular na malha).
+- **Pinça College**: duas pernas varridas (seção retangular arredondada que estreita para a lâmina), dobra de 40°, serrilha transversal no cabo e dentes nas faces internas das pontas (relevo da seção), pino-guia, pernas girando em volta da solda.
+- **Materiais** (família instrumentos, bloco "torno / instrumental clínico" em `materiais/instrumentos.js`): `acoAcetinado` no cabo e na pinça, `acoInox` polido na haste, caixa e rosca, `espelhoFrontal` (modo env), `vidroEspelho` na borda do vidro. Estrias de escovado no shader, sem textura com luz pintada.
 
-| Pose | O que faz |
-|---|---|
-| `inteiro` | TODO |
-| `deitado` | TODO |
+### Reflexo do espelho e custo
 
-## Medidas e fontes (`medidas` no módulo)
+`reflexo: 'real'` (padrão no ultra): a cena é renderizada do ponto de vista espelhado num alvo de 1024² (512² se pedido no padrão), com plano de recorte oblíquo (o que está atrás do espelho não entra), e projetada no disco. O fundo de vitrine (`userData.fundo`) sai e o céu do reflexo é o HDRI do estúdio: o espelho mostra as janelas de luz e os objetos da cena. **Custo: +1 render da cena inteira por quadro** (com o 36 ultra na cena, ~560 mil triângulos a mais por quadro), só quando a face está de frente para a câmera, nunca nos passes de profundidade/normal do AO e do DOF (`scene.overrideMaterial`), sem sombras novas (`shadowMap.autoUpdate` desligado no reflexo). `reflexo: 'env'` (padrão no padrão): o disco é metal polido que reflete só o HDRI (custo zero; não mostra os objetos). CubeCamera não foi usada: são 6 renders por atualização e o reflexo plano dela sai com paralaxe errada.
+
+## Presets, poses e âncoras
+
+| Preset | Poses | Âncoras |
+|---|---|---|
+| espelho-clinico | inteiro, ponta (a face de frente), uso, desmontado | ponta (centro da face), espelho, aro, rosca, haste, cabo, serrilha |
+| sonda-exploradora | inteiro, ponta, pontaB, uso | ponta, pontaB, haste(B), curva(B), cabo, serrilha |
+| sonda-endodontica | inteiro, ponta, pontaB, uso | ponta, pontaB, haste(B), cotovelo(B), cabo, serrilha |
+| calcador | inteiro, ponta, pontaB, uso | ponta, pontaB, haste(B), cotovelo(B), cabo, serrilha |
+| escavador | inteiro, ponta, pontaB, uso | ponta (borda da colher), pontaB, haste(B), cotovelo(B), cabo, serrilha |
+| pinca-clinica | inteiro (aberta), fechada, ponta, uso | pontas/ponta, serrilha, pino, cotovelo, solda |
+
+`inteiro`: eixo do cabo na horizontal, ponta A para +x, curvas de frente, giro lento (a pinça em 3/4). `ponta`/`pontaB`: a ponta ativa de perto, o cabo indo para longe da câmera. `uso`: a ponta A para baixo, o cabo para cima e para a direita (o espelho com a face para a câmera).
+
+## Medidas e fontes
 
 | Medida | Valor | Origem |
 |---|---|---|
-| TODO (ex.: diâmetro na ponta) | TODO | **medida de TABELA** — fonte (norma, livro, página) |
-| TODO (ex.: comprimento do cabo) | TODO | forma desenhada |
+| Ø do cabo | 6,35 mm (opção `caboLargo`: 10 mm) | **patente US 6.257.887** ("round or octagonal cross section of about 1/4 inch"); 10 mm: diâmetro testado em **Dong et al., Applied Ergonomics 38 (2007) 525–531** |
+| Comprimento do cabo | 100 mm (duplos), 118 mm (espelho) | forma desenhada (conjuntos conferidos ≤ 178 mm, o limite da ISO 9873 e da ISO 13397-4) |
+| Recartilhado | losango, passo 0,9 mm, profundidade 0,18 mm | forma desenhada |
+| Ponteiras, anéis, sulcos | — | forma desenhada |
+| Espelho, sondas, calcador, escavador, pinça | ver a ficha de cada preset | norma/catálogo × forma desenhada |
 
-"Medida de tabela" = número com fonte. "Forma desenhada" = valor escolhido para parecer certo, **não** número de aula: são esses os pontos que o autor deve conferir. O que o original não dá não se inventa: vira pergunta abaixo.
+Fontes (texto público conferido): ISO 9873:1998 (prévia pública: 4.1, 4.3.1, tabela 1); ISO 724 (M2,5: passo 0,45 mm); ISO 15098-3:2000 (prévia pública: 4.2–4.5, tabelas 1 e 2); ISO 13397-4:1997 (prévia pública: 4.2); catálogo público de instrumental endodôntico de fabricante ("Endodontic Instrumentation", HF-656/1023, 2023, p. 5 e 7); descrição do modelo DG16 em catálogos de distribuidores. As edições vigentes ISO 9873:2019, ISO 15098:2024 e ISO 23940:2021 **não** foram conferidas (texto pago).
 
 ## Conferências feitas (automáticas)
 
-`node acervo/objetos/instrumental-mao/conferir.mjs` → `secoes/conferencia.md` (API comum, poses, medidas com origem, tamanho da malha; com `--canal MV|ML|D`, o objeto seguindo o canal do dente-36 pelo módulo de encaixe). TODO: o que a conferência mede e os números que deu.
+`node acervo/objetos/instrumental-mao/conferir.mjs` → `secoes/conferencia.md` (resumo) e `objetos/<preset>/secoes/conferencia.md` (detalhe): API comum, todas as poses (instantâneas e animadas) e enquadramentos, cada medida com origem, e a **malha medida** (Ø do cabo 6,350; espelho d1 21,99, d2 20,00, borda 0,115 mm abaixo da superfície de visão, rosca Ø 2,500 e passo 0,449, conjunto 156,6 mm; DG16 45,0°/70,0° e 16,0 mm retos; calcador Ø 0,502/0,752 na face plana; colher 1,497; pinça l 150,0, h1 7,40, α 40,0°, b1 1,27, b2 1,13, b3 10,54) e o **encaixe da sonda endodôntica no 36** com acesso (ver a ficha dela). `scripts/geometria.py` (QA de anatomia) não se aplica: não é objeto anatômico (usado só no corte do encaixe).
+
+Desempenho (CPU, Node): padrão 141–207 mil triângulos, 45–260 ms; ultra 244–447 mil, 80–460 ms (o recartilhado e a colher são o que pesa).
 
 ## O que o autor deve conferir
 
-1. TODO: cada "forma desenhada" da tabela de medidas.
-2. TODO: perguntas em aberto (o que o original não traz).
+1. O desenho do cabo (Ø 6,35 redondo recartilhado, ponteiras em trombeta) contra o instrumental que usa (há cabos oitavados, ocos, de silicone).
+2. Em cada preset, os itens marcados "forma desenhada" (ver a ficha de cada um).
+3. Se as edições vigentes das normas (ISO 9873:2019, ISO 15098:2024, ISO 23940:2021) mudaram algum número usado aqui.
 
 ## API
 
 ```js
-const o = SlidexAcervo.objetos['instrumental-mao'].criar(THREE, { qualidade: 'ultra' | 'padrao' });
+const G = SlidexAcervo.objetos['instrumental-mao'];
+const o = G.gerar(THREE, { qualidade: 'ultra' | 'padrao', caboLargo, cabo: { diametro, comprimento }, … }, 'calcador');
+// ou: SlidexAcervo.objetos['calcador'].criar(THREE, { qualidade, par: 'fino' })
 scene.add(o.grupo);
-o.pose('inteiro' | 'deitado', { instantaneo, duracao });   // → segundos
+o.pose('inteiro' | 'ponta' | 'pontaB' | 'uso' | 'desmontado' | 'fechada', { instantaneo, duracao });   // → segundos
 onFrame((t, now, dt) => o.atualizar(dt));
-o.ancoras.ponta, o.ancoras.meio · o.medidas · o.info · o.enquadramento(pose) · o.dispose()
-dente.modelo.add(o.grupo); o.seguir(dente.canais.MV, { profundidade: 1 });   // trilho do núcleo, como a lima
+o.apontar(ponto, direcao, { cabo: [x, y, z], rolar, recuo, ponta: 'A' | 'B', instantaneo, duracao });  // a ponta encosta no ponto
+o.apontar(null)                                  // volta para "inteiro"
+o.enquadramento(pose) → { alvo, raio } · o.ancoras.* · o.pontas.A / .B → { p, t } (modelo) · o.medidas · o.info
+o.estado.abrir (pinça, 0..1) · o.estado.desmontar (espelho, 0..1) · o.estado.recuo · o.estado.velGiro
+o.reflexo → { ativo, renders, alvo, dispose } (espelho com reflexo real) · o.dispose()
+G.presets · G.paresCalcador · G.colheres · G.fontes · G.util.{ caminho, varrer, refletor }
 ```
+
+Coordenadas do modelo: mm; eixo do cabo = +y; a extremidade A sai de y = 0 para −y, a B de y = L para +y; as curvas da ponta A ficam no plano x–y. O grupo gira em volta do centro (inteiro) ou da ponta (ponta, uso, apontar). Com `apontar`, `ponto` e `direcao` estão no referencial do PAI do grupo (no 36: `dente.modelo.add(o.grupo)`, coordenadas dos canais).
