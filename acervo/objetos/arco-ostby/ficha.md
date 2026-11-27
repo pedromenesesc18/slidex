@@ -18,7 +18,7 @@ Prévias (ultra forçado no SwiftShader, sem GPU): `previas/sozinho.png`, `previ
 
 | Medida | Valor | Origem |
 |---|---|---|
-| Diâmetro externo | ~106 mm (sem as pontas) | forma desenhada (o lençol de 127 mm cobre o anel) |
+| Diâmetro externo | ~100 mm (~110 com as pontas) | forma desenhada (o lençol de 127 mm cobre o anel) |
 | Banda | 5,5 × 2,4 mm | forma desenhada sobre a foto |
 | Pontas | 10, ~6 mm | forma desenhada sobre a foto |
 

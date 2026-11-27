@@ -61,4 +61,4 @@ onFrame((t, now, dt) => l.atualizar(dt));
 l.estado: furo, estirar, alvo (0 grampo · 1 dente), baixar, arco, abrir, descida, invertido, flutuar, queda
 ```
 
-Desempenho (CPU): padrão 38 mil vértices (~76 mil triângulos), deformação ~10 ms (só quando o estado muda); ultra 84 mil vértices.
+Desempenho (CPU): padrão 38 mil vértices (~77 mil triângulos), deformação de poucos ms (só quando o estado muda); ultra 84 mil vértices (~170 mil triângulos).

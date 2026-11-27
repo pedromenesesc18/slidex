@@ -59,6 +59,8 @@ O Impeccable, por sua vez, cita conteúdo derivado de [platform-design-skills](h
 
 - `acervo/objetos/lima-niti/`, `acervo/objetos/lima-k/`, `acervo/objetos/seringa-carpule/` e `acervo/materiais/instrumentos.js` (família instrumentos): geometria procedural do Slidex, sem malha, textura nem imagem de terceiros e sem marca registrada. Medidas de referência tiradas de normas (só números): ISO 3630-1 (limas: D0, conicidade, comprimentos, ângulo de ponta, cor do cabo), ISO 1797 (haste de contra-ângulo), ISO 11040-1:2015 (cilindro de vidro do tubete, figura 1 da prévia pública), ISO 9626:2016 (diâmetros da cânula, tabela da prévia pública), ISO 6009 (cor do canhão); comprimentos usuais de agulha de *Handbook of Local Anesthesia* (Malamed).
 
+- `acervo/objetos/pinca-palmer/`, `acervo/objetos/grampo/`, `acervo/objetos/lencol/`, `acervo/objetos/arco-young/`, `acervo/objetos/arco-ostby/` e `acervo/materiais/isolamento.js` (família isolamento absoluto): geometria procedural do Slidex (varredura, campo de distância, malha deformada na CPU, extrusão), sem malha, textura nem imagem de terceiros e sem marca registrada nem número de catálogo no nome exibido. A forma foi desenhada sobre as fotos do material do autor (que não entram no acervo); medidas de referência (só números): colo do primeiro molar e do segundo pré-molar inferiores em *Wheeler's Dental Anatomy, Physiology and Occlusion* (Nelson & Ash); tamanhos comerciais do lençol (5×5 e 6×6 pol) e comprimento usual de pinça porta-grampo em catálogos de fabricantes.
+
 ## Imagens de exemplo
 
 - `examples/efeitos/assets/mona-lisa.jpg`: *Mona Lisa*, Leonardo da Vinci, domínio público, via Wikimedia Commons (arquivo “Mona Lisa, by Leonardo da Vinci, from C2RMF retouched.jpg”).

@@ -18,7 +18,7 @@
 
   const MEDIDAS = {
     unidade: 'mm',
-    diametro: { externo: 106, origem: 'forma desenhada (o lençol de 127 mm cobre o anel e vai às pontas); conferir com o arco do autor' },
+    diametro: { externo: 100, comPontas: 110, origem: 'forma desenhada (o lençol de 127 mm cobre o anel e vai às pontas); conferir com o arco do autor' },
     banda: { largura: 5.5, espessura: 2.4, origem: 'forma desenhada sobre a foto do material' },
     pontas: { quantidade: 10, comprimento: 6, origem: 'forma desenhada sobre a foto do material' },
   };

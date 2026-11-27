@@ -623,8 +623,8 @@ function arcadaFabrica(raiz) {
   // descer até encostar (os outros descem até o contato).
   const AJUSTE = {
     sup: { dy: 1.2 },
-    s: { inf1: 2.628, inf2: 7.979, inf3: 14.501, inf4: 21.499, inf5: 28.224, inf6: 36.888, inf7: 47.384, inf8: 57.696, sup1: 4.242, sup2: 11.874, sup3: 18.645, sup4: 26.358, sup5: 33.472, sup6: 42.232, sup7: 51.947, sup8: 60.519 },
-    dy: { sup1: -3.7, sup2: -3.6, sup3: -3.665, sup4: -3.029, sup5: -2.236, sup6: -1.25, sup7: -1.576, sup8: -0.238 },
+    s: { inf1: 2.628, inf2: 7.979, inf3: 14.501, inf4: 21.499, inf5: 28.224, inf6: 36.888, inf7: 47.384, inf8: 57.696, sup1: 4.242, sup2: 11.886, sup3: 18.649, sup4: 26.471, sup5: 33.65, sup6: 42.404, sup7: 52.143, sup8: 60.366 },
+    dy: { sup1: -3.7, sup2: -3.6, sup3: -3.663, sup4: -3.064, sup5: -2.302, sup6: -1.271, sup7: -1.66, sup8: -0.17 },
   };
 
   const FDI = [];

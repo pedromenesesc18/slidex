@@ -8,6 +8,14 @@
    - SlidexAcervo.nucleo.campoDoCorte(...)        amostra os campos num plano (textura da tampa)
    - SlidexAcervo.nucleo.secao(...)               contornos 2D de um corte (QA com geometria.py)
    - SlidexAcervo.nucleo.ease / damp / clamp      animação
+   - (versão 2) cache da malha — veja "cache da malha" abaixo:
+       malhar(...)                 mesma assinatura e resultado de antes; procura a malha na memória,
+                                   embutida (.malha.js pré-gerado) ou no IndexedDB antes de gerar
+       malharPassos(...)           o mesmo trabalho como function* (fatias; não trava a tela)
+       malharAssincrono(def)       Promise; gera em Web Workers (objeto com `fonte`) ou fatiado
+       dadosCache(chave, gerar)    o mesmo cache para outros dados (volume de voxels…)
+       cache.{impressao, estat, limpar, registrar, preCarga}; ?semcache na URL desliga tudo
+       dividir(m, { valores })     divide também por um escalar por vértice (ex.: altura da JAC)
 
    Por que campo de distância: um dente (e quase todo objeto anatômico) é uma forma orgânica
    que se divide (coroa → raízes) e tem camadas aninhadas (esmalte ⊃ dentina ⊃ polpa). Com campos,

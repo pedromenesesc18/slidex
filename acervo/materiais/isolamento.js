@@ -151,8 +151,8 @@
       });
     }
     return new THREE.MeshPhysicalMaterial({
-      color: o.cor || '#eef0ea', roughness: 0.42, metalness: 0, sheen: 0.3, sheenRoughness: 0.6, sheenColor: new THREE.Color('#ffffff'),
-      clearcoat: 0.2, clearcoatRoughness: 0.5, transmission: 0.08, thickness: 2.5, ior: 1.53, envMapIntensity: 0.9,
+      color: o.cor || '#deded8', roughness: 0.5, metalness: 0, sheen: 0.2, sheenRoughness: 0.6, sheenColor: new THREE.Color('#f4f4f0'),
+      clearcoat: 0.15, clearcoatRoughness: 0.5, transmission: 0.08, thickness: 2.5, ior: 1.53, envMapIntensity: 0.8,
     });
   };
 

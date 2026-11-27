@@ -18,7 +18,7 @@
 
    Coordenadas (pinça solta): mm; articulação (parafuso) na origem; +z para os cabos, −z para as
    pontas; x é a direção em que os bicos abrem; +y é a face do parafuso (as pontas dobram para −y).
-   Medidas: ficha.md (comprimento total ~168 mm: medida de catálogo; o resto é forma desenhada). */
+   Medidas: ficha.md (comprimento total ~170 mm: medida de catálogo; o resto é forma desenhada). */
 (function (raiz) {
   'use strict';
   const A = (raiz.SlidexAcervo = raiz.SlidexAcervo || {});
@@ -30,10 +30,10 @@
 
   const MEDIDAS = {
     unidade: 'mm',
-    comprimentoTotal: { valor: 168, origem: 'catálogos de fabricantes de pinça porta-grampo (faixa usual 160–175 mm, ~6½")' },
+    comprimentoTotal: { valor: 170, origem: 'catálogos de fabricantes de pinça porta-grampo (faixa usual 160–175 mm, ~6½")' },
     bicos: { comprimento: 68, origem: 'forma desenhada sobre a foto do material (proporção bico : total)' },
     pontas: { dobra: 65, inclinacaoParaFora: 24, comprimento: 4.6, diametro: 1.3, origem: 'forma desenhada; a inclinação acompanha a aba dos furos do grampo do acervo' },
-    espacoEntrePontas: { fechada: 16, origem: 'forma desenhada (foto: pontas afastadas em repouso; cabem nos furos de um grampo de molar)' },
+    espacoEntrePontas: { fechada: 17, origem: 'forma desenhada (foto: pontas afastadas em repouso; cabem nos furos de um grampo de molar)' },
     anel: { diametroExterno: 57, origem: 'forma desenhada sobre a foto' },
     aberturaMaxima: { graus: 6, origem: 'forma desenhada (limite em que as pontas do anel quase se tocam)' },
   };

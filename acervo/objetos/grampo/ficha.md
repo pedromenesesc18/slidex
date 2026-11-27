@@ -6,7 +6,7 @@
 
 ![prévia](previa.png)
 
-Prévias (ultra forçado no SwiftShader, sem GPU — a qualidade real só aparece numa GPU): `previas/parado.png`, `previas/aberto.png`, `previas/assentado.png` (no 36), `previas/molar-sem-asas.png`, `previas/pre-molar.png`, `previas/os-tres.png`.
+Prévias (ultra forçado no SwiftShader, sem GPU — a qualidade real só aparece numa GPU): `previas/parado.png`, `previas/aberto.png`, `previas/assentado.png` (no 36), `previas/molar-sem-asas.png`, `previas/pre-molar.png`.
 
 ## Tipos (nome exibido sem marca nem número de catálogo)
 

@@ -10,7 +10,7 @@ Prévias (ultra forçado no SwiftShader, sem GPU — a nitidez, a AO e o reflexo
 
 ## O que mostra
 
-- **Bicos** longos que divergem levemente da articulação até as pontas (em repouso as pontas ficam ~16 mm afastadas, como na foto).
+- **Bicos** longos que divergem levemente da articulação até as pontas (em repouso as pontas ficam ~17 mm afastadas, como na foto).
 - **Pontas dobradas** para baixo (dobra de 65°), inclinadas 24° para fora — a mesma inclinação da aba dos furos do `grampo` do acervo, para entrarem alinhadas —, com **ombro** (batente) e **estrias** transversais na face de fora (a que empurra a parede do furo ao abrir o grampo).
 - **Articulação** em sobreposição: um olhal em cada alavanca (A por cima, B por baixo), **parafuso** de cabeça abaulada com fenda e porca.
 - **Mola** helicoidal entre os cabos, logo atrás da articulação (encolhe quando os cabos fecham).
@@ -27,10 +27,10 @@ Varredura (sweep) de uma seção superelíptica (meia-largura, meia-espessura e 
 
 | Medida | Valor | Origem |
 |---|---|---|
-| Comprimento total | ~168 mm | catálogos de fabricantes de pinça porta-grampo (faixa usual 160–175 mm, ~6½") |
+| Comprimento total | ~170 mm | catálogos de fabricantes de pinça porta-grampo (faixa usual 160–175 mm, ~6½") |
 | Bicos (da articulação às pontas) | ~68 mm | forma desenhada sobre a foto (proporção bico : total) |
 | Pontas: dobra / inclinação para fora / comprimento / Ø | 65° / 24° / 4,6 mm / 1,3 mm | forma desenhada; a inclinação acompanha a aba dos furos do grampo do acervo |
-| Afastamento das pontas fechada / abertura máxima | 16 / ~31 mm | forma desenhada (foto; cabe no grampo de molar do acervo) |
+| Afastamento das pontas (no ponto que entra no furo) fechada / abertura máxima | 17 / ~32 mm | forma desenhada (foto; cabe no grampo de molar do acervo) |
 | Anel (diâmetro externo) | ~57 mm | forma desenhada sobre a foto |
 | Abertura máxima | 6° por alavanca | forma desenhada (as pontas do anel quase se tocam) |
 
@@ -50,7 +50,7 @@ Varredura (sweep) de uma seção superelíptica (meia-largura, meia-espessura e 
 1. Proporção bicos : anel e o tamanho do anel (foi tirado da foto, não de um exemplar medido).
 2. Ângulo e comprimento da ponta dobrada; posição das estrias (face de fora) e do ombro.
 3. A trava: na foto ela é uma placa que atravessa os dois cabos — conferir a forma e o lado.
-4. Afastamento das pontas em repouso (16 mm).
+4. Afastamento das pontas em repouso (17 mm).
 
 ## API
 
@@ -66,4 +66,4 @@ p.pontas(beta), p.vaoPontas(beta), p.betaPara(vao)                // cinemática
 ```
 
 Coordenadas (solta): mm; parafuso na origem; +z para os cabos, −z para as pontas; x = direção em que os bicos abrem; +y = face do parafuso (as pontas dobram para −y).
-Desempenho (CPU): padrão ~60 mil triângulos, < 0,3 s; ultra ~200 mil.
+Desempenho (CPU): padrão ~130 mil triângulos, ~0,3 s; ultra ~350 mil, ~0,4 s.
