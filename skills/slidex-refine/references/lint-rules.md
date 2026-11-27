@@ -220,4 +220,4 @@ Não existem no detector original; nascem dos princípios da `slidex-design` e d
 
 - **`dead-css-rule`** (info, deck inteiro): regra do CSS **do próprio deck** que não casa com nenhum elemento, depois de tirar estados (pseudo-classes, `.sx-in`, `.is-*`, `.sx-active`, `[data-state…]`). Pega seletor escrito errado, como `.sx-slide .s-x` quando o próprio slide é `.s-x`.
 - **`content-hidden-at-rest`** não acusa as cópias por passo (`data-print="passos"`): ali o texto de estados posteriores fica escondido de propósito.
-
+- **`empty-card`** (info): caixa com fundo ou borda bem mais alta que o conteúdo — um vão vazio de mais de 160 px e 35% da altura (o texto no topo, o diagrama no rodapé, o meio vazio). Encolha a caixa, centralize ou use o espaço. Isenção: `data-lint-ignore="empty-card"`.

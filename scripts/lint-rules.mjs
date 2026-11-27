@@ -400,6 +400,37 @@ export function lintDeck() {
   const used = Array.from(fontsSeen.keys());
   const bad = used.filter((f) => OVERUSED.includes(f));
   const pushDeck = (x) => { if (!deckIgnore.has(x.rule)) deck.push(x); };
+  // empty-card: a framed box (background or border) much taller than what is inside it — the
+  // content sits at the top (or the diagram at the bottom) and the middle is a hole. Info.
+  slides.forEach((slide, i) => {
+    if (slide.hasAttribute('data-print-clone')) return;
+    const sr = slide.getBoundingClientRect();
+    slide.querySelectorAll('div, article, section, li, figure, aside').forEach((el) => {
+      if (el === slide || el.closest('.sx-notes, svg, .sx-world, [data-scene], [data-lint-ignore~="empty-card"]')) return;
+      const r = el.getBoundingClientRect();
+      if (r.height < 260 || r.width < 260 || r.height > sr.height * 0.9) return;
+      const cs = getComputedStyle(el);
+      const framed = rgba(cs.backgroundColor)[3] > 0.4 || parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth) + parseFloat(cs.borderLeftWidth) >= 2;
+      if (!framed) return;
+      const rows = new Array(40).fill(0);
+      el.querySelectorAll('*').forEach((k) => {
+        const kc = getComputedStyle(k);
+        if (kc.visibility === 'hidden' || kc.display === 'none') return;
+        const leaf = !k.children.length || k.matches('img, svg, canvas, video');
+        if (!leaf) return;
+        const kr = k.getBoundingClientRect();
+        if (!kr.width || !kr.height) return;
+        const a0 = Math.max(0, Math.floor(((kr.top - r.top) / r.height) * 40));
+        const a1 = Math.min(40, Math.ceil(((kr.bottom - r.top) / r.height) * 40));
+        for (let y = a0; y < a1; y++) rows[y] = 1;
+      });
+      // longest run of empty rows (in the inner 90%)
+      let run = 0; let best = 0;
+      for (let y = 2; y < 38; y++) { if (!rows[y]) { run++; best = Math.max(best, run); } else run = 0; }
+      const gap = (best / 40) * r.height;
+      if (gap > 160 && best / 40 > 0.35) add(i, 'empty-card', 'quality', 'info', `caixa com um vão vazio de ~${Math.round(gap)} px (${Math.round((best / 40) * 100)}% da altura): ${label(el)} — encolha a caixa, centralize o conteúdo ou use o espaço`);
+    });
+  });
   // dead-css-rule: a rule of the deck's OWN CSS that matches no element — usually a selector
   // written wrong (`.sx-slide .s-x` when the slide itself is .s-x). States are stripped first
   // (pseudo-classes, .sx-in/.is-*/.sx-active, [data-state…]) so state rules are not "dead".
