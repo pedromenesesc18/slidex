@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Refaz acervo/index.html (catálogo navegável) a partir de acervo/catalogo.json.
-// O JSON vai embutido na página: ela abre do disco (file:// não deixa fetch()).
+// Refaz acervo/index.html (catálogo navegável) e acervo/catalogo.js a partir de acervo/catalogo.json.
+// O JSON vai embutido: as páginas abrem do disco (file:// não deixa fetch()). O catalogo.js é o que o
+// visualizador (ver.html) lê para carregar qualquer objeto com os materiais e as dependências dele.
 //   node acervo/ferramentas/indice.mjs
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
@@ -31,7 +32,9 @@ const cartao = (o) => {
       <h3>Licença e crédito</h3>
       <p>${esc(o.licenca)} · ${esc(o.credito)}. Fonte: ${esc(o.fonte)}.</p>
       <h3>Conferências</h3>
-      <p><a href="${esc(o.conferencias)}">${esc(o.conferencias)}</a> (geometria.py sobre os cortes) · <a href="${esc(o.ficha)}">ficha</a></p>
+      <p><a href="${esc(o.conferencias)}">${esc(o.conferencias)}</a> · <a href="${esc(o.ficha)}">ficha</a></p>
+      <h3>Vai junto</h3>
+      <p>${[o.materiais ? `materiais da família: <code>${esc(o.materiais)}</code>` : 'só a biblioteca comum de materiais', (o.depende || []).length ? `depende de: ${o.depende.map((d) => `<code>${esc(d)}</code>`).join(', ')}` : '', o.malhasPreGeradas ? `malhas pré-geradas: ${Object.keys(o.malhasPreGeradas).map(esc).join(', ')}` : ''].filter(Boolean).join(' · ')}</p>
       <h3>Importar</h3>
       <pre>${esc(o.importar)}</pre>
     </div>
@@ -74,7 +77,7 @@ const html = `<!doctype html>
 <body>
 <header>
   <h1>${esc(cat.acervo)}</h1>
-  <p>${esc(cat.descricao)} Veja ao vivo em <a href="ver.html">ver.html</a> (teclas 1–5 trocam a pose, Q alterna ultra ↔ padrão). Como usar e contribuir: <a href="README.md">README.md</a>.</p>
+  <p>${esc(cat.descricao)} Veja ao vivo em <a href="ver.html">ver.html</a> (<code>ver.html?obj=&lt;id&gt;</code>; teclas 1–9 trocam a pose, G liga o giro, Q alterna ultra ↔ padrão). Como usar e contribuir: <a href="README.md">README.md</a>.</p>
 </header>
 <main>
 ${cat.objetos.map(cartao).join('\n')}
@@ -90,14 +93,18 @@ ${cat.objetos.map(cartao).join('\n')}
   ${cat.luz.hdri.map((h) => `<tr><td><code>${esc(h.id)}</code> (${esc(h.resolucao)})</td><td>${esc(h.uso)}</td><td>${esc(h.licenca)} · ${esc(h.autor)} · <a href="${esc(h.fonte)}">Poly Haven</a></td></tr>`).join('\n  ')}
   </table>
 </section>
-<section>
+${(cat.proximos || []).length ? `<section>
   <h2>Próximos objetos</h2>
   <ul>${cat.proximos.map((p) => `<li>${esc(p.nome)} <span style="color:var(--suave)">· ${esc(p.materiais.join(', '))}</span></li>`).join('')}</ul>
-</section>
+</section>` : ''}
 </main>
 <footer>Níveis: ${Object.entries(cat.niveis).map(([k, v]) => `<b>${esc(k)}</b> ${esc(v)}`).join(' · ')}. Gerado por <code>acervo/ferramentas/indice.mjs</code> a partir de <code>catalogo.json</code>.</footer>
 </body>
 </html>
 `;
 writeFileSync(path.join(ACERVO, 'index.html'), html);
+writeFileSync(path.join(ACERVO, 'catalogo.js'), `/* Slidex · acervo 3D · catálogo (gerado por ferramentas/indice.mjs a partir de catalogo.json; não edite). */
+(function (r) { const A = (r.SlidexAcervo = r.SlidexAcervo || {}); A.catalogo = ${JSON.stringify(cat)}; })(typeof window !== 'undefined' ? window : globalThis);
+`);
 console.log(path.join(ACERVO, 'index.html'));
+console.log(path.join(ACERVO, 'catalogo.js'));

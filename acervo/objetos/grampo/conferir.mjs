@@ -94,7 +94,7 @@ for (const tipo of ['molar-asas', 'molar-sem-asas']) {
     const l = AC.objetos.lencol.criar(THREE, { qualidade, dente: D });
     l.usarGrampo(g);
     const a = AC.objetos['arco-young'].criar(THREE, { qualidade, curvatura: 3 });
-    l.prender((xb, zb) => { const b = a.borda(-xb, -zb, 127); return b && [-b[0], b[1] + 6, -b[2]]; });
+    l.prender((xb, zb) => { const b = a.borda(-xb, -zb, 127); return b && [-b[0], b[1] + 6, -b[2]]; }, { pinos: a.pinosDaBorda.map(([x, y, z]) => [-x, y + 6, -z]) });
     log('');
     log('## Lençol de borracha (127 mm) com este grampo assentado');
     log('');

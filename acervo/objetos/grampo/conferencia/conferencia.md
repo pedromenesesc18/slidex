@@ -20,8 +20,8 @@ Malha: 261.364 triângulos · abertura de assento por lado (mm): vestibular -0,0
 
 | Pose | Menor distância lençol → dente (mm) | Menor distância lençol → grampo (mm) | Raio da borda do furo (mm) |
 |---|---|---|---|
-| esticado | 0,141 ok | 0,957 ok | 5,22 |
-| no-arco | 0,141 ok | 0,411 ok | 5,22 |
+| esticado | 0,141 ok | 0,920 ok | 5,22 |
+| no-arco | 0,141 ok | 0,583 ok | 5,22 |
 | sobre-grampo | 4,774 ok | 0,318 ok | 11,13 |
 
 ## Grampo para molar sem asas (molar-sem-asas)

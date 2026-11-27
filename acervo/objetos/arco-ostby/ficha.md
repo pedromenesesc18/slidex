@@ -26,12 +26,12 @@ Nenhuma medida de norma ou catálogo: **conferir com o arco do autor**.
 
 ## Poses
 
-`sozinho` (inclinado, girando) · `prendendo` (no plano; o lençol usa `borda`).
+`sozinho` (inclinado, girando) · `prendendo` (no plano; o lençol usa `borda` e `pinosDaBorda`: presa só nas pontas, os cantos do lençol caem por cima do anel).
 
 ## API
 
 ```js
 const a = SlidexAcervo.objetos['arco-ostby'].criar(THREE, { qualidade });
 a.pose('sozinho' | 'prendendo');
-lencol.prender((xb, zb) => a.borda(xb, zb, 127));
+lencol.prender((xb, zb) => a.borda(xb, zb, 127), { pinos: a.pinosDaBorda });   // presa nas 10 pontas; entre elas, catenária
 ```

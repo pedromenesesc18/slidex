@@ -14,6 +14,11 @@
       "categoria": "dente",
       "nivel": "piloto",
       "arquivo": "objetos/dente-36/dente-36.js",
+      "depende": [],
+      "malhasPreGeradas": {
+        "padrao": "nucleo/cache/dente-36.padrao.malha.js",
+        "ultra": "nucleo/cache/dente-36.ultra.malha.js"
+      },
       "ficha": "objetos/dente-36/ficha.md",
       "previa": "objetos/dente-36/previa.png",
       "mostra": [
@@ -22,33 +27,486 @@
         "esmalte (só na coroa), dentina, cemento (abaixo da JAC), câmara pulpar com cornos",
         "canais MV, ML (Vertucci IV) e D (achatado), cada um no eixo da sua raiz, com forame"
       ],
-      "poses": ["inteiro", "corte-longitudinal", "corte-transversal", "explodido", "raiox"],
-      "recursos": ["giro (turntable)", "cortar(plano) em qualquer plano", "âncoras para rótulos", "qualidade ultra/padrão"],
+      "poses": [
+        "inteiro",
+        "corte-longitudinal",
+        "corte-transversal",
+        "explodido",
+        "raiox"
+      ],
+      "recursos": [
+        "giro (turntable)",
+        "cortar(plano) em qualquer plano",
+        "âncoras para rótulos",
+        "qualidade ultra/padrão"
+      ],
       "fonte": "geometria procedural (campo de distância) com medidas de tabela (Wheeler) — ver ficha.md",
       "licenca": "MIT (código do Slidex); sem malha de terceiros",
       "credito": "Slidex",
       "conferencias": "objetos/dente-36/secoes/conferencia.md",
-      "addons": ["postprocessing/EffectComposer"],
+      "addons": [
+        "postprocessing/EffectComposer"
+      ],
       "importar": "node acervo/ferramentas/usar.mjs <deck> dente-36"
+    },
+    {
+      "id": "arcada",
+      "nome": "Arcadas superior e inferior permanentes (FDI 11–48)",
+      "categoria": "anatomia",
+      "nivel": "piloto",
+      "arquivo": "objetos/arcada/arcada.js",
+      "materiais": "materiais/arcada.js",
+      "depende": [],
+      "malhasPreGeradas": {
+        "padrao": "objetos/arcada/arcada.padrao.malha.js"
+      },
+      "ficha": "objetos/arcada/ficha.md",
+      "previa": "objetos/arcada/previa.png",
+      "mostra": [
+        "32 dentes permanentes (terceiros molares opcionais) com a forma de cada grupo: incisivos (borda incisal, fossa lingual, cíngulo), caninos (ponta), pré-molares (o 14/24 com duas raízes), molares superiores com 3 raízes e romboides com crista oblíqua, inferiores com 2 raízes (o 36/46 é a forma do dente-36)",
+        "medidas da tabela de Wheeler (coroa, raiz, MD e VL na coroa e no colo, curvatura da JAC) em cada dente",
+        "curva de Spee e de Wilson suaves, oclusão (cada superior desce até o contato), relação de molar de Classe I",
+        "gengiva com papilas e palato, osso alveolar opcional, alvéolos",
+        "numeração FDI 11–48 como âncoras para rótulos HTML"
+      ],
+      "poses": [
+        "frontal",
+        "oclusal-inferior",
+        "oclusal-superior",
+        "abertura",
+        "destaque",
+        "quadrantes",
+        "raizes",
+        "osso"
+      ],
+      "recursos": [
+        "destaque de um dente (sai da arcada)",
+        "acender dentes (destacar)",
+        "quadrantes separados",
+        "âncoras FDI",
+        "malha em segundo plano (Web Workers) + cache",
+        "qualidade ultra/padrão"
+      ],
+      "fonte": "geometria procedural (campos de distância) com medidas da tabela de Wheeler — ver ficha.md",
+      "licenca": "MIT (código do Slidex); sem malha de terceiros",
+      "credito": "Slidex",
+      "conferencias": "objetos/arcada/secoes/conferencia.md",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ],
+      "importar": "node acervo/ferramentas/usar.mjs <deck> arcada"
+    },
+    {
+      "id": "tomografia",
+      "nome": "Tomografia (CBCT) do 36 no osso: voxels e cortes axial, coronal e sagital",
+      "categoria": "imagem",
+      "nivel": "piloto",
+      "arquivo": "objetos/tomografia/tomografia.js",
+      "materiais": "materiais/arcada.js",
+      "depende": [
+        "dente-36",
+        "arcada"
+      ],
+      "malhasPreGeradas": {
+        "padrao": "objetos/tomografia/tomografia.padrao.malha.js"
+      },
+      "ficha": "objetos/tomografia/ficha.md",
+      "previa": "objetos/tomografia/previa.png",
+      "mostra": [
+        "volume de voxels em tons de cinza gerado do campo do dente-36 (e dos vizinhos 35 e 37 da arcada): esmalte, dentina, polpa e canais, ligamento periodontal e lâmina dura, osso trabecular e cortical, canal mandibular, lesão periapical opcional",
+        "cortes axial, coronal e sagital que deslizam pelo volume e mostram a fatia voxel a voxel",
+        "recorte de um cubo em volta da raiz mesial",
+        "FOV pequeno × grande (cilindros) com o voxel maior no FOV grande"
+      ],
+      "poses": [
+        "volume",
+        "axial",
+        "coronal",
+        "sagital",
+        "tres-cortes",
+        "cubo",
+        "fov-pequeno",
+        "fov-grande"
+      ],
+      "recursos": [
+        "deslizar(corte, posição)",
+        "âncoras (esmalte, polpa, ápice, lesão, canal mandibular, cortes, FOV)",
+        "volume em cache (IndexedDB)",
+        "qualidade ultra/padrão (voxel 0,25/0,3 mm)"
+      ],
+      "fonte": "volume procedural a partir do campo de distância do dente-36 (não é exame de paciente) — ver ficha.md",
+      "licenca": "MIT (código do Slidex); sem dados de terceiros",
+      "credito": "Slidex",
+      "conferencias": "objetos/tomografia/secoes/conferencia.md",
+      "addons": [],
+      "importar": "node acervo/ferramentas/usar.mjs <deck> tomografia"
+    },
+    {
+      "id": "lima-niti",
+      "nome": "Lima endodôntica de NiTi (rotatória/reciprocante)",
+      "categoria": "instrumento",
+      "nivel": "piloto",
+      "arquivo": "objetos/lima-niti/lima-niti.js",
+      "materiais": "materiais/instrumentos.js",
+      "depende": [],
+      "ficha": "objetos/lima-niti/ficha.md",
+      "previa": "objetos/lima-niti/previa.png",
+      "mostra": [
+        "parte ativa com hélice de passo variável: seção triangular convexa, em S ou quadrada; arestas de corte vivas",
+        "D0 e conicidade pela ISO 3630-1 (tamanho #06–#140, .02–.08), diâmetro máximo",
+        "ponta inativa de 75° com nariz arredondado; saída da retífica, haste, cabo de contra-ângulo com anel de cor ISO e anéis de conicidade, cursor de silicone",
+        "NiTi natural, dourada ou azul (óxido de tratamento térmico: iridescência)",
+        "canal simulado (bloco de resina) com curva de raio e ângulo por opção; fratura com fragmento"
+      ],
+      "poses": [
+        "inteira",
+        "ponta",
+        "girando",
+        "reciprocando",
+        "curvada",
+        "curvada-girando",
+        "fraturada",
+        "fragmento"
+      ],
+      "recursos": [
+        "giro no próprio eixo (rotação contínua ou reciprocação)",
+        "curvar ao longo do canal (deformação do eixo)",
+        "fratura por flexão ou torção",
+        "enquadramento(pose) sugerido",
+        "âncoras para rótulos",
+        "qualidade ultra/padrão"
+      ],
+      "fonte": "geometria procedural (varredura helicoidal de seção) com medidas da ISO 3630-1 e ISO 1797 — ver ficha.md",
+      "licenca": "MIT (código do Slidex); sem malha de terceiros",
+      "credito": "Slidex",
+      "conferencias": "objetos/lima-niti/secoes/conferencia.md",
+      "conferir": "node acervo/objetos/lima-niti/conferir.mjs",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ],
+      "familia": "instrumentos",
+      "importar": "node acervo/ferramentas/usar.mjs <deck> lima-niti"
+    },
+    {
+      "id": "lima-k",
+      "nome": "Lima tipo K manual (aço inoxidável)",
+      "categoria": "instrumento",
+      "nivel": "piloto",
+      "arquivo": "objetos/lima-k/lima-k.js",
+      "materiais": "materiais/instrumentos.js",
+      "depende": [
+        "lima-niti"
+      ],
+      "ficha": "objetos/lima-k/ficha.md",
+      "previa": "objetos/lima-k/previa.png",
+      "mostra": [
+        "seção quadrada torcida em aço inox polido, conicidade .02, parte ativa de 16 mm (ISO 3630-1)",
+        "ponta inativa de 75°",
+        "cabo plástico na cor ISO do tamanho, com estrias; cursor de silicone",
+        "curvada no canal simulado; fratura"
+      ],
+      "poses": [
+        "inteira",
+        "ponta",
+        "curvada",
+        "fraturada",
+        "fragmento"
+      ],
+      "recursos": [
+        "mesmo gerador da lima-niti (preset)",
+        "curvar ao longo do canal",
+        "enquadramento(pose)",
+        "âncoras",
+        "qualidade ultra/padrão"
+      ],
+      "fonte": "geometria procedural com medidas da ISO 3630-1 — ver ficha.md",
+      "licenca": "MIT (código do Slidex); sem malha de terceiros",
+      "credito": "Slidex",
+      "conferencias": "objetos/lima-niti/secoes/conferencia.md",
+      "conferir": "node acervo/objetos/lima-niti/conferir.mjs",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ],
+      "familia": "instrumentos",
+      "importar": "node acervo/ferramentas/usar.mjs <deck> lima-k"
+    },
+    {
+      "id": "seringa-carpule",
+      "nome": "Seringa carpule com aspiração, tubete 1,8 mL e agulha",
+      "categoria": "instrumento",
+      "nivel": "piloto",
+      "arquivo": "objetos/seringa-carpule/seringa-carpule.js",
+      "materiais": "materiais/instrumentos.js",
+      "depende": [],
+      "ficha": "objetos/seringa-carpule/ficha.md",
+      "previa": "objetos/seringa-carpule/previa.png",
+      "mostra": [
+        "corpo de aço com janela de carga e visor, empunhadura de duas asas, bico rosqueado",
+        "haste com arpão e anel de polegar",
+        "tubete pela ISO 11040-1 (vidro com solução, êmbolo de borracha com 3 anéis, selo de alumínio, diafragma; 1,8 mL conferido pelo volume)",
+        "agulha 27 G / 30 G pela ISO 9626 (bisel, ponta traseira, canhão rosqueado na cor ISO 6009), longa 32 mm / curta 20 mm",
+        "refluxo: fios de sangue entrando no tubete na aspiração"
+      ],
+      "poses": [
+        "montada",
+        "explodida",
+        "carregando",
+        "aspirando",
+        "agulhas"
+      ],
+      "recursos": [
+        "sequência de carga e montagem (ordem das peças)",
+        "agulha desrosqueia girando",
+        "refluxo animado",
+        "enquadramento(pose)",
+        "âncoras para rótulos",
+        "qualidade ultra/padrão"
+      ],
+      "fonte": "geometria procedural (corpo por campo de distância; peças de torno) com medidas da ISO 11040-1, ISO 9626 e ISO 6009 — ver ficha.md",
+      "licenca": "MIT (código do Slidex); sem malha de terceiros",
+      "credito": "Slidex",
+      "conferencias": "objetos/seringa-carpule/secoes/conferencia.md",
+      "conferir": "node acervo/objetos/seringa-carpule/conferir.mjs",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ],
+      "familia": "instrumentos",
+      "importar": "node acervo/ferramentas/usar.mjs <deck> seringa-carpule"
+    },
+    {
+      "id": "pinca-palmer",
+      "nome": "Pinça porta-grampo (estilo Palmer)",
+      "categoria": "instrumento",
+      "nivel": "piloto",
+      "arquivo": "objetos/pinca-palmer/pinca-palmer.js",
+      "materiais": "materiais/isolamento.js",
+      "depende": [],
+      "ficha": "objetos/pinca-palmer/ficha.md",
+      "previa": "objetos/pinca-palmer/previa.png",
+      "mostra": [
+        "bicos longos que divergem da articulação; pontas dobradas para baixo (inclinadas para fora), com ombro e estrias na face de fora",
+        "articulação em sobreposição (dois olhais) com parafuso de cabeça fendida e porca",
+        "mola helicoidal entre os cabos; trava (placa curva presa num cabo, passando pelo outro)",
+        "cabos que se abrem num grande anel; alavanca sem cruzamento: apertar os cabos abre os bicos",
+        "aço inox polido com escovado ao longo da peça (reflexo anisotrópico)"
+      ],
+      "poses": [
+        "fechada",
+        "abrindo",
+        "segurando",
+        "abrindo-grampo",
+        "soltando"
+      ],
+      "recursos": [
+        "segurar(grampo): as pontas entram nos furos e acompanham o grampo (posição e abertura)",
+        "aperto 0..1 (até 6°)",
+        "giro (turntable)",
+        "âncoras para rótulos",
+        "qualidade ultra/padrão"
+      ],
+      "fonte": "varredura procedural (seção superelíptica ao longo de curvas) sobre a foto da pinça do material original e o modelo validado pelo autor; comprimento total de catálogo — ver ficha.md",
+      "conferencias": "objetos/pinca-palmer/ficha.md",
+      "licenca": "MIT (código do Slidex); sem malha de terceiros",
+      "credito": "Slidex",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ],
+      "familia": "isolamento",
+      "importar": "node acervo/ferramentas/usar.mjs <deck> pinca-palmer"
+    },
+    {
+      "id": "grampo",
+      "nome": "Grampos para isolamento absoluto (para molar com asas, para molar sem asas, para pré-molar)",
+      "categoria": "instrumento",
+      "nivel": "piloto",
+      "arquivo": "objetos/grampo/grampo.js",
+      "materiais": "materiais/isolamento.js",
+      "depende": [
+        "dente-36"
+      ],
+      "ficha": "objetos/grampo/ficha.md",
+      "previa": "objetos/grampo/previa.png",
+      "mostra": [
+        "garras em lâmina de aço: saia íngreme junto do colo dobrando para uma aba com o furo da pinça",
+        "borda interna arqueada entre as pontas: só as quatro pontas tocam o dente",
+        "asas (continuação da aba para mesial e distal) no grampo com asas e no de pré-molar",
+        "arco (fita de aço) por distal, inclinado para cima: abrir o grampo flexiona o arco",
+        "com o dente-36: garras ajustadas ao campo do próprio dente, contato calculado (sem penetrar)"
+      ],
+      "poses": [
+        "parado",
+        "aberto",
+        "assentado",
+        "sobre-o-dente"
+      ],
+      "recursos": [
+        "tipo: molar-asas | molar-sem-asas | pre-molar",
+        "abertura por lado (flexão do arco na CPU)",
+        "furos(): posição e eixo dos furos (para a pinça)",
+        "envoltoria(): contorno em planta (para o lençol)",
+        "giro (turntable)",
+        "âncoras (pontas MV, DV, ML, DL, furos, arco, asas)",
+        "qualidade ultra/padrão"
+      ],
+      "fonte": "campo de distância procedural (malhado em tempo de carga) sobre fotos de grampos de catálogo e o colo do dente-36 (Wheeler) — ver ficha.md",
+      "conferencias": "objetos/grampo/conferencia/conferencia.md",
+      "conferir": "node acervo/objetos/grampo/conferir.mjs",
+      "opcional": [],
+      "licenca": "MIT (código do Slidex); sem malha de terceiros",
+      "credito": "Slidex",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ],
+      "familia": "isolamento",
+      "importar": "node acervo/ferramentas/usar.mjs <deck> grampo"
+    },
+    {
+      "id": "lencol",
+      "nome": "Lençol de borracha (dique de látex)",
+      "categoria": "material",
+      "nivel": "piloto",
+      "arquivo": "objetos/lencol/lencol.js",
+      "materiais": "materiais/isolamento.js",
+      "depende": [
+        "dente-36"
+      ],
+      "ficha": "objetos/lencol/ficha.md",
+      "previa": "objetos/lencol/previa.png",
+      "mostra": [
+        "lâmina 127 × 127 mm (ou 152), espessura média 0,2 mm, com corpo nas bordas",
+        "malha polar deformável na CPU: furo do perfurador (Ø 2 mm) que estica até o contorno do colo do 36 ou por fora do grampo",
+        "membrana sob tração: plano com área conservada perto do furo e ALTURA harmônica resolvida na malha deformada (elementos finitos, CPU): superfícies suaves, sem vincos do furo aos cantos; borda solta em ondas largas; no arco, presa só nos pinos e cedendo em catenária entre eles, cantos caindo por cima do arco",
+        "látex fosco e aveludado (sheen): face fosca × face brilhante, mais claro e translúcido onde estica, casca de laranja, grão fino e espessura irregular procedurais; cores azul, verde, lilás"
+      ],
+      "poses": [
+        "plano",
+        "perfurado",
+        "esticado",
+        "sobre-grampo",
+        "no-arco"
+      ],
+      "recursos": [
+        "usarGrampo(grampo): contorno do grampo (casco convexo das garras e asas)",
+        "prender(fn, { pinos }): borda presa só nos pinos do arco (catenária entre eles)",
+        "cor, tamanho, espessura, posição do furo",
+        "atributo estiramento (cor e translucidez)",
+        "qualidade ultra/padrão"
+      ],
+      "fonte": "malha procedural deformada na CPU (como no mundo da aula de isolamento); tamanhos comerciais 5×5 e 6×6 pol — ver ficha.md",
+      "conferencias": "objetos/grampo/conferencia/conferencia.md",
+      "opcional": [
+        "grampo",
+        "arco-young",
+        "arco-ostby"
+      ],
+      "licenca": "MIT (código do Slidex); sem malha de terceiros",
+      "credito": "Slidex",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ],
+      "familia": "isolamento",
+      "importar": "node acervo/ferramentas/usar.mjs <deck> lencol"
+    },
+    {
+      "id": "arco-young",
+      "nome": "Arco de Young (porta-lençol em U)",
+      "categoria": "instrumento",
+      "nivel": "piloto",
+      "arquivo": "objetos/arco-young/arco-young.js",
+      "materiais": "materiais/isolamento.js",
+      "depende": [],
+      "ficha": "objetos/arco-young/ficha.md",
+      "previa": "objetos/arco-young/previa.png",
+      "mostra": [
+        "U com cantos arredondados, levemente curvo (as laterais descem)",
+        "pinos na borda de fora (3 na barra, 3 em cada lado)",
+        "metal (padrão: aço inox, fio redondo) ou plástico (barra chata com bisel)"
+      ],
+      "poses": [
+        "sozinho",
+        "prendendo"
+      ],
+      "recursos": [
+        "borda(xb, zb, lado): ponto dos pinos para a borda do lençol",
+        "pinosDaBorda (para lencol.prender)",
+        "material: metal (padrão) | plastico",
+        "curvatura (flecha em mm)",
+        "giro (turntable)"
+      ],
+      "fonte": "extrusão e varredura procedurais sobre a foto do material — forma desenhada; metal como padrão por orientação do autor (o arco de Young clássico é metálico; o plástico típico é o de Ostby) — ver ficha.md",
+      "conferencias": "objetos/arco-young/ficha.md",
+      "licenca": "MIT (código do Slidex); sem malha de terceiros",
+      "credito": "Slidex",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ],
+      "familia": "isolamento",
+      "importar": "node acervo/ferramentas/usar.mjs <deck> arco-young"
+    },
+    {
+      "id": "arco-ostby",
+      "nome": "Arco de Ostby (porta-lençol circular)",
+      "categoria": "instrumento",
+      "nivel": "piloto",
+      "arquivo": "objetos/arco-ostby/arco-ostby.js",
+      "materiais": "materiais/isolamento.js",
+      "depende": [],
+      "ficha": "objetos/arco-ostby/ficha.md",
+      "previa": "objetos/arco-ostby/previa.png",
+      "mostra": [
+        "anel fechado, chato, quase circular (lados levemente achatados)",
+        "dez pontas para fora",
+        "plástico translúcido (transmissão)"
+      ],
+      "poses": [
+        "sozinho",
+        "prendendo"
+      ],
+      "recursos": [
+        "borda(xb, zb, lado): ponto das pontas para a borda do lençol",
+        "pinosDaBorda (para lencol.prender)",
+        "giro (turntable)"
+      ],
+      "fonte": "extrusão procedural sobre a foto do material — forma desenhada, ver ficha.md",
+      "conferencias": "objetos/arco-ostby/ficha.md",
+      "licenca": "MIT (código do Slidex); sem malha de terceiros",
+      "credito": "Slidex",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ],
+      "familia": "isolamento",
+      "importar": "node acervo/ferramentas/usar.mjs <deck> arco-ostby"
     }
   ],
   "materiais": "materiais/materiais.js",
   "luz": {
     "arquivo": "luz/estudio.js",
     "hdri": [
-      { "id": "studio_small_03", "arquivo": "luz/hdri/studio_small_03.hdr.js", "resolucao": "2k", "fonte": "https://polyhaven.com/a/studio_small_03", "autor": "Greg Zaal", "licenca": "CC0 1.0", "uso": "tema escuro (padrão)" },
-      { "id": "monochrome_studio_02", "arquivo": "luz/hdri/monochrome_studio_02.hdr.js", "resolucao": "1k", "fonte": "https://polyhaven.com/a/monochrome_studio_02", "autor": "Grzegorz Wronkowski", "licenca": "CC0 1.0", "uso": "tema claro" }
+      {
+        "id": "studio_small_03",
+        "arquivo": "luz/hdri/studio_small_03.hdr.js",
+        "resolucao": "2k",
+        "fonte": "https://polyhaven.com/a/studio_small_03",
+        "autor": "Greg Zaal",
+        "licenca": "CC0 1.0",
+        "uso": "tema escuro (padrão)"
+      },
+      {
+        "id": "monochrome_studio_02",
+        "arquivo": "luz/hdri/monochrome_studio_02.hdr.js",
+        "resolucao": "1k",
+        "fonte": "https://polyhaven.com/a/monochrome_studio_02",
+        "autor": "Grzegorz Wronkowski",
+        "licenca": "CC0 1.0",
+        "uso": "tema claro"
+      }
     ]
   },
   "render": "render/render.js",
-  "proximos": [
-    { "id": "lima-niti", "nome": "Lima NiTi com hélice (conicidade, passo, ponta)", "materiais": ["niti", "acoInox", "borracha"] },
-    { "id": "seringa-carpule", "nome": "Seringa carpule com tubete e agulha", "materiais": ["acoInox", "vidroTubete", "borracha"] },
-    { "id": "pinca-palmer", "nome": "Pinça porta-grampo (Palmer)", "materiais": ["acoInox"] },
-    { "id": "grampo", "nome": "Grampo para isolamento absoluto", "materiais": ["acoInox"] },
-    { "id": "lencol", "nome": "Lençol de borracha", "materiais": ["borracha"] },
-    { "id": "arco", "nome": "Arco de Young / Ostby", "materiais": ["resina", "acoInox"] },
-    { "id": "arcada-fdi", "nome": "Arcada com numeração FDI", "materiais": ["esmalte", "gengiva", "ossoCortical"] },
-    { "id": "tomografia-voxels", "nome": "Tomografia (voxels) com cortes axial/coronal/sagital", "materiais": ["fantasma"] }
-  ]
+  "proximos": [],
+  "materiaisFamilias": {
+    "materiais/instrumentos.js": "família instrumentos: materiais e geometria de torno (NiTi, aço inox, alumínio, plásticos, silicone, borracha do êmbolo)",
+    "materiais/isolamento.js": "família isolamento absoluto: aço de instrumental, látex do lençol, plástico dos arcos",
+    "materiais/arcada.js": "família arcada e imagem: voxels, fatias de corte e contornos da tomografia; materiais da arcada"
+  }
 }

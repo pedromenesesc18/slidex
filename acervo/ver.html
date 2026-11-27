@@ -8,8 +8,10 @@
   <link rel="stylesheet" href="../themes/keynote.css">
   <style>
     /* Visualizador do acervo: um "deck" de um slide só, com o mesmo motor e os mesmos módulos que
-       um deck usa. ver.html?obj=dente-36&pose=corte-longitudinal&qualidade=ultra&tema=claro&limpo
-       Teclas 1–5: poses · G: giro · Q: ultra ↔ padrão. ?limpo esconde a barra (prévias). */
+       um deck usa. Abre QUALQUER objeto do catálogo (catalogo.js), com os materiais da família, as
+       dependências e as malhas pré-geradas dele, na ordem certa (como o usar.mjs copia para um deck).
+       ver.html?obj=lencol&pose=esticado&qualidade=ultra&tema=claro&limpo&parado&giro=0.6
+       Teclas 1–9: poses · G: giro · Q: ultra ↔ padrão. ?limpo esconde a barra (prévias). */
     .sx-slide[data-world] { background: transparent; }
     .barra { position: absolute; left: 50%; bottom: 56px; transform: translateX(-50%); display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
     .barra button { font: 600 22px/1 var(--sx-font-body); color: #f5f5f7; background: rgba(18,18,22,.82); border: 1px solid rgba(255,255,255,.18);
@@ -49,73 +51,129 @@
   <script src="../engine/vendor/addons/shaders/SMAAShader.js"></script>
   <script src="../engine/vendor/addons/postprocessing/SMAAPass.js"></script>
   <script src="../engine/vendor/addons/loaders/RGBELoader.js"></script>
-  <script src="nucleo/nucleo.js"></script>
-  <script src="materiais/materiais.js"></script>
-  <script src="luz/estudio.js"></script>
-  <script src="render/render.js"></script>
-  <script src="luz/hdri/studio_small_03.hdr.js"></script>
-  <script src="luz/hdri/monochrome_studio_02.hdr.js"></script>
-  <script src="objetos/dente-36/dente-36.js"></script>
+  <script src="catalogo.js"></script>
+  <script>
+  // carrega (na ordem, durante a leitura da página: funciona em file://) o núcleo, a biblioteca de
+  // materiais, os materiais da família, a luz, o render, as dependências e o objeto pedido
+  (() => {
+    const q = new URLSearchParams(location.search);
+    const cat = window.SlidexAcervo.catalogo;
+    const id = q.get('obj') || 'dente-36';
+    const item = (x) => cat.objetos.find((o) => o.id === x);
+    if (!item(id)) { document.write(`<p style="position:absolute;top:40%;width:100%;text-align:center;color:#f5f5f7;font:500 28px system-ui">"${id.replace(/[<>&"]/g, '')}" não está no catálogo: ${cat.objetos.map((o) => o.id).join(', ')}</p>`); window.acervoVerErro = true; return; }
+    const ordem = []; const visto = new Set();
+    const visitar = (x) => { if (visto.has(x) || !item(x)) return; visto.add(x); (item(x).depende || []).forEach(visitar); ordem.push(item(x)); };
+    visitar(id);
+    const familias = [...new Set(ordem.map((o) => o.materiais).filter(Boolean))];
+    const arquivos = ['nucleo/nucleo.js', 'materiais/materiais.js', ...familias, 'luz/estudio.js', 'render/render.js', 'luz/hdri/studio_small_03.hdr.js', 'luz/hdri/monochrome_studio_02.hdr.js'];
+    ordem.forEach((o) => { Object.values(o.malhasPreGeradas || {}).forEach((m) => arquivos.push(m)); arquivos.push(o.arquivo); });
+    window.acervoVerArquivos = arquivos;
+    arquivos.forEach((f) => document.write(`<script src="${f}"><\/script>`));
+  })();
+  </script>
   <script>
   (() => {
     const q = new URLSearchParams(location.search);
     if (q.has('limpo')) document.documentElement.classList.add('limpo');
     const id = q.get('obj') || 'dente-36';
     const tema = q.get('tema') === 'claro' ? 'claro' : 'escuro';
-    // Câmera por pose (azimute°, elevação°, distância mm, alvo y, shift)
-    const CAM = {
-      inteiro: [24, 8, 78, 0, 0], 'corte-longitudinal': [null, 3, 70, -0.3, 0], 'corte-transversal': [14, 64, 50, -4.5, 0],
-      explodido: [14, 10, 118, 3, 0], raiox: [22, 8, 78, 0, 0],
+    if (window.acervoVerErro) return;
+    // dente-36: câmera por pose (azimute°, elevação°, distância mm, alvo y). Os outros: enquadramento
+    // do próprio objeto (enquadramento(pose) → { alvo, raio }) ou a esfera que envolve o grupo.
+    const CAM36 = {
+      inteiro: [24, 8, 78, 0], 'corte-longitudinal': [null, 3, 70, -0.3], 'corte-transversal': [14, 64, 50, -4.5],
+      explodido: [14, 10, 118, 3], raiox: [22, 8, 78, 0],
     };
     Slidex.scene('ver', (api) => {
       const { THREE, camera } = api;
       const AC = window.SlidexAcervo;
-      camera.fov = 22; camera.near = 5; camera.far = 2000; camera.updateProjectionMatrix();
+      const fov = 22;
+      camera.fov = fov; camera.near = 2; camera.far = 4000; camera.updateProjectionMatrix();
       const render = AC.render.instalar(api, { dof: { foco: 78, abertura: 0.00009, maxblur: 0.005 } });
-      const luz = AC.luz.estudio(api, { tema, sombras: render.preset.sombras, raio: 16 });
-      const obj = AC.objetos[id].criar(THREE, { qualidade: render.preset.malha });
+      let luz = null;   // criada quando o tamanho do objeto é conhecido (luzes e sombra na escala dele)
+      const D = AC.objetos['dente-36'];
+      // opções que os objetos entendem (as que um objeto não usa, ele ignora)
+      const opts = { qualidade: render.preset.malha, sincrono: api.print };
+      if (D && id !== 'dente-36') opts.dente = D;
+      const obj = AC.objetos[id].criar(THREE, opts);
       api.scene.add(obj.grupo);
-      luz.focar(obj.grupo, new THREE.Vector3());
-      window.acervoVer = { api, obj, luz, render };
-      document.getElementById('nome').textContent = AC.objetos[id].nome;
-      document.getElementById('detalhe').textContent = `${render.qualidade === 'ultra' ? 'ultra' : 'padrão'} · ${obj.info.triangulos.toLocaleString('pt-BR')} triângulos · malha em ${obj.info.msMalha} ms`;
-      const nL = obj.cortes.longitudinal ? obj.cortes.longitudinal.plano.n : [0, 0, 1];
-      CAM['corte-longitudinal'][0] = (Math.atan2(nL[0], nL[2]) * 180) / Math.PI;
-      let pose = q.get('pose') || 'inteiro';
+      const poses = Object.keys(obj.poses || {});
+      let pose = q.get('pose') || (poses.includes('inteiro') ? 'inteiro' : poses[0]);
       let giro = q.has('parado') ? 0 : 0.3;
       const cam = { pos: new THREE.Vector3(), at: new THREE.Vector3() };
+      const esfera = { c: new THREE.Vector3(), r: 20 };
+      const medir = () => {
+        obj.grupo.updateMatrixWorld(true);
+        // só o que aparece (peças escondidas, como os cilindros de FOV da tomografia, não contam)
+        const b = new THREE.Box3(); const bb = new THREE.Box3();
+        const visivel = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+        obj.grupo.traverse((o) => {
+          if (!o.geometry || !visivel(o)) return;
+          if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+          bb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); b.union(bb);
+        });
+        if (!b.isEmpty()) { const s = b.getBoundingSphere(new THREE.Sphere()); esfera.c.copy(s.center); esfera.r = s.radius; }
+      };
       const alvo = () => {
-        const [az, el, d, y] = CAM[pose] || CAM.inteiro;
-        const a = (az * Math.PI) / 180; const e = (el * Math.PI) / 180;
-        return { pos: new THREE.Vector3(d * Math.cos(e) * Math.sin(a), y + d * Math.sin(e), d * Math.cos(e) * Math.cos(a)), at: new THREE.Vector3(0, y, 0) };
+        if (id === 'dente-36') {
+          const [az, el, d, y] = CAM36[pose] || CAM36.inteiro;
+          const a = (az * Math.PI) / 180; const e = (el * Math.PI) / 180;
+          return { pos: new THREE.Vector3(d * Math.cos(e) * Math.sin(a), y + d * Math.sin(e), d * Math.cos(e) * Math.cos(a)), at: new THREE.Vector3(0, y, 0) };
+        }
+        let c = esfera.c; let r = esfera.r;
+        if (obj.enquadramento) { try { const en = obj.enquadramento(pose); if (en && en.raio) { c = new THREE.Vector3(...en.alvo); r = en.raio; } } catch (e) { /* sem enquadramento para esta pose */ } }
+        const d = (r / Math.sin(((fov / 2) * Math.PI) / 180)) * 0.92;
+        const a = (24 * Math.PI) / 180; const e = (22 * Math.PI) / 180;
+        return { pos: new THREE.Vector3(c.x + d * Math.cos(e) * Math.sin(a), c.y + d * Math.sin(e), c.z + d * Math.cos(e) * Math.cos(a)), at: c.clone() };
       };
       const ir = (p, instantaneo) => {
         pose = p;
-        obj.pose(p, { instantaneo });
-        obj.estado.velGiro = /corte/.test(p) ? 0 : giro;
-        if (/corte/.test(p)) obj.estado.giro = 0;
+        if (obj.pose) obj.pose(p, { instantaneo });
+        if (obj.estado && 'velGiro' in obj.estado) {
+          obj.estado.velGiro = /corte/.test(p) ? 0 : giro;
+          if (/corte/.test(p)) obj.estado.giro = 0;
+        }
         if (instantaneo) { const t = alvo(); cam.pos.copy(t.pos); cam.at.copy(t.at); }
         document.querySelectorAll('#barra button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pose === p)));
       };
-      const barra = document.getElementById('barra');
-      Object.keys(obj.poses).forEach((p, i) => {
-        const b = document.createElement('button');
-        b.dataset.pose = p; b.textContent = `${i + 1} · ${p.replace('-', ' ')}`;
-        b.addEventListener('click', (e) => { e.stopPropagation(); ir(p); });
-        barra.appendChild(b);
-      });
+      const comecar = () => {
+        if (id === 'dente-36' && obj.cortes && obj.cortes.longitudinal) { const nL = obj.cortes.longitudinal.plano.n; CAM36['corte-longitudinal'][0] = (Math.atan2(nL[0], nL[2]) * 180) / Math.PI; }
+        if (id === 'dente-36' && CAM36['corte-longitudinal'][0] === null) CAM36['corte-longitudinal'][0] = 0;
+        if (!poses.includes(pose)) pose = poses[0];
+        if (obj.pose) obj.pose(pose, { instantaneo: true });
+        if (obj.atualizar) obj.atualizar(0);
+        medir();
+        luz = AC.luz.estudio(api, { tema, sombras: render.preset.sombras, raio: id === 'dente-36' ? 16 : Math.max(12, esfera.r) });
+        luz.focar(obj.grupo, esfera.c.clone());
+        ir(pose, true);
+        if (q.has('giro') && obj.estado) obj.estado.giro = Number(q.get('giro'));
+        document.getElementById('nome').textContent = AC.objetos[id].nome || id;
+        const info = obj.info || {};
+        document.getElementById('detalhe').textContent = [render.qualidade === 'ultra' ? 'ultra' : 'padrão', info.triangulos ? `${Math.round(info.triangulos).toLocaleString('pt-BR')} triângulos` : '', info.msMalha !== undefined ? `malha em ${info.msMalha} ms` : ''].filter(Boolean).join(' · ');
+        const barra = document.getElementById('barra');
+        poses.forEach((p, i) => {
+          const b = document.createElement('button');
+          b.dataset.pose = p; b.textContent = `${i + 1} · ${p.replace(/-/g, ' ')}`;
+          b.setAttribute('aria-pressed', String(p === pose));
+          b.addEventListener('click', (e) => { e.stopPropagation(); ir(p); });
+          barra.appendChild(b);
+        });
+        window.acervoVer = { api, obj, luz, render, id };
+      };
+      // objetos com malha em segundo plano (arcada, tomografia) têm "pronto"
+      if (obj.pronto && obj.pronto.then) { obj.pronto.then(comecar, (e) => { console.error(e); comecar(); }); api.busy && api.busy(0); } else comecar();
       window.addEventListener('keydown', (e) => {
         const n = Number(e.key);
-        if (n >= 1 && n <= Object.keys(obj.poses).length) ir(Object.keys(obj.poses)[n - 1]);
-        if (e.key === 'g' || e.key === 'G') { giro = giro ? 0 : 0.3; obj.estado.velGiro = giro; }
+        if (n >= 1 && n <= poses.length) ir(poses[n - 1]);
+        if ((e.key === 'g' || e.key === 'G') && obj.estado) { giro = giro ? 0 : 0.3; obj.estado.velGiro = giro; }
         if (e.key === 'q' || e.key === 'Q') { const u = new URL(location.href); u.searchParams.set('qualidade', render.qualidade === 'ultra' ? 'padrao' : 'ultra'); location.href = u.toString(); }
       });
-      ir(pose, true);
-      if (q.has('giro')) obj.estado.giro = Number(q.get('giro'));
       api.onFrame((t, now, dt) => {
-        obj.atualizar(api.print ? 0 : dt);
+        if (!window.acervoVer) return;
+        if (obj.atualizar) obj.atualizar(api.print ? 0 : dt);
         const t2 = alvo();
         cam.pos.lerp(t2.pos, 1 - Math.exp(-dt / 0.5)); cam.at.lerp(t2.at, 1 - Math.exp(-dt / 0.5));
+        camera.near = Math.max(0.5, cam.pos.distanceTo(cam.at) / 40); camera.far = cam.pos.distanceTo(cam.at) * 20; camera.updateProjectionMatrix();
         camera.position.copy(cam.pos); camera.lookAt(cam.at);
         luz.atualizar(cam.at);
         render.foco(cam.pos.distanceTo(cam.at));

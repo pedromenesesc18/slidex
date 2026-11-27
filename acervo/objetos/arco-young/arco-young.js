@@ -1,17 +1,19 @@
 /* Slidex · acervo 3D · arco-young — arco de Young (porta-lençol em U, com pinos).
 
    Em U, com PINOS na borda de fora (onde o lençol é preso), levemente curvo (as laterais descem,
-   acompanhando o rosto). Duas versões: plástico (náilon branco, barra chata com bordas
-   arredondadas) e aço (fio redondo). Script clássico; precisa de acervo/nucleo/nucleo.js; usa
+   acompanhando o rosto). O clássico é de METAL (aço inox, fio redondo): é o padrão. Existe também
+   de plástico (barra chata com bordas arredondadas), mas o arco de plástico típico é o de Ostby
+   (objetos/arco-ostby). Script clássico; precisa de acervo/nucleo/nucleo.js; usa
    acervo/materiais/isolamento.js se carregado.
 
-     const a = SlidexAcervo.objetos['arco-young'].criar(THREE, { material: 'plastico' | 'aco' });
+     const a = SlidexAcervo.objetos['arco-young'].criar(THREE, { material: 'metal' | 'plastico' });
      scene.add(a.grupo);
      a.pose('sozinho');                       // sozinho | prendendo
-     lencol.prender((xb, zb) => a.borda(xb, zb, 127))   // (em coordenadas do arco: o centro do U)
+     // a borda do lençol na linha dos pinos, presa só nos pinos (em coordenadas do arco: o centro do U)
+     lencol.prender((xb, zb) => a.borda(xb, zb, 127), { pinos: a.pinosDaBorda });
 
    Coordenadas: mm; o arco no plano y = 0 (antes da curvatura), centro do U na origem; a barra de
-   cima do U em +z, a abertura em −z; x para os lados. Medidas: ficha.md (forma desenhada). */
+   cima do U em +z, a abertura em −z; x para os lados. Medidas e fonte: ficha.md (forma desenhada). */
 (function (raiz) {
   'use strict';
   const A = (raiz.SlidexAcervo = raiz.SlidexAcervo || {});
@@ -23,7 +25,8 @@
     unidade: 'mm',
     largura: { valor: 112, origem: 'forma desenhada (cabe o lençol de 127 mm com a borda nos pinos); conferir com o arco do autor' },
     altura: { valor: 104, origem: 'forma desenhada' },
-    barra: { plastico: '7 × 3,6', aco: 'fio Ø 3', origem: 'forma desenhada sobre a foto do material' },
+    barra: { metal: 'fio Ø 3', plastico: '7 × 3,6', origem: 'forma desenhada sobre a foto do material' },
+    material: { padrao: 'metal', opcoes: ['metal', 'plastico'], origem: 'orientação do autor (2026-11-27): o arco de Young clássico é metálico, em U, com pinos; o de plástico existe, mas o plástico típico é o de Ostby' },
     pinos: { quantidade: 9, comprimento: 4.5, origem: 'forma desenhada (3 na barra de cima, 3 em cada lado)' },
     curvatura: { flecha: 7, origem: 'forma desenhada (as laterais descem ~7 mm)' },
   };
@@ -50,14 +53,15 @@
   function criar(THREE, opts = {}) {
     const t0 = performance.now();
     const ultra = opts.qualidade === 'ultra';
-    const aco = opts.material === 'aco';
+    // metal (padrão; 'aco' é sinônimo) | plastico
+    const aco = opts.material !== 'plastico';
     const flecha = opts.curvatura ?? 7;
     const K = flecha / (HX * HX);
     const Mt = A.materiais;
     const mat = aco
       ? (Mt && Mt.acoCirurgico ? Mt.acoCirurgico(THREE, { acabamento: 'polido', escovado: 'uv' }) : new THREE.MeshStandardMaterial({ color: '#dfe3e8', metalness: 1, roughness: 0.15 }))
       : (Mt && Mt.plasticoArco ? Mt.plasticoArco(THREE, { tipo: 'nailon' }) : new THREE.MeshPhysicalMaterial({ color: '#eef0ea', roughness: 0.42 }));
-    const grupo = new THREE.Group(); grupo.name = `arco-young-${aco ? 'aco' : 'plastico'}`;
+    const grupo = new THREE.Group(); grupo.name = `arco-young-${aco ? 'metal' : 'plastico'}`;
     const corpo = new THREE.Group(); grupo.add(corpo);
     const geos = [];
     const linha = contornoU();
@@ -141,6 +145,12 @@
       else { z = ez; x = ux * ex; }
       return [x, yEm(x) + 1.2, z];
     }
+    // onde a borda do lençol prende: o ponto da linha de borda() em cada pino (para lencol.prender)
+    const pinosDaBorda = PINOS.map((pn) => {
+      const ex = HX + MARGEM; const ez = ZT + MARGEM;
+      if (pn.d[1] === 1) return [pn.p[0], yEm(pn.p[0]) + 1.2, ez];
+      const x = pn.d[0] * ex; return [x, yEm(x) + 1.2, pn.p[1]];
+    });
 
     const estado = { giro: 0, velGiro: 0, descida: 0, inclinar: 0 };
     const POSES = { sozinho: { descida: 0, inclinar: 0.35, velGiro: 0.25 }, prendendo: { descida: 0, inclinar: 0, velGiro: 0 } };
@@ -168,9 +178,9 @@
     [['pino', PINOS[0].ponta], ['barra', [0, 3, ZT]], ['perna', [HX, yEm(HX) + 3, -10]], ['abertura', [0, 0, ZB]]].forEach(([k, p]) => { const o = new THREE.Object3D(); o.position.set(p[0], p[1] - (k === 'pino' ? K * p[0] * p[0] : 0), p[2]); corpo.add(o); ancoras[k] = o; });
     let tri = 0; geos.forEach((g) => { tri += (g.index ? g.index.count : g.attributes.position.count) / 3; });
     return {
-      grupo, corpo, partes, materiais: { arco: mat }, ancoras, poses: POSES, estado, pose, atualizar, aplicar, borda, pinos: PINOS, medidas: MEDIDAS,
+      grupo, corpo, partes, materiais: { arco: mat }, ancoras, poses: POSES, estado, pose, atualizar, aplicar, borda, pinos: PINOS, pinosDaBorda, medidas: MEDIDAS,
       dispose: () => { geos.forEach((g) => g.dispose()); mat.dispose(); },
-      info: { triangulos: tri, ms: Math.round(performance.now() - t0), material: aco ? 'aco' : 'plastico' },
+      info: { triangulos: tri, ms: Math.round(performance.now() - t0), material: aco ? 'metal' : 'plastico' },
       ocupado: () => Math.max(0, ...tweens.map((w) => w.dur - w.t)),
     };
   }

@@ -1,7 +1,7 @@
 # tomografia · volume de tomografia (CBCT) "como a máquina vê"
 
 **Nível:** piloto (volume conferido por QA automático contra o campo do dente-36; falta a conferência do autor).
-**Arquivo:** `tomografia.js` (script clássico; precisa de `../../nucleo/nucleo.js` **versão 2**, `../dente-36/dente-36.js`, `../arcada/arcada.js` — os vizinhos 35 e 37 — e `../../materiais/arcada.js`).
+**Arquivo:** `tomografia.js` (script clássico; precisa de `../../nucleo/nucleo.js` **versão 2**, `../dente-36/dente-36.js`, `../arcada/arcada.js` — os vizinhos 35 e 37 — e `../../materiais/arcada.js`; `node acervo/ferramentas/usar.mjs <deck> tomografia` copia tudo isso, com as malhas pré-geradas, na ordem).
 **Volume pré-gerado (opcional):** `tomografia.padrao.malha.js` (0,4 MB).
 **Licença:** MIT (código do Slidex). **Não é exame de paciente:** o volume é gerado por computador a partir do campo de distância do dente-36 (sem dado de pessoa nenhuma).
 

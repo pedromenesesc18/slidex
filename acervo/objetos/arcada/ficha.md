@@ -84,7 +84,7 @@ arc.conferir()   // MD, VL e raiz medidos na malha × tabela
 
 Coordenadas: mm; origem no centro da arcada; +y oclusal (coroas inferiores para cima), +z para a frente, +x para a esquerda do paciente.
 
-**No deck:** além de `arcada.js`, copie `materiais/arcada.js` e, se quiser abrir rápido, `arcada.padrao.malha.js` (qualquer lugar antes da cena). Na impressão/QA use `sincrono: api.print` (o PDF sai completo).
+**No deck:** `node acervo/ferramentas/usar.mjs <deck> arcada` copia `arcada.js`, `materiais/arcada.js` e a malha pré-gerada `arcada.padrao.malha.js` (abre rápido) e imprime as tags na ordem. Na impressão/QA use `sincrono: api.print` (o PDF sai completo).
 
 ## Desempenho
 

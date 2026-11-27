@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Prévia PNG de um objeto do acervo (acervo/ver.html) ou de um slide de deck, em qualidade ultra.
 //
-//   node acervo/ferramentas/previa.mjs objeto dente-36 [--pose inteiro] [--saida previa.png] [--largura 1600] [--giro 0.6]
+//   node acervo/ferramentas/previa.mjs objeto <id> [--pose <pose>] [--saida previa.png] [--largura 1600] [--giro 0.6] [--tema claro]
+//     qualquer objeto do catálogo (catalogo.js): o ver.html carrega os materiais, as dependências e as
+//     malhas pré-geradas dele; sem --pose, a primeira pose do objeto (ou "inteiro", se houver).
 //   node acervo/ferramentas/previa.mjs deck <pasta-do-deck> --slide 3 [--passos 0] [--saida s3.png] [--largura 2560]
 //
 // Sem GPU (este ambiente de QA), o Chromium usa SwiftShader: lento e com AO/DOF/bloom no mesmo
@@ -29,10 +31,12 @@ let saida;
 const t0 = Date.now();
 if (modo === 'objeto') {
   saida = path.resolve(opt('saida', path.join(ACERVO, 'objetos', alvo, 'previa.png')));
-  const qs = new URLSearchParams({ obj: alvo, pose: opt('pose', 'inteiro'), qualidade, limpo: '', parado: '', giro: opt('giro', '0.6') });
+  const qs = new URLSearchParams({ obj: alvo, qualidade, limpo: '', parado: '', giro: opt('giro', '0.6') });
+  if (opt('pose')) qs.set('pose', opt('pose'));
   if (opt('tema')) qs.set('tema', opt('tema'));
   await page.goto(`file://${path.join(ACERVO, 'ver.html')}?${qs}`);
-  await page.waitForFunction(() => window.acervoVer, null, { timeout: 180000 });
+  await page.waitForFunction(() => window.acervoVer || window.acervoVerErro, null, { timeout: 300000 });
+  if (await page.evaluate(() => window.acervoVerErro)) { console.error(`"${alvo}" não está no catálogo (acervo/catalogo.json → node acervo/ferramentas/indice.mjs)`); await browser.close(); process.exit(1); }
   await page.waitForTimeout(Number(opt('espera', 5000)));
 } else {
   saida = path.resolve(opt('saida', `slide${opt('slide', 1)}.png`));

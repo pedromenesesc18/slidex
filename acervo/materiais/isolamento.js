@@ -96,14 +96,15 @@
   M.coresLatex = CORES_LATEX;
   M.latex = (THREE, o = {}) => {
     const cor = CORES_LATEX[o.cor] || o.cor || CORES_LATEX.azul;
+    // látex fosco, aveludado: base áspera + sheen (brilho rasante de tecido/borracha) na cor clara
     const mat = new THREE.MeshPhysicalMaterial({
-      color: cor, roughness: 0.62, metalness: 0, side: THREE.DoubleSide,
-      sheen: 0.25, sheenRoughness: 0.65, sheenColor: new THREE.Color(cor).lerp(new THREE.Color('#ffffff'), 0.25),
-      clearcoat: 0.05, clearcoatRoughness: 0.6, envMapIntensity: 0.45, specularIntensity: 0.3,
+      color: cor, roughness: 0.66, metalness: 0, side: THREE.DoubleSide,
+      sheen: o.sheen ?? 0.6, sheenRoughness: 0.5, sheenColor: new THREE.Color(cor).lerp(new THREE.Color('#ffffff'), 0.5),
+      clearcoat: 0, envMapIntensity: 0.5, specularIntensity: 0.28,
     });
     if (M.translucidez) M.translucidez(THREE, mat, { cor: new THREE.Color(cor).lerp(new THREE.Color('#ffffff'), 0.25).getStyle(), forca: 0.22, distorcao: 0.25, potencia: 3, ambiente: 0.03, espessura: 0 });
     const u = {
-      uFoscaRug: { value: o.rugosidadeFosca ?? 0.72 }, uBrilhoRug: { value: o.rugosidadeBrilho ?? 0.34 },
+      uFoscaRug: { value: o.rugosidadeFosca ?? 0.74 }, uBrilhoRug: { value: o.rugosidadeBrilho ?? 0.4 },
       uClara: { value: new THREE.Color(cor).lerp(new THREE.Color('#ffffff'), 0.42) },
       uTextura: { value: o.textura ?? 1 }, uFaceFosca: { value: o.faceFosca ?? 1 },
     };
@@ -114,21 +115,25 @@
         .replace('#include <common>', '#include <common>\nattribute float estiramento;\nvarying float vEstira;\nvarying vec3 vLatPos;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvEstira = estiramento;\nvLatPos = position;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying float vEstira;\nvarying vec3 vLatPos;\nuniform float uFoscaRug, uBrilhoRug, uTextura, uFaceFosca;\nuniform vec3 uClara;\n${GLSL_RUIDO}`)
+        .replace('#include <common>', `#include <common>\nvarying float vEstira;\nvarying vec3 vLatPos;\nuniform float uFoscaRug, uBrilhoRug, uTextura, uFaceFosca;\nuniform vec3 uClara;\nfloat latMancha;\n${GLSL_RUIDO}`)
         .replace('#include <color_fragment>', `#include <color_fragment>
           {
             float e = clamp(vEstira, 0.0, 1.0);
             diffuseColor.rgb = mix(diffuseColor.rgb, uClara, smoothstep(0.0, 1.0, e) * 0.6);
+            // espessura irregular da lâmina (manchas largas, bem suaves): o látex não é tinta lisa
+            latMancha = isoRuido3(vLatPos * 0.09) * 0.6 + isoRuido3(vLatPos * 0.23 + 7.0) * 0.4 - 0.5;
+            diffuseColor.rgb *= 1.0 + 0.07 * uTextura * latMancha;
           }`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-          // face da frente (fosca) × verso (brilhante); esticado, o látex fica mais liso
+          // face da frente (fosca) × verso (mais brilhante); esticado, o látex fica mais liso
           roughnessFactor = mix(uBrilhoRug, uFoscaRug, gl_FrontFacing ? uFaceFosca : 1.0 - uFaceFosca);
-          roughnessFactor = mix(roughnessFactor, roughnessFactor * 0.75, clamp(vEstira, 0.0, 1.0));`)
+          roughnessFactor = mix(roughnessFactor, roughnessFactor * 0.78, clamp(vEstira, 0.0, 1.0));
+          roughnessFactor = clamp(roughnessFactor * (1.0 + 0.12 * latMancha), 0.05, 1.0);`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
           {
-            // relevo fino (casca de laranja do látex): bump sem UV (derivadas de tela)
+            // microtextura: casca de laranja (~0,7 mm) + grão fino (~0,2 mm); bump sem UV (derivadas de tela)
             vec3 p = vLatPos * 1.4;
-            float h = isoRuido3(p) * 0.65 + isoRuido3(p * 2.3 + 5.0) * 0.35;
+            float h = isoRuido3(p) * 0.55 + isoRuido3(p * 2.3 + 5.0) * 0.3 + isoRuido3(p * 5.1 + 11.0) * 0.15;
             vec3 dpdx = dFdx(-vViewPosition); vec3 dpdy = dFdy(-vViewPosition);
             float dhx = dFdx(h); float dhy = dFdy(h);
             vec3 r1 = cross(dpdy, normal); vec3 r2 = cross(normal, dpdx);
@@ -139,7 +144,7 @@
             float amp = 0.012 * uTextura * fino * (1.0 - 0.6 * clamp(vEstira, 0.0, 1.0));
             normal = normalize(abs(det) * normal - amp * grad);
           }`);
-    }, 'latex');
+    }, 'latex2');
   };
 
   // ------------------------------------------------------------ plástico dos arcos
@@ -158,7 +163,7 @@
 
   M.catalogoIsolamento = {
     acoCirurgico: { rotulo: 'Aço inox de instrumental', base: 'metal (aço inoxidável); polido, acetinado ou fosco; riscos do escovado e reflexo esticado (anisotropia) ao longo do lixamento' },
-    latex: { rotulo: 'Látex do lençol de borracha', base: 'borracha natural colorida; face fosca × face brilhante; mais clara e translúcida onde estica; casca de laranja fina' },
+    latex: { rotulo: 'Látex do lençol de borracha', base: 'borracha natural colorida, fosca e aveludada (sheen); face fosca × face brilhante; mais clara e translúcida onde estica; casca de laranja, grão fino e espessura irregular' },
     plasticoArco: { rotulo: 'Plástico do arco', base: 'náilon branco semifosco (arco de Young) ou plástico translúcido e radiolúcido (arco de Ostby)' },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

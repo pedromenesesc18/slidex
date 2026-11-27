@@ -1,6 +1,24 @@
 # Acervo 3D do Slidex
 
-Objetos 3D de odontologia com acabamento de vitrine (luz de estúdio, materiais físicos, cortes limpos), prontos para entrar num deck Slidex e abrir **do disco, sem internet**. Catálogo navegável: [`index.html`](index.html) · visualizador ao vivo: [`ver.html`](ver.html) · dados: [`catalogo.json`](catalogo.json).
+Objetos 3D de odontologia com acabamento de vitrine (luz de estúdio, materiais físicos, cortes limpos), prontos para entrar num deck Slidex e abrir **do disco, sem internet**. Catálogo navegável: [`index.html`](index.html) · visualizador ao vivo de qualquer objeto: [`ver.html?obj=<id>`](ver.html) · dados: [`catalogo.json`](catalogo.json) (o `catalogo.js` é gerado dele, para as páginas abertas do disco).
+
+## Objetos
+
+| Objeto | O que é | Materiais | Depende de | Malha pré-gerada | Nível |
+|---|---|---|---|---|---|
+| [`dente-36`](objetos/dente-36/ficha.md) | Primeiro molar inferior esquerdo (36) com canais | comum | — | padrao, ultra | piloto |
+| [`arcada`](objetos/arcada/ficha.md) | Arcadas superior e inferior permanentes (FDI 11–48) | arcada e imagem | — | padrao | piloto |
+| [`tomografia`](objetos/tomografia/ficha.md) | Tomografia (CBCT) do 36 no osso: voxels e cortes axial, coronal e sagital | arcada e imagem | `dente-36`, `arcada` | padrao | piloto |
+| [`lima-niti`](objetos/lima-niti/ficha.md) | Lima endodôntica de NiTi (rotatória/reciprocante) | instrumentos | — | — | piloto |
+| [`lima-k`](objetos/lima-k/ficha.md) | Lima tipo K manual (aço inoxidável) | instrumentos | `lima-niti` | — | piloto |
+| [`seringa-carpule`](objetos/seringa-carpule/ficha.md) | Seringa carpule com aspiração, tubete 1,8 mL e agulha | instrumentos | — | — | piloto |
+| [`pinca-palmer`](objetos/pinca-palmer/ficha.md) | Pinça porta-grampo (estilo Palmer) | isolamento | — | — | piloto |
+| [`grampo`](objetos/grampo/ficha.md) | Grampos para isolamento absoluto (para molar com asas, para molar sem asas, para pré-molar) | isolamento | `dente-36` | — | piloto |
+| [`lencol`](objetos/lencol/ficha.md) | Lençol de borracha (dique de látex) | isolamento | `dente-36` | — | piloto |
+| [`arco-young`](objetos/arco-young/ficha.md) | Arco de Young (porta-lençol em U) | isolamento | — | — | piloto |
+| [`arco-ostby`](objetos/arco-ostby/ficha.md) | Arco de Ostby (porta-lençol circular) | isolamento | — | — | piloto |
+
+Cada um em `objetos/<id>/`: o módulo, a `ficha.md` (medidas, fontes, o que o autor deve conferir), `previa.png` e `previas/`. Lista e dados completos: [`catalogo.json`](catalogo.json); ao vivo: `ver.html?obj=<id>`.
 
 ## Regra de ouro
 
@@ -19,7 +37,10 @@ Objetos 3D de odontologia com acabamento de vitrine (luz de estúdio, materiais 
 ```bash
 node scripts/new-deck.mjs minha-aula --theme keynote --title "…"
 node acervo/ferramentas/usar.mjs minha-aula dente-36          # copia para minha-aula/acervo/ e imprime os <script>
+node acervo/ferramentas/usar.mjs minha-aula lencol arco-young  # vários de uma vez
 ```
+
+O `usar.mjs` lê a entrada de cada objeto no `catalogo.json` e copia, além do núcleo, da biblioteca comum de materiais, da luz e do render: os **materiais da família** (`materiais`: `instrumentos.js`, `isolamento.js` ou `arcada.js`), as **dependências** (`depende`, em qualquer profundidade e carregadas antes: a `lima-k` leva a `lima-niti`; a `tomografia`, o `dente-36` e a `arcada`; o `grampo` e o `lencol`, o `dente-36`) e as **malhas pré-geradas** (`malhasPreGeradas`; `--sem-malhas` pula). As tags saem na ordem de carga.
 
 Cole as tags impressas depois de `slidex/slidex.js` e escreva a cena (exemplo completo: o deck-piloto, `assets/cena-36.js`):
 
@@ -67,11 +88,11 @@ Os arquivos são **scripts clássicos** que registram em `window.SlidexAcervo` (
 | Pasta | Conteúdo |
 |---|---|
 | `nucleo/` | campos de distância, malha (surface nets adaptativo), cortes, contornos, animação |
-| `materiais/` | biblioteca PBR: esmalte (transmissão, IOR 1,62), dentina (+ cemento abaixo da JAC), polpa, osso cortical e trabecular, gengiva, guta-percha, aço inox, NiTi (natural/dourado/azul), resina, vidro de tubete, borracha; tampa de corte, fantasma (raio-x), polpa acesa; translucidez aproximada e cavidade "assada" |
+| `materiais/` | `materiais.js`: biblioteca PBR comum: esmalte (transmissão, IOR 1,62), dentina (+ cemento abaixo da JAC), polpa, osso cortical e trabecular, gengiva, guta-percha, aço inox, NiTi (natural/dourado/azul), resina, vidro de tubete, borracha; tampa de corte, fantasma (raio-x), polpa acesa; translucidez aproximada e cavidade "assada". Famílias: `instrumentos.js` (limas, seringa), `isolamento.js` (aço de instrumental, látex do lençol, plástico dos arcos), `arcada.js` (arcada e tomografia) |
 | `luz/` | estúdio de produto (`estudio.js`: principal suave, dois recortes, preenchimento, fundo em degradê) e HDRI de estúdio Poly Haven (CC0) guardados em base64 (`hdri/*.hdr.js`) |
 | `render/` | presets **ultra** e **padrão** (abaixo) |
 | `objetos/<id>/` | `<id>.js`, `ficha.md`, `previa.png`, `previas/`, `secoes/` (cortes + conferência) |
-| `ferramentas/` | `usar.mjs` (copia para um deck), `previa.mjs`, `secoes.mjs`, `conferir-dente-36.sh`, `hdri-js.mjs`, `vendorizar-addons.mjs`, `indice.mjs` |
+| `ferramentas/` | `usar.mjs` (copia para um deck, com família, dependências e malhas), `previa.mjs` (PNG de qualquer objeto ou de um slide), `pregerar-malha.mjs`, `secoes.mjs`, `conferir-dente-36.sh`, `hdri-js.mjs`, `vendorizar-addons.mjs`, `indice.mjs` (refaz `index.html` e `catalogo.js`) |
 
 ## Qualidade: ultra × padrão
 
@@ -96,6 +117,6 @@ Os passes de pós vêm de `three@0.160.0/examples/jsm`, vendorizados em `engine/
 2. Escreva `objetos/<id>/<id>.js` com a API comum. Prefira **campo procedural** com medidas de tabela (a estrutura interna nasce da externa: canal no eixo da raiz, camada = superfície encolhida).
 3. `medidas` no módulo e na `ficha.md`, separando **medida de tabela** de **forma desenhada**.
 4. Conferência: cortes (`ferramentas/secoes.mjs`) + `scripts/geometria.py` (`eixo`, `checar`); guarde em `secoes/conferencia.md`. Olhe os PNG.
-5. Prévias (`ferramentas/previa.mjs objeto <id>`), entrada em `catalogo.json`, `node ferramentas/indice.mjs` (refaz `index.html`).
+5. Prévias (`ferramentas/previa.mjs objeto <id>`), entrada em `catalogo.json` (com `materiais` da família, `depende` e `malhasPreGeradas`, que o `usar.mjs` e o `ver.html` seguem), `node ferramentas/indice.mjs` (refaz `index.html` e `catalogo.js`).
 6. Deck de teste com os portões do plugin: `snapshot` (0/0), `clickthrough` (sem rede), `bundle` + `clickthrough` do HTML único.
 7. Nível `piloto` até o autor conferir.

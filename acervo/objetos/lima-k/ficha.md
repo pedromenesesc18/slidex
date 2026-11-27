@@ -1,7 +1,7 @@
 # lima-k · lima tipo K manual (aço inoxidável)
 
 **Nível:** piloto (medidas conferidas por QA automático sobre a malha; falta a conferência do autor).
-**Arquivo:** `lima-k.js` — preset do mesmo gerador da lima de NiTi. Carregue, nesta ordem: `../../materiais/instrumentos.js` → `../lima-niti/lima-niti.js` → `lima-k.js` (ao copiar para um deck, leve os dois objetos).
+**Arquivo:** `lima-k.js` — preset do mesmo gerador da lima de NiTi. Carregue, nesta ordem: `../../materiais/instrumentos.js` → `../lima-niti/lima-niti.js` → `lima-k.js` (`node acervo/ferramentas/usar.mjs <deck> lima-k` leva os dois e os materiais, nessa ordem).
 **Licença:** MIT (código do Slidex). Procedural, sem malha de terceiros, sem marca.
 
 ![prévia](previa.png)

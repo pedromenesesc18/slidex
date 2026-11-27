@@ -38,7 +38,8 @@
     espessura: { fino: 0.15, medio: 0.2, grosso: 0.25, extragrosso: 0.3, origem: 'faixa usual de catálogos de fabricantes (conferir); o lençol do acervo é o médio' },
     furo: { diametro: 2.0, origem: 'forma desenhada (furo de perfurador para molar; conferir com o perfurador do autor)' },
   };
-  const QUALIDADES = { ultra: { nPer: 384, nRad: 220 }, padrao: { nPer: 256, nRad: 150 }, rascunho: { nPer: 160, nRad: 90 } };
+  // nRad − 1 múltiplo de 4 e nPer múltiplo de 16 (o solver da altura usa uma grade 4× mais grossa)
+  const QUALIDADES = { ultra: { nPer: 448, nRad: 233, voltas: 10 }, padrao: { nPer: 256, nRad: 149, voltas: 10 }, rascunho: { nPer: 160, nRad: 89, voltas: 8 } };
 
   // raio do colo do dente na direção φ (0 = vestibular, +90° = distal), logo acima da JAC
   function contornoDoDente(D, lado) {
@@ -97,7 +98,9 @@
     const rho0 = new Float32Array(NP * NR);
     for (let j = 0; j < NP; j++) for (let k = 0; k < NR; k++) {
       const t = k / (NR - 1);
-      rho0[j * NR + k] = rFuro + (Rb[j] - rFuro) * (Math.exp(AEXP * t) - 1) / (Math.exp(AEXP) - 1);
+      // anéis redondos perto do furo (perpendiculares aos raios); viram o quadrado só perto da borda
+      const Rk = mix(S / 2, Rb[j], smoothstep(0.2, 1, t));
+      rho0[j * NR + k] = rFuro + (Rk - rFuro) * (Math.exp(AEXP * t) - 1) / (Math.exp(AEXP) - 1);
     }
     // ------------------------------------------------ geometria (lâmina + bordas com espessura)
     const nV = NP * NR;
@@ -185,8 +188,73 @@
       });
       lastKey = '';
     }
-    let quadro = null;   // (xb, zb) → [x, y, z] | null  (borda presa ao arco)
-    function prender(fn) { quadro = fn; lastKey = ''; }
+    // borda presa ao arco. quadro: (xb, zb) → [x, y, z] | null (a linha dos pinos; null = borda
+    // solta). opcoes.pinos: posições dos pinos (mesmas coordenadas da saída de quadro). Com pinos,
+    // só o ponto da borda mais perto de cada pino fica preso; entre dois pinos a borda é livre:
+    // cede para dentro (tração do látex) e para baixo (catenária), e o que passa da linha entre os
+    // pinos (cantos do lençol, a borda da abertura do U) cai por cima do arco. Sem pinos, a borda
+    // inteira vai para a linha do quadro (como antes).
+    let quadro = null;
+    let alvoArco = null;   // Float32Array(NP * 3): a borda presa (calculada uma vez por prender)
+    function prender(fn, opcoes = {}) {
+      quadro = fn; lastKey = ''; alvoArco = null;
+      if (!fn) return;
+      const Q = new Array(NP);
+      for (let j = 0; j < NP; j++) Q[j] = fn(dirX[j] * Rb[j] + hx, dirZ[j] * Rb[j] + hz);
+      // pontos presos: o mais perto de cada pino (ou, sem pinos, toda a borda com destino)
+      let presos = [];
+      if (opcoes.pinos && opcoes.pinos.length) {
+        opcoes.pinos.forEach((p) => {
+          let jb = -1; let db = Infinity;
+          for (let j = 0; j < NP; j++) if (Q[j]) { const d = Math.hypot(Q[j][0] - p[0], Q[j][2] - p[2]); if (d < db) { db = d; jb = j; } }
+          if (jb >= 0) presos.push(jb);
+        });
+      } else for (let j = 0; j < NP; j++) if (Q[j]) presos.push(j);
+      presos = [...new Set(presos)].sort((a, b) => a - b);
+      const T = new Float32Array(NP * 3);
+      const bxz = (j) => [dirX[j] * Rb[j], dirZ[j] * Rb[j]];
+      if (!presos.length) { for (let j = 0; j < NP; j++) { const [x, z] = bxz(j); T[j * 3] = x; T[j * 3 + 1] = -10; T[j * 3 + 2] = z; } alvoArco = T; return; }
+      presos.forEach((j) => { T[j * 3] = Q[j][0]; T[j * 3 + 1] = Q[j][1]; T[j * 3 + 2] = Q[j][2]; });
+      for (let h = 0; h < presos.length; h++) {
+        const ja = presos[h]; const jb = presos[(h + 1) % presos.length];
+        const n = ((jb - ja + NP) % NP) || NP;
+        if (n < 2) continue;
+        const [rax, raz] = bxz(ja); const [rbx, rbz] = bxz(jb);
+        const pa = [T[ja * 3], T[ja * 3 + 1], T[ja * 3 + 2]]; const pb = [T[jb * 3], T[jb * 3 + 1], T[jb * 3 + 2]];
+        // corda entre os pinos e a sua normal para fora (do lado oposto ao furo)
+        let cx = pb[0] - pa[0]; let cz = pb[2] - pa[2]; const L = Math.hypot(cx, cz) || 1e-6; cx /= L; cz /= L;
+        let nx = cz; let nz = -cx;
+        if (nx * (pa[0] + pb[0]) + nz * (pa[2] + pb[2]) < 0) { nx = -nx; nz = -nz; }
+        // vão longo (a borda da abertura): a curva também desce mais
+        const vaoLongo = n * (S / nLado) > 1.6 * L;
+        const cedeDentro = Math.min(0.08 * L, 6);
+        const cedeBaixo = Math.min(0.1 * L, 7) * (vaoLongo ? 1.3 : 1);
+        for (let s = 1; s < n; s++) {
+          const j = (ja + s) % NP; const t = s / n; const c = 4 * t * (1 - t);
+          const [rx, rz] = bxz(j);
+          // a borda acompanha os pinos (deslocamento interpolado) sem perder a forma de repouso
+          let x = rx + mix(pa[0] - rax, pb[0] - rbx, t);
+          let z = rz + mix(pa[2] - raz, pb[2] - rbz, t);
+          // tração: cede para dentro, mais no meio do vão
+          x -= nx * cedeDentro * c; z -= nz * cedeDentro * c;
+          // o que passa da corda cai por cima do arco (aba)
+          const aba = Math.max(0, (x - pa[0]) * nx + (z - pa[2]) * nz);
+          const y = mix(pa[1], pb[1], t) - cedeBaixo * c - 0.5 * aba * smoothstep(0, 6, aba) - 0.1 * aba;
+          T[j * 3] = x; T[j * 3 + 1] = y; T[j * 3 + 2] = z;
+        }
+      }
+      // suaviza a borda livre (sem quinas de um ponto), mantendo os pontos presos
+      const fixo = new Uint8Array(NP); presos.forEach((j) => { fixo[j] = 1; });
+      for (let it = 0; it < 3; it++) {
+        const U = Float32Array.from(T);
+        for (let j = 0; j < NP; j++) {
+          if (fixo[j]) continue;
+          const a = (j - 1 + NP) % NP; const b = (j + 1) % NP;
+          for (let c = 0; c < 3; c++) T[j * 3 + c] = 0.25 * U[a * 3 + c] + 0.5 * U[j * 3 + c] + 0.25 * U[b * 3 + c];
+        }
+      }
+      alvoArco = T;
+    }
 
     // ------------------------------------------------ estado
     // furo 0..1 · estirar 0..1 (repouso → alvo) · alvo 0 = grampo · 1 = dente · arco 0..1 (borda nos
@@ -235,65 +303,229 @@
     }
 
     // ------------------------------------------------ deformação
+    // O plano (x, z) de cada vértice sai de uma fórmula por raio (membrana com o furo alargado);
+    // a ALTURA sai de uma equação: o látex esticado é uma membrana sob tração, e a altura de uma
+    // membrana é harmônica (Δy = peso ÷ tração), resolvida na própria malha deformada com a borda
+    // do furo e a borda de fora como condição. Assim a tensão se distribui: nada de vincos retos do
+    // furo até os cantos, só superfícies suaves. Resolve numa grade 4× mais grossa (gradiente
+    // conjugado, partindo da solução anterior) e alisa na grade fina (Gauss–Seidel).
     let lastKey = '';
     let tempo = 0;
     const P = pos;
+    const SX = new Float32Array(nV); const SZ = new Float32Array(nV); const SY = new Float32Array(nV);
+    const RX = new Float32Array(nV); const RZ = new Float32Array(nV); const RY = new Float32Array(nV);
+    const CIN = new Float32Array(NP); const YIN = new Float32Array(NP); const BY = new Float32Array(NP);
+    // ondulação suave da borda solta (tecido): poucas ondas ao longo do perímetro
+    const ONDA = new Float32Array(NP);
+    for (let j = 0; j < NP; j++) { const s = (j / NP) * Math.PI * 2; ONDA[j] = 1.3 * Math.sin(3 * s + 0.6) + 0.7 * Math.sin(5 * s + 2.1) + 0.35 * Math.sin(8 * s + 4.0); }
+    // grades do solver: fina (NP × NR) e grossa (NP/4 × (NR−1)/4 + 1)
+    const NPc = NP / 4; const NRc = (NR - 1) / 4 + 1; const nVc = NPc * NRc;
+    const Sf = criarGrade(NP, NR); const Sc = criarGrade(NPc, NRc);
+    let solGrossa = null;
+    let iteracoesCG = 0; let msDeformar = 0;
+    const VOLTAS = q.voltas;
+    function criarGrade(np, nr) {
+      const n = np * nr;
+      return { np, nr, n, X: new Float64Array(n), Z: new Float64Array(n), Y: new Float64Array(n), WR: new Float64Array(n), WT: new Float64Array(n), WD: new Float64Array(n), AR: new Float64Array(n), D: new Float64Array(n) };
+    }
+    // Laplaciano de elementos finitos (pesos de cotangente) nos mesmos triângulos da malha:
+    // consistente em qualquer grade, mesmo onde os anéis viram quadrado (cantos do lençol).
+    // Arestas de cada quadrado (j, k): WR (j,k)–(j,k+1), WT (j,k)–(j+1,k), WD (j+1,k)–(j,k+1).
+    function pesos(G) {
+      const { np, nr, X, Z, WR, WT, WD, AR, D } = G;
+      WR.fill(0); WT.fill(0); WD.fill(0); AR.fill(0); D.fill(0);
+      // cotangente do ângulo em o, entre o→p e o→q
+      const cot = (o, p, q) => { const ux = X[p] - X[o]; const uz = Z[p] - Z[o]; const vx = X[q] - X[o]; const vz = Z[q] - Z[o]; const cr = Math.abs(ux * vz - uz * vx); return (ux * vx + uz * vz) / Math.max(cr, 1e-9); };
+      const area = (a, b, c) => 0.5 * Math.abs((X[b] - X[a]) * (Z[c] - Z[a]) - (Z[b] - Z[a]) * (X[c] - X[a]));
+      for (let j = 0; j < np; j++) {
+        const jp = (j + 1) % np;
+        for (let k = 0; k < nr - 1; k++) {
+          const a = j * nr + k; const b = jp * nr + k; const c = a + 1; const d = b + 1;
+          // triângulo 1 (a, b, c)
+          WT[a] += 0.5 * cot(c, a, b); WR[a] += 0.5 * cot(b, a, c); WD[a] += 0.5 * cot(a, b, c);
+          const s1 = area(a, b, c) / 3; AR[a] += s1; AR[b] += s1; AR[c] += s1;
+          // triângulo 2 (b, d, c)
+          WR[b] += 0.5 * cot(c, b, d); WT[c] += 0.5 * cot(b, d, c); WD[a] += 0.5 * cot(d, b, c);
+          const s2 = area(b, d, c) / 3; AR[b] += s2; AR[d] += s2; AR[c] += s2;
+        }
+      }
+      for (let j = 0; j < np; j++) {
+        const jp = (j + 1) % np;
+        for (let k = 0; k < nr; k++) {
+          const i = j * nr + k;
+          if (k < nr - 1) { D[i] += WR[i]; D[i + 1] += WR[i]; D[jp * nr + k] += WD[i]; D[i + 1] += WD[i]; }
+          D[i] += WT[i]; D[jp * nr + k] += WT[i];
+        }
+      }
+    }
+    // A·v (Σ w (v_i − v_n)); só os nós de dentro (k = 1 … nr−2) contam: a borda é fixa
+    function aplicarA(G, v, out) {
+      const { np, nr, WR, WT, WD } = G;
+      out.fill(0);
+      for (let j = 0; j < np; j++) {
+        const jp = (j + 1) % np;
+        for (let k = 0; k < nr; k++) {
+          const i = j * nr + k; const i2 = jp * nr + k;
+          let f = WT[i] * (v[i] - v[i2]); out[i] += f; out[i2] -= f;
+          if (k < nr - 1) { f = WR[i] * (v[i] - v[i + 1]); out[i] += f; out[i + 1] -= f; f = WD[i] * (v[i2] - v[i + 1]); out[i2] += f; out[i + 1] -= f; }
+        }
+      }
+    }
+    let cgTmp = null;
+    function gradienteConjugado(G, g) {
+      const { nr, n, Y, AR, D } = G;
+      if (!cgTmp || cgTmp.n !== n) {
+        cgTmp = { n, r: new Float64Array(n), z: new Float64Array(n), p: new Float64Array(n), q: new Float64Array(n), m: new Uint8Array(n) };
+        for (let i = 0; i < n; i++) { const k = i % nr; cgTmp.m[i] = k > 0 && k < nr - 1 ? 1 : 0; }
+      }
+      const { r, z, p, q, m } = cgTmp;
+      aplicarA(G, Y, q);
+      let rz = 0; let r0 = 0;
+      for (let i = 0; i < n; i++) {
+        if (!m[i]) { r[i] = 0; z[i] = 0; p[i] = 0; continue; }
+        r[i] = -g * AR[i] - q[i]; z[i] = r[i] / D[i]; p[i] = z[i]; rz += r[i] * z[i]; r0 += r[i] * r[i];
+      }
+      const tol = Math.max(r0 * 1e-12, 1e-14 * n);
+      let it = 0;
+      for (; it < 800 && rz > 0; it++) {
+        aplicarA(G, p, q);
+        let pq = 0; for (let i = 0; i < n; i++) if (m[i]) pq += p[i] * q[i];
+        if (pq <= 0) break;
+        const al = rz / pq; let rr = 0; let rzN = 0;
+        for (let i = 0; i < n; i++) { if (!m[i]) continue; Y[i] += al * p[i]; r[i] -= al * q[i]; rr += r[i] * r[i]; z[i] = r[i] / D[i]; rzN += r[i] * z[i]; }
+        if (rr < tol) { it++; break; }
+        const be = rzN / rz; rz = rzN;
+        for (let i = 0; i < n; i++) if (m[i]) p[i] = z[i] + be * p[i];
+      }
+      return it;
+    }
+    // alisa na grade fina: Gauss–Seidel (só os nós de dentro)
+    function alisar(G, g, voltas) {
+      const { np, nr, Y, WR, WT, WD, AR, D } = G;
+      for (let v = 0; v < voltas; v++) {
+        for (let j = 0; j < np; j++) {
+          const jp = (j + 1) % np; const jm = (j - 1 + np) % np;
+          for (let k = 1; k < nr - 1; k++) {
+            const i = j * nr + k; const im = jm * nr + k;
+            const s = WR[i] * Y[i + 1] + WR[i - 1] * Y[i - 1] + WT[i] * Y[jp * nr + k] + WT[im] * Y[im]
+              + WD[im] * Y[im + 1] + WD[i - 1] * Y[jp * nr + k - 1];
+            Y[i] = (s - g * AR[i]) / D[i];
+          }
+        }
+      }
+    }
+    // Catmull–Rom (grossa → fina): pesos das frações 0, ¼, ½, ¾
+    const CR = [0, 0.25, 0.5, 0.75].map((t) => [-0.5 * t * t * t + t * t - 0.5 * t, 1.5 * t * t * t - 2.5 * t * t + 1, -1.5 * t * t * t + 2 * t * t + 0.5 * t, 0.5 * t * t * t - 0.5 * t * t]);
+    function ampliar(Gc, Gf) {
+      const Yc = Gc.Y; const Yf = Gf.Y; const npc = Gc.np; const nrc = Gc.nr;
+      for (let j = 0; j < Gf.np; j++) {
+        const jc = j >> 2; const wu = CR[j & 3];
+        for (let k = 0; k < Gf.nr; k++) {
+          const kc = k >> 2; const wv = CR[k & 3];
+          let s = 0;
+          for (let a = 0; a < 4; a++) {
+            if (!wu[a]) continue;
+            const col = ((jc + a - 1 + npc) % npc) * nrc;
+            for (let b = 0; b < 4; b++) { if (!wv[b]) continue; const kk = Math.min(nrc - 1, Math.max(0, kc + b - 1)); s += wu[a] * wv[b] * Yc[col + kk]; }
+          }
+          Yf[j * Gf.nr + k] = s;
+        }
+      }
+    }
+
     function deformar() {
       const e = estado;
       const key = [e.furo, e.estirar, e.alvo, e.baixar, e.arco, e.abrir, e.descida, e.invertido, e.queda, e.flutuar > 0.001 ? tempo.toFixed(2) : 0, e.flutuar.toFixed(3)].map((v) => (typeof v === 'number' ? v.toFixed(4) : v)).join('|');
       if (key === lastKey) return false;
       lastKey = key;
+      const td = performance.now();
       const st = N.ease(clamp(e.estirar, 0, 1));
       const furo = clamp(e.furo, 0, 1);
       const cD = contorno.dente; const cG = contorno.grampo;
       const al = clamp(e.alvo, 0, 1);
+      const aArco = quadro && alvoArco ? N.ease(clamp(e.arco, 0, 1)) : 0;
+      const r0 = rFuro;
+      // 1) plano (x, z) por raio; altura de repouso (ondulação de lençol solto)
       for (let j = 0; j < NP; j++) {
         const dx = dirX[j]; const dz = dirZ[j]; const R = Rb[j];
-        // contorno interno (alvo) e altura da borda do furo
         const Cin = mix(cG.C[j], cD.C[j], al) + e.abrir;
-        const Yin = mix(mix(cG.Y[j], cD.Y[j], al), cD.Y[j], clamp(e.baixar, 0, 1)) - 0.25 * e.invertido;
-        // borda externa: solta (cai um pouco com a "queda") ou presa no arco
+        CIN[j] = Cin;
+        YIN[j] = mix(mix(cG.Y[j], cD.Y[j], al), cD.Y[j], clamp(e.baixar, 0, 1)) - 0.25 * e.invertido;
+        // borda de fora: solta (cai com a "queda", em ondas largas) ou presa no arco
         const bx = dx * R; const bz = dz * R;
-        let Bx = bx; let By = -e.queda * 6 * (0.5 + 0.5 * smoothstep(20, 60, Rs[j])); let Bz = bz;
-        if (quadro && e.arco > 0) {
-          const qb = quadro(bx + hx, bz + hz);
-          if (qb) { const a = N.ease(e.arco); Bx = mix(Bx, qb[0], a); By = mix(By, qb[1], a); Bz = mix(Bz, qb[2], a); }
-          else { By = mix(By, -10 * N.ease(e.arco) + By, 0.5); }
-        }
+        let Bx = bx; let Bz = bz;
+        let By = -e.queda * (6 * (0.5 + 0.5 * smoothstep(20, 60, Rs[j])) - ONDA[j]);
+        if (aArco > 0) { const T = alvoArco; Bx = mix(Bx, T[j * 3], aArco); By = mix(By, T[j * 3 + 1], aArco); Bz = mix(Bz, T[j * 3 + 2], aArco); }
+        BY[j] = By;
         const Bout = Math.hypot(Bx, Bz);
-        // membrana (Lamé): ρ' = ρ + Aρ + B/ρ, com ρ'(r) = Cin e ρ'(R) = Bout
-        // membrana de borracha com o furo muito alargado: área conservada perto do furo
-        // (ρ'² = ρ² + Cin² − r0², sempre monótono: nada dobra para dentro) e a borda levada até a
-        // posição externa (solta ou no arco) por uma correção que cresce até a borda
-        const r0 = rFuro;
+        // membrana com o furo muito alargado: área conservada perto do furo (ρ'² = ρ² + C² − r0²,
+        // sempre monótono) e a borda levada até a posição de fora por uma correção que cresce
         const c2 = Cin * Cin - r0 * r0;
-        const fimNat = Math.sqrt(R * R + c2);
-        const corr = Bout - fimNat;
-        const lnIn = Math.log(Math.max(Cin, 0.2)); const lnOut = Math.log(Math.max(Bout, Cin + 1));
+        const corr = Bout - Math.sqrt(R * R + c2);
         for (let k = 0; k < NR; k++) {
           const i = j * NR + k;
           const rho = rho0[i];
-          // repouso: furo fechado → os anéis de dentro convergem para o centro
-          const rRep = rho - r0 * (1 - furo) * (r0 / rho);
-          let x = dx * rRep; let z = dz * rRep; let y = 0;
+          const rRep = rho - r0 * (1 - furo) * (r0 / rho);   // furo fechado: os anéis convergem
+          const x = dx * rRep; const z = dz * rRep;
+          let y = 0;
           if (e.flutuar > 0.001) y += e.flutuar * (0.55 * Math.sin(x * 0.06 + tempo * 0.9) * Math.cos(z * 0.05 + tempo * 0.7) + 0.25 * Math.sin((x + z) * 0.11 - tempo * 1.3)) * smoothstep(4, 30, rho);
+          RX[i] = x; RZ[i] = z; RY[i] = y;
           if (st > 0) {
-            const rAl = Math.sqrt(rho * rho + c2) + corr * smoothstep(0, 1, (rho - r0) / (R - r0));
-            // o ângulo acompanha a borda (no arco, a borda se move também em direção)
-            const tB = (rho - r0) / (R - r0);
-            const ax = dx * rAl + (Bx - dx * Bout) * smoothstep(0, 1, tB);
-            const az = dz * rAl + (Bz - dz * Bout) * smoothstep(0, 1, tB);
-            // altura harmônica em ln ρ' entre a borda do furo e a borda externa
-            const th = clamp((Math.log(Math.max(rAl, 0.2)) - lnIn) / (lnOut - lnIn), 0, 1);
-            let ay = Yin + (By - Yin) * th;
-            // borda do furo dobrada para o sulco (inversão)
-            ay -= 0.55 * e.invertido * Math.exp(-(rAl - Cin) / 0.7) * (1 - smoothstep(0, 0.12, th));
-            x = mix(x, ax, st); z = mix(z, az, st); y = mix(y, ay, st);
+            const tB = smoothstep(0, 1, (rho - r0) / (R - r0));
+            const rAl = Math.sqrt(rho * rho + c2) + corr * tB;
+            SX[i] = dx * rAl + (Bx - dx * Bout) * tB;
+            SZ[i] = dz * rAl + (Bz - dz * Bout) * tB;
+          }
+        }
+      }
+      // 2) altura do látex esticado: membrana (harmônica + peso), na malha deformada
+      if (st > 0) {
+        const g = 0.0012;
+        // grade grossa
+        for (let jc = 0; jc < NPc; jc++) {
+          const j = jc * 4;
+          for (let kc = 0; kc < NRc; kc++) { const i = j * NR + kc * 4; const ic = jc * NRc + kc; Sc.X[ic] = SX[i]; Sc.Z[ic] = SZ[i]; }
+          // condição de contorno; dentro: a solução anterior, ou a interpolação em ln ρ (1ª vez)
+          for (let kc = 0; kc < NRc; kc++) {
+            const ic = jc * NRc + kc;
+            if (kc === 0) Sc.Y[ic] = YIN[j];
+            else if (kc === NRc - 1) Sc.Y[ic] = BY[j];
+            else if (solGrossa) Sc.Y[ic] = solGrossa[ic];
+            else {
+              const i = j * NR + kc * 4; const ri = Math.hypot(SX[i], SZ[i]);
+              const lin = Math.log(Math.max(CIN[j], 0.2)); const lout = Math.log(Math.max(Math.hypot(SX[j * NR + NR - 1], SZ[j * NR + NR - 1]), CIN[j] + 1));
+              const th = clamp((Math.log(Math.max(ri, 0.2)) - lin) / (lout - lin), 0, 1);
+              Sc.Y[ic] = YIN[j] + (BY[j] - YIN[j]) * th;
+            }
+          }
+        }
+        pesos(Sc);
+        iteracoesCG = gradienteConjugado(Sc, g);
+        solGrossa = solGrossa || new Float64Array(nVc); solGrossa.set(Sc.Y);
+        // grade fina: amplia, acerta as bordas e alisa
+        for (let i = 0; i < nV; i++) { Sf.X[i] = SX[i]; Sf.Z[i] = SZ[i]; }
+        ampliar(Sc, Sf);
+        for (let j = 0; j < NP; j++) { Sf.Y[j * NR] = YIN[j]; Sf.Y[j * NR + NR - 1] = BY[j]; }
+        pesos(Sf);
+        alisar(Sf, g, VOLTAS);
+        for (let i = 0; i < nV; i++) SY[i] = Sf.Y[i];
+      }
+      // 3) composição: repouso → esticado; a borda do furo dobra para o sulco (inversão)
+      for (let j = 0; j < NP; j++) {
+        const Cin = CIN[j];
+        for (let k = 0; k < NR; k++) {
+          const i = j * NR + k;
+          let x = RX[i]; let z = RZ[i]; let y = RY[i];
+          if (st > 0) {
+            const rAl = Math.hypot(SX[i], SZ[i]);
+            const ay = SY[i] - 0.55 * e.invertido * Math.exp(-(rAl - Cin) / 0.7) * (1 - smoothstep(0, 0.12, k / (NR - 1)));
+            x = mix(x, SX[i], st); z = mix(z, SZ[i], st); y = mix(y, ay, st);
           }
           P[i * 3] = x; P[i * 3 + 1] = y + e.descida; P[i * 3 + 2] = z;
         }
       }
       normaisEstiramento();
+      msDeformar = performance.now() - td;
       return true;
     }
     const tx = new Float32Array(3); const tz = new Float32Array(3);
@@ -374,7 +606,7 @@
     const info = { triangulos: idx.length / 3 + NP * 4, vertices: nV, ms: Math.round(performance.now() - t0), msMalha: Math.round(tMalha), tamanho: S, espessura: esp, furo: rFuro * 2, contornoDoDente: Boolean(dente) };
     return {
       grupo, partes, materiais: { latex: material }, ancoras, poses: POSES, estado, pose, atualizar, aplicar, dispose, info, medidas: MEDIDAS,
-      usarGrampo, prender, contorno, pontoEm, deformar: () => { lastKey = ''; return deformar(); },
+      usarGrampo, prender, contorno, pontoEm, desempenho: () => ({ ms: Math.round(msDeformar * 10) / 10, iteracoes: iteracoesCG }), deformar: () => { lastKey = ''; return deformar(); },
       ocupado: () => Math.max(0, ...tweens.map((w) => w.dur - w.t)),
     };
   }

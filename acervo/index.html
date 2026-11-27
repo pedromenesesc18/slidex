@@ -34,7 +34,7 @@
 <body>
 <header>
   <h1>Slidex · acervo 3D</h1>
-  <p>Objetos 3D de odontologia com qualidade de vitrine, prontos para decks Slidex. Só objeto e técnica: nenhum fato de aula. Veja ao vivo em <a href="ver.html">ver.html</a> (teclas 1–5 trocam a pose, Q alterna ultra ↔ padrão). Como usar e contribuir: <a href="README.md">README.md</a>.</p>
+  <p>Objetos 3D de odontologia com qualidade de vitrine, prontos para decks Slidex. Só objeto e técnica: nenhum fato de aula. Veja ao vivo em <a href="ver.html">ver.html</a> (<code>ver.html?obj=&lt;id&gt;</code>; teclas 1–9 trocam a pose, G liga o giro, Q alterna ultra ↔ padrão). Como usar e contribuir: <a href="README.md">README.md</a>.</p>
 </header>
 <main>
 
@@ -50,9 +50,211 @@
       <h3>Licença e crédito</h3>
       <p>MIT (código do Slidex); sem malha de terceiros · Slidex. Fonte: geometria procedural (campo de distância) com medidas de tabela (Wheeler) — ver ficha.md.</p>
       <h3>Conferências</h3>
-      <p><a href="objetos/dente-36/secoes/conferencia.md">objetos/dente-36/secoes/conferencia.md</a> (geometria.py sobre os cortes) · <a href="objetos/dente-36/ficha.md">ficha</a></p>
+      <p><a href="objetos/dente-36/secoes/conferencia.md">objetos/dente-36/secoes/conferencia.md</a> · <a href="objetos/dente-36/ficha.md">ficha</a></p>
+      <h3>Vai junto</h3>
+      <p>só a biblioteca comum de materiais · malhas pré-geradas: padrao, ultra</p>
       <h3>Importar</h3>
       <pre>node acervo/ferramentas/usar.mjs &lt;deck&gt; dente-36</pre>
+    </div>
+  </article>
+
+  <article class="obj">
+    <a class="previa" href="ver.html?obj=arcada"><img src="objetos/arcada/previa.png" alt="Prévia: Arcadas superior e inferior permanentes (FDI 11–48)"></a>
+    <div class="corpo">
+      <p class="nivel nivel-piloto">piloto</p>
+      <h2>Arcadas superior e inferior permanentes (FDI 11–48)</h2>
+      <h3>O que mostra</h3>
+      <ul><li>32 dentes permanentes (terceiros molares opcionais) com a forma de cada grupo: incisivos (borda incisal, fossa lingual, cíngulo), caninos (ponta), pré-molares (o 14/24 com duas raízes), molares superiores com 3 raízes e romboides com crista oblíqua, inferiores com 2 raízes (o 36/46 é a forma do dente-36)</li><li>medidas da tabela de Wheeler (coroa, raiz, MD e VL na coroa e no colo, curvatura da JAC) em cada dente</li><li>curva de Spee e de Wilson suaves, oclusão (cada superior desce até o contato), relação de molar de Classe I</li><li>gengiva com papilas e palato, osso alveolar opcional, alvéolos</li><li>numeração FDI 11–48 como âncoras para rótulos HTML</li></ul>
+      <h3>Poses</h3>
+      <div class="poses"><a href="ver.html?obj=arcada&amp;pose=frontal"><img src="objetos/arcada/previas/frontal.png" alt="frontal"><span>frontal</span></a><a href="ver.html?obj=arcada&amp;pose=oclusal-inferior"><img src="objetos/arcada/previas/oclusal-inferior.png" alt="oclusal-inferior"><span>oclusal-inferior</span></a><a href="ver.html?obj=arcada&amp;pose=oclusal-superior"><img src="objetos/arcada/previas/oclusal-superior.png" alt="oclusal-superior"><span>oclusal-superior</span></a><a href="ver.html?obj=arcada&amp;pose=abertura"><img src="objetos/arcada/previas/abertura.png" alt="abertura"><span>abertura</span></a><a href="ver.html?obj=arcada&amp;pose=destaque"><img src="objetos/arcada/previas/destaque.png" alt="destaque"><span>destaque</span></a><a href="ver.html?obj=arcada&amp;pose=quadrantes"><img src="objetos/arcada/previas/quadrantes.png" alt="quadrantes"><span>quadrantes</span></a><a href="ver.html?obj=arcada&amp;pose=raizes"><img src="objetos/arcada/previas/raizes.png" alt="raizes"><span>raizes</span></a><a href="ver.html?obj=arcada&amp;pose=osso"><img src="objetos/arcada/previas/osso.png" alt="osso"><span>osso</span></a></div>
+      <h3>Licença e crédito</h3>
+      <p>MIT (código do Slidex); sem malha de terceiros · Slidex. Fonte: geometria procedural (campos de distância) com medidas da tabela de Wheeler — ver ficha.md.</p>
+      <h3>Conferências</h3>
+      <p><a href="objetos/arcada/secoes/conferencia.md">objetos/arcada/secoes/conferencia.md</a> · <a href="objetos/arcada/ficha.md">ficha</a></p>
+      <h3>Vai junto</h3>
+      <p>materiais da família: <code>materiais/arcada.js</code> · malhas pré-geradas: padrao</p>
+      <h3>Importar</h3>
+      <pre>node acervo/ferramentas/usar.mjs &lt;deck&gt; arcada</pre>
+    </div>
+  </article>
+
+  <article class="obj">
+    <a class="previa" href="ver.html?obj=tomografia"><img src="objetos/tomografia/previa.png" alt="Prévia: Tomografia (CBCT) do 36 no osso: voxels e cortes axial, coronal e sagital"></a>
+    <div class="corpo">
+      <p class="nivel nivel-piloto">piloto</p>
+      <h2>Tomografia (CBCT) do 36 no osso: voxels e cortes axial, coronal e sagital</h2>
+      <h3>O que mostra</h3>
+      <ul><li>volume de voxels em tons de cinza gerado do campo do dente-36 (e dos vizinhos 35 e 37 da arcada): esmalte, dentina, polpa e canais, ligamento periodontal e lâmina dura, osso trabecular e cortical, canal mandibular, lesão periapical opcional</li><li>cortes axial, coronal e sagital que deslizam pelo volume e mostram a fatia voxel a voxel</li><li>recorte de um cubo em volta da raiz mesial</li><li>FOV pequeno × grande (cilindros) com o voxel maior no FOV grande</li></ul>
+      <h3>Poses</h3>
+      <div class="poses"><a href="ver.html?obj=tomografia&amp;pose=volume"><img src="objetos/tomografia/previas/volume.png" alt="volume"><span>volume</span></a><a href="ver.html?obj=tomografia&amp;pose=axial"><img src="objetos/tomografia/previas/axial.png" alt="axial"><span>axial</span></a><a href="ver.html?obj=tomografia&amp;pose=coronal"><img src="objetos/tomografia/previas/coronal.png" alt="coronal"><span>coronal</span></a><a href="ver.html?obj=tomografia&amp;pose=sagital"><img src="objetos/tomografia/previas/sagital.png" alt="sagital"><span>sagital</span></a><a href="ver.html?obj=tomografia&amp;pose=tres-cortes"><img src="objetos/tomografia/previas/tres-cortes.png" alt="tres-cortes"><span>tres-cortes</span></a><a href="ver.html?obj=tomografia&amp;pose=cubo"><img src="objetos/tomografia/previas/cubo.png" alt="cubo"><span>cubo</span></a><a href="ver.html?obj=tomografia&amp;pose=fov-pequeno"><img src="objetos/tomografia/previas/fov-pequeno.png" alt="fov-pequeno"><span>fov-pequeno</span></a><a href="ver.html?obj=tomografia&amp;pose=fov-grande"><img src="objetos/tomografia/previas/fov-grande.png" alt="fov-grande"><span>fov-grande</span></a></div>
+      <h3>Licença e crédito</h3>
+      <p>MIT (código do Slidex); sem dados de terceiros · Slidex. Fonte: volume procedural a partir do campo de distância do dente-36 (não é exame de paciente) — ver ficha.md.</p>
+      <h3>Conferências</h3>
+      <p><a href="objetos/tomografia/secoes/conferencia.md">objetos/tomografia/secoes/conferencia.md</a> · <a href="objetos/tomografia/ficha.md">ficha</a></p>
+      <h3>Vai junto</h3>
+      <p>materiais da família: <code>materiais/arcada.js</code> · depende de: <code>dente-36</code>, <code>arcada</code> · malhas pré-geradas: padrao</p>
+      <h3>Importar</h3>
+      <pre>node acervo/ferramentas/usar.mjs &lt;deck&gt; tomografia</pre>
+    </div>
+  </article>
+
+  <article class="obj">
+    <a class="previa" href="ver.html?obj=lima-niti"><img src="objetos/lima-niti/previa.png" alt="Prévia: Lima endodôntica de NiTi (rotatória/reciprocante)"></a>
+    <div class="corpo">
+      <p class="nivel nivel-piloto">piloto</p>
+      <h2>Lima endodôntica de NiTi (rotatória/reciprocante)</h2>
+      <h3>O que mostra</h3>
+      <ul><li>parte ativa com hélice de passo variável: seção triangular convexa, em S ou quadrada; arestas de corte vivas</li><li>D0 e conicidade pela ISO 3630-1 (tamanho #06–#140, .02–.08), diâmetro máximo</li><li>ponta inativa de 75° com nariz arredondado; saída da retífica, haste, cabo de contra-ângulo com anel de cor ISO e anéis de conicidade, cursor de silicone</li><li>NiTi natural, dourada ou azul (óxido de tratamento térmico: iridescência)</li><li>canal simulado (bloco de resina) com curva de raio e ângulo por opção; fratura com fragmento</li></ul>
+      <h3>Poses</h3>
+      <div class="poses"><a href="ver.html?obj=lima-niti&amp;pose=inteira"><img src="objetos/lima-niti/previas/inteira.png" alt="inteira"><span>inteira</span></a><a href="ver.html?obj=lima-niti&amp;pose=ponta"><img src="objetos/lima-niti/previas/ponta.png" alt="ponta"><span>ponta</span></a><a href="ver.html?obj=lima-niti&amp;pose=girando"><img src="objetos/lima-niti/previas/girando.png" alt="girando"><span>girando</span></a><a href="ver.html?obj=lima-niti&amp;pose=curvada"><img src="objetos/lima-niti/previas/curvada.png" alt="curvada"><span>curvada</span></a><a href="ver.html?obj=lima-niti&amp;pose=fraturada"><img src="objetos/lima-niti/previas/fraturada.png" alt="fraturada"><span>fraturada</span></a><a href="ver.html?obj=lima-niti&amp;pose=fragmento"><img src="objetos/lima-niti/previas/fragmento.png" alt="fragmento"><span>fragmento</span></a></div>
+      <h3>Licença e crédito</h3>
+      <p>MIT (código do Slidex); sem malha de terceiros · Slidex. Fonte: geometria procedural (varredura helicoidal de seção) com medidas da ISO 3630-1 e ISO 1797 — ver ficha.md.</p>
+      <h3>Conferências</h3>
+      <p><a href="objetos/lima-niti/secoes/conferencia.md">objetos/lima-niti/secoes/conferencia.md</a> · <a href="objetos/lima-niti/ficha.md">ficha</a></p>
+      <h3>Vai junto</h3>
+      <p>materiais da família: <code>materiais/instrumentos.js</code></p>
+      <h3>Importar</h3>
+      <pre>node acervo/ferramentas/usar.mjs &lt;deck&gt; lima-niti</pre>
+    </div>
+  </article>
+
+  <article class="obj">
+    <a class="previa" href="ver.html?obj=lima-k"><img src="objetos/lima-k/previa.png" alt="Prévia: Lima tipo K manual (aço inoxidável)"></a>
+    <div class="corpo">
+      <p class="nivel nivel-piloto">piloto</p>
+      <h2>Lima tipo K manual (aço inoxidável)</h2>
+      <h3>O que mostra</h3>
+      <ul><li>seção quadrada torcida em aço inox polido, conicidade .02, parte ativa de 16 mm (ISO 3630-1)</li><li>ponta inativa de 75°</li><li>cabo plástico na cor ISO do tamanho, com estrias; cursor de silicone</li><li>curvada no canal simulado; fratura</li></ul>
+      <h3>Poses</h3>
+      <div class="poses"><a href="ver.html?obj=lima-k&amp;pose=inteira"><img src="objetos/lima-k/previas/inteira.png" alt="inteira"><span>inteira</span></a><a href="ver.html?obj=lima-k&amp;pose=ponta"><img src="objetos/lima-k/previas/ponta.png" alt="ponta"><span>ponta</span></a><a href="ver.html?obj=lima-k&amp;pose=curvada"><img src="objetos/lima-k/previas/curvada.png" alt="curvada"><span>curvada</span></a></div>
+      <h3>Licença e crédito</h3>
+      <p>MIT (código do Slidex); sem malha de terceiros · Slidex. Fonte: geometria procedural com medidas da ISO 3630-1 — ver ficha.md.</p>
+      <h3>Conferências</h3>
+      <p><a href="objetos/lima-niti/secoes/conferencia.md">objetos/lima-niti/secoes/conferencia.md</a> · <a href="objetos/lima-k/ficha.md">ficha</a></p>
+      <h3>Vai junto</h3>
+      <p>materiais da família: <code>materiais/instrumentos.js</code> · depende de: <code>lima-niti</code></p>
+      <h3>Importar</h3>
+      <pre>node acervo/ferramentas/usar.mjs &lt;deck&gt; lima-k</pre>
+    </div>
+  </article>
+
+  <article class="obj">
+    <a class="previa" href="ver.html?obj=seringa-carpule"><img src="objetos/seringa-carpule/previa.png" alt="Prévia: Seringa carpule com aspiração, tubete 1,8 mL e agulha"></a>
+    <div class="corpo">
+      <p class="nivel nivel-piloto">piloto</p>
+      <h2>Seringa carpule com aspiração, tubete 1,8 mL e agulha</h2>
+      <h3>O que mostra</h3>
+      <ul><li>corpo de aço com janela de carga e visor, empunhadura de duas asas, bico rosqueado</li><li>haste com arpão e anel de polegar</li><li>tubete pela ISO 11040-1 (vidro com solução, êmbolo de borracha com 3 anéis, selo de alumínio, diafragma; 1,8 mL conferido pelo volume)</li><li>agulha 27 G / 30 G pela ISO 9626 (bisel, ponta traseira, canhão rosqueado na cor ISO 6009), longa 32 mm / curta 20 mm</li><li>refluxo: fios de sangue entrando no tubete na aspiração</li></ul>
+      <h3>Poses</h3>
+      <div class="poses"><a href="ver.html?obj=seringa-carpule&amp;pose=montada"><img src="objetos/seringa-carpule/previas/montada.png" alt="montada"><span>montada</span></a><a href="ver.html?obj=seringa-carpule&amp;pose=explodida"><img src="objetos/seringa-carpule/previas/explodida.png" alt="explodida"><span>explodida</span></a><a href="ver.html?obj=seringa-carpule&amp;pose=carregando"><img src="objetos/seringa-carpule/previas/carregando.png" alt="carregando"><span>carregando</span></a><a href="ver.html?obj=seringa-carpule&amp;pose=aspirando"><img src="objetos/seringa-carpule/previas/aspirando.png" alt="aspirando"><span>aspirando</span></a><a href="ver.html?obj=seringa-carpule&amp;pose=agulhas"><img src="objetos/seringa-carpule/previas/agulhas.png" alt="agulhas"><span>agulhas</span></a></div>
+      <h3>Licença e crédito</h3>
+      <p>MIT (código do Slidex); sem malha de terceiros · Slidex. Fonte: geometria procedural (corpo por campo de distância; peças de torno) com medidas da ISO 11040-1, ISO 9626 e ISO 6009 — ver ficha.md.</p>
+      <h3>Conferências</h3>
+      <p><a href="objetos/seringa-carpule/secoes/conferencia.md">objetos/seringa-carpule/secoes/conferencia.md</a> · <a href="objetos/seringa-carpule/ficha.md">ficha</a></p>
+      <h3>Vai junto</h3>
+      <p>materiais da família: <code>materiais/instrumentos.js</code></p>
+      <h3>Importar</h3>
+      <pre>node acervo/ferramentas/usar.mjs &lt;deck&gt; seringa-carpule</pre>
+    </div>
+  </article>
+
+  <article class="obj">
+    <a class="previa" href="ver.html?obj=pinca-palmer"><img src="objetos/pinca-palmer/previa.png" alt="Prévia: Pinça porta-grampo (estilo Palmer)"></a>
+    <div class="corpo">
+      <p class="nivel nivel-piloto">piloto</p>
+      <h2>Pinça porta-grampo (estilo Palmer)</h2>
+      <h3>O que mostra</h3>
+      <ul><li>bicos longos que divergem da articulação; pontas dobradas para baixo (inclinadas para fora), com ombro e estrias na face de fora</li><li>articulação em sobreposição (dois olhais) com parafuso de cabeça fendida e porca</li><li>mola helicoidal entre os cabos; trava (placa curva presa num cabo, passando pelo outro)</li><li>cabos que se abrem num grande anel; alavanca sem cruzamento: apertar os cabos abre os bicos</li><li>aço inox polido com escovado ao longo da peça (reflexo anisotrópico)</li></ul>
+      <h3>Poses</h3>
+      <div class="poses"><a href="ver.html?obj=pinca-palmer&amp;pose=fechada"><img src="objetos/pinca-palmer/previas/fechada.png" alt="fechada"><span>fechada</span></a><a href="ver.html?obj=pinca-palmer&amp;pose=abrindo"><img src="objetos/pinca-palmer/previas/abrindo.png" alt="abrindo"><span>abrindo</span></a><a href="ver.html?obj=pinca-palmer&amp;pose=segurando"><img src="objetos/pinca-palmer/previas/segurando.png" alt="segurando"><span>segurando</span></a><a href="ver.html?obj=pinca-palmer&amp;pose=abrindo-grampo"><img src="objetos/pinca-palmer/previas/abrindo-grampo.png" alt="abrindo-grampo"><span>abrindo-grampo</span></a></div>
+      <h3>Licença e crédito</h3>
+      <p>MIT (código do Slidex); sem malha de terceiros · Slidex. Fonte: varredura procedural (seção superelíptica ao longo de curvas) sobre a foto da pinça do material original e o modelo validado pelo autor; comprimento total de catálogo — ver ficha.md.</p>
+      <h3>Conferências</h3>
+      <p><a href="objetos/pinca-palmer/ficha.md">objetos/pinca-palmer/ficha.md</a> · <a href="objetos/pinca-palmer/ficha.md">ficha</a></p>
+      <h3>Vai junto</h3>
+      <p>materiais da família: <code>materiais/isolamento.js</code></p>
+      <h3>Importar</h3>
+      <pre>node acervo/ferramentas/usar.mjs &lt;deck&gt; pinca-palmer</pre>
+    </div>
+  </article>
+
+  <article class="obj">
+    <a class="previa" href="ver.html?obj=grampo"><img src="objetos/grampo/previa.png" alt="Prévia: Grampos para isolamento absoluto (para molar com asas, para molar sem asas, para pré-molar)"></a>
+    <div class="corpo">
+      <p class="nivel nivel-piloto">piloto</p>
+      <h2>Grampos para isolamento absoluto (para molar com asas, para molar sem asas, para pré-molar)</h2>
+      <h3>O que mostra</h3>
+      <ul><li>garras em lâmina de aço: saia íngreme junto do colo dobrando para uma aba com o furo da pinça</li><li>borda interna arqueada entre as pontas: só as quatro pontas tocam o dente</li><li>asas (continuação da aba para mesial e distal) no grampo com asas e no de pré-molar</li><li>arco (fita de aço) por distal, inclinado para cima: abrir o grampo flexiona o arco</li><li>com o dente-36: garras ajustadas ao campo do próprio dente, contato calculado (sem penetrar)</li></ul>
+      <h3>Poses</h3>
+      <div class="poses"><a href="ver.html?obj=grampo&amp;pose=parado"><img src="objetos/grampo/previas/parado.png" alt="parado"><span>parado</span></a><a href="ver.html?obj=grampo&amp;pose=aberto"><img src="objetos/grampo/previas/aberto.png" alt="aberto"><span>aberto</span></a><a href="ver.html?obj=grampo&amp;pose=assentado"><img src="objetos/grampo/previas/assentado.png" alt="assentado"><span>assentado</span></a></div>
+      <h3>Licença e crédito</h3>
+      <p>MIT (código do Slidex); sem malha de terceiros · Slidex. Fonte: campo de distância procedural (malhado em tempo de carga) sobre fotos de grampos de catálogo e o colo do dente-36 (Wheeler) — ver ficha.md.</p>
+      <h3>Conferências</h3>
+      <p><a href="objetos/grampo/conferencia/conferencia.md">objetos/grampo/conferencia/conferencia.md</a> · <a href="objetos/grampo/ficha.md">ficha</a></p>
+      <h3>Vai junto</h3>
+      <p>materiais da família: <code>materiais/isolamento.js</code> · depende de: <code>dente-36</code></p>
+      <h3>Importar</h3>
+      <pre>node acervo/ferramentas/usar.mjs &lt;deck&gt; grampo</pre>
+    </div>
+  </article>
+
+  <article class="obj">
+    <a class="previa" href="ver.html?obj=lencol"><img src="objetos/lencol/previa.png" alt="Prévia: Lençol de borracha (dique de látex)"></a>
+    <div class="corpo">
+      <p class="nivel nivel-piloto">piloto</p>
+      <h2>Lençol de borracha (dique de látex)</h2>
+      <h3>O que mostra</h3>
+      <ul><li>lâmina 127 × 127 mm (ou 152), espessura média 0,2 mm, com corpo nas bordas</li><li>malha polar deformável na CPU: furo do perfurador (Ø 2 mm) que estica até o contorno do colo do 36 ou por fora do grampo</li><li>membrana sob tração: plano com área conservada perto do furo e ALTURA harmônica resolvida na malha deformada (elementos finitos, CPU): superfícies suaves, sem vincos do furo aos cantos; borda solta em ondas largas; no arco, presa só nos pinos e cedendo em catenária entre eles, cantos caindo por cima do arco</li><li>látex fosco e aveludado (sheen): face fosca × face brilhante, mais claro e translúcido onde estica, casca de laranja, grão fino e espessura irregular procedurais; cores azul, verde, lilás</li></ul>
+      <h3>Poses</h3>
+      <div class="poses"><a href="ver.html?obj=lencol&amp;pose=plano"><img src="objetos/lencol/previas/plano.png" alt="plano"><span>plano</span></a><a href="ver.html?obj=lencol&amp;pose=perfurado"><img src="objetos/lencol/previas/perfurado.png" alt="perfurado"><span>perfurado</span></a><a href="ver.html?obj=lencol&amp;pose=esticado"><img src="objetos/lencol/previas/esticado.png" alt="esticado"><span>esticado</span></a><a href="ver.html?obj=lencol&amp;pose=sobre-grampo"><img src="objetos/lencol/previas/sobre-grampo.png" alt="sobre-grampo"><span>sobre-grampo</span></a><a href="ver.html?obj=lencol&amp;pose=no-arco"><img src="objetos/lencol/previas/no-arco.png" alt="no-arco"><span>no-arco</span></a></div>
+      <h3>Licença e crédito</h3>
+      <p>MIT (código do Slidex); sem malha de terceiros · Slidex. Fonte: malha procedural deformada na CPU (como no mundo da aula de isolamento); tamanhos comerciais 5×5 e 6×6 pol — ver ficha.md.</p>
+      <h3>Conferências</h3>
+      <p><a href="objetos/grampo/conferencia/conferencia.md">objetos/grampo/conferencia/conferencia.md</a> · <a href="objetos/lencol/ficha.md">ficha</a></p>
+      <h3>Vai junto</h3>
+      <p>materiais da família: <code>materiais/isolamento.js</code> · depende de: <code>dente-36</code></p>
+      <h3>Importar</h3>
+      <pre>node acervo/ferramentas/usar.mjs &lt;deck&gt; lencol</pre>
+    </div>
+  </article>
+
+  <article class="obj">
+    <a class="previa" href="ver.html?obj=arco-young"><img src="objetos/arco-young/previa.png" alt="Prévia: Arco de Young (porta-lençol em U)"></a>
+    <div class="corpo">
+      <p class="nivel nivel-piloto">piloto</p>
+      <h2>Arco de Young (porta-lençol em U)</h2>
+      <h3>O que mostra</h3>
+      <ul><li>U com cantos arredondados, levemente curvo (as laterais descem)</li><li>pinos na borda de fora (3 na barra, 3 em cada lado)</li><li>metal (padrão: aço inox, fio redondo) ou plástico (barra chata com bisel)</li></ul>
+      <h3>Poses</h3>
+      <div class="poses"><a href="ver.html?obj=arco-young&amp;pose=sozinho"><img src="objetos/arco-young/previas/sozinho.png" alt="sozinho"><span>sozinho</span></a><a href="ver.html?obj=arco-young&amp;pose=prendendo"><img src="objetos/arco-young/previas/prendendo.png" alt="prendendo"><span>prendendo</span></a></div>
+      <h3>Licença e crédito</h3>
+      <p>MIT (código do Slidex); sem malha de terceiros · Slidex. Fonte: extrusão e varredura procedurais sobre a foto do material — forma desenhada; metal como padrão por orientação do autor (o arco de Young clássico é metálico; o plástico típico é o de Ostby) — ver ficha.md.</p>
+      <h3>Conferências</h3>
+      <p><a href="objetos/arco-young/ficha.md">objetos/arco-young/ficha.md</a> · <a href="objetos/arco-young/ficha.md">ficha</a></p>
+      <h3>Vai junto</h3>
+      <p>materiais da família: <code>materiais/isolamento.js</code></p>
+      <h3>Importar</h3>
+      <pre>node acervo/ferramentas/usar.mjs &lt;deck&gt; arco-young</pre>
+    </div>
+  </article>
+
+  <article class="obj">
+    <a class="previa" href="ver.html?obj=arco-ostby"><img src="objetos/arco-ostby/previa.png" alt="Prévia: Arco de Ostby (porta-lençol circular)"></a>
+    <div class="corpo">
+      <p class="nivel nivel-piloto">piloto</p>
+      <h2>Arco de Ostby (porta-lençol circular)</h2>
+      <h3>O que mostra</h3>
+      <ul><li>anel fechado, chato, quase circular (lados levemente achatados)</li><li>dez pontas para fora</li><li>plástico translúcido (transmissão)</li></ul>
+      <h3>Poses</h3>
+      <div class="poses"><a href="ver.html?obj=arco-ostby&amp;pose=sozinho"><img src="objetos/arco-ostby/previas/sozinho.png" alt="sozinho"><span>sozinho</span></a><a href="ver.html?obj=arco-ostby&amp;pose=prendendo"><img src="objetos/arco-ostby/previas/prendendo.png" alt="prendendo"><span>prendendo</span></a></div>
+      <h3>Licença e crédito</h3>
+      <p>MIT (código do Slidex); sem malha de terceiros · Slidex. Fonte: extrusão procedural sobre a foto do material — forma desenhada, ver ficha.md.</p>
+      <h3>Conferências</h3>
+      <p><a href="objetos/arco-ostby/ficha.md">objetos/arco-ostby/ficha.md</a> · <a href="objetos/arco-ostby/ficha.md">ficha</a></p>
+      <h3>Vai junto</h3>
+      <p>materiais da família: <code>materiais/isolamento.js</code></p>
+      <h3>Importar</h3>
+      <pre>node acervo/ferramentas/usar.mjs &lt;deck&gt; arco-ostby</pre>
     </div>
   </article>
 <section>
@@ -83,10 +285,7 @@
   <tr><td><code>monochrome_studio_02</code> (1k)</td><td>tema claro</td><td>CC0 1.0 · Grzegorz Wronkowski · <a href="https://polyhaven.com/a/monochrome_studio_02">Poly Haven</a></td></tr>
   </table>
 </section>
-<section>
-  <h2>Próximos objetos</h2>
-  <ul><li>Lima NiTi com hélice (conicidade, passo, ponta) <span style="color:var(--suave)">· niti, acoInox, borracha</span></li><li>Seringa carpule com tubete e agulha <span style="color:var(--suave)">· acoInox, vidroTubete, borracha</span></li><li>Pinça porta-grampo (Palmer) <span style="color:var(--suave)">· acoInox</span></li><li>Grampo para isolamento absoluto <span style="color:var(--suave)">· acoInox</span></li><li>Lençol de borracha <span style="color:var(--suave)">· borracha</span></li><li>Arco de Young / Ostby <span style="color:var(--suave)">· resina, acoInox</span></li><li>Arcada com numeração FDI <span style="color:var(--suave)">· esmalte, gengiva, ossoCortical</span></li><li>Tomografia (voxels) com cortes axial/coronal/sagital <span style="color:var(--suave)">· fantasma</span></li></ul>
-</section>
+
 </main>
 <footer>Níveis: <b>piloto</b> primeira versão completa: anatomia conferida por QA automático; falta a conferência do autor · <b>conferido</b> anatomia conferida pelo autor (professor da área), com data · <b>rascunho</b> forma aproximada, não usar em aula. Gerado por <code>acervo/ferramentas/indice.mjs</code> a partir de <code>catalogo.json</code>.</footer>
 </body>

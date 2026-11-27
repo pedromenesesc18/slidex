@@ -6,7 +6,7 @@
 
      const a = SlidexAcervo.objetos['arco-ostby'].criar(THREE, {});
      a.pose('sozinho');   // sozinho | prendendo
-     lencol.prender((xb, zb) => a.borda(xb, zb, 127));
+     lencol.prender((xb, zb) => a.borda(xb, zb, 127), { pinos: a.pinosDaBorda });
 
    Coordenadas: mm; anel no plano y = 0, centro na origem. Medidas: ficha.md (forma desenhada). */
 (function (raiz) {
@@ -68,6 +68,8 @@
       void S;
       return [r * Math.cos(a), 1.0, -r * Math.sin(a)];
     }
+    // onde a borda do lençol prende: o ponto de borda() em cada ponta (para lencol.prender)
+    const pinosDaBorda = Array.from({ length: NL }, (_, k) => { const a = (k * 2 * Math.PI) / NL; const r = raioEm(a) + W + 4.5; return [r * Math.cos(a), 1.0, -r * Math.sin(a)]; });
     const estado = { giro: 0, velGiro: 0, descida: 0, inclinar: 0 };
     const POSES = { sozinho: { descida: 0, inclinar: 0.35, velGiro: 0.25 }, prendendo: { descida: 0, inclinar: 0, velGiro: 0 } };
     let tweens = [];
@@ -92,7 +94,7 @@
     const ancoras = {};
     [['ponta', [R + W + 6, 0, 0]], ['anel', [0, 1.5, R]]].forEach(([k, p]) => { const o = new THREE.Object3D(); o.position.set(...p); corpo.add(o); ancoras[k] = o; });
     return {
-      grupo, corpo, partes, materiais: { arco: mat }, ancoras, poses: POSES, estado, pose, atualizar, aplicar, borda, medidas: MEDIDAS,
+      grupo, corpo, partes, materiais: { arco: mat }, ancoras, poses: POSES, estado, pose, atualizar, aplicar, borda, pinosDaBorda, medidas: MEDIDAS,
       dispose: () => { g.dispose(); mat.dispose(); },
       info: { triangulos: g.index ? g.index.count / 3 : g.attributes.position.count / 3, ms: Math.round(performance.now() - t0) },
       ocupado: () => Math.max(0, ...tweens.map((w) => w.dur - w.t)),

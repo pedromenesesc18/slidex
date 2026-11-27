@@ -37,12 +37,14 @@ const THREE = await import(pathToFileURL(tmp).href);
 const carregar = (rel) => vm.runInThisContext(readFileSync(path.join(ACERVO, rel), 'utf8'), { filename: rel });
 carregar('nucleo/nucleo.js');
 if (existsSync(path.join(ACERVO, 'materiais/materiais.js'))) carregar('materiais/materiais.js');
-const catalogoEntrada = path.join(ACERVO, 'objetos', id, 'catalogo-entrada.json');
-const entrada = existsSync(catalogoEntrada) ? JSON.parse(readFileSync(catalogoEntrada, 'utf8')) : {};
-// arquivos extras do objeto (materiais da família…) e objetos de que ele depende
-(entrada.arquivos || []).filter((f) => f.startsWith('materiais/') && f !== 'materiais/materiais.js').forEach(carregar);
-(entrada.depende || []).forEach((d) => carregar(`objetos/${d}/${d}.js`));
-carregar(`objetos/${id}/${id}.js`);
+// a entrada do objeto em catalogo.json: materiais da família e objetos de que ele depende (antes)
+const catalogo = JSON.parse(readFileSync(path.join(ACERVO, 'catalogo.json'), 'utf8'));
+const item = (x) => catalogo.objetos.find((o) => o.id === x) || { id: x, arquivo: `objetos/${x}/${x}.js` };
+const ordem = []; const visto = new Set();
+const visitar = (x) => { if (visto.has(x)) return; visto.add(x); (item(x).depende || []).forEach(visitar); ordem.push(item(x)); };
+visitar(id);
+[...new Set(ordem.map((o) => o.materiais).filter(Boolean))].forEach(carregar);
+ordem.forEach((o) => carregar(o.arquivo));
 const AC = globalThis.SlidexAcervo; const N = AC.nucleo;
 
 for (const q of qualidades) {
