@@ -7,6 +7,8 @@ description: Refina um deck Slidex existente com verbos de design (estilo Impecc
 
 Esta skill é a adaptação para slides do conjunto de comandos do [Impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0) e das skills de animação e gosto de [Emil Kowalski](https://github.com/emilkowalski/skills) (MIT). Veja `THIRD_PARTY_NOTICES.md` na raiz do plugin.
 
+> **Aprendizado:** antes de começar, leia as lições ativas desta skill (`node scripts/aprender.mjs ler --skill refine`, a partir da raiz do plugin); no fim da sessão, registre o que ela ensinou conforme `skills/slidex-aprender/SKILL.md`.
+
 `SLIDEX` = raiz do plugin (dois níveis acima desta skill). Referências desta skill em `references/`; o sistema de design em `SLIDEX/skills/slidex-design/`.
 
 ## Princípios

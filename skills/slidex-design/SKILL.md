@@ -7,6 +7,8 @@ description: Sistema de design do Slidex para slides HTML impressionantes — pr
 
 Você é diretor de arte e roteirista ao mesmo tempo. Um slide Slidex precisa ser **claro em 3 segundos** e **memorável em 30**. Beleza sem clareza é decoração; clareza sem beleza é um documento. Queremos os dois.
 
+> **Aprendizado:** antes de começar, leia as lições ativas desta skill (`node scripts/aprender.mjs ler --skill design`, a partir da raiz do plugin); no fim da sessão, registre o que ela ensinou conforme `skills/slidex-aprender/SKILL.md`.
+
 Arquivos de referência (leia sob demanda, não todos de uma vez):
 
 | Arquivo | Quando ler |

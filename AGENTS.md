@@ -10,6 +10,7 @@ Slidex transforma conteúdo (PDF, PPTX, texto) em apresentações HTML com movim
 | `skills/slidex-create/` | Como criar um deck. O fluxo completo: `skills/slidex-create/references/fluxo-overdrive.md`. |
 | `skills/slidex-design/` | Sistema de design, componentes e o **modo de pensar**: `references/pensamento-cinematico.md` (leia antes de inventar qualquer animação). |
 | `skills/slidex-acervo/` | Como criar objetos 3D do acervo no padrão ultra: linha de pensamento, critérios, caminhos (preset, espécie de dente, gerador, modelo externo) e ferramentas. Comando: `commands/objeto.md`. |
+| `skills/slidex-aprender/` | Aprendizado contínuo: lições com evidência (`node scripts/aprender.mjs ler|registrar|status`), lidas antes do trabalho e consolidadas em regras e checagens. O gancho `hooks/hooks.json` pede a revisão no fim da sessão; sem ganchos, rode `aprender.mjs` à mão. |
 | `skills/slidex-refine/` | Revisão e polimento; as regras de QA em `references/lint-rules.md`. |
 | `engine/` | O motor (`slidex.js`, `slidex.css`, Three.js local). Copie para `<deck>/slidex/`. |
 | `themes/`, `templates/` | Temas e modelos (mundo 3D em `templates/world/mundo.js`). |

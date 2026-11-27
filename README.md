@@ -51,7 +51,7 @@ Requisitos: Node 18+. Para o QA visual e a exportação em PDF, Playwright (`npm
 | `scripts/snapshot.mjs` | Portão de layout e design; também olha os pixels do 3D (texto sobre o objeto, objeto cortado) e o texto dos canvas |
 | `templates/world/mundo.js` | Mundo 3D persistente genérico (peças, tomadas, sequências) |
 
-Ou simplesmente peça: *"crie um pitch de 10 slides a partir deste documento"*, *"deixe essa aula menos poluída"*, *"critique meu deck"*, *"faz um cone de guta-percha para o acervo"*. As skills `slidex-create`, `slidex-design`, `slidex-refine` e `slidex-acervo` são ativadas automaticamente. `/slidex:objeto` cria ou adapta um objeto 3D do acervo no padrão ultra (pensamento, critérios, caminhos e conferência em `skills/slidex-acervo/`).
+Ou simplesmente peça: *"crie um pitch de 10 slides a partir deste documento"*, *"deixe essa aula menos poluída"*, *"critique meu deck"*, *"faz um cone de guta-percha para o acervo"*. As skills `slidex-create`, `slidex-design`, `slidex-refine` e `slidex-acervo` são ativadas automaticamente. `/slidex:aprender` faz as skills aprenderem com o uso (lições com evidência, consolidadas em regras e checagens; um gancho pede a revisão no fim de cada sessão — `skills/slidex-aprender/`). `/slidex:objeto` cria ou adapta um objeto 3D do acervo no padrão ultra (pensamento, critérios, caminhos e conferência em `skills/slidex-acervo/`).
 
 ### Refinar (verbos no estilo Impeccable)
 

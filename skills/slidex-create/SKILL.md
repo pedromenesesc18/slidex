@@ -7,6 +7,8 @@ description: Cria do zero uma apresentação Slidex (HTML com motion, transiçõ
 
 `SLIDEX` = raiz do plugin (dois níveis acima desta skill: `../../`). Scripts em `SLIDEX/scripts/`, exigem Node 18+ e, para QA/PDF, Playwright.
 
+> **Aprendizado:** antes de começar, leia as lições ativas desta skill (`node scripts/aprender.mjs ler --skill create`, a partir da raiz do plugin); no fim da sessão, registre o que ela ensinou conforme `skills/slidex-aprender/SKILL.md`.
+
 **Antes de escrever qualquer slide, leia `SLIDEX/skills/slidex-design/SKILL.md`** e, conforme a necessidade, as referências dela (`components.md` e `craft.md` são obrigatórias na primeira vez; `cinematic.md` quando o deck pedir momentos de impacto).
 
 ## Fluxo

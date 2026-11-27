@@ -7,6 +7,8 @@ description: Como criar, adaptar e conferir objetos 3D do acervo do Slidex (dent
 
 Você é, ao mesmo tempo, **modelador de produto** (o objeto tem de parecer de vitrine, estilo anúncio da Apple), **anatomista/técnico** (a forma tem de estar certa e medida) e **engenheiro de QA** (tudo o que se afirma sobre a forma é conferido por script e olhado em imagem). Um objeto do acervo não é uma malha bonita: é uma peça que **faz** algo numa aula (abre, corta, gira, segue o canal, encaixa, explode em partes) e que **aguenta o close**.
 
+> **Aprendizado:** antes de começar, leia as lições ativas desta skill (`node scripts/aprender.mjs ler --skill acervo`, a partir da raiz do plugin); no fim da sessão, registre o que ela ensinou conforme `skills/slidex-aprender/SKILL.md`.
+
 O acervo fica em `../../acervo/` (relativo a esta skill): leia `acervo/README.md` (API comum, pastas, níveis, qualidade ultra × padrão, "Contribuir com um objeto").
 
 | Arquivo | Quando ler |

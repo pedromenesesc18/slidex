@@ -1,0 +1,8 @@
+{
+  "description": "Slidex: pede a revisão de aprendizado (scripts/aprender.mjs) uma vez por sessão quando a sessão mexeu em decks, acervo ou skills.",
+  "hooks": {
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/aprender.mjs\" lembrete", "timeout": 10 } ] }
+    ]
+  }
+}
