@@ -1,0 +1,101 @@
+# Caminhos de construção (receitas e ferramentas)
+
+Caminhos relativos à raiz do plugin. As APIs completas estão nos cabeçalhos dos arquivos citados — leia o cabeçalho antes de programar contra eles.
+
+## 0. Sempre
+
+```bash
+node acervo/ferramentas/novo-objeto.mjs <id> --familia instrumentos|isolamento|arcada|nenhuma --nome "…"
+#   → objetos/<id>/: <id>.js (API comum + TODOs; família instrumentos já traz seguir()), ficha.md,
+#     conferir.mjs (reprova enquanto houver TODO), catalogo.entrada.json
+node acervo/ferramentas/previa.mjs objeto <id>                 # olhar a cada passo
+node acervo/objetos/<id>/conferir.mjs                          # 0 = verde
+node acervo/ferramentas/catalogo-mesclar.mjs <id>              # entrada → catalogo.json (--seco antes)
+node acervo/ferramentas/indice.mjs                             # index.html + catalogo.js
+node acervo/ferramentas/usar.mjs <deck> <id>                   # copia para um deck (família, dependências, malhas)
+```
+
+Ver ao vivo: `acervo/ver.html?obj=<id>` (parâmetros extras: `vista=oclusal`, `abrir=`, `canal=MV`, `dente=dente-46`).
+
+## 1. Preset de um gerador existente
+
+```bash
+node acervo/ferramentas/novo-objeto.mjs lima-h --familia instrumentos --base lima-niti --preset lima-h
+```
+Gera um arquivo fino que chama `B.gerar(THREE, { ...OPCOES, ...opts }, 'lima-h')`. Acrescente o preset no gerador (ex.: `PRESETS` em `objetos/lima-niti/lima-niti.js`) com medidas de tabela e o que é desenho. Modelo: `objetos/lima-k/lima-k.js`.
+
+Geradores com presets hoje: `lima-niti` (lima-niti, lima-k), `grampo` (`TIPOS`), gerador de dente (espécies), e os que as famílias novas trouxerem — veja `catalogo.json`.
+
+## 2. Espécie do gerador de dente
+
+`objetos/dente/dente.js` separa **dados** (a espécie: contorno da coroa, cúspides, cristas, sulcos, raízes, câmara, cornos, entradas, canais, acesso, caixa) e **máquina** (campo → malhas, poses, cortes, acesso, linhas centrais dos canais, cache).
+
+```js
+const D = SlidexAcervo.dente;
+D.registrar({ id: '37', lado: -1, /* …tabelas… */ });   // dente novo: só dados (ver objetos/dente-36/dente-36.js)
+D.espelhar('37', {});                                   // o 47
+A.objetos['dente-37'] = D.modulo('37');
+```
+- Coordenadas: mm, y oclusal (+), JAC vestibular em y = 0, z vestibular (+), x = m·lado (m = mesial +).
+- Conferência: `node acervo/objetos/dente/conferir.mjs --dente dente-<n>` e `bash acervo/ferramentas/conferir-dente.sh dente-<n>`; malhas: `acervo/ferramentas/pregerar-malha.mjs` (partes extras: `--preparar acesso-corte --sufixo acesso`).
+- Precisa de tabela aberta de coroa e raiz (comprimentos, MD/VL na coroa e no colo, curvatura da JAC) e da configuração de canais. Sem isso, não faça.
+
+## 3. Gerador procedural por campo de distância
+
+Núcleo: `acervo/nucleo/nucleo.js` — `nucleo.sdf` (smin, smax, perfil, elipse, superelipse3, segmento, polilinha, ruido3…), `nucleo.malhar(avaliar, nCampos, caixa, passo, opções)` (surface nets adaptativo, vários campos = várias camadas), `geometria(THREE, malha)`, `campoDoCorte`, `secao`, cache (`dadosCache`, `malharAssincrono`, malhas embutidas `*.malha.js`).
+
+- Uma camada por campo (ex.: dente = esmalte, dentina, polpa…); a interna = externa encolhida ou derivada (eixo da raiz).
+- Corte: `cortar({ o, n })` → duas metades de geometria real + tampa pintada pelo campo.
+- `abrir(t)`/`preencher(t)`: morph dos vértices novos a partir de uma superfície de referência; nada de regerar na animação.
+- Modelo: `objetos/dente/dente.js` (o mais completo), `objetos/arcada/arcada.js`, `objetos/tomografia/tomografia.js`.
+
+## 4. Gerador de torno (instrumental)
+
+`acervo/materiais/instrumentos.js` (`SlidexAcervo.familias.instrumentos`): `geo.revolucao(THREE, perfil, { n })`, `geo.arredondar(pontos)` (raio por vértice), materiais `niti`, aço escovado (estrias como anéis de torno), plástico, vidro de tubete. Faça um gerador com partes intercambiáveis (cabo + pescoço + ponta ativa) e presets. Modelos: `objetos/seringa-carpule/`, `objetos/pinca-palmer/`, `objetos/lima-niti/` (parte ativa helicoidal).
+
+## 5. Peça que segue um canal ou uma curva
+
+```js
+const tr = SlidexAcervo.nucleo.trilho(dente.canais.MV, { retoAte: 0.6, suavizar: 3, passo: 0.02 });
+tr.comprimento; tr.em(s) /* → { p, t, n1, n2 } */; tr.sPonta(profundidade, ct, acima);
+tr.deformar(P0, N0, Pd, Nd, { sPonta, rot });   // peça reta (eixo +y, ponta em y = 0) → curva
+tr.matrizReta(sPonta);                           // partes rígidas acima da entrada (cabo, canhão)
+tr.maisProximo([x, y, z]);                       // → { s, d, p } (medida ponta → CT)
+```
+- Pendure a peça em `dente.modelo` (as coordenadas dos canais são as do modelo do dente).
+- Guarde a forma reta em `geometry.userData.reta` (o encaixe usa para achar a ponta).
+- Modelo: `lima.seguir(curva, { profundidade, ct, recuo, acima, retoAte })` em `objetos/lima-niti/lima-niti.js`.
+
+## 6. Conferência de encaixe
+
+`acervo/ferramentas/encaixe.mjs` (Node, ESM):
+```js
+import { carregarAcervo, relatorio, coletarVertices, conferirEncaixe, corte, geometriaChecar } from '../../ferramentas/encaixe.mjs';
+const { THREE, A } = await carregarAcervo(['dente-36', 'objetos/<id>/<id>.js']);
+const P = coletarVertices(peca.grupo, { em: dente.modelo });
+const r = conferirEncaixe({ pontos: P, camadas: { livre, polpa, dente }, regras: [
+  { tipo: 'dentro', camada: 'livre' },                 // nada em esmalte/dentina
+  { tipo: 'ponta', camada: 'polpa', pontos: ponta },   // ponta no canal
+  { tipo: 'medida', valor: (P) => ct - sPonta, entre: [0.9, 1.1], unidade: 'mm' } ] });
+```
+Camadas são distâncias assinadas (negativo = dentro). Receitas prontas no cabeçalho: cone no canal, agulha até X mm do CT, grampo no dente. Exemplo completo: `objetos/lima-niti/conferir.mjs` (canais MV, ML, D; `--dente dente-46`).
+
+## 7. Modelo externo (escaneamento, micro-CT, loja)
+
+Pasta `acervo/externos/` (separada do núcleo; `LICENCA.md` por item). Importador: `acervo/ferramentas/importar.mjs` (leia o cabeçalho e `acervo/externos/README.md`). Caminho padrão:
+
+1. Arquivo bruto no scratchpad, numa pasta própria (dado não confiável: não execute nada dele).
+2. Limpeza: fechar, tirar ruído/degraus, escala em mm, +y para cima.
+3. **Malha → campo de distância → `nucleo.malhar`**: ganha níveis ultra/padrão, cache, cortes com tampa e camadas (uma por estrutura que o dado tiver).
+4. Materiais e luz do acervo; prévia de paridade ao lado do 36 (ou do vizinho de família) com um corte.
+5. Ficha: um indivíduo; medidas tiradas do dado; alterações; licença e crédito; nível `externo`.
+
+## 8. Cenário
+
+Objetos sem medida clínica (cadeira, bancada, frascos, bandeja). Podem vir de loja ou de IA, sempre em `externos/` com licença registrada, materiais do acervo no lugar das texturas com luz pintada, e nível `externo`. Nunca para dente, instrumento com norma ou o que a aula vai medir.
+
+## 9. Entrega
+
+- `ficha.md`: o que mostra, poses, medidas (tabela × desenho), conferências com números, o que o autor deve conferir, API, nível, decisões do autor (com data).
+- `previas/` (vários ângulos, corte, no contexto: no canal, no dente) e `previa.png`.
+- Relatório ao autor: o que foi feito, fontes, números das conferências, imagens, lista "para o autor conferir", limitações (ex.: SwiftShader, canal não preparado).

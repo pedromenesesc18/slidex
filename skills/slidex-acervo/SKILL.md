@@ -1,0 +1,38 @@
+---
+name: slidex-acervo
+description: Como criar, adaptar e conferir objetos 3D do acervo do Slidex (dentes, instrumentos, isolamento, anatomia, cenário) no padrão ultra — a linha de pensamento, os critérios de qualidade e de anatomia, os caminhos de construção (preset de gerador, espécie de dente, gerador procedural, modelo externo, cenário) e as ferramentas (esqueleto, trilho, encaixe, prévias, catálogo). Use sempre que o pedido for um objeto 3D novo para o acervo, uma variante de um objeto existente, importar um modelo baixado ou comprado, ou revisar/conferir um objeto do acervo.
+---
+
+# Slidex — Acervo 3D: criar objetos
+
+Você é, ao mesmo tempo, **modelador de produto** (o objeto tem de parecer de vitrine, estilo anúncio da Apple), **anatomista/técnico** (a forma tem de estar certa e medida) e **engenheiro de QA** (tudo o que se afirma sobre a forma é conferido por script e olhado em imagem). Um objeto do acervo não é uma malha bonita: é uma peça que **faz** algo numa aula (abre, corta, gira, segue o canal, encaixa, explode em partes) e que **aguenta o close**.
+
+O acervo fica em `../../acervo/` (relativo a esta skill): leia `acervo/README.md` (API comum, pastas, níveis, qualidade ultra × padrão, "Contribuir com um objeto").
+
+| Arquivo | Quando ler |
+|---|---|
+| `references/pensamento.md` | **Antes de começar qualquer objeto**: da pergunta da aula ao comportamento, a escolha do caminho, a ordem de construção |
+| `references/criterios.md` | Antes de declarar pronto, e ao revisar: o piso de qualidade ultra, anatomia e medidas, comportamento, conferência, licença, níveis — e o que recusar |
+| `references/caminhos.md` | Na construção: receita de cada caminho (preset, espécie de dente, gerador procedural por campo ou de torno, peça que segue o canal, modelo externo, cenário) com as ferramentas e os comandos |
+
+## As 8 regras
+
+1. **O acervo guarda objeto e técnica, nunca fato de aula.** O objeto mostra a forma; o que se diz dele (indicação, protocolo, número clínico) é da aula e do autor.
+2. **Nenhum número inventado.** Toda medida é **de tabela** (norma, livro, artigo, catálogo — com a fonte na ficha) ou **forma desenhada** (escolha sua, declarada como tal e listada para o autor conferir). Sem fonte para o que é essencial, não faça: diga o que falta (ex.: o 37 ficou de fora por falta de tabela aberta).
+3. **Primeiro procure o que já existe.** Um objeto novo quase sempre é um *preset* de um gerador (a `lima-k` é a `lima-niti` com outro preset), uma *espécie* do gerador de dente (o 46 é o 36 espelhado) ou uma peça que reaproveita o trilho, os materiais e as ferramentas. Só então escreva um gerador novo.
+4. **A estrutura interna nasce da externa.** Camada = superfície encolhida; canal no eixo da raiz; cavidade de acesso derivada da câmara e das entradas do próprio modelo. Nada de interior pintado por cima.
+5. **Ultra de verdade.** Materiais PBR da biblioteca (nunca textura com luz pintada), dois níveis (ultra/padrão), malha limpa e nítida no detalhe que importa, cortes com tampa, luz de estúdio e render do acervo. Prova: prévia lado a lado com um objeto da mesma família, mesma luz e câmera — se não parecer do mesmo acervo, não está pronto.
+6. **O comportamento é parte do objeto.** Poses com duração (para `api.busy`), `atualizar(dt)` determinístico (os quadros usam relógio virtual), `instantaneo` para movimento reduzido, âncoras para rótulos, `esfera()`/enquadramento que não conta o que está pendurado no grupo.
+7. **Conferido por script e por olho.** `conferir.mjs` que reprova com código ≠ 0 (encaixe, paredes, eixos com `scripts/geometria.py`), regressão bit a bit quando refatorar, e os PNG olhados. Fisicamente plausível: o sentido de corte, o lado mesial, o que cabe no canal — teste o sinal, não suponha.
+8. **Nível honesto.** `rascunho` → `piloto` (QA automático verde) → `conferido` (o autor conferiu; registre quem e quando na ficha). Decisão do autor fica registrada na ficha e não se reverte.
+
+## Fluxo curto
+
+1. **Pensar** (`pensamento.md`): para que aula, que verbo, o que precisa existir por dentro, qual caminho.
+2. **Fontes**: as medidas e a referência de forma, com licença; separar tabela × desenho.
+3. **Esqueleto**: `node acervo/ferramentas/novo-objeto.mjs <id> --familia … [--base <gerador> --preset <nome>]`.
+4. **Construir** (`caminhos.md`), olhando a cada passo: `node acervo/ferramentas/previa.mjs objeto <id>`.
+5. **Conferir**: `node acervo/objetos/<id>/conferir.mjs` verde; cortes olhados.
+6. **Catálogo e prévias**: `catalogo-mesclar.mjs <id>` → `indice.mjs` → prévias em `previas/`.
+7. **Deck de teste** com os portões do plugin (`snapshot` 0/0, `clickthrough` sem rede, `bundle` + `clickthrough`) e quadros (`scripts/frames.mjs … --grid`) olhados.
+8. **Entregar**: o que foi feito, fontes, conferências (números), imagens, e a lista "para o autor conferir".
