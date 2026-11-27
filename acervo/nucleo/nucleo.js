@@ -16,6 +16,14 @@
        dadosCache(chave, gerar)    o mesmo cache para outros dados (volume de voxels…)
        cache.{impressao, estat, limpar, registrar, preCarga}; ?semcache na URL desliga tudo
        dividir(m, { valores })     divide também por um escalar por vértice (ex.: altura da JAC)
+   - SlidexAcervo.nucleo.trilho(curva, { retoAte, suavizar, passo, n1 })
+                                  curva 3D (linha central de um canal…) com referencial que não
+                                  torce: comprimento, em(s) → { p, t, n1, n2 }, ponto(s, x, z, rot),
+                                  sPonta(profundidade, ct, acima), deformar(P0, N0, Pd, Nd,
+                                  { sPonta, rot, y0 }) (peça reta de eixo +y → ao longo da curva),
+                                  matrizReta(sPonta), maisProximo(p). Matemática pura, sem THREE;
+                                  detalhes junto da função. Usado pela lima-niti (seguir) e por
+                                  tudo o que entra num canal (cone, espaçador, agulha, obturação).
 
    Por que campo de distância: um dente (e quase todo objeto anatômico) é uma forma orgânica
    que se divide (coroa → raízes) e tem camadas aninhadas (esmalte ⊃ dentina ⊃ polpa). Com campos,
@@ -1078,6 +1086,167 @@ function nucleo(raiz) {
     limpar: async () => { memoria.clear(); preCarregados.clear(); try { const d = await abrirBD(); const t = d.transaction(['dados', 'indice'], 'readwrite'); t.objectStore('dados').clear(); t.objectStore('indice').clear(); } catch (e) { /* nada */ } },
   };
 
+  // ---------------------------------------------------------------- trilho (curva 3D sem torção)
+  // Uma linha central 3D (pontos em mm, do COMEÇO — a entrada do canal — para o FIM — o forame)
+  // vira um "trilho": suavizada, reamostrada a cada `passo` mm por comprimento de arco, com um
+  // referencial que NÃO TORCE ao longo da curva (rotation-minimizing frame por dupla reflexão,
+  // Wang et al. 2008): T (tangente, para o fim), N1 e N2 = T × N1. Antes do começo (s < 0) e depois
+  // do fim (s > comprimento) o trilho continua RETO na tangente da ponta mais perto.
+  // A matemática é a que a lima-niti usava dentro de seguir() (extraída sem mudar uma conta).
+  //
+  //   const tr = N.trilho(dente.canais.MV, { retoAte: 0.6 });   // ou [[x, y, z], …] / { pontos }
+  //   tr.comprimento                       // mm, já com o trecho reto do funil
+  //   tr.em(s, out?)                       // { p, t, n1, n2 } no comprimento de arco s (interpolado)
+  //   tr.ponto(s, x, z, rot = 0)           // [x, y, z]: ponto a (x, z) do eixo na seção s, girado de rot
+  //   tr.sPonta(profundidade, ct, acima)   // s da ponta: −acima (profundidade 0) … ct (profundidade 1)
+  //   tr.deformar(P0, N0, Pd, Nd, { sPonta, rot, y0 })   // peça reta → curva (abaixo)
+  //   tr.matrizReta(sPonta)                // 16 números (linha a linha, para Matrix4.set) da peça
+  //                                        // rígida acima do começo: x → N1, y → −T, z → N2
+  //   tr.maisProximo([x, y, z])            // { s, d, p }: ponto do trilho mais perto e a distância
+  //
+  // Peça reta (a convenção dos instrumentos do acervo): eixo +y, PONTA em y = y0 (padrão 0), seção
+  // no plano xz. Com a ponta no comprimento de arco sPonta, o vértice (x, y, z) vai para
+  // C(s) + x'·N1(s) + z'·N2(s), s = sPonta − (y − y0), (x', z') = (x, z) girado de rot em torno de y
+  // (a hélice de uma lima gira em volta do eixo curvo). Normais: x' → N1, y → −T, z' → N2.
+  // Opções: retoAte (mm do começo que a peça NÃO segue: vai reta na direção média de
+  // retoAte … retoAte + 1,6 mm — o funil da entrada de um canal; padrão 0,6; 0 = segue tudo),
+  // suavizar (passes de média 1-2-1; padrão 3), passo (mm; padrão 0,02), n1 (dica para N1 no
+  // começo; padrão +x). Uma curva com `diametrosMin` e `s` (os canais do dente-36) passa esses
+  // dados adiante em tr.diametros.
+  function trilho(curva, o = {}) {
+    const DS = o.passo ?? 0.02;
+    const bruto = (Array.isArray(curva) ? curva : curva.pontos).map((p) => (Array.isArray(p) ? p.slice(0, 3) : [p.x, p.y, p.z]));
+    if (bruto.length < 2) throw new Error('[acervo] trilho: precisa de pelo menos 2 pontos');
+    // suavização leve (passes de média 1-2-1; as pontas ficam)
+    let pts = bruto.map((p) => p.slice());
+    const nSuav = o.suavizar ?? 3;
+    for (let it = 0; it < nSuav; it++) pts = pts.map((p, i) => (i === 0 || i === pts.length - 1 ? p : [0, 1, 2].map((k) => (pts[i - 1][k] + 2 * p[k] + pts[i + 1][k]) / 4)));
+    let s = [0]; for (let i = 1; i < pts.length; i++) s.push(s[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]));
+    // até `retoAte` mm a peça não segue a curva: vai reta na direção média do trecho logo abaixo
+    // (retoAte … retoAte + 1,6 mm) — é essa reta que continua antes do começo (acesso em linha reta)
+    const emBruto = (x) => { let j2 = 0; while (j2 < s.length - 2 && s[j2 + 1] < x) j2++; const f = clamp((x - s[j2]) / Math.max(1e-9, s[j2 + 1] - s[j2]), 0, 1); return [0, 1, 2].map((k) => pts[j2][k] + (pts[j2 + 1][k] - pts[j2][k]) * f); };
+    const rA = clamp(o.retoAte ?? 0.6, 0, s[s.length - 1] * 0.3);
+    if (rA > 0) {
+      const a = emBruto(rA); const b = emBruto(Math.min(s[s.length - 1] * 0.6, rA + 1.6));
+      const dv = [0, 1, 2].map((k) => b[k] - a[k]); const l = Math.hypot(...dv) || 1;
+      const novos = []; const k0 = Math.ceil(rA / 0.1);
+      for (let k = 0; k < k0; k++) { const u = rA - (k0 - k) * (rA / k0); novos.push([0, 1, 2].map((q2) => a[q2] + (dv[q2] / l) * (u - rA))); }
+      const resto = pts.filter((_, i) => s[i] >= rA);
+      pts = [...novos, a, ...resto.filter((p, i) => i > 0 || Math.hypot(p[0] - a[0], p[1] - a[1], p[2] - a[2]) > 1e-4)];
+      s = [0]; for (let i = 1; i < pts.length; i++) s.push(s[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]));
+    }
+    const L = s[s.length - 1]; const n = Math.max(2, Math.ceil(L / DS) + 1);
+    const C = new Float64Array(3 * n); const T = new Float64Array(3 * n); const N1 = new Float64Array(3 * n); const N2 = new Float64Array(3 * n);
+    let j = 0;
+    for (let i = 0; i < n; i++) {
+      const si = Math.min(L, i * DS);
+      while (j < s.length - 2 && s[j + 1] < si) j++;
+      const f = (si - s[j]) / Math.max(1e-9, s[j + 1] - s[j]);
+      for (let k = 0; k < 3; k++) C[3 * i + k] = pts[j][k] + (pts[j + 1][k] - pts[j][k]) * f;
+    }
+    for (let i = 0; i < n; i++) {
+      const a = Math.max(0, i - 2); const b = Math.min(n - 1, i + 2);
+      const tx = C[3 * b] - C[3 * a]; const ty = C[3 * b + 1] - C[3 * a + 1]; const tz = C[3 * b + 2] - C[3 * a + 2]; const l = Math.hypot(tx, ty, tz) || 1;
+      T[3 * i] = tx / l; T[3 * i + 1] = ty / l; T[3 * i + 2] = tz / l;
+    }
+    // N1 inicial: ⟂ a T, o mais perto possível da dica (+x: giro inicial previsível)
+    { let ux = 1; let uy = 0; let uz = 0;
+      if (o.n1) { [ux, uy, uz] = o.n1; const l0 = Math.hypot(ux, uy, uz) || 1; ux /= l0; uy /= l0; uz /= l0; }
+      const d = ux * T[0] + uy * T[1] + uz * T[2];
+      if (Math.abs(d) > 0.95) { if (o.n1) { const ax = Math.abs(T[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1]; [ux, uy, uz] = ax; } else { ux = 0; uz = 1; } }
+      const d2 = ux * T[0] + uy * T[1] + uz * T[2]; ux -= d2 * T[0]; uy -= d2 * T[1]; uz -= d2 * T[2]; const l = Math.hypot(ux, uy, uz); N1[0] = ux / l; N1[1] = uy / l; N1[2] = uz / l; }
+    for (let i = 0; i < n - 1; i++) {
+      // dupla reflexão (Wang et al. 2008)
+      const v1 = [C[3 * i + 3] - C[3 * i], C[3 * i + 4] - C[3 * i + 1], C[3 * i + 5] - C[3 * i + 2]];
+      const c1 = v1[0] * v1[0] + v1[1] * v1[1] + v1[2] * v1[2] || 1e-12;
+      const r = [N1[3 * i], N1[3 * i + 1], N1[3 * i + 2]]; const t = [T[3 * i], T[3 * i + 1], T[3 * i + 2]];
+      const k1 = (2 / c1) * (v1[0] * r[0] + v1[1] * r[1] + v1[2] * r[2]); const rL = r.map((x, q) => x - k1 * v1[q]);
+      const k2 = (2 / c1) * (v1[0] * t[0] + v1[1] * t[1] + v1[2] * t[2]); const tL = t.map((x, q) => x - k2 * v1[q]);
+      const t2 = [T[3 * i + 3], T[3 * i + 4], T[3 * i + 5]]; const v2 = t2.map((x, q) => x - tL[q]);
+      const c2 = v2[0] * v2[0] + v2[1] * v2[1] + v2[2] * v2[2] || 1e-12;
+      const k3 = (2 / c2) * (v2[0] * rL[0] + v2[1] * rL[1] + v2[2] * rL[2]);
+      let nx = rL[0] - k3 * v2[0]; let ny = rL[1] - k3 * v2[1]; let nz = rL[2] - k3 * v2[2];
+      const dd = nx * t2[0] + ny * t2[1] + nz * t2[2]; nx -= dd * t2[0]; ny -= dd * t2[1]; nz -= dd * t2[2]; const l = Math.hypot(nx, ny, nz) || 1;
+      N1[3 * i + 3] = nx / l; N1[3 * i + 4] = ny / l; N1[3 * i + 5] = nz / l;
+    }
+    for (let i = 0; i < n; i++) {   // N2 = T × N1 (peça reta: x → N1, y → −T, z → N2, rotação própria)
+      const tx = T[3 * i]; const ty = T[3 * i + 1]; const tz = T[3 * i + 2]; const ax = N1[3 * i]; const ay = N1[3 * i + 1]; const az = N1[3 * i + 2];
+      N2[3 * i] = ty * az - tz * ay; N2[3 * i + 1] = tz * ax - tx * az; N2[3 * i + 2] = tx * ay - ty * ax;
+    }
+    // referencial no comprimento de arco s (interpolado; fora da curva, a reta da ponta mais perto)
+    function em(sx, out = { p: [0, 0, 0], t: [0, 0, 0], n1: [0, 0, 0], n2: [0, 0, 0] }) {
+      let i; let f; let ext = 0;
+      if (sx <= 0) { i = 0; f = 0; ext = sx; } else if (sx >= L) { i = n - 2; f = 1; ext = sx - L; } else { const u = sx / DS; i = Math.min(n - 2, u | 0); f = u - i; }
+      for (let k = 0; k < 3; k++) {
+        const a = 3 * i + k; const b = a + 3;
+        out.t[k] = T[a] + (T[b] - T[a]) * f;
+        out.n1[k] = N1[a] + (N1[b] - N1[a]) * f;
+        out.n2[k] = N2[a] + (N2[b] - N2[a]) * f;
+        out.p[k] = C[a] + (C[b] - C[a]) * f;
+      }
+      if (ext) for (let k = 0; k < 3; k++) out.p[k] += out.t[k] * ext;
+      return out;
+    }
+    function ponto(sx, x, z, rot = 0) {
+      const cs = Math.cos(rot); const sn = Math.sin(rot);
+      const xr = x * cs + z * sn; const zr = -x * sn + z * cs;
+      const R = em(sx);
+      return [0, 1, 2].map((k) => R.p[k] + xr * R.n1[k] + zr * R.n2[k]);
+    }
+    const sPonta = (profundidade, ct = L, acima = 0) => -acima + clamp(profundidade, 0, 1) * (ct + acima);
+    // P0/N0: posições/normais da peça reta (Float32Array/Float64Array, 3 por vértice); Pd/Nd: saída
+    // (pode ser o próprio atributo da BufferGeometry). N0/Nd podem ser null (só posições).
+    function deformar(P0, N0, Pd, Nd, { sPonta: sTip = 0, rot = 0, y0 = 0 } = {}) {
+      const cs = Math.cos(rot); const sn = Math.sin(rot);
+      const R = { p: [0, 0, 0], t: [0, 0, 0], n1: [0, 0, 0], n2: [0, 0, 0] };
+      const comN = !!(N0 && Nd);
+      for (let v = 0; v < P0.length; v += 3) {
+        const x0 = P0[v]; const z0 = P0[v + 2];
+        const x = x0 * cs + z0 * sn; const z = -x0 * sn + z0 * cs;
+        em(sTip - (P0[v + 1] - y0), R);
+        Pd[v] = R.p[0] + x * R.n1[0] + z * R.n2[0];
+        Pd[v + 1] = R.p[1] + x * R.n1[1] + z * R.n2[1];
+        Pd[v + 2] = R.p[2] + x * R.n1[2] + z * R.n2[2];
+        if (!comN) continue;
+        const nx = N0[v] * cs + N0[v + 2] * sn; const ny = N0[v + 1]; const nz = -N0[v] * sn + N0[v + 2] * cs;
+        Nd[v] = nx * R.n1[0] - ny * R.t[0] + nz * R.n2[0];
+        Nd[v + 1] = nx * R.n1[1] - ny * R.t[1] + nz * R.n2[1];
+        Nd[v + 2] = nx * R.n1[2] - ny * R.t[2] + nz * R.n2[2];
+      }
+      return Pd;
+    }
+    // peça rígida (haste, cabo) acima do começo: referencial do começo, origem C(0) + T·sPonta
+    // (com a ponta em sPonta, o ponto y da peça cai em C(0) + T·(sPonta − y): a mesma reta de em(s < 0))
+    function matrizReta(sTip = 0) {
+      const R = em(0);
+      return [R.n1[0], -R.t[0], R.n2[0], R.p[0] + R.t[0] * sTip,
+        R.n1[1], -R.t[1], R.n2[1], R.p[1] + R.t[1] * sTip,
+        R.n1[2], -R.t[2], R.n2[2], R.p[2] + R.t[2] * sTip,
+        0, 0, 0, 1];
+    }
+    // ponto do trilho (0 ≤ s ≤ comprimento) mais perto de q: amostras + projeção no segmento
+    function maisProximo(q) {
+      let best = Infinity; let ib = 0;
+      for (let i = 0; i < n; i++) { const d = (q[0] - C[3 * i]) ** 2 + (q[1] - C[3 * i + 1]) ** 2 + (q[2] - C[3 * i + 2]) ** 2; if (d < best) { best = d; ib = i; } }
+      let sb = Math.min(L, ib * DS); let pb = [C[3 * ib], C[3 * ib + 1], C[3 * ib + 2]];
+      for (const i of [ib - 1, ib]) {
+        if (i < 0 || i >= n - 1) continue;
+        const a = [C[3 * i], C[3 * i + 1], C[3 * i + 2]]; const v = [C[3 * i + 3] - a[0], C[3 * i + 4] - a[1], C[3 * i + 5] - a[2]];
+        const vv = v[0] * v[0] + v[1] * v[1] + v[2] * v[2]; if (vv < 1e-18) continue;
+        const u = clamp(((q[0] - a[0]) * v[0] + (q[1] - a[1]) * v[1] + (q[2] - a[2]) * v[2]) / vv, 0, 1);
+        const p = [a[0] + v[0] * u, a[1] + v[1] * u, a[2] + v[2] * u];
+        const d = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2;
+        if (d < best) { const s0 = Math.min(L, i * DS); best = d; pb = p; sb = s0 + u * (Math.min(L, (i + 1) * DS) - s0); }
+      }
+      return { s: sb, d: Math.sqrt(best), p: pb };
+    }
+    return {
+      comprimento: L, passo: DS, retoAte: rA, n, C, T, N1, N2,
+      diametros: !Array.isArray(curva) && curva.diametrosMin ? { s: curva.s, d: curva.diametrosMin } : null,
+      em, ponto, sPonta, deformar, matrizReta, maisProximo,
+    };
+  }
+
   // ---------------------------------------------------------------- animação
   const ease = (x) => { x = clamp(x, 0, 1); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
   const easeOut = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
@@ -1086,7 +1255,7 @@ function nucleo(raiz) {
   A.nucleo = {
     sdf: { clamp, mix, smoothstep, smin, smax, perfil, elipse, superelipse3, segmento, polilinha, ruido3 },
     malhar, malharPassos, malharBruto, malharAssincrono, fatiado, dadosCache, cache, hash53,
-    geometria, plano, campoDoCorte, contornos, dividir, ease, easeOut, damp, clamp, mix, smoothstep,
+    geometria, plano, campoDoCorte, contornos, dividir, trilho, ease, easeOut, damp, clamp, mix, smoothstep,
     versao: 2,
   };
 }
