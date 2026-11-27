@@ -174,12 +174,19 @@ for (const reduced of ['no-preference', 'reduce']) {
     index: Slidex.index + 1,
     canvases: document.querySelectorAll('.sx-world canvas, .sx-scene canvas').length,
     scenes: document.querySelectorAll('[data-scene]').length,
+    // o motor marca com data-sx-no-webgl a cena que não conseguiu desenhar (sem WebGL)
+    noWebgl: [...document.querySelectorAll('[data-scene][data-sx-no-webgl]')].map((h) => h.dataset.scene),
     videos: [...document.querySelectorAll('video')].map((v) => v.readyState >= 1),
   }));
   if (reduced === 'no-preference') remote.forEach((effect, name) => console.log(`aviso · ${name} não carrega${args.online ? '' : ' offline'}: ${effect}`));
-  const ok = info.index === total && !errs.length && info.canvases >= info.scenes && info.videos.every(Boolean);
+  if (info.noWebgl.length) {
+    // Falha do navegador do teste, não do deck: diga isso, e não repita os erros do Three.js.
+    for (let i = errs.length - 1; i >= 0; i--) if (/^THREE\.WebGLRenderer: /.test(errs[i])) errs.splice(i, 1);
+    if (reduced === 'no-preference') console.log(`FALHA · sem WebGL neste navegador: a cena 3D ${[...new Set(info.noWebgl)].map((n) => `"${n}"`).join(', ')} não foi desenhada (o motor deixou o lugar vazio e seguiu) — o 3D não foi verificado; rode numa máquina com WebGL`);
+  }
+  const ok = info.index === total && !errs.length && !info.noWebgl.length && info.canvases >= info.scenes && info.videos.every(Boolean);
   if (!ok) fail = true;
-  console.log(`${reduced === 'reduce' ? 'movimento reduzido' : 'normal'}: ${clicks - 1} cliques até o slide ${info.index}/${total} · 3D ${info.canvases}/${info.scenes} · vídeos prontos ${info.videos.filter(Boolean).length}/${info.videos.length} · erros: ${errs.length ? errs.join(' | ') : 'nenhum'}`);
+  console.log(`${reduced === 'reduce' ? 'movimento reduzido' : 'normal'}: ${clicks - 1} cliques até o slide ${info.index}/${total} · 3D ${info.canvases}/${info.scenes}${info.noWebgl.length ? ` (${info.noWebgl.length} sem WebGL)` : ''} · vídeos prontos ${info.videos.filter(Boolean).length}/${info.videos.length} · erros: ${errs.length ? errs.join(' | ') : 'nenhum'}`);
   await page.close();
 }
 await browser.close();

@@ -964,6 +964,7 @@
   const THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
   const sceneDefs = new Map();
   const sceneInstances = [];
+  let noWebglWarned = false;   // one console warning per page, however many scenes fail
   let threeModule = null;
   let threeLoading = null;
   let sceneLoop = 0;
@@ -1012,12 +1013,24 @@
   function initScenes() {
     if (!threeModule) return;
     const THREE = threeModule;
+    const failed = [];
     $$('[data-scene]').forEach((host) => {
-      if (host._sxScene || !sceneDefs.has(host.dataset.scene)) return;
+      if (host._sxScene || 'sxNoWebgl' in host.dataset || !sceneDefs.has(host.dataset.scene)) return;
       const slide = host.closest('.sx-slide');
       const global = !slide;
-      const canvas = host.tagName === 'CANVAS' ? host : host.appendChild(document.createElement('canvas'));
-      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: PRINT });
+      const ownCanvas = host.tagName !== 'CANVAS';
+      const canvas = ownCanvas ? host.appendChild(document.createElement('canvas')) : host;
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: PRINT });
+      } catch (err) {
+        // No WebGL (disabled, blocklisted GPU, no context left): this host stays empty, without a
+        // canvas of ours (the QA counts canvases against [data-scene]), and the deck goes on.
+        if (ownCanvas) host.removeChild(canvas);
+        host.dataset.sxNoWebgl = '';
+        failed.push(host.dataset.scene);
+        return;
+      }
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.1, 200);
@@ -1080,6 +1093,11 @@
       renderScene(inst, performance.now());
       if (PRINT && inst.labels.length) placeLabels(inst, slide);   // the PDF gets placed labels too
     });
+    if (failed.length && !noWebglWarned) {
+      noWebglWarned = true;
+      const names = [...new Set(failed)].map((n) => `"${n}"`).join(', ');
+      console.warn(`[slidex] sem WebGL: a cena 3D ${names} não pode ser desenhada neste navegador (WebGL desligado ou indisponível); o resto da apresentação segue normal.`);
+    }
     if (!sceneLoop && !PRINT) sceneLoop = requestAnimationFrame(sceneTick);
   }
 
