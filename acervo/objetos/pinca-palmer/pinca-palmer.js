@@ -353,7 +353,7 @@
         const vao = f[0].pos.distanceTo(f[1].pos);
         const bHold = betaPara(vao);
         const s = N.ease(clamp(estado.soltar * 1.6, 0, 1));
-        beta = bHold + (0 - bHold) * N.ease(clamp((estado.soltar - 0.35) / 0.65, 0, 1));
+        beta = bHold + (estado.aperto * BETA_MAX - bHold) * N.ease(clamp((estado.soltar - 0.35) / 0.65, 0, 1));
         // referencial do grampo (mundo): x = furo V − furo L, "baixo" = −(média dos eixos dos furos)
         X.subVectors(f[0].pos, f[1].pos).normalize();
         Y.copy(f[0].eixo).add(f[1].eixo).normalize().negate();

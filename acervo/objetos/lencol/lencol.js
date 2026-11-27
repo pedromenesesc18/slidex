@@ -90,6 +90,8 @@
     }
     const dirX = new Float32Array(NP); const dirZ = new Float32Array(NP); const Rb = new Float32Array(NP); const phiJ = new Float32Array(NP);
     borda.forEach(([x, z], j) => { const r = Math.hypot(x, z); dirX[j] = x / r; dirZ[j] = z / r; Rb[j] = r; phiJ[j] = Math.atan2(x, z); });
+    const Rs = new Float32Array(NP);   // distância até a borda, suavizada (a queda não marca vincos nos cantos)
+    for (let j = 0; j < NP; j++) { let a = 0; let w = 0; for (let d = -24; d <= 24; d++) { const ww = Math.exp(-(d * d) / 200); a += Rb[(j + d + NP) % NP] * ww; w += ww; } Rs[j] = a / w; }
     // raios em repouso: exponencial (denso no furo)
     const AEXP = 3.6;
     const rho0 = new Float32Array(NP * NR);
@@ -163,7 +165,7 @@
       const cg = contorno.grampo;
       for (let j = 0; j < NP; j++) {
         const r = raioPoligono(casco, Math.sin(phiJ[j]), Math.cos(phiJ[j]));
-        cg.C[j] = r + 0.35;
+        cg.C[j] = r + 0.45;
         // altura: a das asas/garras mais externas naquela direção (o látex passa logo abaixo da borda)
         let yb = 0; let rb = 0;
         for (const p of amostra) { const rr = Math.hypot(p[0], p[2]); if (rr > r - 2.5) { const dd = Math.abs(Math.atan2(p[0], p[2]) - phiJ[j]); const da = Math.min(dd, 2 * Math.PI - dd); if (da < 0.25 && rr > rb) { rb = rr; yb = p[1]; } } }
@@ -176,9 +178,11 @@
         while (Number.isNaN(cg.Y[b]) && db < NP) { b = (b + 1) % NP; db++; }
         cg.Y[j] = (cg.Y[a] * db + cg.Y[b] * da) / (da + db);
       }
-      // suaviza a altura (a borda do látex não tem degraus)
-      const tmp = Float32Array.from(cg.Y);
-      for (let j = 0; j < NP; j++) { let s = 0; let w = 0; for (let d = -6; d <= 6; d++) { const ww = Math.exp(-(d * d) / 18); s += tmp[(j + d + NP) % NP] * ww; w += ww; } cg.Y[j] = s / w; }
+      // suaviza a altura e o raio (a borda do látex esticado não tem degraus nem quinas vivas)
+      [cg.Y, cg.C].forEach((arr, ia) => {
+        const tmp = Float32Array.from(arr); const L = ia ? 4 : 6;
+        for (let j = 0; j < NP; j++) { let s = 0; let w = 0; for (let d = -2 * L; d <= 2 * L; d++) { const ww = Math.exp(-(d * d) / (2 * L * L)); s += tmp[(j + d + NP) % NP] * ww; w += ww; } arr[j] = ia ? Math.max(s / w, tmp[j]) : s / w; }
+      });
       lastKey = '';
     }
     let quadro = null;   // (xb, zb) → [x, y, z] | null  (borda presa ao arco)
@@ -188,13 +192,13 @@
     // furo 0..1 · estirar 0..1 (repouso → alvo) · alvo 0 = grampo · 1 = dente · arco 0..1 (borda nos
     // pinos) · abrir mm (o furo alargado com os dedos, para passar a coroa) · descida mm (acima) ·
     // invertido 0..1 (a borda dobra para o sulco) · flutuar 0..1 (ondulação de lençol solto)
-    const estado = { furo: 0, estirar: 0, alvo: 1, arco: 0, abrir: 0, descida: 0, invertido: 0, flutuar: 1, queda: 0, giro: 0, velGiro: 0 };
+    const estado = { furo: 0, estirar: 0, alvo: 1, baixar: 0, arco: 0, abrir: 0, descida: 0, invertido: 0, flutuar: 1, queda: 0, giro: 0, velGiro: 0 };
     const POSES = {
       plano: { furo: 0, estirar: 0, arco: 0, abrir: 0, descida: 0, invertido: 0, flutuar: 1, queda: 0 },
       perfurado: { furo: 1, estirar: 0, arco: 0, abrir: 0, descida: 0, invertido: 0, flutuar: 1, queda: 0 },
-      esticado: { furo: 1, estirar: 1, alvo: 1, arco: 0, abrir: 0, descida: 0, invertido: 1, flutuar: 0, queda: 1 },
-      'sobre-grampo': { furo: 1, estirar: 1, alvo: 0, arco: 0, abrir: 0, descida: 0, invertido: 0, flutuar: 0, queda: 1 },
-      'no-arco': { furo: 1, estirar: 1, alvo: 1, arco: 1, abrir: 0, descida: 0, invertido: 1, flutuar: 0, queda: 0 },
+      esticado: { furo: 1, estirar: 1, alvo: 1, baixar: 1, arco: 0, abrir: 0, descida: 0, invertido: 1, flutuar: 0, queda: 1 },
+      'sobre-grampo': { furo: 1, estirar: 1, alvo: 0, baixar: 0, arco: 0, abrir: 0, descida: 0, invertido: 0, flutuar: 0, queda: 1 },
+      'no-arco': { furo: 1, estirar: 1, alvo: 1, baixar: 1, arco: 1, abrir: 0, descida: 0, invertido: 1, flutuar: 0, queda: 0 },
     };
     let tweens = [];
     const tw = (chave, para, atraso, dur) => tweens.push({ chave, de: null, para, t: -atraso, dur });
@@ -214,10 +218,16 @@
         tw('invertido', st.invertido ?? 0, dur * 1.7, dur * 0.5); tw('arco', st.arco ?? 0, dur * 1.2, dur);
         return dur * 2.25;
       }
-      // do grampo para o colo (com o grampo no lugar): a borda escorrega das asas para o colo
-      if (st.alvo !== undefined && Math.abs(st.alvo - estado.alvo) > 0.5 && st.estirar > 0.5) {
-        tw('abrir', 1.2, 0, dur * 0.4); tw('alvo', st.alvo, dur * 0.25, dur); tw('abrir', 0, dur * 1.0, dur * 0.4);
-        Object.keys(st).forEach((k) => { if (!['alvo', 'abrir'].includes(k)) tw(k, st[k], 0, dur); });
+      // das asas do grampo para o colo: a borda desce por fora (abaixo das garras) e então fecha
+      // no colo, passando por baixo das garras
+      if (st.alvo !== undefined && st.alvo > 0.5 && estado.alvo < 0.5 && st.estirar > 0.5) {
+        tw('baixar', 1, 0, dur * 0.6); tw('alvo', 1, dur * 0.55, dur * 0.9);
+        Object.keys(st).forEach((k) => { if (!['alvo', 'baixar'].includes(k)) tw(k, st[k], dur * 0.4, dur); });
+        return dur * 1.45;
+      }
+      if (st.alvo !== undefined && st.alvo < 0.5 && estado.alvo > 0.5 && st.estirar > 0.5) {
+        tw('alvo', 0, 0, dur * 0.9); tw('baixar', st.baixar ?? 0, dur * 0.8, dur * 0.6);
+        Object.keys(st).forEach((k) => { if (!['alvo', 'baixar'].includes(k)) tw(k, st[k], 0, dur); });
         return dur * 1.4;
       }
       Object.keys(st).forEach((k) => tw(k, st[k], 0, dur));
@@ -230,7 +240,7 @@
     const P = pos;
     function deformar() {
       const e = estado;
-      const key = [e.furo, e.estirar, e.alvo, e.arco, e.abrir, e.descida, e.invertido, e.queda, e.flutuar > 0.001 ? tempo.toFixed(2) : 0, e.flutuar.toFixed(3)].map((v) => (typeof v === 'number' ? v.toFixed(4) : v)).join('|');
+      const key = [e.furo, e.estirar, e.alvo, e.baixar, e.arco, e.abrir, e.descida, e.invertido, e.queda, e.flutuar > 0.001 ? tempo.toFixed(2) : 0, e.flutuar.toFixed(3)].map((v) => (typeof v === 'number' ? v.toFixed(4) : v)).join('|');
       if (key === lastKey) return false;
       lastKey = key;
       const st = N.ease(clamp(e.estirar, 0, 1));
@@ -241,10 +251,10 @@
         const dx = dirX[j]; const dz = dirZ[j]; const R = Rb[j];
         // contorno interno (alvo) e altura da borda do furo
         const Cin = mix(cG.C[j], cD.C[j], al) + e.abrir;
-        const Yin = mix(cG.Y[j], cD.Y[j], al) - 0.25 * e.invertido;
+        const Yin = mix(mix(cG.Y[j], cD.Y[j], al), cD.Y[j], clamp(e.baixar, 0, 1)) - 0.25 * e.invertido;
         // borda externa: solta (cai um pouco com a "queda") ou presa no arco
         const bx = dx * R; const bz = dz * R;
-        let Bx = bx; let By = -e.queda * 6 * (0.5 + 0.5 * smoothstep(20, 60, R)); let Bz = bz;
+        let Bx = bx; let By = -e.queda * 6 * (0.5 + 0.5 * smoothstep(20, 60, Rs[j])); let Bz = bz;
         if (quadro && e.arco > 0) {
           const qb = quadro(bx + hx, bz + hz);
           if (qb) { const a = N.ease(e.arco); Bx = mix(Bx, qb[0], a); By = mix(By, qb[1], a); Bz = mix(Bz, qb[2], a); }

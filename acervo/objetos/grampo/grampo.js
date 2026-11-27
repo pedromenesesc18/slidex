@@ -108,6 +108,7 @@
 
   // ---------------------------------------------------------------- objeto
   const QUALIDADES = { ultra: { passo: 0.065 }, padrao: { passo: 0.085 }, rascunho: { passo: 0.14 } };
+  const CACHE = new Map();
 
   function construir(opts = {}) {
     const T = { ...TIPOS[opts.tipo] || TIPOS['molar-asas'], ...(opts.ajuste || {}) };
@@ -312,9 +313,17 @@
     const q = QUALIDADES[opts.qualidade] || QUALIDADES.padrao;
     const passo = opts.passo || q.passo;
     const t0 = performance.now();
-    const G = construir(opts);
-    const res = N.malhar(G.campo, 1, G.caixa, passo, { campos: [0], projetar: true, margem: 2.0 });
-    const m = res.malhas[0];
+    // mesma forma (tipo, passo, dente) → mesma malha (cada grampo tem o próprio buffer: abre sozinho)
+    const chave = `${opts.tipo || 'molar-asas'}|${passo}|${opts.dente ? 'dente' : 'generico'}|${opts.lado || '36'}|${JSON.stringify(opts.ajuste || {})}`;
+    let cache = CACHE.get(chave);
+    if (!cache) {
+      const G0 = construir(opts);
+      const r0 = N.malhar(G0.campo, 1, G0.caixa, passo, { campos: [0], projetar: true, margem: 2.0 });
+      cache = { G: G0, res: r0 }; CACHE.set(chave, cache);
+    }
+    const G = cache.G; const res = cache.res;
+    const m0 = res.malhas[0];
+    const m = { ...m0, posicoes: m0.posicoes.slice(), normais: m0.normais.slice() };
     const tMalha = performance.now() - t0;
     const Mt = A.materiais;
 
@@ -383,7 +392,8 @@
     // pontas descansarem no dente (contato de verdade com o campo do dente, sem penetrar)
     const assento = [0, 0];
     const conferencia = { real: G.dente.real, lados: [] };
-    if (G.dente.campo) {
+    if (cache.assento) { assento[0] = cache.assento[0]; assento[1] = cache.assento[1]; conferencia.lados = cache.conferencia; }
+    else if (G.dente.campo) {
       const f = G.dente.campo;
       const tmp = [0, 0, 0];
       [0, 1].forEach((k) => {
@@ -407,6 +417,7 @@
         const [mn, im] = minDist(b);
         conferencia.lados.push({ lado: s > 0 ? 'vestibular' : 'lingual', abertura: b, distanciaMinima: mn, verticeMaisProximo: [base[3 * im], base[3 * im + 1], base[3 * im + 2]] });
       });
+      cache.assento = assento.slice(); cache.conferencia = conferencia.lados;
     }
 
     // ------------------------------------------------ âncoras

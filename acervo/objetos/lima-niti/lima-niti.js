@@ -111,7 +111,14 @@
     // ------------------------------------------------ dimensões
     const D0 = P.tamanho / 100;
     const R0 = D0 / 2;
-    const Lt = Math.max(0.12, (R0 / Math.tan(((ISO.angPonta / 2) * Math.PI) / 180)) * 1.2);  // ponta (ogiva ~75°)
+    // ponta inativa: cone de 75° (ISO 3630-1) com nariz esférico (raio 0,3·R0) e concordância suave
+    // com o diâmetro D0 (smooth-min de raio 0,35·R0). Extremo em y = 0; D0 em y = Lt.
+    const BETA = ((ISO.angPonta / 2) * Math.PI) / 180; const TB = Math.tan(BETA);
+    const RN = 0.3 * R0; const KC = 0.35 * R0;
+    const YC = RN / Math.sin(BETA); const APICE = -(YC - RN); const YT = APICE + YC * Math.cos(BETA) ** 2;
+    const sminR = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+    const pontaR = (y) => sminR(y < YT ? Math.sqrt(Math.max(0, RN * RN - (y - APICE - YC) ** 2)) : (y - APICE) * TB, R0, KC);
+    const Lt = APICE + R0 / TB + KC * 0.6;
     const Lc = P.parteAtiva;
     const yD0 = Lt; const yD16 = Lt + Lc;
     const Dmax = P.diametroMax;
@@ -125,7 +132,7 @@
     const CENTRO_Y = (L + HC) / 2;
     // raio do envelope e mistura "seção → círculo" (ponta inativa e saída)
     function raio(y) {
-      if (y <= yD0) { const s = clamp((yD0 - y) / Lt, 0, 1); return R0 * Math.pow(Math.max(0, 1 - Math.pow(s, 1.7)), 1 / 1.7); }
+      if (y <= yD0) return Math.min(pontaR(Math.max(0, y)), R0);
       if (y <= yD16) return Dy(y) / 2;
       const f = smoothstep(yD16, yHaste, y);
       return mix(Dfim / 2, Rh, f);
@@ -522,7 +529,7 @@
     grupo.traverse((o) => { if (o.isMesh && o.geometry.index) { tri += o.geometry.index.count / 3; vtx += o.geometry.attributes.position.count; } });
     const medidas = {
       unidade: 'mm', fonte: ISO.fonte, tamanho: P.tamanho, conicidade: P.conicidade, D0, D16: D0 + P.conicidade * 16, diametroMaxParteAtiva: Dfim,
-      diametroMax: Dmax, parteAtiva: Lc, comprimento: L, ponta: { comprimento: Number(Lt.toFixed(3)), anguloAlvo: ISO.angPonta },
+      diametroMax: Dmax, parteAtiva: Lc, comprimento: L, ponta: { comprimento: Number(Lt.toFixed(3)), anguloAlvo: ISO.angPonta, raioNariz: Number(RN.toFixed(3)), inicioCone: Number(YT.toFixed(3)) },
       secao: P.secao, arestas: SEC.arestas, passo: P.passo, helice: P.helice,
       anguloHelice: { D0: Number(anguloHelice(yD0).toFixed(1)), D16: Number(anguloHelice(yD16).toFixed(1)) },
       haste: 2 * Rh, cabo: P.cabo === 'manual' ? 'manual (plástico, cor ISO)' : 'contra-ângulo (haste de trava Ø 2,35 mm)', corIso,

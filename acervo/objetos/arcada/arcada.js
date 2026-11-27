@@ -683,7 +683,7 @@ function arcadaFabrica(raiz) {
   // é a mesma forma ~1,2 mm para dentro e com a crista ~2 mm abaixo da JAC. Na superior, o palato.
   // Cada dente deixa um alvéolo (só aparece quando o dente sai: pose "destaque").
   // Números desta parte = forma desenhada (ficha.md).
-  const GENGIVA = { margem: 0.8, papilaAnt: 3.6, papilaPost: 2.4, espessura: 1.15, alarga: 0.32, base: 15, crista: -2.0, cristaPapila: 1.2, osso: 1.2, alveolo: 6.0, palato: 13 };
+  const GENGIVA = { margem: 0.8, papilaAnt: 3.0, papilaPost: 2.0, espessura: 0.95, alarga: 0.3, base: 11, crista: -2.0, cristaPapila: 1.2, osso: 1.2, alveolo: 6.0, palato: 13 };
   const ARCOS = {};
   function arco(arc) {
     if (ARCOS[arc]) return ARCOS[arc];
@@ -719,9 +719,7 @@ function arcadaFabrica(raiz) {
       const o = i * g.nz + k;
       S[o] = s; W[o] = w; AL[o] = bi === 0 ? -al : bi === amostras.length - 1 ? al : 0;
     }
-    const sMax = Math.max(...dentes.map((d) => Math.abs(d.s) + d.md / 2));
-    const zFim = Math.min(...dentes.map((d) => d.p.z));
-    const ler = (x, z, out) => {
+    const lerGrade = (x, z, out) => {
       const fi = clamp((x - g.x0) / g.h, 0, g.nx - 1.001); const fk = clamp((z - g.z0) / g.h, 0, g.nz - 1.001);
       const i = fi | 0; const k = fk | 0; const u = fi - i; const v = fk - k;
       const o = i * g.nz + k;
@@ -731,9 +729,23 @@ function arcadaFabrica(raiz) {
       }
       return out;
     };
+    const ler = lerGrade;
+    // centro do colo de cada dente em relação à curva (os incisivos inclinados têm o colo para dentro)
+    { const tmp = new Float64Array(3); dentes.forEach((d) => { const c = aplicar(d.p.matriz, [0, 0, 0]); lerGrade(c[0], c[2], tmp); d.wn = tmp[1]; d.sn = tmp[0]; }); }
+    // versões suaves (média gaussiana ao longo de s) do centro e da largura: embaixo, longe da
+    // margem, a crista não acompanha cada dente (sem "listras" na base)
+    const suave = { s0: -L - 2, h: 0.5, wn: [], hw: [] };
+    for (let sx = suave.s0; sx <= L + 2; sx += suave.h) {
+      let a = 0; let bwn = 0; let bhw = 0;
+      dentes.forEach((d) => { const wgt = Math.exp(-((sx - d.s) ** 2) / (2 * 5 * 5)); a += wgt; bwn += wgt * d.wn; bhw += wgt * d.hw; });
+      suave.wn.push(bwn / a); suave.hw.push(bhw / a);
+    }
+    const lerSuave = (sx, k) => { const f = clamp((sx - suave.s0) / suave.h, 0, suave[k].length - 1.001); const i = f | 0; return mix(suave[k][i], suave[k][i + 1], f - i); };
+    const sMax = Math.max(...dentes.map((d) => Math.abs(d.s) + d.md / 2));
+    const zFim = Math.min(...dentes.map((d) => d.p.z));
     // dente que ocupa s (o de centro mais perto, em larguras)
     const denteEm = (s) => { let b = dentes[0]; let bd = Infinity; for (const d of dentes) { const q = Math.abs(s - d.s) / (d.md / 2); if (q < bd) { bd = q; b = d; } } return b; };
-    ARCOS[arc] = { arc, sinal, dentes, ler, denteEm, sMax, zFim, L };
+    ARCOS[arc] = { arc, sinal, dentes, ler, denteEm, sMax, zFim, L, lerSuave };
     return ARCOS[arc];
   }
   // osso: tipo 'osso'; gengiva: 'gengiva'
@@ -756,22 +768,24 @@ function arcadaFabrica(raiz) {
       const papC = viz ? 0.5 * (papDe(d.n) + papDe(viz.n)) : 0.4 * papDe(d.n);   // na papila (contato) as duas faces concordam
       const pap = papC * Math.pow(smoothstep(0.3, 1.0, Math.abs(u)), 1.4);
       const topo = osso ? vCej + G.crista + G.cristaPapila * pap / G.papilaAnt : vCej + G.margem + pap;
-      const hw = mix(d.hw, viz ? viz.hw : d.hw, 0.5 * smoothstep(0.15, 1.0, Math.abs(u)));
+      const hw = mix(mix(d.hw, viz ? viz.hw : d.hw, 0.5 * smoothstep(0.15, 1.0, Math.abs(u))), AR_.lerSuave(s, 'hw'), fundo);
+      const wn = mix(mix(d.wn, viz ? viz.wn : d.wn, 0.5 * smoothstep(0.15, 1.0, Math.abs(u))), AR_.lerSuave(s, 'wn'), fundo);   // centro da crista = colos
       const prof = Math.max(0, topo - v);
+      const fundo = smoothstep(1.5, 7, prof);   // 0 na margem · 1 embaixo
       const larg = hw + (osso ? G.espessura - G.osso : G.espessura) + G.alarga * Math.min(prof, 9) * (osso ? 0.9 : 1);
-      // lingual um pouco mais fina na inferior (sem palato)
-      const lado = w >= 0 ? larg : larg * (arc === 'inf' ? 0.95 : 1);
-      let dd = smax(Math.abs(w) - lado, v - topo, 1.7);
+      const wr = w - wn;
+      const lado2 = wr >= 0 ? larg : larg * (arc === 'inf' ? 0.95 : 1);
+      let dd = smax(Math.abs(wr) - lado2, v - topo, 1.7);
       // palato (superior): sobe de dentro da crista lingual até a abóbada
       if (arc === 'sup') {
-        const di = -w - larg;
+        const di = -wr - larg;
         if (di > -2) {
           // longe dos dentes o palato segue uma altura de referência (sem degraus das papilas)
           const ref = mix(topo, vRefPal, smoothstep(0, 7, di));
           const vPal = ref - 1.5 - G.palato * (1 - Math.exp(-(Math.max(0, di) ** 2) / 70)) - (osso ? G.osso : 0);
           const atras = (AR_.zFim + 1.5) - z;     // o palato duro termina na altura dos últimos molares
           const pal = smax(v - vPal, atras, 1.5);
-          dd = smin(dd, Math.max(pal, w - 0.5), 1.6);
+          dd = smin(dd, Math.max(pal, wr - 0.5), 1.6);
         }
       }
       // base plana do manequim e as pontas (atrás dos últimos molares)
@@ -792,8 +806,8 @@ function arcadaFabrica(raiz) {
   // ---------------------------------------------------------------- tarefas (worker) e cache
   // =====================================================================================
   const QUALIDADES = {
-    ultra: { dente: 0.11, gengiva: 0.26 },
-    padrao: { dente: 0.17, gengiva: 0.34 },
+    ultra: { dente: 0.13, gengiva: 0.28 },
+    padrao: { dente: 0.2, gengiva: 0.36 },
     rascunho: { dente: 0.26, gengiva: 0.5 },
   };
   const tarefas = {
@@ -807,3 +821,290 @@ function arcadaFabrica(raiz) {
         opcoes: { campos: [0], projetar: true, bloco: 4, espessura: tipo === 'gengiva' ? { campo: 0, prof: 1.2, campos: [0] } : undefined, cavidade: { campo: 0, campos: [0], raios: [0.4, 1.2] } } };
     },
   };
+
+  // =====================================================================================
+  // ---------------------------------------------------------------- objeto 3D (THREE)
+  // =====================================================================================
+  const POSES = {
+    frontal: { sup: 1, inf: 1, gengiva: 1, osso: 0, abertura: 0, separar: 0, destaque: 0, virar: 0, aceso: [] },
+    'oclusal-inferior': { sup: 0, inf: 1, gengiva: 1, osso: 0, abertura: 0, separar: 0, destaque: 0, virar: 0, aceso: [] },
+    'oclusal-superior': { sup: 1, inf: 0, gengiva: 1, osso: 0, abertura: 0, separar: 0, destaque: 0, virar: 1, aceso: [] },
+    abertura: { sup: 1, inf: 1, gengiva: 1, osso: 0, abertura: 1, separar: 0, destaque: 0, virar: 0, aceso: [] },
+    destaque: { sup: 1, inf: 1, gengiva: 1, osso: 0, abertura: 0.55, separar: 0, destaque: 1, virar: 0, aceso: null },
+    quadrantes: { sup: 1, inf: 1, gengiva: 1, osso: 0, abertura: 0.45, separar: 1, destaque: 0, virar: 0, aceso: ['16', '26', '36', '46'] },
+    raizes: { sup: 1, inf: 1, gengiva: 0, osso: 0, abertura: 0.35, separar: 0, destaque: 0, virar: 0, aceso: [] },
+    osso: { sup: 1, inf: 1, gengiva: 0, osso: 1, abertura: 0.35, separar: 0, destaque: 0, virar: 0, aceso: [] },
+  };
+  // Câmera sugerida por pose (mm; a cena decide): posição, alvo, "cima" da tela.
+  // (coordenadas do grupo: o centro da arcada fica na origem — modelo deslocado 24 mm para a frente)
+  const VISTAS = {
+    frontal: { pos: [0, 8, 200], alvo: [0, 0, 6], cima: [0, 1, 0] },
+    'oclusal-inferior': { pos: [0, 215, 22], alvo: [0, 0, 1], cima: [0, 0, -1] },
+    'oclusal-superior': { pos: [0, 215, 22], alvo: [0, 0, 1], cima: [0, 0, -1] },
+    abertura: { pos: [150, 40, 140], alvo: [0, -8, 0], cima: [0, 1, 0] },
+    destaque: { pos: [80, 50, 190], alvo: [8, 2, 8], cima: [0, 1, 0] },
+    quadrantes: { pos: [0, 175, 150], alvo: [0, -4, 2], cima: [0, 1, 0] },
+    raizes: { pos: [170, 25, 120], alvo: [0, -2, 0], cima: [0, 1, 0] },
+    osso: { pos: [170, 25, 120], alvo: [0, -2, 0], cima: [0, 1, 0] },
+  };
+  const DOBRADICA = { y: 32, z: -88, angulo: 0.4 };   // abertura: a mandíbula gira em torno do eixo dos côndilos (forma desenhada)
+
+  function criar(THREE, opts = {}) {
+    const t0 = (typeof performance !== 'undefined' ? performance : Date).now();
+    const q = QUALIDADES[opts.qualidade] || QUALIDADES.padrao;
+    const passoD = opts.passo || q.dente; const passoG = opts.passoGengiva || q.gengiva;
+    const terceiros = opts.terceirosMolares !== false;
+    const comGengiva = opts.gengiva !== false; const comOsso = opts.osso !== false;
+    const sincrono = Boolean(opts.sincrono);
+    const M = A.materiais;
+    const fazer = (nome, extra) => (M && M[nome] ? M[nome](THREE, extra) : new THREE.MeshStandardMaterial({ color: { esmalte: '#f1efe8', dentina: '#e7d3a6', gengiva: '#d9787c', ossoCortical: '#e8dfca' }[nome] || '#ccc', roughness: 0.45 }));
+    const clonar = (base) => { const m = base.clone(); m.onBeforeCompile = base.onBeforeCompile; m.customProgramCacheKey = base.customProgramCacheKey; m.userData = { ...base.userData }; return m; };
+    const base = { esmalte: fazer('esmalte'), raiz: fazer('dentina'), gengiva: fazer('gengiva'), osso: fazer('ossoCortical') };
+    base.raiz.userData.cemento = true;
+
+    // ------------------------------------------------ hierarquia
+    const grupo = new THREE.Group(); grupo.name = 'arcada';
+    const pivo = new THREE.Group(); grupo.add(pivo);                 // giro (turntable)
+    const modelo = new THREE.Group(); modelo.position.set(0, 0, 24); pivo.add(modelo);   // centro da arcada na origem
+    const arcSup = new THREE.Group(); arcSup.name = 'arcada-superior'; modelo.add(arcSup);
+    const virador = new THREE.Group(); arcSup.add(virador);          // vira a superior de face para cima
+    const dobradica = new THREE.Group(); dobradica.position.set(0, DOBRADICA.y, DOBRADICA.z); modelo.add(dobradica);
+    const arcInf = new THREE.Group(); arcInf.name = 'arcada-inferior'; arcInf.position.set(0, -DOBRADICA.y, -DOBRADICA.z); dobradica.add(arcInf);
+    const quad = {};
+    [1, 2, 3, 4].forEach((qd) => { const g = new THREE.Group(); g.name = `quadrante-${qd}`; (qd <= 2 ? virador : arcInf).add(g); quad[qd] = g; });
+
+    // ------------------------------------------------ dentes (lugar e âncoras já; malhas quando ficarem prontas)
+    const dentes = {}; const ancoras = {};
+    const lista = FDI.filter((f) => terceiros || f[1] !== '8');
+    const v3 = (a) => new THREE.Vector3(...a);
+    lista.forEach((fdi) => {
+      const info = infoFDI(fdi); const P = posicao(fdi); const D = denteTipo(info.arc, info.tipo); const t = TABELA[info.arc][info.tipo];
+      const mtx = new THREE.Matrix4().fromArray(P.matriz);
+      const centroLocal = [0, t.coroa * 0.3, 0];
+      const centro = v3(aplicar(P.matriz, centroLocal));
+      const eixo = v3(aplicar(P.matriz, [0, 1, 0])).sub(v3(aplicar(P.matriz, [0, 0, 0]))).normalize();   // para a ponta da coroa
+      const fora = v3(aplicar(P.matriz, [0, 0, 1])).sub(v3(aplicar(P.matriz, [0, 0, 0]))).normalize();   // vestibular
+      const suporte = new THREE.Group(); suporte.name = `dente-${fdi}`; suporte.position.copy(centro);
+      const giro = new THREE.Group(); suporte.add(giro);
+      const desloca = new THREE.Group(); desloca.position.copy(centro).negate(); giro.add(desloca);
+      const lugar = new THREE.Group(); lugar.matrixAutoUpdate = false; lugar.matrix.copy(mtx); desloca.add(lugar);
+      quad[info.q].add(suporte);
+      const mats = { esmalte: clonar(base.esmalte), raiz: clonar(base.raiz) };
+      const a1 = new THREE.Object3D(); a1.name = `ancora-${fdi}`; a1.position.set(0, P.ponta + 0.9, 0); lugar.add(a1);
+      const bvx = D.bv((t.coroa * 0.55)); const a2 = new THREE.Object3D(); a2.name = `ancora-${fdi}v`; a2.position.set(0, t.coroa * 0.55, bvx + 0.3); lugar.add(a2);
+      const a3 = new THREE.Object3D(); a3.name = `ancora-${fdi}apice`; a3.position.set(0, -t.raiz, 0); lugar.add(a3);
+      ancoras[fdi] = a1; ancoras[`${fdi}v`] = a2; ancoras[`${fdi}apice`] = a3;
+      dentes[fdi] = { fdi, ...info, D, t, P, suporte, giro, lugar, centro, eixo, fora, mats, esmalte: null, raiz: null, aceso: 0, pronto: false };
+    });
+    // âncoras dos quadrantes (fora da arcada, na altura dos primeiros molares)
+    [1, 2, 3, 4].forEach((qd) => {
+      const d = dentes[`${qd}6`]; const o = new THREE.Object3D(); o.name = `ancora-q${qd}`;
+      o.position.copy(d.centro).addScaledVector(d.fora, 9); quad[qd].add(o); ancoras[`q${qd}`] = o;
+    });
+
+    // ------------------------------------------------ malhas (em segundo plano ou na hora)
+    const geoCache = {};
+    const infoMalhas = { dentes: {}, gengiva: {} };
+    let triangulos = 0;
+    function montarTipo(arc, tipo, res) {
+      const D = denteTipo(arc, tipo);
+      const m = res.malhas[0];
+      const nv = m.posicoes.length / 3; const e = new Float32Array(nv);
+      for (let i = 0; i < nv; i++) e[i] = m.posicoes[3 * i + 1] - D.jac(m.posicoes[3 * i], m.posicoes[3 * i + 2]);
+      const div = N.dividir(m, { valores: e });
+      const gC = N.geometria(THREE, div.pos);
+      const gR = N.geometria(THREE, div.neg);
+      const eR = new Float32Array(div.neg.posicoes.length / 3);
+      for (let i = 0; i < eR.length; i++) eR[i] = div.neg.posicoes[3 * i + 1] - D.jac(div.neg.posicoes[3 * i], div.neg.posicoes[3 * i + 2]);
+      gR.setAttribute('jac', new THREE.BufferAttribute(eR, 1));
+      geoCache[`${arc}-${tipo}`] = [gC, gR];
+      infoMalhas.dentes[`${arc}-${tipo}`] = { triangulos: m.indices.length / 3, ms: Math.round(res.ms || 0), cache: res.cache || 'gerada', via: res.via || 'página' };
+      Object.values(dentes).filter((d) => d.arc === arc && d.tipo === tipo).forEach((d) => {
+        const mk = (g, mat, nome) => { const o = new THREE.Mesh(g, mat); o.name = `${nome}-${d.fdi}`; o.castShadow = true; o.receiveShadow = true; d.lugar.add(o); return o; };
+        d.esmalte = mk(gC, d.mats.esmalte, 'esmalte'); d.raiz = mk(gR, d.mats.raiz, 'raiz');
+        d.pronto = true; triangulos += m.indices.length / 3;
+      });
+      aplicarEstado();
+    }
+    const gengivas = { sup: [], inf: [] }; const ossos = { sup: [], inf: [] };
+    const matsGengiva = { sup: clonar(base.gengiva), inf: clonar(base.gengiva) };
+    const matsOsso = { sup: clonar(base.osso), inf: clonar(base.osso) };
+    function montarGengiva(arc, tipo, res) {
+      const m = res.malhas[0];
+      // metade direita e esquerda (os quadrantes se afastam na pose "quadrantes")
+      const div = N.dividir(m, N.plano([0, 0, 0], [1, 0, 0]));
+      [[div.neg, arc === 'sup' ? 1 : 4], [div.pos, arc === 'sup' ? 2 : 3]].forEach(([parte, qd]) => {
+        if (!parte.indices.length) return;
+        const o = new THREE.Mesh(N.geometria(THREE, parte), tipo === 'osso' ? matsOsso[arc] : matsGengiva[arc]);
+        o.name = `${tipo}-${qd}`; o.receiveShadow = true; o.castShadow = true;
+        quad[qd].add(o); (tipo === 'osso' ? ossos : gengivas)[arc].push(o);
+      });
+      triangulos += m.indices.length / 3;
+      infoMalhas.gengiva[`${arc}-${tipo}`] = { triangulos: m.indices.length / 3, ms: Math.round(res.ms || 0), cache: res.cache || 'gerada', via: res.via || 'página' };
+      aplicarEstado();
+    }
+    const trabalhos = [];
+    const tiposUsados = [];
+    ['inf', 'sup'].forEach((arc) => TIPOS.forEach((tipo) => { if (terceiros || tipo !== 'M3') tiposUsados.push([arc, tipo]); }));
+    // ordem: primeiros molares e incisivos primeiro (aparecem antes), gengiva por último
+    const prio = { M1: 0, I1: 1, C: 2, PM1: 3, I2: 4, PM2: 5, M2: 6, M3: 7 };
+    tiposUsados.sort((a, b) => prio[a[1]] - prio[b[1]]);
+    const gerar = (tarefa, params) => {
+      if (sincrono) { const d = tarefas[tarefa](params); return Promise.resolve(N.malhar(d.avaliar, d.nCampos, d.caixa, d.h, d.opcoes)); }
+      return N.malharAssincrono({ objeto: 'arcada', tarefa, params, semWorker: opts.semWorker });
+    };
+    // síncrono: monta já (a Promise resolve na hora, mas o resultado já está aqui)
+    const executar = (tarefa, params, montar) => {
+      if (sincrono) { const d = tarefas[tarefa](params); montar(N.malhar(d.avaliar, d.nCampos, d.caixa, d.h, d.opcoes)); return Promise.resolve(); }
+      return gerar(tarefa, params).then(montar);
+    };
+
+    // ------------------------------------------------ estado, poses e animação
+    const estado = { sup: 1, inf: 1, gengiva: 1, osso: 0, abertura: 0, separar: 0, destaque: 0, virar: 0, giro: 0, velGiro: 0, giroDente: 0 };
+    let alvoDestaque = opts.dente || '36';
+    let acesos = new Set();
+    const alvo = { ...estado };
+    let tweens = [];
+    const tw = (chave, para, atraso, dur) => tweens.push({ chave, de: null, para, t: -atraso, dur });
+    function pose(p, o = {}) {
+      const st = typeof p === 'string' ? POSES[p] : p;
+      if (!st) throw new Error(`[acervo] arcada: pose "${p}" não existe (${Object.keys(POSES).join(', ')})`);
+      const dur = o.duracao || 1.6;
+      if (o.dente) alvoDestaque = String(o.dente);
+      let novos = st.aceso === null ? [alvoDestaque] : st.aceso || [];
+      if (o.aceso) novos = o.aceso;
+      Object.assign(alvo, st);
+      tweens = [];
+      // dentes que apagam e que acendem
+      Object.values(dentes).forEach((d) => { d.alvoAceso = novos.includes(d.fdi) ? 1 : 0; });
+      acesos = new Set(novos);
+      const chaves = ['sup', 'inf', 'gengiva', 'osso', 'abertura', 'separar', 'destaque', 'virar'];
+      if (o.instantaneo) {
+        chaves.forEach((k) => { if (st[k] !== undefined) estado[k] = st[k]; });
+        Object.values(dentes).forEach((d) => { d.aceso = d.alvoAceso; });
+        if (st.velGiro !== undefined) estado.velGiro = st.velGiro;
+        aplicarEstado();
+        return 0;
+      }
+      // o dente destacado volta antes de outro sair; a arcada vira antes de mudar o resto
+      let t = 0;
+      if (estado.destaque > 0.01 && (st.destaque === 0 || o.dente)) { tw('destaque', 0, 0, dur * 0.5); t = dur * 0.45; }
+      chaves.forEach((k) => { if (st[k] !== undefined && k !== 'destaque') tw(k, st[k], k === 'destaque' ? t : 0, dur); });
+      if (st.destaque) tw('destaque', st.destaque, t, dur);
+      Object.values(dentes).forEach((d) => tweens.push({ dente: d, de: null, para: d.alvoAceso, t: 0, dur: dur * 0.7 }));
+      if (st.velGiro !== undefined) estado.velGiro = st.velGiro;
+      return t + dur;
+    }
+    function atualizar(dt) {
+      tweens = tweens.filter((w) => {
+        w.t += dt;
+        if (w.t < 0) return true;
+        const p = w.dur ? Math.min(1, w.t / w.dur) : 1;
+        if (w.dente) { if (w.de === null) w.de = w.dente.aceso; w.dente.aceso = w.de + (w.para - w.de) * N.ease(p); return p < 1; }
+        if (w.de === null) w.de = estado[w.chave];
+        estado[w.chave] = w.de + (w.para - w.de) * N.ease(p);
+        return p < 1;
+      });
+      estado.giro += dt * estado.velGiro;
+      estado.giroDente += dt * 0.5 * estado.destaque;
+      aplicarEstado();
+    }
+    const corAceso = new THREE.Color(opts.corAceso || '#ffb547');
+    const tmpQ = new THREE.Quaternion();
+    function aplicarEstado() {
+      pivo.rotation.y = estado.giro;
+      dobradica.rotation.x = DOBRADICA.angulo * N.ease(estado.abertura);
+      // virar a superior (pose oclusal-superior): gira π em torno de z, no centro da arcada
+      const vz = Math.PI * N.ease(estado.virar);
+      virador.rotation.z = vz; virador.position.set(0, -12 * Math.sin(vz / 2) ** 2, 0);
+      arcSup.visible = estado.sup > 0.01; arcInf.visible = estado.inf > 0.01;
+      arcSup.position.y = (1 - estado.sup) * 40; arcInf.position.y = -DOBRADICA.y - (1 - estado.inf) * 40;
+      // quadrantes se afastam
+      const sep = N.ease(estado.separar);
+      quad[1].position.set(-4 * sep, 5 * sep, 0); quad[2].position.set(4 * sep, 5 * sep, 0);
+      quad[3].position.set(4 * sep, -5 * sep, 0); quad[4].position.set(-4 * sep, -5 * sep, 0);
+      // gengiva e osso: some aos poucos (transparente no meio do caminho)
+      const fade = (lista, mat, v) => {
+        lista.forEach((o) => { o.visible = v > 0.02; });
+        const tr = v < 0.999; if (mat.transparent !== tr) { mat.transparent = tr; mat.needsUpdate = true; }
+        mat.opacity = v; mat.depthWrite = !tr;
+      };
+      const vG = estado.gengiva * (1 - 0.65 * N.ease(estado.destaque));
+      ['sup', 'inf'].forEach((a) => { fade(gengivas[a], matsGengiva[a], vG); fade(ossos[a], matsOsso[a], estado.osso); });
+      // dentes: aceso (emissivo âmbar) e, quando há destaque, os outros esmaecem
+      const de = N.ease(estado.destaque);
+      Object.values(dentes).forEach((d) => {
+        const acc = d.aceso;
+        ['esmalte', 'raiz'].forEach((k) => {
+          const m = d.mats[k];
+          if (m.emissive) m.emissive.copy(corAceso).multiplyScalar(0.42 * acc);
+          const esm = d.fdi === alvoDestaque ? 0 : de;
+          const op = 1 - 0.72 * esm;
+          const tr = op < 0.999; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; }
+          m.opacity = op; m.depthWrite = !tr;
+        });
+        // o dente destacado sai da arcada: sobe no próprio eixo, vem para fora e gira
+        if (d.fdi === alvoDestaque && de > 0.0005) {
+          d.suporte.position.copy(d.centro).addScaledVector(d.eixo, 15 * de).addScaledVector(d.fora, 9 * de);
+          tmpQ.setFromAxisAngle(d.eixo, estado.giroDente);
+          d.giro.quaternion.identity().slerp(tmpQ, Math.min(1, de * 1.5));
+          d.giro.scale.setScalar(1 + 0.35 * de);
+        } else { d.suporte.position.copy(d.centro); d.giro.quaternion.identity(); d.giro.scale.setScalar(1); }
+      });
+    }
+    aplicarEstado();
+    // acende uma lista de dentes (ou nenhum) sem mudar a pose
+    function destacar(listaFdi, o = {}) {
+      const l = (listaFdi || []).map(String);
+      Object.values(dentes).forEach((d) => {
+        d.alvoAceso = l.includes(d.fdi) ? 1 : 0;
+        if (o.instantaneo) d.aceso = d.alvoAceso; else tweens.push({ dente: d, de: null, para: d.alvoAceso, t: 0, dur: o.duracao || 0.8 });
+      });
+      if (o.cor) corAceso.set(o.cor);
+      aplicarEstado();
+    }
+    function dispose() {
+      grupo.traverse((o) => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose()); });
+      Object.values(geoCache).flat().forEach((g) => g.dispose());
+      [...gengivas.sup, ...gengivas.inf, ...ossos.sup, ...ossos.inf].forEach((o) => o.geometry.dispose());
+    }
+    // dimensões medidas na malha (QA): MD e VL da coroa, altura da coroa e da raiz × tabela
+    function conferir() {
+      const out = {};
+      Object.entries(geoCache).forEach(([k, [gC, gR]]) => {
+        const [arc, tipo] = k.split('-'); const t = TABELA[arc][tipo];
+        gC.computeBoundingBox(); gR.computeBoundingBox();
+        const bc = gC.boundingBox; const br = gR.boundingBox;
+        out[k] = { md: +(bc.max.x - bc.min.x).toFixed(2), vl: +(bc.max.z - bc.min.z).toFixed(2), raiz: +(-br.min.y).toFixed(2), tabela: { md: t.md, vl: t.vl, raiz: t.raizP || t.raiz } };
+      });
+      return out;
+    }
+    tiposUsados.forEach(([arc, tipo]) => trabalhos.push(executar('dente', { arc, tipo, passo: passoD }, (r) => montarTipo(arc, tipo, r))));
+    ['inf', 'sup'].forEach((arc) => {
+      if (comGengiva) trabalhos.push(executar('gengiva', { arc, tipo: 'gengiva', passo: passoG }, (r) => montarGengiva(arc, 'gengiva', r)));
+      if (comOsso) trabalhos.push(executar('gengiva', { arc, tipo: 'osso', passo: passoG }, (r) => montarGengiva(arc, 'osso', r)));
+    });
+    const pronto = Promise.all(trabalhos).then(() => { info.ms = Math.round((typeof performance !== 'undefined' ? performance : Date).now() - t0); info.triangulos = triangulos; return api; });
+    const info = { triangulos: 0, ms: null, passo: passoD, passoGengiva: passoG, malhas: infoMalhas, msCriar: Math.round((typeof performance !== 'undefined' ? performance : Date).now() - t0) };
+    const api = {
+      grupo, pivo, modelo, arcadas: { sup: arcSup, inf: arcInf }, quadrantes: quad, dentes, ancoras, poses: POSES, vistas: VISTAS, estado, alvo,
+      partes: { gengiva: gengivas, osso: ossos }, materiais: { base, gengiva: matsGengiva, osso: matsOsso },
+      pose, atualizar, aplicar: aplicarEstado, destacar, dispose, conferir, info, pronto, medidas: TABELA, tabela: TABELA,
+      get destaque() { return alvoDestaque; }, get acesos() { return [...acesos]; },
+      get carregado() { return Object.values(dentes).every((d) => d.pronto); },
+      ocupado: () => Math.max(0, ...tweens.map((w) => w.dur - w.t)),
+    };
+    return api;
+  }
+
+  A.objetos.arcada = {
+    id: 'arcada',
+    nome: 'Arcadas superior e inferior permanentes (FDI 11–48)',
+    medidas: TABELA, TABELA, TIPOS, FDI, POSES, VISTAS,
+    tarefas, criar, denteTipo, posicao, infoFDI, campoGengiva, alturaPonta,
+    internos: { CURVA, CURVAS, INCLINACAO, SPEE, spee, AJUSTE, GENGIVA, DOBRADICA, QUALIDADES, CAIXA_GENGIVA, aplicar, inversa, arco, RECEITAS },
+  };
+}
+arcadaFabrica(typeof window !== 'undefined' ? window : globalThis);
+// o próprio código (Web Workers: as malhas nascem fora da página)
+(typeof window !== 'undefined' ? window : globalThis).SlidexAcervo.objetos.arcada.fonte = `(${arcadaFabrica})`;

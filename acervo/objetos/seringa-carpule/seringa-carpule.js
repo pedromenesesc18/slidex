@@ -390,6 +390,7 @@
         explodida: { alvo: [xg(XC0 + 30), 7, 0], raio: 98 },
         carregando: { alvo: [xg(32), 0, 3], raio: 48 },
         aspirando: { alvo: [xg(XC0 + 46), 0, 0], raio: 24 },
+        tubete: { alvo: [xg(XC0 + 32), 0, 0], raio: 36 },
         agulhas: { alvo: [xg(4 + 9 + COMPRIMENTOS.longa / 2), 0, 0], raio: 28 },
       };
       return E[p] || E.montada;
