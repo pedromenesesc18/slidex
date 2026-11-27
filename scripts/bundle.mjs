@@ -10,7 +10,7 @@
 //   node scripts/bundle.mjs <deck> [--out file.html] [--no-images] [--no-fonts]
 //                                  [--font-subsets latin,latin-ext|all]
 
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { resolveDeck, parseArgs } from './lib.mjs';
@@ -28,16 +28,35 @@ const MIME = {
 const isLocal = (u) => u && !/^(https?:|data:|\/\/|#|mailto:)/i.test(u);
 const dataUri = (abs) => `data:${MIME[path.extname(abs).toLowerCase()] || 'application/octet-stream'};base64,${readFileSync(abs).toString('base64')}`;
 
-function inlineCssUrls(css, cssDir) {
-  return css.replace(/url\((['"]?)([^)'"]+)\1\)/g, (m, q, u) => {
+// Relative url(...) in CSS -> data: URI, resolved from cssDir. Also accepts the quotes HTML
+// attributes encode as entities (style="background: url(&quot;a.jpg&quot;)"). The query/hash
+// is ignored to find the file. `quote` wraps the data: URI (base64 has no quotes): pass the
+// opposite of the attribute's own quote.
+function inlineCssUrls(css, cssDir, count, quote = '"') {
+  return css.replace(/url\(\s*(&quot;|&#39;|&#x27;|['"]?)([^)'"]*?)\1\s*\)/gi, (m, q, u) => {
+    u = u.trim();
     if (!isLocal(u)) return m;
-    const abs = path.resolve(cssDir, u);
-    return existsSync(abs) ? `url("${dataUri(abs)}")` : m;
+    let rel = u.replace(/[?#].*$/, '');
+    try { rel = decodeURI(rel); } catch { /* keep as written */ }
+    const abs = path.resolve(cssDir, rel);
+    if (!existsSync(abs) || !statSync(abs).isFile()) return m;
+    if (count) inlined++;
+    return `url(${quote}${dataUri(abs)}${quote})`;
   });
 }
 
 let html = readFileSync(file, 'utf8');
 let inlined = 0;
+
+// The deck's own CSS (<style> blocks and style="" attributes) points at files relative to the
+// deck folder. Done first, before stylesheets and scripts are inlined, so the CSS that comes
+// from other folders (already resolved from its own folder) and JS code are not touched.
+if (!args['no-images']) {
+  html = html.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (m, open, css, close) => `${open}${inlineCssUrls(css, dir, true)}${close}`);
+  html = html.replace(/\bstyle=(?:"([^"]*)"|'([^']*)')/gi, (m, dq, sq) => (dq !== undefined
+    ? `style="${inlineCssUrls(dq, dir, true, "'")}"`
+    : `style='${inlineCssUrls(sq, dir, true, '"')}'`));
+}
 
 html = html.replace(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi, (tag) => {
   const href = (tag.match(/href=["']([^"']+)["']/i) || [])[1];
@@ -68,7 +87,6 @@ if (!args['no-images']) {
     inlined++;
     return `${attr}=${q}${dataUri(abs)}${q}`;
   }));
-  html = html.replace(/style=(["'])([^"']*url\([^"']*)\1/gi, (m, q, style) => `style=${q}${inlineCssUrls(style, dir)}${q}`);
 }
 
 // 3D scenes: the engine loads Three.js from vendor/three.src.js next to slidex.js, which no
