@@ -14,47 +14,20 @@
 // cabem; e cortes (perpendiculares e longitudinal) com `scripts/geometria.py checar` (o critério
 // do snapshot): secoes/canal-36-<canal>-*.png e secoes/canal-36.json.
 // Saída: relatório no terminal e <saida>/conferencia.md.
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import os from 'node:os';
-import vm from 'node:vm';
-import zlib from 'node:zlib';
+import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { carregarAcervo, relatorio, png, coletarVertices, pontos, conferirEncaixe, corte, caminhoSVG, geometriaChecar, envelopeAoLongo, planoLongitudinal } from '../../ferramentas/encaixe.mjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
-const ACERVO = path.resolve(AQUI, '..', '..');
-const RAIZ = path.resolve(ACERVO, '..');
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const saida = path.resolve(opt('saida', path.join(AQUI, 'secoes')));
-mkdirSync(saida, { recursive: true });
+// três do engine + núcleo + família + limas + o dente-36 (pelo catálogo: arquivo e dependências)
+const { THREE, A } = await carregarAcervo(['materiais/instrumentos.js', 'objetos/lima-niti/lima-niti.js', 'objetos/lima-k/lima-k.js', 'dente-36']);
 
-// three r160 do engine (guardado como texto para abrir por file://) → módulo temporário
-const ctx = { window: {} };
-vm.runInNewContext(readFileSync(path.join(RAIZ, 'engine/vendor/three.src.js'), 'utf8'), ctx);
-const tmp = path.join(os.tmpdir(), `slidex-three-${process.pid}.mjs`);
-writeFileSync(tmp, ctx.window.SLIDEX_THREE_SRC);
-const THREE = await import(tmp);
-globalThis.performance = globalThis.performance || { now: () => Date.now() };
-['nucleo/nucleo.js', 'materiais/instrumentos.js', 'objetos/lima-niti/lima-niti.js', 'objetos/lima-k/lima-k.js', 'objetos/dente-36/dente-36.js'].forEach((f) => vm.runInThisContext(readFileSync(path.join(ACERVO, f), 'utf8')));
-const A = globalThis.SlidexAcervo;
-
-function png(arquivo, w, h, rgb) {
-  const crcT = new Int32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c; });
-  const crc = (buf) => { let c = -1; for (const b of buf) c = crcT[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ -1) >>> 0; };
-  const chunk = (tipo, dados) => { const t = Buffer.from(tipo); const len = Buffer.alloc(4); len.writeUInt32BE(dados.length); const c = Buffer.alloc(4); c.writeUInt32BE(crc(Buffer.concat([t, dados]))); return Buffer.concat([len, t, dados, c]); };
-  const raw = Buffer.alloc((w * 3 + 1) * h);
-  for (let y = 0; y < h; y++) { raw[y * (w * 3 + 1)] = 0; rgb.copy(raw, y * (w * 3 + 1) + 1, y * w * 3, (y + 1) * w * 3); }
-  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
-  writeFileSync(arquivo, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]));
-}
-
-const linhas = [];
-const log = (s = '') => { console.log(s); linhas.push(s); };
-const ok = (c) => (c ? 'OK' : '**FALHA**');
-let falhas = 0;
-const confere = (c) => { if (!c) falhas++; return ok(c); };
+const rel = relatorio(saida);
+const { log, confere } = rel;
 
 function medir(id, opts) {
   const o = A.objetos[id].criar(THREE, { qualidade: 'ultra', ...opts });
