@@ -298,6 +298,7 @@
     const malhas = campos.map((f, n) => {
       const pos = new Float32Array(res[n].pos);
       const nor = new Float32Array(pos.length);
+      const cav = opcoes.cavidade && (!opcoes.cavidade.campos || opcoes.cavidade.campos.includes(f)) ? new Float32Array(pos.length / 3) : null;
       const esp = opcoes.espessura && (!opcoes.espessura.campos || opcoes.espessura.campos.includes(f)) ? new Float32Array(pos.length / 3) : null;
       for (let vi = 0; vi < pos.length; vi += 3) {
         let x = pos[vi]; let y = pos[vi + 1]; let z = pos[vi + 2];
@@ -316,6 +317,18 @@
         }
         pos[vi] = x; pos[vi + 1] = y; pos[vi + 2] = z;
         nor[vi] = gx; nor[vi + 1] = gy; nor[vi + 2] = gz;
+        if (cav) {
+          // cavidade (oclusão ambiente "assada"): quanto do espaço logo fora do vértice já é dente
+          // (sulco, fosseta, furca). 0 aberto · 1 fundo. Vale nas duas qualidades (sem AO de tela).
+          const C = opcoes.cavidade; const cf = C.campo ?? 0;
+          let o = 0; let wsum = 0;
+          (C.raios || [0.25, 0.8]).forEach((r, q) => {
+            const d = av(x + gx * r, y + gy * r, z + gz * r, cf)[cf];
+            const w = 1 / (q + 1);
+            o += w * clamp(1 - d / r, 0, 1); wsum += w;
+          });
+          cav[vi / 3] = o / wsum;
+        }
         if (esp) {
           // espessura local ≈ quanto do campo continua "dentro" a prof mm para dentro (0 fino · 1 grosso)
           const prof = opcoes.espessura.prof || 1.5;
@@ -339,7 +352,7 @@
         if (fx * mx + fy * my + fz * mz < 0) { const s = b; b = c; c = s; }
         idx[t] = a; idx[t + 1] = b; idx[t + 2] = c;
       }
-      return { campo: f, posicoes: pos, normais: nor, indices: idx, espessura: esp };
+      return { campo: f, posicoes: pos, normais: nor, indices: idx, espessura: esp, cavidade: cav };
     });
     const t1 = (typeof performance !== 'undefined' ? performance : Date).now();
     return { malhas, avaliacoes, ms: t1 - t0, grade: [nx, ny, nz], passo: h };
@@ -351,6 +364,7 @@
     g.setAttribute('position', new THREE.BufferAttribute(m.posicoes, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(m.normais, 3));
     if (m.espessura) g.setAttribute('espessura', new THREE.BufferAttribute(m.espessura, 1));
+    if (m.cavidade) g.setAttribute('cavidade', new THREE.BufferAttribute(m.cavidade, 1));
     g.setIndex(new THREE.BufferAttribute(m.indices, 1));
     g.computeBoundingBox();
     g.computeBoundingSphere();
@@ -435,11 +449,11 @@
   // clippingPlanes (que os passes de AO, profundidade e sombra não respeitam). pl = plano(); a
   // distância é (p − o)·n. Vértices novos na aresta cortada interpolam normal e espessura.
   function dividir(m, pl) {
-    const P = m.posicoes; const Nn = m.normais; const E = m.espessura; const I = m.indices;
+    const P = m.posicoes; const Nn = m.normais; const E = m.espessura; const Cv = m.cavidade; const I = m.indices;
     const nv = P.length / 3;
     const s = new Float32Array(nv);
     for (let i = 0; i < nv; i++) s[i] = (P[3 * i] - pl.o[0]) * pl.n[0] + (P[3 * i + 1] - pl.o[1]) * pl.n[1] + (P[3 * i + 2] - pl.o[2]) * pl.n[2];
-    const lados = [{ pos: [], nor: [], esp: [], tri: [], mapa: new Map(), novos: new Map() }, { pos: [], nor: [], esp: [], tri: [], mapa: new Map(), novos: new Map() }];
+    const lados = [0, 1].map(() => ({ pos: [], nor: [], esp: [], cav: [], tri: [], mapa: new Map(), novos: new Map() }));
     const vert = (L, i) => {
       let k = L.mapa.get(i);
       if (k === undefined) {
@@ -447,6 +461,7 @@
         L.pos.push(P[3 * i], P[3 * i + 1], P[3 * i + 2]);
         L.nor.push(Nn[3 * i], Nn[3 * i + 1], Nn[3 * i + 2]);
         if (E) L.esp.push(E[i]);
+        if (Cv) L.cav.push(Cv[i]);
         L.mapa.set(i, k);
       }
       return k;
@@ -462,6 +477,7 @@
         const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
         L.nor.push(nx, ny, nz);
         if (E) L.esp.push(E[a] + (E[b] - E[a]) * t);
+        if (Cv) L.cav.push(Cv[a] + (Cv[b] - Cv[a]) * t);
         L.novos.set(chave, k);
       }
       return k;
@@ -484,7 +500,7 @@
     const fim = (L) => {
       const pos = new Float32Array(L.pos);
       return {
-        campo: m.campo, posicoes: pos, normais: new Float32Array(L.nor), espessura: E ? new Float32Array(L.esp) : null,
+        campo: m.campo, posicoes: pos, normais: new Float32Array(L.nor), espessura: E ? new Float32Array(L.esp) : null, cavidade: Cv ? new Float32Array(L.cav) : null,
         indices: pos.length / 3 > 65535 ? new Uint32Array(L.tri) : new Uint16Array(L.tri),
       };
     };

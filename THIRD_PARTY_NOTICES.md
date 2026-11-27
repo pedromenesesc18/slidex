@@ -39,6 +39,24 @@ O Impeccable, por sua vez, cita conteúdo derivado de [platform-design-skills](h
 - **Modificação:** nenhuma no código; o módulo é guardado como texto numa variável global para poder ser importado de um Blob quando o deck é aberto do disco.
 - **Onde está:** `engine/vendor/three.src.js`.
 
+### Addons do three.js (examples/jsm, r160)
+
+- **Obra original:** `three@0.160.0/examples/jsm` — pós-processamento (`EffectComposer`, `RenderPass`, `ShaderPass`, `MaskPass`, `Pass`, `OutputPass`, `GTAOPass`, `SAOPass`, `BokehPass`, `UnrealBloomPass`, `SMAAPass`, `SSAARenderPass`, `TAARenderPass`), shaders (`CopyShader`, `GTAOShader`, `PoissonDenoiseShader`, `SAOShader`, `DepthLimitedBlurShader`, `BokehShader`, `LuminosityHighPassShader`, `SMAAShader`, `OutputShader`), `math/SimplexNoise`, `loaders/RGBELoader`, `loaders/GLTFLoader`, `utils/BufferGeometryUtils`.
+- **Autores / licença:** Three.js Authors, MIT (o mesmo aviso do `three.src.js`; cada arquivo traz a indicação na primeira linha).
+- **Modificação:** só a embalagem: os `import`/`export` viraram uma fábrica registrada em `window.SLIDEX_ADDONS` que recebe o `THREE` do engine (script clássico, abre do disco e sem rede, sem segunda cópia do Three). Nenhuma mudança no código dos passes. Gerado por `acervo/ferramentas/vendorizar-addons.mjs`.
+- **Onde está:** `engine/vendor/addons/` (+ `registro.js`, do Slidex).
+
+## HDRI de estúdio (Poly Haven)
+
+- **Obras:** "Studio Small 03", de Greg Zaal (https://polyhaven.com/a/studio_small_03, 2k); "Monochrome Studio 02", de Grzegorz Wronkowski (https://polyhaven.com/a/monochrome_studio_02, 1k).
+- **Licença:** CC0 1.0 (domínio público). Crédito dado por cortesia.
+- **Modificação:** nenhuma no arquivo `.hdr`; guardado em base64 num script (`acervo/luz/hdri/<id>.hdr.js`, com tamanho e md5 do original no cabeçalho) para abrir do disco e sem rede. Exposição e giro são aplicados na hora, no navegador.
+- **Onde está:** `acervo/luz/hdri/`.
+
+## Acervo 3D: objetos
+
+- `acervo/objetos/dente-36/`: geometria procedural do Slidex (campo de distância), sem malha de terceiros. Medidas de referência da tabela do primeiro molar inferior em *Wheeler's Dental Anatomy, Physiology and Occlusion* (Nelson & Ash) — números, não texto nem figuras.
+
 ## Imagens de exemplo
 
 - `examples/efeitos/assets/mona-lisa.jpg`: *Mona Lisa*, Leonardo da Vinci, domínio público, via Wikimedia Commons (arquivo “Mona Lisa, by Leonardo da Vinci, from C2RMF retouched.jpg”).

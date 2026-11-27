@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="keynote">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Acervo 3D · visualizador</title>
+  <link rel="stylesheet" href="../engine/slidex.css">
+  <link rel="stylesheet" href="../themes/keynote.css">
+  <style>
+    /* Visualizador do acervo: um "deck" de um slide só, com o mesmo motor e os mesmos módulos que
+       um deck usa. ver.html?obj=dente-36&pose=corte-longitudinal&qualidade=ultra&tema=claro&limpo
+       Teclas 1–5: poses · G: giro · Q: ultra ↔ padrão. ?limpo esconde a barra (prévias). */
+    .sx-slide[data-world] { background: transparent; }
+    .barra { position: absolute; left: 50%; bottom: 56px; transform: translateX(-50%); display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+    .barra button { font: 600 22px/1 var(--sx-font-body); color: #f5f5f7; background: rgba(18,18,22,.82); border: 1px solid rgba(255,255,255,.18);
+      border-radius: 999px; padding: 14px 22px; cursor: pointer; }
+    .barra button[aria-pressed="true"] { background: #f5f5f7; color: #111; }
+    .info { position: absolute; left: 72px; top: 60px; font: 500 22px/1.4 var(--sx-font-body); color: #a1a1a6; max-width: 900px; }
+    .info b { display: block; font: 650 40px/1.1 var(--sx-font-display); color: #f5f5f7; margin-bottom: 8px; }
+    html.limpo .barra, html.limpo .info, html.limpo .sx-counter, html.limpo .sx-progress { display: none; }
+  </style>
+</head>
+<body>
+  <main class="sx-deck" data-quality="ultra">
+    <div class="sx-world" data-scene="ver" data-loop="giro do objeto (turntable)"></div>
+    <section class="sx-slide" data-world data-shot="ver">
+      <p class="info"><b id="nome">Acervo 3D</b><span id="detalhe"></span></p>
+      <div class="barra" id="barra"></div>
+    </section>
+  </main>
+  <script src="../engine/slidex.js"></script>
+  <script src="../engine/vendor/addons/registro.js"></script>
+  <script src="../engine/vendor/addons/shaders/CopyShader.js"></script>
+  <script src="../engine/vendor/addons/postprocessing/Pass.js"></script>
+  <script src="../engine/vendor/addons/postprocessing/ShaderPass.js"></script>
+  <script src="../engine/vendor/addons/postprocessing/MaskPass.js"></script>
+  <script src="../engine/vendor/addons/postprocessing/EffectComposer.js"></script>
+  <script src="../engine/vendor/addons/postprocessing/RenderPass.js"></script>
+  <script src="../engine/vendor/addons/shaders/OutputShader.js"></script>
+  <script src="../engine/vendor/addons/postprocessing/OutputPass.js"></script>
+  <script src="../engine/vendor/addons/shaders/GTAOShader.js"></script>
+  <script src="../engine/vendor/addons/shaders/PoissonDenoiseShader.js"></script>
+  <script src="../engine/vendor/addons/math/SimplexNoise.js"></script>
+  <script src="../engine/vendor/addons/postprocessing/GTAOPass.js"></script>
+  <script src="../engine/vendor/addons/shaders/BokehShader.js"></script>
+  <script src="../engine/vendor/addons/postprocessing/BokehPass.js"></script>
+  <script src="../engine/vendor/addons/shaders/LuminosityHighPassShader.js"></script>
+  <script src="../engine/vendor/addons/postprocessing/UnrealBloomPass.js"></script>
+  <script src="../engine/vendor/addons/shaders/SMAAShader.js"></script>
+  <script src="../engine/vendor/addons/postprocessing/SMAAPass.js"></script>
+  <script src="../engine/vendor/addons/loaders/RGBELoader.js"></script>
+  <script src="nucleo/nucleo.js"></script>
+  <script src="materiais/materiais.js"></script>
+  <script src="luz/estudio.js"></script>
+  <script src="render/render.js"></script>
+  <script src="luz/hdri/studio_small_03.hdr.js"></script>
+  <script src="luz/hdri/monochrome_studio_02.hdr.js"></script>
+  <script src="objetos/dente-36/dente-36.js"></script>
+  <script>
+  (() => {
+    const q = new URLSearchParams(location.search);
+    if (q.has('limpo')) document.documentElement.classList.add('limpo');
+    const id = q.get('obj') || 'dente-36';
+    const tema = q.get('tema') === 'claro' ? 'claro' : 'escuro';
+    // Câmera por pose (azimute°, elevação°, distância mm, alvo y, shift)
+    const CAM = {
+      inteiro: [24, 8, 78, 0, 0], 'corte-longitudinal': [null, 3, 70, -0.3, 0], 'corte-transversal': [14, 64, 50, -4.5, 0],
+      explodido: [14, 10, 118, 3, 0], raiox: [22, 8, 78, 0, 0],
+    };
+    Slidex.scene('ver', (api) => {
+      const { THREE, camera } = api;
+      const AC = window.SlidexAcervo;
+      camera.fov = 22; camera.near = 5; camera.far = 2000; camera.updateProjectionMatrix();
+      const render = AC.render.instalar(api, { dof: { foco: 78, abertura: 0.00009, maxblur: 0.005 } });
+      const luz = AC.luz.estudio(api, { tema, sombras: render.preset.sombras, raio: 16 });
+      const obj = AC.objetos[id].criar(THREE, { qualidade: render.preset.malha });
+      api.scene.add(obj.grupo);
+      luz.focar(obj.grupo, new THREE.Vector3());
+      window.acervoVer = { api, obj, luz, render };
+      document.getElementById('nome').textContent = AC.objetos[id].nome;
+      document.getElementById('detalhe').textContent = `${render.qualidade === 'ultra' ? 'ultra' : 'padrão'} · ${obj.info.triangulos.toLocaleString('pt-BR')} triângulos · malha em ${obj.info.msMalha} ms`;
+      const nL = obj.cortes.longitudinal ? obj.cortes.longitudinal.plano.n : [0, 0, 1];
+      CAM['corte-longitudinal'][0] = (Math.atan2(nL[0], nL[2]) * 180) / Math.PI;
+      let pose = q.get('pose') || 'inteiro';
+      let giro = q.has('parado') ? 0 : 0.3;
+      const cam = { pos: new THREE.Vector3(), at: new THREE.Vector3() };
+      const alvo = () => {
+        const [az, el, d, y] = CAM[pose] || CAM.inteiro;
+        const a = (az * Math.PI) / 180; const e = (el * Math.PI) / 180;
+        return { pos: new THREE.Vector3(d * Math.cos(e) * Math.sin(a), y + d * Math.sin(e), d * Math.cos(e) * Math.cos(a)), at: new THREE.Vector3(0, y, 0) };
+      };
+      const ir = (p, instantaneo) => {
+        pose = p;
+        obj.pose(p, { instantaneo });
+        obj.estado.velGiro = /corte/.test(p) ? 0 : giro;
+        if (/corte/.test(p)) obj.estado.giro = 0;
+        if (instantaneo) { const t = alvo(); cam.pos.copy(t.pos); cam.at.copy(t.at); }
+        document.querySelectorAll('#barra button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pose === p)));
+      };
+      const barra = document.getElementById('barra');
+      Object.keys(obj.poses).forEach((p, i) => {
+        const b = document.createElement('button');
+        b.dataset.pose = p; b.textContent = `${i + 1} · ${p.replace('-', ' ')}`;
+        b.addEventListener('click', (e) => { e.stopPropagation(); ir(p); });
+        barra.appendChild(b);
+      });
+      window.addEventListener('keydown', (e) => {
+        const n = Number(e.key);
+        if (n >= 1 && n <= Object.keys(obj.poses).length) ir(Object.keys(obj.poses)[n - 1]);
+        if (e.key === 'g' || e.key === 'G') { giro = giro ? 0 : 0.3; obj.estado.velGiro = giro; }
+        if (e.key === 'q' || e.key === 'Q') { const u = new URL(location.href); u.searchParams.set('qualidade', render.qualidade === 'ultra' ? 'padrao' : 'ultra'); location.href = u.toString(); }
+      });
+      ir(pose, true);
+      if (q.has('giro')) obj.estado.giro = Number(q.get('giro'));
+      api.onFrame((t, now, dt) => {
+        obj.atualizar(api.print ? 0 : dt);
+        const t2 = alvo();
+        cam.pos.lerp(t2.pos, 1 - Math.exp(-dt / 0.5)); cam.at.lerp(t2.at, 1 - Math.exp(-dt / 0.5));
+        camera.position.copy(cam.pos); camera.lookAt(cam.at);
+        luz.atualizar(cam.at);
+        render.foco(cam.pos.distanceTo(cam.at));
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

@@ -17,7 +17,7 @@
 
   const TEMAS = {
     // fundo escuro de keynote: preto quente no centro, quase preto nas bordas; recorte frio
-    escuro: { hdri: 'studio_small_03', fundoCentro: '#25262b', fundoBorda: '#020203', fundoChao: '#0c0c0e', exposicaoHdri: 0.55, chave: 2.4, recorte: 5.5, recorte2: 3.2, preenchimento: 0.16, corRecorte: '#dfe9ff', corRecorte2: '#ffe6cc', corChave: '#fff6ec' },
+    escuro: { hdri: 'studio_small_03', fundoCentro: '#25262b', fundoBorda: '#020203', fundoChao: '#0c0c0e', exposicaoHdri: 0.55, chave: 1.9, recorte: 5.5, recorte2: 3.2, preenchimento: 0.16, corRecorte: '#dfe9ff', corRecorte2: '#ffe6cc', corChave: '#fff6ec' },
     // fundo claro (estúdio branco): sombra suave, reflexos das janelas de luz
     claro: { hdri: 'monochrome_studio_02', fundoCentro: '#fbfbfd', fundoBorda: '#d9dbe0', fundoChao: '#ececf0', exposicaoHdri: 0.9, chave: 2.0, recorte: 2.2, recorte2: 1.4, preenchimento: 0.35, corRecorte: '#ffffff', corRecorte2: '#fff3e6', corChave: '#ffffff' },
   };
@@ -159,12 +159,19 @@
       bg.position.copy(camera.position);
       bg.material.uniforms.foco.value.copy(at).sub(camera.position).normalize();
     }
+    // direção da luz principal (vetor do alvo para a luz, normalizado × raio): luz rasante
+    // revela relevo (sulcos, cúspides); a do topo ilumina por igual.
+    const dirBase = chave.position.clone().normalize();
+    function direcaoChave(d) {
+      const v = d ? new THREE.Vector3(...d).normalize() : dirBase;
+      chave.position.copy(alvo.position).addScaledVector(v, 2 * raio);
+    }
     function dispose() {
       [chave, recorte, recorte2, preenchimento, alvo].forEach((l) => scene.remove(l));
       if (bg) { scene.remove(bg); bg.geometry.dispose(); bg.material.dispose(); }
       if (ambiente) ambiente.dispose();
     }
-    return { luzes: { chave, recorte, recorte2, preenchimento }, fundo: bg, ambiente, niveis, nivel, focar, atualizar, dispose, tema: t };
+    return { luzes: { chave, recorte, recorte2, preenchimento }, fundo: bg, ambiente, niveis, nivel, focar, atualizar, direcaoChave, dirBase, dispose, tema: t };
   }
 
   A.luz = { estudio, temas: TEMAS, texturaHdri };

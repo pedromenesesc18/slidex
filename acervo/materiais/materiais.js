@@ -80,6 +80,20 @@
     return mat;
   }
 
+  // Cavidade "assada" na malha (atributo `cavidade`, 0 aberto · 1 fundo do sulco): escurece difuso
+  // e reflexo nos sulcos, fossetas e furca. Sem o atributo, o valor é 0 e nada muda.
+  function comCavidade(THREE, mat, forca = 0.75) {
+    return encadear(mat, (shader) => {
+      shader.uniforms.uCavForca = { value: forca };
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float cavidade;\nvarying float vCav;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCav = cavidade;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uCavForca; varying float vCav;')
+        .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n{ float oc = 1.0 - uCavForca * smoothstep(0.08, 0.75, vCav);\n  reflectedLight.indirectDiffuse *= oc; reflectedLight.indirectSpecular *= mix(1.0, oc, 0.8);\n  reflectedLight.directDiffuse *= mix(1.0, oc, 0.7); reflectedLight.directSpecular *= mix(1.0, oc, 0.6); }');
+    }, 'cavidade');
+  }
+
   const fis = (THREE, base, o = {}) => new THREE.MeshPhysicalMaterial({ ...base, ...o });
 
   // ------------------------------------------------------------ biblioteca
@@ -104,17 +118,17 @@
 
   const M = {
     catalogo,
-    translucidez, comCemento, encadear,
-    esmalte: (THREE, o = {}) => translucidez(THREE, fis(THREE, {
-      color: '#f3f2ec', roughness: 0.16, metalness: 0, ior: 1.62, specularIntensity: 1,
-      transmission: 0.55, thickness: 1.4, attenuationColor: new THREE.Color('#efdcb9'), attenuationDistance: 3.2,
+    translucidez, comCemento, comCavidade, encadear,
+    esmalte: (THREE, o = {}) => comCavidade(THREE, translucidez(THREE, fis(THREE, {
+      color: '#ebe8df', roughness: 0.2, metalness: 0, ior: 1.62, specularIntensity: 1,
+      transmission: 0.5, thickness: 1.4, attenuationColor: new THREE.Color('#e6cfa4'), attenuationDistance: 2.6,
       clearcoat: 0.3, clearcoatRoughness: 0.1, envMapIntensity: 1.0,
       polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
-    }, o), { cor: '#ffd2a8', forca: 0.55, distorcao: 0.3, potencia: 4, ambiente: 0.05 }),
-    dentina: (THREE, o = {}) => comCemento(THREE, translucidez(THREE, fis(THREE, {
+    }, o), { cor: '#ffd2a8', forca: 0.55, distorcao: 0.3, potencia: 4, ambiente: 0.05 }), 0.8),
+    dentina: (THREE, o = {}) => comCavidade(THREE, comCemento(THREE, translucidez(THREE, fis(THREE, {
       color: '#e6cc98', roughness: 0.46, metalness: 0, ior: 1.54, sheen: 0.25, sheenRoughness: 0.6, sheenColor: new THREE.Color('#fff1d6'),
       envMapIntensity: 0.8,
-    }, o), { cor: '#ffad78', forca: 0.7, distorcao: 0.4, potencia: 3, ambiente: 0.08 })),
+    }, o), { cor: '#ffad78', forca: 0.7, distorcao: 0.4, potencia: 3, ambiente: 0.08 })), 0.7),
     cemento: (THREE, o = {}) => fis(THREE, { color: '#cdb27c', roughness: 0.62, envMapIntensity: 0.7 }, o),
     polpa: (THREE, o = {}) => translucidez(THREE, fis(THREE, {
       color: '#b42f3c', roughness: 0.36, clearcoat: 0.6, clearcoatRoughness: 0.25, envMapIntensity: 0.8,
@@ -152,19 +166,20 @@
     // opts.campo = { textura (RGBA: dente, dentina, polpa, altura/JAC), largura, altura, tamanho: [u, v] mm }
     tampa: (THREE, o = {}) => {
       const c = o.campo;
-      const mat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.5, side: THREE.DoubleSide, envMapIntensity: 0.6, clearcoat: 0.08, clearcoatRoughness: 0.4 });
+      const mat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.5, side: THREE.DoubleSide, envMapIntensity: 0.45 });
       const u = {
         uCampo: { value: c.textura },
         uTexel: { value: new THREE.Vector2(1 / c.largura, 1 / c.altura) },
         uTam: { value: new THREE.Vector2(c.tamanho[0], c.tamanho[1]) },
-        uEsmalte: { value: new THREE.Color(o.esmalte || '#e9ecec') },
+        uEsmalte: { value: new THREE.Color(o.esmalte || '#e2e6e8') },
         uEsmalteFundo: { value: new THREE.Color(o.esmalteFundo || '#d9dcd6') },
-        uDentina: { value: new THREE.Color(o.dentina || '#ead2a0') },
-        uDentinaFundo: { value: new THREE.Color(o.dentinaFundo || '#dfc08a') },
+        uDentina: { value: new THREE.Color(o.dentina || '#dfc290') },
+        uDentinaFundo: { value: new THREE.Color(o.dentinaFundo || '#d2b07a') },
         uPredentina: { value: new THREE.Color(o.predentina || '#c9a56f') },
-        uPolpa: { value: new THREE.Color(o.polpa || '#b83242') },
-        uPolpaBorda: { value: new THREE.Color(o.polpaBorda || '#d9606a') },
+        uPolpa: { value: new THREE.Color(o.polpa || '#8e1424') },
+        uPolpaBorda: { value: new THREE.Color(o.polpaBorda || '#b83546') },
         uCemento: { value: new THREE.Color(o.cemento || '#c4a46a') },
+        uBrilhoTampa: { value: o.brilho ?? 0.72 },
       };
       mat.userData.tampa = u;
       return encadear(mat, (shader) => {
@@ -179,7 +194,7 @@
             uniform vec3 uEsmalte, uEsmalteFundo, uDentina, uDentinaFundo, uPredentina, uPolpa, uPolpaBorda, uCemento;
             float h1(float n) { return fract(sin(n) * 43758.5453); }
             float ruido1(float x) { float i = floor(x); float f = fract(x); return mix(h1(i), h1(i + 1.0), f * f * (3.0 - 2.0 * f)); }
-            float tampaRug;`)
+            float tampaRug; uniform float uBrilhoTampa;`)
           .replace('#include <color_fragment>', `#include <color_fragment>
             {
               vec4 F = texture2D(uCampo, vCorte);
@@ -215,7 +230,7 @@
               cor = mix(cor, cor * 0.78, jad * 0.6);
               vec3 cPolpa = mix(uPolpaBorda, uPolpa, smoothstep(0.0, 0.35, -dP));
               cor = mix(cor, cPolpa, emPolpa);
-              diffuseColor.rgb = cor;
+              diffuseColor.rgb = cor * uBrilhoTampa;   // face plana pega a luz de frente: um pouco abaixo do albedo das superfícies
               tampaRug = mix(mix(0.62, 0.28, coroa), 0.5, emDentina);
               tampaRug = mix(tampaRug, 0.34, emPolpa);
             }`)
@@ -225,7 +240,7 @@
 
     // ---------------------------------------------------------- raio-x / translúcido
     fantasma: (THREE, o = {}) => new THREE.ShaderMaterial({
-      uniforms: { cor: { value: new THREE.Color(o.cor || '#bcd9ff') }, forca: { value: 0 }, intensidade: { value: o.forca ?? 0.8 }, base: { value: o.base ?? 0.035 } },
+      uniforms: { cor: { value: new THREE.Color(o.cor || '#bcd9ff') }, forca: { value: 0 }, intensidade: { value: o.forca ?? 0.8 }, base: { value: o.base ?? 0.02 } },
       vertexShader: `varying vec3 vN; varying vec3 vV;
         void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform vec3 cor; uniform float forca, intensidade, base; varying vec3 vN; varying vec3 vV;

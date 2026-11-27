@@ -126,7 +126,7 @@
     }
     if (P.bloom) {
       const { UnrealBloomPass } = usar('postprocessing/UnrealBloomPass');
-      const bloom = new UnrealBloomPass(new THREE.Vector2(tam.x, tam.y), opts.bloom?.forca ?? 0.22, opts.bloom?.raio ?? 0.55, opts.bloom?.limiar ?? 0.9);
+      const bloom = new UnrealBloomPass(new THREE.Vector2(tam.x, tam.y), opts.bloom?.forca ?? 0.22, opts.bloom?.raio ?? 0.55, opts.bloom?.limiar ?? 1.3);
       composer.addPass(bloom);
       passes.bloom = bloom;
     }

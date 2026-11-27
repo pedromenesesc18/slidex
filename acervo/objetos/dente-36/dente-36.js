@@ -67,15 +67,15 @@
 
   // Cúspides: ponta (m = mesial +, b = vestibular +), altura, arredondamento, direção "para fora".
   const CUSPIDES = [
-    { id: 'MV', m: 3.35, b: 2.45, H: 7.35, r: 0.8, fora: [0.25, 1] },
-    { id: 'DV', m: -0.35, b: 2.85, H: 7.15, r: 0.8, fora: [0, 1] },
-    { id: 'D', m: -3.75, b: 1.65, H: 6.75, r: 0.65, fora: [-0.75, 0.66] },
-    { id: 'ML', m: 2.95, b: -2.55, H: 7.85, r: 0.85, fora: [0.15, -1] },
-    { id: 'DL', m: -1.85, b: -2.6, H: 7.65, r: 0.85, fora: [-0.12, -1] },
+    { id: 'MV', m: 3.35, b: 2.45, H: 7.35, r: 0.45, fora: [0.25, 1] },
+    { id: 'DV', m: -0.35, b: 2.85, H: 7.15, r: 0.45, fora: [0, 1] },
+    { id: 'D', m: -3.75, b: 1.65, H: 6.75, r: 0.4, fora: [-0.75, 0.66] },
+    { id: 'ML', m: 2.95, b: -2.55, H: 7.85, r: 0.5, fora: [0.15, -1] },
+    { id: 'DL', m: -1.85, b: -2.6, H: 7.65, r: 0.5, fora: [-0.12, -1] },
   ].map((c) => { const l = Math.hypot(...c.fora); return { ...c, fx: c.fora[0] / l, fz: c.fora[1] / l }; });
-  const S_DENTRO = 0.56; // inclinação da vertente interna (crista triangular)
+  const S_DENTRO = 0.62; // inclinação da vertente interna (crista triangular)
   const S_FORA = 1.05;   // vertente externa
-  const S_LADO = 0.84;   // para mesial/distal da crista
+  const S_LADO = 0.9;    // para mesial/distal da crista
   // Cristas marginais (segmento, altura) e sulcos de desenvolvimento (polilinhas, m × b).
   const CRISTAS = [
     { a: [4.55, 1.85], b: [4.4, -2.1], H: 6.3, dentro: -1 },
@@ -87,6 +87,12 @@
     [[-2.2, 0.0], [-2.3, 1.8], [-2.55, 4.2]],   // distovestibular
     [[0.5, 0.12], [0.45, -2.3], [0.4, -5.0]],   // lingual
   ];
+  // sulcos suplementares (rasos): nas vertentes, das fossas para as cristas — tiram o ar de "peças
+  // encaixadas" que só os sulcos principais dão
+  const SUPLEMENTARES = [
+    [[3.95, 0.0], [4.15, 1.2]], [[3.95, 0.0], [4.0, -1.3]], [[-3.15, -0.15], [-3.6, 0.8]], [[-3.15, -0.15], [-3.4, -1.2]],
+    [[2.2, -0.05], [2.0, -1.2]], [[-1.4, 0.0], [-1.1, 1.3]], [[-1.4, 0.0], [-0.9, -1.25]], [[2.2, -0.05], [2.6, 1.0]],
+  ];
   const FOSSETAS = [[0.45, 0.08, 0.22], [3.95, 0.0, 0.16], [-3.15, -0.15, 0.16]]; // central, mesial, distal
   const fundo = new Float64Array(1);
 
@@ -97,7 +103,7 @@
   //   [1] suave:  concordância larga, sem fissuras (a forma da junção amelodentinária, JAD).
   const VAL = new Float64Array(CUSPIDES.length + CRISTAS.length);
   const OCL = new Float64Array(2);
-  const K_ESMALTE = 0.42; const K_SUAVE = 1.1;
+  const K_ESMALTE = 0.42; const K_SUAVE = 0.75;
   function oclusal(m, b, out = OCL) {
     let n = 0;
     for (let i = 0; i < CUSPIDES.length; i++) {
@@ -121,7 +127,11 @@
     let f = 0;
     for (let i = 0; i < SULCOS.length; i++) {
       const d = polilinha(m, b, SULCOS[i]);
-      if (d < 0.6) f = Math.max(f, 0.3 * Math.exp(-(d * d) / (0.15 * 0.15)));
+      if (d < 0.7) f = Math.max(f, 0.32 * Math.exp(-(d * d) / (0.18 * 0.18)));
+    }
+    for (let i = 0; i < SUPLEMENTARES.length; i++) {
+      const d = polilinha(m, b, SUPLEMENTARES[i]);
+      if (d < 0.4) f = Math.max(f, 0.13 * Math.exp(-(d * d) / (0.11 * 0.11)));
     }
     for (let i = 0; i < FOSSETAS.length; i++) {
       const [pm, pb, prof] = FOSSETAS[i];
@@ -289,7 +299,7 @@
     const te = 1.3 * smoothstep(0, 2.8, e) + 1.05 * smoothstep(4.6, 7.3, y);
     const tc = (0.03 + 0.17 * smoothstep(-2, -13, y)) * smoothstep(0, -0.3, e);
     out[0] = dente;
-    out[1] = Math.max(dente, -(suave + te + 0.04), -e);
+    out[1] = Math.max(dente, -(suave + Math.max(te, 0.18) + 0.03), -e);   // margem cervical com espessura mínima (malha limpa)
     out[2] = suave + (e > 0 ? te : tc);
     out[4] = e;
     out[5] = suave + (e > 0 ? te : 0);
@@ -373,7 +383,7 @@
     const passo = opts.passo || q.passo;
     const M = A.materiais;
     const t0 = performance.now();
-    const res = N.malhar(campo, NCAMPOS, CAIXA, passo, { campos: [1, 5, 3], projetar: q.projetar, espessura: { campo: 0, prof: 1.6, campos: [1, 5] } });
+    const res = N.malhar(campo, NCAMPOS, CAIXA, passo, { campos: [1, 5, 3], projetar: q.projetar, espessura: { campo: 0, prof: 1.6, campos: [1, 5] }, cavidade: { campo: 0, campos: [1, 5], raios: [0.22, 0.7] } });
     const [mEsm, mCorpo, mPolpa] = res.malhas;
     const tMalha = performance.now() - t0;
 
@@ -392,8 +402,8 @@
     };
     // fantasma (modo raio-x/translúcido): um por parte, para esmaecer cada uma sozinha
     const fantasma = (cor, forca) => (M && M.fantasma ? M.fantasma(THREE, { cor, forca }) : new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.15, depthWrite: false }));
-    materiais.fantasmaEsmalte = fantasma('#cfe6ff', 0.9);
-    materiais.fantasmaDentina = fantasma('#9fc4ff', 0.55);
+    materiais.fantasmaEsmalte = fantasma('#d6e8ff', 0.42);
+    materiais.fantasmaDentina = fantasma('#8fb4f0', 0.5);
     materiais.polpaBrilho = M && M.polpaBrilho ? M.polpaBrilho(THREE) : new THREE.MeshBasicMaterial({ color: '#ff5a4a' });
 
     // atributo "jac" (altura acima da JAC) no corpo: o material pinta cemento abaixo dela
@@ -535,8 +545,8 @@
       canalEixo(CANAIS.MV, -7.5, o); ancoraEm(cortes.longitudinal, 'corteCanalMV', proj([LADO * o[0], -7.5, o[1]]));
       canalEixo(CANAIS.D, -7.0, o); ancoraEm(cortes.longitudinal, 'corteCanalD', proj([LADO * o[0], -7.0, o[1]]));
       ancoraEm(cortes.longitudinal, 'corteCamara', proj([0, 0.9, 0]));
-      ancoraEm(cortes.longitudinal, 'corteEsmalte', proj([LADO * 3.0, 6.0, 0]));
-      ancoraEm(cortes.longitudinal, 'corteDentina', proj([LADO * -3.2, 2.0, 0]));
+      ancoraEm(cortes.longitudinal, 'corteEsmalte', proj([LADO * 4.3, 6.0, 0]));
+      ancoraEm(cortes.longitudinal, 'corteDentina', proj([LADO * 3.4, 2.6, 0]));
       ancoraEm(cortes.longitudinal, 'corteForameMV', proj(PT.forameMV));
       const yT = PLANO_TRANSVERSAL_Y;
       ['MV', 'ML', 'D'].forEach((id) => { canalEixo(CANAIS[id], yT, o); ancoraEm(cortes.transversal, `transCanal${id}`, [LADO * o[0], yT, o[1]]); });
@@ -636,16 +646,15 @@
         const e = N.ease(ab);
         const n = c.plano.n;
         if (c.nome === 'transversal') {
-          // a coroa sobe e inclina para trás: vê-se a tampa das raízes (canais) e o assoalho
-          c.b.grupo.position.set(0, 11.5 * e, -2.5 * e);
-          c.b.grupo.rotation.x = -0.55 * e;
-          c.b.grupo.position.y += 0;
+          // a coroa sobe, inclina para trás e se apaga: ficam as raízes com os canais no corte
+          c.b.grupo.position.set(0, 16 * e, -3 * e);
+          c.b.grupo.rotation.x = -0.5 * e;
         } else {
           // a metade vestibular desliza para fora (+n) e se afasta; a lingual mostra o corte
           c.b.grupo.position.set(n[0] * 16 * e, n[1] * 16 * e + 1.5 * e, n[2] * 16 * e);
           c.b.grupo.rotation.y = 0.5 * e * (LADO < 0 ? -1 : 1);
         }
-        const fadeB = c.nome === 'transversal' ? 1 : 1 - smoothstep(0.55, 1, ab);
+        const fadeB = 1 - smoothstep(0.55, 1, ab);
         c.b.grupo.visible = fadeB > 0.02;
         Object.values(c.b.pecas).concat([c.b.tampa]).forEach((o) => {
           const m = o.material; const tr = fadeB < 0.999;

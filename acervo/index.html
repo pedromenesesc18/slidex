@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acervo 3D · Slidex</title>
+<style>
+  :root { --fundo: #0b0b0d; --cartao: #141417; --texto: #f2f2f5; --suave: #a3a3ab; --linha: rgba(255,255,255,.1); --acento: #ff8a4c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header, main, footer { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  header { padding-top: 56px; padding-bottom: 24px; }
+  h1 { font-size: 44px; line-height: 1.05; letter-spacing: -.02em; margin: 0 0 12px; }
+  header p { color: var(--suave); max-width: 760px; margin: 0; }
+  .obj { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px; background: var(--cartao); border: 1px solid var(--linha); border-radius: 20px; padding: 24px; margin: 24px 0; }
+  .previa img { width: 100%; border-radius: 14px; display: block; }
+  h2 { font-size: 28px; margin: 4px 0 12px; letter-spacing: -.01em; }
+  h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--suave); margin: 20px 0 6px; }
+  ul { margin: 0; padding-left: 18px; }
+  .nivel { display: inline-block; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; border: 1px solid var(--acento); color: var(--acento); border-radius: 999px; padding: 2px 10px; margin: 0; }
+  .poses { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+  .poses a { color: var(--suave); text-decoration: none; font-size: 13px; }
+  .poses img { width: 100%; border-radius: 8px; display: block; }
+  pre { background: #000; border: 1px solid var(--linha); border-radius: 10px; padding: 10px 12px; overflow-x: auto; font-size: 13px; }
+  a { color: #8cb8ff; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td, th { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  th { color: var(--suave); font-weight: 600; }
+  section { margin: 40px 0; }
+  footer { color: var(--suave); padding-bottom: 56px; font-size: 14px; }
+  @media (max-width: 820px) { .obj { grid-template-columns: 1fr; } h1 { font-size: 34px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Slidex · acervo 3D</h1>
+  <p>Objetos 3D de odontologia com qualidade de vitrine, prontos para decks Slidex. Só objeto e técnica: nenhum fato de aula. Veja ao vivo em <a href="ver.html">ver.html</a> (teclas 1–5 trocam a pose, Q alterna ultra ↔ padrão). Como usar e contribuir: <a href="README.md">README.md</a>.</p>
+</header>
+<main>
+
+  <article class="obj">
+    <a class="previa" href="ver.html?obj=dente-36"><img src="objetos/dente-36/previa.png" alt="Prévia: Primeiro molar inferior esquerdo (36) com canais"></a>
+    <div class="corpo">
+      <p class="nivel nivel-piloto">piloto</p>
+      <h2>Primeiro molar inferior esquerdo (36) com canais</h2>
+      <h3>O que mostra</h3>
+      <ul><li>coroa com 5 cúspides (MV, DV, D, ML, DL), sulcos, fossetas e cristas marginais</li><li>duas raízes (mesial curva, larga no sentido VL, com depressões; distal mais reta) e furca</li><li>esmalte (só na coroa), dentina, cemento (abaixo da JAC), câmara pulpar com cornos</li><li>canais MV, ML (Vertucci IV) e D (achatado), cada um no eixo da sua raiz, com forame</li></ul>
+      <h3>Poses</h3>
+      <div class="poses"><a href="ver.html?obj=dente-36&amp;pose=inteiro"><img src="objetos/dente-36/previas/inteiro.png" alt="inteiro"><span>inteiro</span></a><a href="ver.html?obj=dente-36&amp;pose=corte-longitudinal"><img src="objetos/dente-36/previas/corte-longitudinal.png" alt="corte-longitudinal"><span>corte-longitudinal</span></a><a href="ver.html?obj=dente-36&amp;pose=corte-transversal"><img src="objetos/dente-36/previas/corte-transversal.png" alt="corte-transversal"><span>corte-transversal</span></a><a href="ver.html?obj=dente-36&amp;pose=explodido"><img src="objetos/dente-36/previas/explodido.png" alt="explodido"><span>explodido</span></a><a href="ver.html?obj=dente-36&amp;pose=raiox"><img src="objetos/dente-36/previas/raiox.png" alt="raiox"><span>raiox</span></a></div>
+      <h3>Licença e crédito</h3>
+      <p>MIT (código do Slidex); sem malha de terceiros · Slidex. Fonte: geometria procedural (campo de distância) com medidas de tabela (Wheeler) — ver ficha.md.</p>
+      <h3>Conferências</h3>
+      <p><a href="objetos/dente-36/secoes/conferencia.md">objetos/dente-36/secoes/conferencia.md</a> (geometria.py sobre os cortes) · <a href="objetos/dente-36/ficha.md">ficha</a></p>
+      <h3>Importar</h3>
+      <pre>node acervo/ferramentas/usar.mjs &lt;deck&gt; dente-36</pre>
+    </div>
+  </article>
+<section>
+  <h2>Materiais</h2>
+  <table><tr><th>Material</th><th>Base</th></tr>
+  <tr><td>Esmalte <code>esmalte</code></td><td>IOR ~1,62 (hidroxiapatita); translúcido, brilhante quando úmido; transmissão com espessura e atenuação levemente quente; verniz fino (película úmida)</td></tr>
+  <tr><td>Dentina <code>dentina</code></td><td>IOR ~1,54; marfim-amarelada, opaca e mais fosca que o esmalte; translucidez quente nas partes finas</td></tr>
+  <tr><td>Cemento <code>cemento</code></td><td>amarelo mais escuro e fosco que a dentina, superfície da raiz</td></tr>
+  <tr><td>Polpa <code>polpa</code></td><td>tecido mole vascularizado: vermelho, úmido, translúcido</td></tr>
+  <tr><td>Osso cortical <code>ossoCortical</code></td><td>denso, branco-marfim, fosco</td></tr>
+  <tr><td>Osso trabecular <code>ossoTrabecular</code></td><td>poroso, mais escuro/amarelado, com manchas de medula (ruído 3D no shader)</td></tr>
+  <tr><td>Gengiva <code>gengiva</code></td><td>rosa coral, úmida (verniz), translucidez avermelhada na borda fina</td></tr>
+  <tr><td>Guta-percha <code>gutaPercha</code></td><td>cone rosa-alaranjado, cerosa, semifosca</td></tr>
+  <tr><td>Aço inoxidável polido <code>acoInox</code></td><td>metal, rugosidade baixa, reflexo do estúdio (precisa de environment)</td></tr>
+  <tr><td>NiTi <code>niti</code></td><td>metal acinzentado levemente quente; variantes &quot;dourado&quot; e &quot;azul&quot; (tratamento térmico de superfície das limas)</td></tr>
+  <tr><td>Resina composta <code>resina</code></td><td>cor de dente, leve transmissão, brilho de polimento</td></tr>
+  <tr><td>Vidro de tubete <code>vidroTubete</code></td><td>vidro borossilicato: IOR ~1,47, transmissão total, sem rugosidade</td></tr>
+  <tr><td>Borracha (lençol, êmbolo) <code>borracha</code></td><td>fosca, com brilho de borda (sheen); cor por opção</td></tr>
+  <tr><td>Tampa de corte <code>tampa</code></td><td>face plana do corte pintada pelos campos do objeto (esmalte, dentina com linhas de crescimento, pré-dentina, polpa, cemento)</td></tr>
+  <tr><td>Fantasma (raio-x/translúcido) <code>fantasma</code></td><td>borda de Fresnel aditiva, sem profundidade: mostra a forma e deixa ver o que está dentro</td></tr>
+  <tr><td>Polpa acesa <code>polpaBrilho</code></td><td>emissiva com borda mais clara: o canal &quot;aceso&quot; dentro do fantasma (ganha bloom no ultra)</td></tr>
+  </table>
+</section>
+<section>
+  <h2>Luz (HDRI de estúdio)</h2>
+  <table><tr><th>HDRI</th><th>Uso</th><th>Licença e crédito</th></tr>
+  <tr><td><code>studio_small_03</code> (2k)</td><td>tema escuro (padrão)</td><td>CC0 1.0 · Greg Zaal · <a href="https://polyhaven.com/a/studio_small_03">Poly Haven</a></td></tr>
+  <tr><td><code>monochrome_studio_02</code> (1k)</td><td>tema claro</td><td>CC0 1.0 · Grzegorz Wronkowski · <a href="https://polyhaven.com/a/monochrome_studio_02">Poly Haven</a></td></tr>
+  </table>
+</section>
+<section>
+  <h2>Próximos objetos</h2>
+  <ul><li>Lima NiTi com hélice (conicidade, passo, ponta) <span style="color:var(--suave)">· niti, acoInox, borracha</span></li><li>Seringa carpule com tubete e agulha <span style="color:var(--suave)">· acoInox, vidroTubete, borracha</span></li><li>Pinça porta-grampo (Palmer) <span style="color:var(--suave)">· acoInox</span></li><li>Grampo para isolamento absoluto <span style="color:var(--suave)">· acoInox</span></li><li>Lençol de borracha <span style="color:var(--suave)">· borracha</span></li><li>Arco de Young / Ostby <span style="color:var(--suave)">· resina, acoInox</span></li><li>Arcada com numeração FDI <span style="color:var(--suave)">· esmalte, gengiva, ossoCortical</span></li><li>Tomografia (voxels) com cortes axial/coronal/sagital <span style="color:var(--suave)">· fantasma</span></li></ul>
+</section>
+</main>
+<footer>Níveis: <b>piloto</b> primeira versão completa: anatomia conferida por QA automático; falta a conferência do autor · <b>conferido</b> anatomia conferida pelo autor (professor da área), com data · <b>rascunho</b> forma aproximada, não usar em aula. Gerado por <code>acervo/ferramentas/indice.mjs</code> a partir de <code>catalogo.json</code>.</footer>
+</body>
+</html>
