@@ -376,7 +376,7 @@
     const plano = new THREE.Plane(); const normal = new THREE.Vector3(); const posR = new THREE.Vector3(); const posC = new THREE.Vector3();
     const mRot = new THREE.Matrix4(); const olhar = new THREE.Vector3(0, 0, -1); const clip = new THREE.Vector4(); const vista = new THREE.Vector3();
     const alvo = new THREE.Vector3(); const q = new THREE.Vector4();
-    let dentro = false;
+    let dentro = false; let fundos = null;
     const ctl = { ativo: true, renders: 0, alvo: rt, material: mat };
     malha.onBeforeRender = function (renderer, scene, camera) {
       if (!ctl.ativo || dentro || scene.overrideMaterial) return;
@@ -403,12 +403,18 @@
       dentro = true; malha.visible = false;
       const rtAntes = renderer.getRenderTarget(); const sombras = renderer.shadowMap.autoUpdate;
       renderer.shadowMap.autoUpdate = false;
+      // no reflexo, o fundo de vitrine (objetos com userData.fundo) sai e o céu é o HDRI de estúdio
+      // (scene.environment): o espelho mostra as janelas de luz do estúdio E os objetos da cena
+      if (!fundos) { fundos = []; scene.traverse((x) => { if (x.userData && x.userData.fundo) fundos.push(x); }); }
+      const visiveis = fundos.map((x) => x.visible); const ceu = scene.background;
+      if (o.estudio !== false && scene.environment) { fundos.forEach((x) => { x.visible = false; }); scene.background = scene.environment; }
       try {
         renderer.setRenderTarget(rt); renderer.state.buffers.depth.setMask(true);
         if (renderer.autoClear === false) renderer.clear();
         renderer.render(scene, cam);
         ctl.renders++;
       } finally {
+        fundos.forEach((x, i) => { x.visible = visiveis[i]; }); scene.background = ceu;
         renderer.shadowMap.autoUpdate = sombras; renderer.setRenderTarget(rtAntes);
         if (camera.viewport !== undefined) renderer.state.viewport(camera.viewport);
         malha.visible = true; dentro = false;
@@ -784,7 +790,7 @@
     const cam = geos.cam; const Lt = geos.Lt;
     const iPino = cam.S.findIndex((s) => Lt - s < 58);
     const pP = cam.P[iPino];
-    const pinoG = G2pino(THREE, 0.6, 2 * (0.9 + 0.75));
+    const pinoG = G2pino(THREE, 0.6, 2 * (0.9 + 0.75) + 2 * 3.8 + 0.6);   // atravessa a perna de baixo mesmo aberta
     const pino = malha(pinoG, materiais.pino, 'pino', gs);
     pino.position.set(pP[0], pP[1], pP[2]);
     // tampa de solda: um disco liso no fim (as duas pernas unidas)
@@ -810,7 +816,7 @@
     const p = F.geo.arredondar([[0, 0], [r, 0, 0.25], [r, comp, 0.3], [0, comp]], 5);
     const g = F.geo.revolucao(THREE, p, { n: 32 });
     g.rotateZ(-Math.PI / 2);   // eixo +y → +x
-    g.translate(-comp / 2, 0, 0);   // do meio da perna de cima ao meio da de baixo, atravessando a folga
+    g.translate(1.65 - comp, 0, 0);   // do meio da perna de cima (x = +1,65) para −x, atravessando a de baixo
     return g;
   }
 

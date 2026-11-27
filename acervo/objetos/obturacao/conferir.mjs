@@ -1,116 +1,157 @@
 #!/usr/bin/env node
-// Conferência automática de obturacao (esqueleto de acervo/ferramentas/novo-objeto.mjs: complete os TODO).
+// Conferência automática da obturação (o material obturador preenchendo o canal do dente-36).
 //
-//   node acervo/objetos/obturacao/conferir.mjs [--saida <pasta>] [--qualidade ultra|padrao] [--canal MV|ML|D]
+//   node acervo/objetos/obturacao/conferir.mjs [--saida <pasta>]
 //
-// Usa o módulo comum ferramentas/encaixe.mjs (carregarAcervo, relatorio, coletarVertices,
-// conferirEncaixe, corte, geometriaChecar…; receitas no cabeçalho dele). Mede a MALHA gerada, não os
-// parâmetros. Saída: relatório no terminal e <saida>/conferencia.md; código 1 se algo reprovar
-// (o esqueleto reprova de propósito enquanto houver TODO nas medidas ou a forma não for conferida).
+// Mede a MALHA gerada, nos canais MV, ML e D do 36 (canal natural do modelo; ct = canal − 1 mm):
+//   1) API comum e poses; medidas com origem;
+//   2) a obturação NÃO SAI DO CANAL: todos os vértices visíveis (cimento, guta, frente) dentro da polpa
+//      do dente (campo out[3] < 0), com preenchimento 0,25 / 0,5 / 1, sem e com o corte longitudinal
+//      do dente (face cortada achatada no plano);
+//   3) o nível: a frente fica no nível pedido (s do trilho) e o fundo no ct;
+//   4) vazios: pontos da polpa (≥ 0,02 mm dentro da parede) entre o topo e o ct cobertos pela
+//      obturação (cobertura ≥ 99 %, maior vazio);
+//   5) cortes com scripts/geometria.py checar (externo = polpa, interno = obturação): 0 % fora.
+//      O critério do snapshot aponta "encostado na parede" — é o que uma obturação faz (informativo).
+// Saída: <saida>/conferencia.md (+ PNG/JSON dos cortes); código 1 se reprovar.
 import path from 'node:path';
-import { existsSync } from 'node:fs';
+import { writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { ACERVO, carregarAcervo, relatorio, coletarVertices, conferirEncaixe, tabelaRegras } from '../../ferramentas/encaixe.mjs';
+import { carregarAcervo, relatorio, coletarVertices, pontos, conferirEncaixe, corte, caminhoSVG, geometriaChecar, planoLongitudinal } from '../../ferramentas/encaixe.mjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
-const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
+const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const saida = path.resolve(opt('saida', path.join(AQUI, 'secoes')));
-const qualidade = opt('qualidade', 'ultra');
-const { THREE, A } = await carregarAcervo(['materiais/instrumentos.js', path.join(AQUI, 'obturacao.js')]);
+const GERADOR_DENTE = path.join(AQUI, '..', 'dente', 'dente.js');
+const { THREE, A } = await carregarAcervo(['materiais/materiais.js', 'materiais/instrumentos.js', ...(existsSync(GERADOR_DENTE) ? [GERADOR_DENTE] : []), 'dente-36', path.join(AQUI, 'obturacao.js')]);
 const rel = relatorio(saida);
 const { log, confere } = rel;
+const D36 = A.objetos['dente-36']; D36.definirLado('36');
+const canais = D36.canais();
+const o36 = new Float64Array(D36.NCAMPOS);
+const polpa = (x, y, z) => { D36.campo(x, y, z, o36); return o36[3]; };
 
 log('# Conferência automática · obturacao');
 log('');
-log('Gerado por `node acervo/objetos/obturacao/conferir.mjs` em ' + new Date().toISOString().slice(0, 10) + ' (qualidade ' + qualidade + ').');
-log('');
-const o = A.objetos['obturacao'].criar(THREE, { qualidade });
-
-// 1) API comum do acervo
-log('## API comum');
-log('');
-log('| Campo | Presente |');
-log('|---|---|');
-for (const k of ['grupo', 'partes', 'poses', 'pose', 'atualizar', 'materiais', 'ancoras', 'medidas', 'info', 'dispose']) log('| ' + k + ' | ' + confere(o[k] !== undefined) + ' |');
+log(`Gerado por \`node acervo/objetos/obturacao/conferir.mjs\` em ${new Date().toISOString().slice(0, 10)} (malha ultra). Mede a MALHA gerada, nos canais do dente-36 (canal natural do modelo; ct = canal − 1 mm).`);
 log('');
 
-// 2) todas as poses rodam (instantânea e animada)
-log('## Poses');
+// ---------------------------------------------------------------- 1) API, poses, medidas
+const ob0 = A.objetos.obturacao.criar(THREE, { qualidade: 'ultra' });
+log('## API comum, poses e medidas');
 log('');
-for (const p of Object.keys(o.poses || {})) {
-  let ok = true; let erro = '';
-  try { o.pose(p, { instantaneo: true }); o.atualizar(0.016); const d = o.pose(p); for (let t = 0; t < d + 0.1; t += 0.1) o.atualizar(0.1); } catch (e) { ok = false; erro = ' (' + e.message + ')'; }
-  log('- ' + p + ': ' + confere(ok) + erro);
-}
-log('');
-
-// 3) medidas: cada uma com a origem (tabela com fonte, ou forma desenhada) — reprova com TODO
-log('## Medidas');
+log(`- Campos: ${['grupo', 'partes', 'poses', 'pose', 'atualizar', 'materiais', 'ancoras', 'medidas', 'info', 'dispose', 'enquadramento', 'seguir', 'preencher', 'cortar'].map((k) => `\`${k}\` ${confere(ob0[k] !== undefined)}`).join(' · ')}`);
+log(`- Poses: ${Object.keys(ob0.poses).map((p) => { let ok = true; try { ob0.pose(p, { instantaneo: true }); const d = ob0.pose(p); for (let t = 0; t < d + 0.2; t += 0.1) ob0.atualizar(0.1); ok = Math.abs(ob0.estado.preenchimento - ob0.poses[p].preenchimento) < 1e-6; } catch (e) { ok = false; } return `\`${p}\` ${confere(ok)}`; }).join(' · ')}`);
+log(`- Malha ultra no canal MV (sem seguir: nasce solta, no MV): ${Math.round(ob0.info.triangulos).toLocaleString('pt-BR')} triângulos, ${ob0.info.secoes} seções × ${ob0.info.volta} raios, ${ob0.info.ms} ms; padrão: ${(() => { const p = A.objetos.obturacao.criar(THREE, { qualidade: 'padrao' }); p.aplicar(); return `${Math.round(p.info.triangulos).toLocaleString('pt-BR')} triângulos, ${p.info.ms} ms`; })()}.`);
 log('');
 log('| Medida | Valor | Origem | |');
 log('|---|---|---|---|');
-for (const [k, v] of Object.entries(o.medidas || {})) {
-  if (!v || typeof v !== 'object' || !('origem' in v)) continue;
-  const okOrigem = !!v.origem && !/TODO/.test(v.origem);
-  log('| ' + k + ' | ' + JSON.stringify(v.valor) + ' | ' + v.origem + ' | ' + confere(okOrigem) + ' |');
-}
+Object.entries(ob0.medidas).forEach(([k, v]) => { if (v && typeof v === 'object' && 'origem' in v) log(`| ${k} | ${v.valor} | ${v.origem} | ${confere(!/TODO/.test(v.origem))} |`); });
 log('');
 
-// 4) a malha: tamanho medido (compare com a tabela de medidas) — TODO: medidas específicas
-//    (diâmetros por altura, conicidade, ângulos…: veja objetos/lima-niti/conferir.mjs, medir())
-o.pose(Object.keys(o.poses)[0], { instantaneo: true });
-o.grupo.updateMatrixWorld(true);
-const caixa = new THREE.Box3().setFromObject(o.grupo); const tam = caixa.getSize(new THREE.Vector3());
-log('Malha: ' + Math.round(o.info.triangulos || 0) + ' triângulos · caixa ' + tam.toArray().map((x) => x.toFixed(2)).join(' × ') + ' mm');
+// ---------------------------------------------------------------- 2–4) nos canais
+const ob = A.objetos.obturacao.criar(THREE, { qualidade: 'ultra', dente: D36 });
+const hosp = new THREE.Group(); hosp.add(ob.grupo);
+const plano = D36.planoLongitudinal();
+log('## Dentro do canal, nível e vazios');
 log('');
-// TODO: quando a forma estiver conferida (cortes + scripts/geometria.py, ou medidas da malha acima), troque para true
-const FORMA_CONFERIDA = false;
-log('- Forma conferida (cortes/medidas da malha contra a tabela): ' + confere(FORMA_CONFERIDA) + (FORMA_CONFERIDA ? '' : ' — TODO no conferir.mjs'));
-log('');
-
-// 5) encaixe (opcional): o objeto seguindo um canal do dente-36 (família instrumentos, com seguir)
-const canal = opt('canal');
-if (canal) {
-  if (!o.seguir) { log('- --canal: este objeto não tem seguir(): ' + confere(false)); } else {
-    const gerador = path.join(ACERVO, 'objetos', 'dente', 'dente.js');   // o gerador de dente, se existir
-    await carregarAcervo([...(existsSync(gerador) ? [gerador] : []), 'dente-36']);
-    const D = A.objetos['dente-36']; D.definirLado('36');
-    const canais = D.canais(); const cn = canais[canal];
-    if (!cn) throw new Error('--canal ' + canal + ': ' + Object.keys(canais).join(', '));
-    const out = new Float64Array(D.NCAMPOS);
-    // camadas do 36 (distância assinada, < 0 dentro); livre = cavidade de acesso/fora (−∞) ou espaço do canal
-    const camadas = {
-      livre: (x, y, z) => { D.campoAcesso(x, y, z, out); if (out[0] > 0) return -Infinity; D.campo(x, y, z, out); return out[3]; },
-      polpa: (x, y, z) => { D.campo(x, y, z, out); return out[3]; },
-    };
-    const hosp = new THREE.Group(); hosp.add(o.grupo);           // no deck: dente.modelo.add(o.grupo)
-    log('## Encaixe no canal ' + canal + ' do dente-36');
-    log('');
-    const info = o.seguir(cn, { profundidade: 0, acima: 9 });
-    log('Trilho: ' + info.comprimento.toFixed(2) + ' mm · CT ' + info.ct.toFixed(2) + ' mm');
-    log('');
-    for (const p of [0.5, 1]) {
-      o.estado.profundidade = p; o.aplicar(); hosp.updateMatrixWorld(true);
-      // TODO: as regras do objeto (receitas: cabeçalho de ferramentas/encaixe.mjs)
-      const r = conferirEncaixe({
-        pontos: coletarVertices(o.grupo, { filtro: (q) => !(q.y > 9) }),
-        camadas,
-        regras: [
-          { nome: 'nada em esmalte/dentina', tipo: 'dentro', camada: 'livre' },
-          { nome: 'ponta (1 mm) na polpa', tipo: 'ponta', camada: 'polpa', pontos: (q) => q.ly >= 0 && q.ly < 1 && o.seguindo.sPonta > 1.2 },
-          // ponta → CT pelo trilho (a âncora "ponta" acompanha a curva); TODO: a tolerância do objeto
-          ...(p === 1 && o.ancoras.ponta ? [{ nome: 'ponta no CT (s da ponta − CT)', tipo: 'medida', unidade: 'mm', entre: [-0.05, 0.05],
-            valor: () => o.seguindo.trilho.maisProximo(o.ancoras.ponta.getWorldPosition(new THREE.Vector3()).toArray()).s - info.ct }] : []),
-        ],
-      });
-      log('Profundidade ' + p + ':');
-      log('');
-      tabelaRegras(r, { ok: confere }).forEach((l) => log(l));
-      log('');
+log('| Canal | ct / topo | Preenchimento | Corte | Vértices fora da polpa | Folga mínima | Frente (s) medida / pedida | Fundo (s) / ct |');
+log('|---|---|---|---|---|---|---|---|');
+const cobertura = [];
+for (const [cid, cn] of Object.entries(canais)) {
+  const info = ob.seguir(cn, { recuo: 1 });
+  const tr = ob.construcao.tr;
+  for (const t of [0.25, 0.5, 1]) for (const comCorte of [false, true]) {
+    ob.cortar(comCorte ? plano : null); ob.preencher(t); hosp.updateMatrixWorld(true);
+    const P = coletarVertices(ob.grupo, { em: hosp });
+    const r = conferirEncaixe({ pontos: P, camadas: { polpa }, regras: [{ nome: 'dentro da polpa', tipo: 'dentro', camada: 'polpa' }] });
+    const d = r.regras[0];
+    // nível: s mínimo e máximo dos vértices (amostra 1 em 5), pelo trilho
+    let sMin = Infinity; let sMax = -Infinity;
+    for (let k = 0; k < P.n; k += 5) { const s = tr.maisProximo([P.xyz[3 * k], P.xyz[3 * k + 1], P.xyz[3 * k + 2]]).s; sMin = Math.min(sMin, s); sMax = Math.max(sMax, s); }
+    const nivelOk = Math.abs(sMin - ob.nivel) < 0.06; const fundoOk = Math.abs(sMax - info.ct) < 0.06;
+    log(`| ${cid} | ${info.ct.toFixed(2)} / ${info.topo.toFixed(2)} mm | ${t} | ${comCorte ? 'longitudinal' : '—'} | ${d.violacoes}/${d.n} ${confere(d.ok)} | ${d.folgaMin.toFixed(4)} mm | ${sMin.toFixed(2)} / ${ob.nivel.toFixed(2)} ${confere(nivelOk)} | ${sMax.toFixed(2)} / ${info.ct.toFixed(2)} ${confere(fundoOk)} |`);
+  }
+  // vazios: pontos da polpa nas seções (grade de 0,01 mm no plano da seção), cheio, sem corte
+  ob.cortar(null); ob.preencher(1);
+  const C = ob.construcao; let n = 0; let cob = 0; let maior = 0;
+  for (let s = C.sTopo + 0.05; s < C.ct - 0.3; s += 0.25) {
+    const R = tr.em(s);
+    for (let u = -1.4; u <= 1.4; u += 0.01) for (let v = -1.4; v <= 1.4; v += 0.01) {
+      const p = [0, 1, 2].map((k) => R.p[k] + u * R.n1[k] + v * R.n2[k]);
+      if (polpa(p[0], p[1], p[2]) > -0.02) continue;
+      if (Math.abs(tr.maisProximo(p).s - s) > 0.05) continue;   // outro trecho do canal / câmara
+      n++;
+      const rr = Math.hypot(u, v); const ang = Math.atan2(v, u);
+      const lim = ob.raioParede(s, ang) - ob.medidas.folga.valor;
+      if (rr <= lim) cob++; else maior = Math.max(maior, rr - lim);
     }
   }
+  const pct = (100 * cob) / Math.max(1, n);
+  cobertura.push(`| ${cid} | ${n.toLocaleString('pt-BR')} | ${pct.toFixed(2)} % ${confere(pct >= 99)} | ${maior.toFixed(3)} mm |`);
+}
+log('');
+log('- **Fora da polpa**: vértice visível (cimento, guta-percha, tampa da frente) com o campo da polpa do dente ≥ 0 — sairia do canal. Tem de ser 0, também com o corte (a face cortada fica 0,006–0,009 mm à frente do plano, dentro do canal que o plano corta).');
+log('- **Frente / fundo**: menor e maior s (comprimento de arco no trilho do canal) dos vértices, contra o nível pedido por `preencher(t)` e o ct (tolerância 0,06 mm).');
+log('');
+log('Vazios (cheio, sem corte): pontos da polpa a ≥ 0,02 mm da parede, numa grade de 0,01 mm em seções a cada 0,25 mm do topo ao ct − 0,3 mm, cobertos pela obturação:');
+log('');
+log('| Canal | Pontos | Cobertos | Maior vazio |');
+log('|---|---|---|---|');
+cobertura.forEach((l) => log(l));
+log('');
+
+// conteúdo irrigante (o mesmo canal, uma camada de líquido)
+{
+  const li = A.objetos.obturacao.criar(THREE, { qualidade: 'padrao', conteudo: 'irrigante', dente: D36 });
+  const h2 = new THREE.Group(); h2.add(li.grupo); li.seguir(canais.MV, { recuo: 1 }); li.preencher(1); h2.updateMatrixWorld(true);
+  const r = conferirEncaixe({ pontos: coletarVertices(li.grupo, { em: h2 }), camadas: { polpa }, regras: [{ tipo: 'dentro', camada: 'polpa' }] });
+  log(`- \`conteudo: 'irrigante'\` no MV (uma camada de líquido): ${r.regras[0].violacoes}/${r.regras[0].n} vértices fora da polpa ${confere(r.regras[0].ok)}.`);
+  log('');
 }
 
-log(rel.falhas ? '**' + rel.falhas + ' falha(s).**' : 'Todas as conferências passaram.');
+// ---------------------------------------------------------------- 5) cortes com geometria.py
+log('## Cortes (scripts/geometria.py checar)');
+log('');
+const PX = 200; const contornos = {};
+const COR = { ob: [226, 112, 60], cim: [236, 226, 204], polpa: [184, 52, 64], dentina: [232, 211, 164], fora: [14, 14, 18] };
+for (const [cid, cn] of Object.entries(canais)) {
+  ob.cortar(null); ob.seguir(cn, { recuo: 1 }); ob.preencher(1);
+  const C = ob.construcao; const tr = C.tr; const folga = ob.medidas.folga.valor; const cim = ob.medidas.cimento.valor;
+  // distância assinada (aprox.) até a obturação: pela seção mais próxima do trilho
+  const dentroOb = (x, y, z, rec = folga) => {
+    const m = tr.maisProximo([x, y, z]); const s = m.s;
+    if (s < C.sTopo) return C.sTopo - s; if (s > C.ct) return s - C.ct;
+    const R = tr.em(s); const w = [x - R.p[0], y - R.p[1], z - R.p[2]];
+    const u = w[0] * R.n1[0] + w[1] * R.n1[1] + w[2] * R.n1[2]; const v = w[0] * R.n2[0] + w[1] * R.n2[1] + w[2] * R.n2[2];
+    return Math.hypot(u, v) - (ob.raioParede(s, Math.atan2(v, u)) - rec);
+  };
+  const planos = [];
+  for (const [nome, s] of [['meio', (C.sTopo + C.ct) / 2], ['apical', C.ct - 0.5]]) { const R = tr.em(s); planos.push([nome, { o: R.p, U: R.n1, V: R.n2, meia: 1.0 }]); }
+  planos.push(['longitudinal', planoLongitudinal((sx) => tr.em(sx), C.ct, 0.8)]);
+  for (const [nome, pl] of planos) {
+    const k = `${cid}-${nome}`;
+    const cc = corte({ ...pl, px: PX, arquivo: path.join(saida, `canal-36-${k}.png`), amostrar: (x, y, z, s) => {
+      const p = polpa(x, y, z); D36.campo(x, y, z, o36); const den = o36[0]; const e = dentroOb(x, y, z);
+      s.externo = p; s.interno = e;
+      s.cor = e < 0 ? (dentroOb(x, y, z, folga + cim) < 0 ? COR.ob : COR.cim) : p < 0 ? COR.polpa : den < 0 ? COR.dentina : COR.fora;
+    } });
+    contornos[k] = { canal: cc.svgExterno, obturacao: cc.svgInterno };
+    cc.externo.forEach((r, i) => { contornos[k][`canal${i + 1}`] = caminhoSVG([r]); });
+  }
+}
+writeFileSync(path.join(saida, 'canal-36.json'), JSON.stringify(contornos));
+log('| Canal | Corte | Obturação dentro do canal | Critério do snapshot (informativo) |');
+log('|---|---|---|---|');
+for (const k of Object.keys(contornos)) {
+  const [cid, nome] = k.split('-');
+  const comps = Object.keys(contornos[k]).filter((x) => /^canal\d+$/.test(x));
+  const g = geometriaChecar('canal-36.json', `${k}.${comps.length === 1 ? comps[0] : 'canal'}`, `${k}.obturacao`, { parede: 0, cwd: saida });
+  log(`| ${cid} | ${nome} | ${g.dentro ? 'sim (0 % fora)' : 'não'}${g.paredeMinPx !== null ? `, parede mínima ${(g.paredeMinPx / PX).toFixed(3)} mm` : ''} ${confere(g.dentro)} | ${g.nada ? 'nada a apontar' : 'aponta (encosta na parede: esperado numa obturação)'} |`);
+}
+log('');
+log('Cortes para olhar: `secoes/canal-36-<canal>-meio.png`, `-apical.png`, `-longitudinal.png` (guta-percha em laranja, cimento em creme, polpa não preenchida em vermelho, dentina em creme-escuro); contornos em `secoes/canal-36.json`.');
+log('');
+log(rel.falhas ? `**${rel.falhas} falha(s).**` : 'Todas as conferências passaram.');
 rel.fim();
