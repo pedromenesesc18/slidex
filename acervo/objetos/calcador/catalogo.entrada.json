@@ -1,0 +1,34 @@
+{
+  "id": "calcador",
+  "nome": "Calcador vertical (plugger) duplo de ponta plana",
+  "categoria": "instrumento",
+  "nivel": "rascunho",
+  "arquivo": "objetos/calcador/calcador.js",
+  "materiais": "materiais/instrumentos.js",
+  "depende": [
+    "instrumental-mao"
+  ],
+  "ficha": "objetos/calcador/ficha.md",
+  "previa": "objetos/calcador/previa.png",
+  "mostra": [
+    "TODO: o que o objeto mostra (uma linha por parte)"
+  ],
+  "poses": [
+    "TODO: as poses do gerador que este preset usa"
+  ],
+  "recursos": [
+    "TODO",
+    "qualidade ultra/padrão"
+  ],
+  "fonte": "TODO: geometria procedural com medidas de … (fonte) — ver ficha.md",
+  "licenca": "MIT (código do Slidex); sem malha de terceiros",
+  "credito": "Slidex",
+  "conferencias": "objetos/calcador/secoes/conferencia.md",
+  "conferir": "node acervo/objetos/calcador/conferir.mjs",
+  "addons": [
+    "postprocessing/EffectComposer"
+  ],
+  "familia": "instrumentos",
+  "importar": "node acervo/ferramentas/usar.mjs <deck> calcador",
+  "opcional": []
+}

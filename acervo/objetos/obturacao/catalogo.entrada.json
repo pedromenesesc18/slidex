@@ -2,25 +2,34 @@
   "id": "obturacao",
   "nome": "Obturação do canal (guta-percha e cimento) preenchendo o canal",
   "categoria": "material",
-  "nivel": "rascunho",
+  "nivel": "piloto",
   "arquivo": "objetos/obturacao/obturacao.js",
   "materiais": "materiais/instrumentos.js",
-  "depende": [],
+  "depende": [
+    "dente-36"
+  ],
   "ficha": "objetos/obturacao/ficha.md",
   "previa": "objetos/obturacao/previa.png",
   "mostra": [
-    "TODO: o que o objeto mostra (uma linha por parte)"
+    "o material obturador com a forma do canal do PRÓPRIO dente (seções tiradas do campo da polpa ao longo do trilho), recuado 0,01 mm da parede",
+    "duas camadas: cimento (fina, externa) e guta-percha (núcleo); ou o líquido irrigador (conteudo: 'irrigante')",
+    "preencher(t): o nível sobe do CT até a entrada (apical → cervical), com tampa na frente",
+    "corte: acompanha o corte longitudinal do dente (face cortada com o núcleo e a borda de cimento)"
   ],
   "poses": [
     "inteiro",
-    "deitado"
+    "vazio",
+    "metade",
+    "cheio"
   ],
   "recursos": [
-    "TODO",
-    "qualidade ultra/padrão",
-    "seguir(curva, { profundidade }): qualquer linha central 3D (trilho do núcleo)"
+    "seguir(canal, { ct, recuo, topo })",
+    "preencher(t) / pose({ preenchimento })",
+    "cortar(plano) e corte 'auto'",
+    "conteudo: 'guta' | 'irrigante'",
+    "qualidade ultra/padrão"
   ],
-  "fonte": "TODO: geometria procedural com medidas de … (fonte) — ver ficha.md",
+  "fonte": "geometria do canal do dente-36 (campo da polpa) — ver ficha.md",
   "licenca": "MIT (código do Slidex); sem malha de terceiros",
   "credito": "Slidex",
   "conferencias": "objetos/obturacao/secoes/conferencia.md",
@@ -30,7 +39,16 @@
   ],
   "familia": "instrumentos",
   "importar": "node acervo/ferramentas/usar.mjs <deck> obturacao",
-  "opcional": [
-    "dente-36"
+  "previasExtras": [
+    {
+      "arquivo": "canal-36-MV",
+      "titulo": "no canal MV do 36, cheio, no corte",
+      "ver": "canal=MV&profundidade=1"
+    },
+    {
+      "arquivo": "canal-36-MV-metade",
+      "titulo": "no canal MV do 36, até a metade",
+      "ver": "canal=MV&profundidade=0.5"
+    }
   ]
 }

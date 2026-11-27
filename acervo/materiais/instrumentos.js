@@ -326,7 +326,7 @@
   if (!F) return;
   const cat = {
     papelAbsorvente: { rotulo: 'Papel absorvente (cone de papel)', base: 'papel enrolado: dielétrico muito fosco (rugosidade ~0,9), sheen de fibra; fibras alongadas no eixo e emenda helicoidal do enrolamento como variação leve de albedo; umidade = frente que sobe da ponta (uniforms userData.umidade: frente em mm, borda, cor úmida), mais escura e menos rugosa' },
-    cimentoEndodontico: { rotulo: 'Cimento obturador (camada)', base: 'pasta opaca clara, semifosca; cor desenhada (varia por produto)' },
+    cimentoEndodontico: { rotulo: 'Cimento obturador (camada)', base: 'pasta clara, semifosca; cor desenhada (varia por produto); camada fina meio transparente (opacidade 0,45) para o núcleo de guta aparecer' },
     liquidoIrrigante: { rotulo: 'Solução irrigadora (fantasma)', base: 'líquido incolor: borda de Fresnel aditiva com listras que correm ao longo da peça (uniform tempo); mostra o líquido sem esconder o que está dentro' },
   };
   // encadeia onBeforeCompile (o mesmo padrão de escovado)
@@ -341,11 +341,11 @@
     float obRuido(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
       return mix(mix(obHash(i), obHash(i + vec2(1.0, 0.0)), u.x), mix(obHash(i + vec2(0.0, 1.0)), obHash(i + vec2(1.0, 1.0)), u.x), u.y); }`;
   function papelAbsorvente(THREE, o = {}) {
-    const mat = new THREE.MeshPhysicalMaterial({ color: o.cor || '#f3efe6', roughness: 0.9, metalness: 0, sheen: 0.55, sheenRoughness: 0.75, sheenColor: new THREE.Color('#ffffff'), envMapIntensity: 0.85 });
+    const mat = new THREE.MeshPhysicalMaterial({ color: o.cor || '#e8e3d7', roughness: 0.9, metalness: 0, sheen: 0.4, sheenRoughness: 0.75, sheenColor: new THREE.Color('#ffffff'), envMapIntensity: 0.8 });
     const u = o.umidade || {
       uUmFrente: { value: -1 },                 // mm da ponta (peça reta) até onde está úmido; < 0 = seco
       uUmBorda: { value: o.borda ?? 0.9 },      // largura da transição (mm)
-      uUmCor: { value: new THREE.Color(o.corUmida || '#a99a82') },
+      uUmCor: { value: new THREE.Color(o.corUmida || '#7d6e5a') },
       uFibra: { value: o.fibras ?? 1 },
       uHelice: { value: o.passoHelice ?? 2.6 }, // passo da emenda do enrolamento (mm) — forma desenhada
     };   // o.umidade: os uniforms de outro papel (a faixa colorida do colo molha junto com o corpo)
@@ -369,10 +369,11 @@
         diffuseColor.rgb *= mix(1.0, 0.9 + 0.16 * obF, uFibra);
         diffuseColor.rgb = mix(diffuseColor.rgb, uUmCor * (0.92 + 0.12 * obF), obU);`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = clamp(mix(roughnessFactor + 0.08 * uFibra * (obF - 0.5), 0.42, obU), 0.05, 1.0);`);
+        roughnessFactor = clamp(mix(roughnessFactor + 0.08 * uFibra * (obF - 0.5), 0.34, obU), 0.05, 1.0);`);
     });
   }
-  const cimentoEndodontico = (THREE, o = {}) => new THREE.MeshPhysicalMaterial({ color: o.cor || '#ece2cc', roughness: 0.58, metalness: 0, sheen: 0.25, sheenColor: new THREE.Color('#ffffff'), clearcoat: 0.1, clearcoatRoughness: 0.5 });
+  // camada fina: meio transparente (o núcleo de guta aparece por baixo, como numa película)
+  const cimentoEndodontico = (THREE, o = {}) => new THREE.MeshPhysicalMaterial({ color: o.cor || '#ece2cc', roughness: 0.5, metalness: 0, sheen: 0.25, sheenColor: new THREE.Color('#ffffff'), clearcoat: 0.15, clearcoatRoughness: 0.4, transparent: (o.opacidade ?? 0.45) < 1, opacity: o.opacidade ?? 0.45 });
   function liquidoIrrigante(THREE, o = {}) {
     return new THREE.ShaderMaterial({
       uniforms: { cor: { value: new THREE.Color(o.cor || '#bfe6ff') }, forca: { value: 1 }, intensidade: { value: o.intensidade ?? 0.8 }, tempo: { value: 0 }, listras: { value: o.listras ?? 1 }, velocidade: { value: o.velocidade ?? 6 } },

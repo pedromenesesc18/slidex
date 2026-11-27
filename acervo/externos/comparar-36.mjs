@@ -129,7 +129,7 @@ const H2 = 0.04; const X0 = -7.5; const Z0 = -7.5; const NX = Math.round(15 / H2
 function fatia(f, y) {
   const g = new Float32Array(NX * NZ);
   for (let k = 0; k < NZ; k++) for (let i = 0; i < NX; i++) g[k * NX + i] = f(X0 + i * H2, y, Z0 + k * H2);
-  const rot = new Int32Array(NX * NZ).fill(-1); const comps = [];
+  const rot = new Int32Array(NX * NZ).fill(-1); const comps = []; const rotulos = new Int16Array(NX * NZ).fill(-1);
   for (let s = 0; s < g.length; s++) {
     if (g[s] >= 0 || rot[s] >= 0) continue;
     const pilha = [s]; rot[s] = comps.length; let n = 0; let sx = 0; let sz = 0; let x0 = Infinity; let x1 = -Infinity; let z0 = Infinity; let z1 = -Infinity;
@@ -139,8 +139,12 @@ function fatia(f, y) {
       for (const [di, dk] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = i + di; const kk = k + dk; if (ii < 0 || kk < 0 || ii >= NX || kk >= NZ) continue; const w = kk * NX + ii; if (g[w] < 0 && rot[w] < 0) { rot[w] = comps.length; pilha.push(w); } }
     }
     const area = n * H2 * H2;
-    if (area >= 0.006) comps.push({ area, c: [X0 + (sx / n) * H2, y, Z0 + (sz / n) * H2], md: (x1 - x0 + 1) * H2, vl: (z1 - z0 + 1) * H2 });
+    if (area >= 0.006) comps.push({ area, c: [X0 + (sx / n) * H2, y, Z0 + (sz / n) * H2], md: (x1 - x0 + 1) * H2, vl: (z1 - z0 + 1) * H2, r: rot[s] });
   }
+  // rótulo de cada pixel → índice em comps (para seguir os canais por SOBREPOSIÇÃO entre fatias)
+  const idx = new Map(comps.map((c, i) => [c.r, i]));
+  for (let s = 0; s < rot.length; s++) if (rot[s] >= 0 && idx.has(rot[s])) rotulos[s] = idx.get(rot[s]);
+  comps.rotulos = rotulos;
   return comps;
 }
 function medir(f, rotulo) {
@@ -159,24 +163,36 @@ function medir(f, rotulo) {
   // entradas: 0,3 mm abaixo do assoalho
   const sEnt = fatias.find((s) => s.y <= assoalho - 0.3 + 1e-6);
   const entradas = sEnt.cs.map((c) => ({ x: +c.c[0].toFixed(2), z: +c.c[2].toFixed(2), area: +c.area.toFixed(3) }));
-  // canais: segue cada componente para baixo (centroide mais próximo; divide/junta é registrado)
-  const trilhas = sEnt.cs.map((c) => ({ pts: [c.c], vivo: true }));
+  // a entrada de um canal pode estar unida à vizinha por um istmo logo abaixo do assoalho: conte em 3 profundidades
+  const entradasPorProfundidade = [0.3, 1, 2, 3].map((p) => { const s2 = fatias.find((s) => s.y <= assoalho - p + 1e-6); return { abaixoDoAssoalho: p, n: s2.cs.length, centros: s2.cs.map((c) => [+c.c[0].toFixed(2), +c.c[2].toFixed(2)]) }; });
+  // canais: segue cada componente para baixo por SOBREPOSIÇÃO (pixels em comum entre fatias
+  // vizinhas); quando um componente se divide, nasce uma trilha nova (com a história do pai)
   const iEnt = fatias.indexOf(sEnt);
+  let trilhas = sEnt.cs.map((c, k) => ({ pts: [c.c], comp: k, vivo: true }));
   for (let i = iEnt + 1; i < fatias.length; i++) {
-    const cs = fatias[i].cs; if (!cs.length) break;
+    const ant = fatias[i - 1].cs; const cs = fatias[i].cs; if (!cs.length) break;
+    // sobreposição: comp anterior → { comp novo: pixels }
+    const sob = ant.map(() => new Map());
+    for (let px = 0; px < NX * NZ; px++) { const a = ant.rotulos[px]; const b = cs.rotulos[px]; if (a >= 0 && b >= 0) sob[a].set(b, (sob[a].get(b) || 0) + 1); }
+    const novas = [];
     trilhas.filter((t) => t.vivo).forEach((t) => {
-      const u = t.pts[t.pts.length - 1]; let best = null; let bd = 0.7;
-      cs.forEach((c) => { const d = Math.hypot(c.c[0] - u[0], c.c[2] - u[2]); if (d < bd) { bd = d; best = c; } });
-      if (best) t.pts.push(best.c); else t.vivo = false;
+      const filhos = [...sob[t.comp]].sort((x, y) => y[1] - x[1]).map((x) => x[0]);
+      if (!filhos.length) { t.vivo = false; return; }
+      t.comp = filhos[0]; t.pts.push(cs[filhos[0]].c);
+      filhos.slice(1).forEach((f) => { if (!trilhas.some((u) => u.vivo && u.comp === f) && !novas.some((u) => u.comp === f)) novas.push({ pts: t.pts.slice(0, -1).concat([cs[f].c]), comp: f, vivo: true }); });
     });
+    // duas trilhas no mesmo componente (canais que se juntam): segue a mais longa, a outra termina
+    const porComp = new Map(); trilhas.concat(novas).filter((t) => t.vivo).forEach((t) => { const o = porComp.get(t.comp); if (!o) porComp.set(t.comp, t); else { const [fica, sai] = o.pts.length >= t.pts.length ? [o, t] : [t, o]; sai.vivo = false; sai.juntouEm = sai.pts[sai.pts.length - 1][1]; porComp.set(t.comp, fica); } });
+    trilhas = trilhas.concat(novas);
   }
+  trilhas = trilhas.filter((t) => t.pts.length > 15);   // ≥ 1,5 mm
   const canais = trilhas.map((t) => {
     const p0 = t.pts[0]; const p1 = t.pts[t.pts.length - 1];
     let comp = 0; for (let i = 1; i < t.pts.length; i++) comp += Math.hypot(t.pts[i][0] - t.pts[i - 1][0], t.pts[i][1] - t.pts[i - 1][1], t.pts[i][2] - t.pts[i - 1][2]);
     // desvio máximo da corda (curvatura)
     const d = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]]; const L = Math.hypot(...d);
     let desvio = 0; t.pts.forEach((p) => { const v = [p[0] - p0[0], p[1] - p0[1], p[2] - p0[2]]; const pr = (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / (L || 1); desvio = Math.max(desvio, Math.sqrt(Math.max(0, v[0] ** 2 + v[1] ** 2 + v[2] ** 2 - pr * pr))); });
-    return { entrada: p0.map((v) => +v.toFixed(2)), fim: p1.map((v) => +v.toFixed(2)), comprimento: +comp.toFixed(2), corda: +L.toFixed(2), desvioMax: +desvio.toFixed(2), direcao: d.map((v) => v / (L || 1)) };
+    return { juntaEmY: t.juntouEm ?? null, entrada: p0.map((v) => +v.toFixed(2)), fim: p1.map((v) => +v.toFixed(2)), comprimento: +comp.toFixed(2), corda: +L.toFixed(2), desvioMax: +desvio.toFixed(2), direcao: d.map((v) => v / (L || 1)) };
   });
   // lado de cada canal: mesial (x < 0 no 36) ou distal
   canais.forEach((c) => { c.lado = c.entrada[0] < 0 ? 'mesial' : 'distal'; });
@@ -187,12 +203,13 @@ function medir(f, rotulo) {
   let volume = 0; fatias.forEach((s) => s.cs.forEach((c) => { volume += c.area * 0.1; }));
   const r = {
     rotulo, topoCornos: topo, fundo, alturaTotal: +(topo - fundo).toFixed(2), assoalho, alturaCamara: +(topo - assoalho).toFixed(2),
-    camara: { mdMax: +camLarg.md.toFixed(2), vlMax: +camLarg.vl.toFixed(2), yMeio: meioCam.y }, entradas, canais,
+    camara: { mdMax: +camLarg.md.toFixed(2), vlMax: +camLarg.vl.toFixed(2), yMeio: meioCam.y }, entradas, entradasPorProfundidade, canais,
     divergenciaMD: divergencia, volume: +volume.toFixed(2),
     componentesPorAltura: fatias.filter((s, i) => i % 10 === 0).map((s) => [s.y, s.cs.length]),
   };
   console.log(`${rotulo}: topo ${r.topoCornos} · assoalho ${r.assoalho} · fundo ${r.fundo} · câmara ${r.alturaCamara} mm (MD ${r.camara.mdMax} × VL ${r.camara.vlMax}) · ${entradas.length} entrada(s) · divergência M×D ${divergencia}° · volume ${r.volume} mm³`);
-  canais.forEach((c) => console.log(`   ${c.lado.padEnd(7)} entrada (${c.entrada[0]}, ${c.entrada[2]}) → fim y ${c.fim[1]} · comprimento ${c.comprimento} mm · corda ${c.corda} · desvio ${c.desvioMax}`));
+  entradasPorProfundidade.forEach((e) => console.log(`   ${e.abaixoDoAssoalho} mm abaixo do assoalho: ${e.n} luz(es) ${e.centros.map((c) => `(${c.join(', ')})`).join(' ')}`));
+  canais.forEach((c) => console.log(`   ${c.lado.padEnd(7)} entrada (${c.entrada[0]}, ${c.entrada[2]}) → fim (${c.fim[0]}, ${c.fim[1]}, ${c.fim[2]}) · comprimento ${c.comprimento} mm · corda ${c.corda} · desvio ${c.desvioMax}`));
   return r;
 }
 const m36 = medir(polpa36, 'dente-36 (modelo)');

@@ -1,0 +1,51 @@
+{
+  "id": "cone-papel",
+  "nome": "Cone de papel absorvente",
+  "categoria": "instrumento",
+  "nivel": "piloto",
+  "arquivo": "objetos/cone-papel/cone-papel.js",
+  "materiais": "materiais/instrumentos.js",
+  "depende": [
+    "cone-guta"
+  ],
+  "ficha": "objetos/cone-papel/ficha.md",
+  "previa": "objetos/cone-papel/previa.png",
+  "mostra": [
+    "cone de papel pela ISO 7551: Tabela 1 (D, d3, d16), comprimento 28 mm, cor ISO só no colo (opcional na norma)",
+    "papel enrolado: fibras alongadas e emenda helicoidal no shader (sem textura pintada)",
+    "umidade(t): a frente úmida sobe da ponta (mais escura e menos fosca), animável",
+    "segue o canal pelo trilho, até o CT"
+  ],
+  "poses": [
+    "inteiro",
+    "ponta",
+    "topo",
+    "umido"
+  ],
+  "recursos": [
+    "preset do gerador cone-guta",
+    "umidade(t, { ate, duracao }) / pose({ umidade: 1 })",
+    "seguir(curva, { profundidade })",
+    "qualidade ultra/padrão"
+  ],
+  "fonte": "geometria procedural com medidas da ISO 7551:2023 (Tabela 1) — ver ficha.md",
+  "licenca": "MIT (código do Slidex); sem malha de terceiros",
+  "credito": "Slidex",
+  "conferencias": "objetos/cone-papel/secoes/conferencia.md",
+  "conferir": "node acervo/objetos/cone-papel/conferir.mjs",
+  "addons": [
+    "postprocessing/EffectComposer"
+  ],
+  "familia": "instrumentos",
+  "importar": "node acervo/ferramentas/usar.mjs <deck> cone-papel",
+  "opcional": [
+    "dente-36"
+  ],
+  "previasExtras": [
+    {
+      "arquivo": "canal-36-MV",
+      "titulo": "no canal MV do 36 (20/.02), úmido",
+      "ver": "canal=MV&profundidade=1&tamanho=20&conicidade=0.02"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "id": "sonda-exploradora",
+  "nome": "Sonda exploradora (dupla, pontas em foice)",
+  "categoria": "instrumento",
+  "nivel": "rascunho",
+  "arquivo": "objetos/sonda-exploradora/sonda-exploradora.js",
+  "materiais": "materiais/instrumentos.js",
+  "depende": [
+    "instrumental-mao"
+  ],
+  "ficha": "objetos/sonda-exploradora/ficha.md",
+  "previa": "objetos/sonda-exploradora/previa.png",
+  "mostra": [
+    "TODO: o que o objeto mostra (uma linha por parte)"
+  ],
+  "poses": [
+    "TODO: as poses do gerador que este preset usa"
+  ],
+  "recursos": [
+    "TODO",
+    "qualidade ultra/padrão"
+  ],
+  "fonte": "TODO: geometria procedural com medidas de … (fonte) — ver ficha.md",
+  "licenca": "MIT (código do Slidex); sem malha de terceiros",
+  "credito": "Slidex",
+  "conferencias": "objetos/sonda-exploradora/secoes/conferencia.md",
+  "conferir": "node acervo/objetos/sonda-exploradora/conferir.mjs",
+  "addons": [
+    "postprocessing/EffectComposer"
+  ],
+  "familia": "instrumentos",
+  "importar": "node acervo/ferramentas/usar.mjs <deck> sonda-exploradora",
+  "opcional": []
+}

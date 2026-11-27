@@ -2,25 +2,32 @@
   "id": "cone-guta",
   "nome": "Cone de guta-percha (padronizado ISO, conicidade maior e acessório)",
   "categoria": "instrumento",
-  "nivel": "rascunho",
+  "nivel": "piloto",
   "arquivo": "objetos/cone-guta/cone-guta.js",
   "materiais": "materiais/instrumentos.js",
   "depende": [],
   "ficha": "objetos/cone-guta/ficha.md",
   "previa": "objetos/cone-guta/previa.png",
   "mostra": [
-    "TODO: o que o objeto mostra (uma linha por parte)"
+    "cone de guta-percha pela ISO 6877: tamanho = D × 100, conicidade .02 (Tabela 1: D, d3, d16) ou maior (.04, .06…), comprimento 28 mm; acessório M (ANSI/ADA 57)",
+    "ponta arredondada (forma do fabricante: desenhada), topo arredondado com a faixa de cor ISO do tamanho",
+    "gerador comum da família obturação: cone de papel, espaçador e agulha de irrigação são presets",
+    "segue a linha central 3D de qualquer canal (trilho do núcleo, o mesmo caminho da lima); com o dente-36, até o CT nos canais MV, ML e D"
   ],
   "poses": [
     "inteiro",
-    "deitado"
+    "ponta",
+    "topo"
   ],
   "recursos": [
-    "TODO",
-    "qualidade ultra/padrão",
-    "seguir(curva, { profundidade }): qualquer linha central 3D (trilho do núcleo)"
+    "seguir(curva, { profundidade, ct, recuo, acima, aquem }): qualquer linha central 3D (ex.: dente.canais.MV)",
+    "tamanhos 008–140 e conicidade por opção; acessorio: 'M'",
+    "gerar(THREE, opts, preset): cone-guta, cone-papel, espacador, agulha-irrigacao",
+    "enquadramento(pose)",
+    "âncoras (ponta, d3, d16, topo)",
+    "qualidade ultra/padrão"
   ],
-  "fonte": "TODO: geometria procedural com medidas de … (fonte) — ver ficha.md",
+  "fonte": "geometria procedural (revolução) com medidas da ISO 6877:2021 (Tabela 1), ISO 7551:2023, ISO 3630-3:2015 e ISO 9626 — ver ficha.md",
   "licenca": "MIT (código do Slidex); sem malha de terceiros",
   "credito": "Slidex",
   "conferencias": "objetos/cone-guta/secoes/conferencia.md",
@@ -32,5 +39,12 @@
   "importar": "node acervo/ferramentas/usar.mjs <deck> cone-guta",
   "opcional": [
     "dente-36"
+  ],
+  "previasExtras": [
+    {
+      "arquivo": "canal-36-MV",
+      "titulo": "no canal MV do 36 (20/.02, até o CT)",
+      "ver": "canal=MV&profundidade=1&tamanho=20&conicidade=0.02"
+    }
   ]
 }

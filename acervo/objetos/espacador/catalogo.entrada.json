@@ -1,0 +1,48 @@
+{
+  "id": "espacador",
+  "nome": "Espaçador digital (condensação lateral)",
+  "categoria": "instrumento",
+  "nivel": "piloto",
+  "arquivo": "objetos/espacador/espacador.js",
+  "materiais": "materiais/instrumentos.js",
+  "depende": [
+    "cone-guta"
+  ],
+  "ficha": "objetos/espacador/ficha.md",
+  "previa": "objetos/espacador/previa.png",
+  "mostra": [
+    "espaçador digital pela ISO 3630-3 (Tabela 2: 010–045, d2 a 3 mm e d3 a 16 mm, ±0,02), ponta aguda, parte de trabalho de 16 mm",
+    "aço inox polido (ou NiTi), colo cônico, cabo plástico na cor ISO do tamanho",
+    "segue o canal pelo trilho até `aquem` mm do CT (escolha de desenho)"
+  ],
+  "poses": [
+    "inteiro",
+    "ponta"
+  ],
+  "recursos": [
+    "preset do gerador cone-guta",
+    "material: 'aco' | 'niti'",
+    "seguir(curva, { profundidade, aquem })",
+    "qualidade ultra/padrão"
+  ],
+  "fonte": "geometria procedural com medidas da ISO 3630-3:2015 (Tabela 2) — ver ficha.md",
+  "licenca": "MIT (código do Slidex); sem malha de terceiros",
+  "credito": "Slidex",
+  "conferencias": "objetos/espacador/secoes/conferencia.md",
+  "conferir": "node acervo/objetos/espacador/conferir.mjs",
+  "addons": [
+    "postprocessing/EffectComposer"
+  ],
+  "familia": "instrumentos",
+  "importar": "node acervo/ferramentas/usar.mjs <deck> espacador",
+  "opcional": [
+    "dente-36"
+  ],
+  "previasExtras": [
+    {
+      "arquivo": "canal-36-MV",
+      "titulo": "no canal MV do 36 (25/.02)",
+      "ver": "canal=MV&profundidade=1&tamanho=25"
+    }
+  ]
+}

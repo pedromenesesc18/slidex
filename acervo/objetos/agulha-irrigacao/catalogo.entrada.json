@@ -1,0 +1,51 @@
+{
+  "id": "agulha-irrigacao",
+  "nome": "Agulha de irrigação endodôntica (ponta aberta ou com saída lateral)",
+  "categoria": "instrumento",
+  "nivel": "piloto",
+  "arquivo": "objetos/agulha-irrigacao/agulha-irrigacao.js",
+  "materiais": "materiais/instrumentos.js",
+  "depende": [
+    "cone-guta"
+  ],
+  "ficha": "objetos/agulha-irrigacao/ficha.md",
+  "previa": "objetos/agulha-irrigacao/previa.png",
+  "mostra": [
+    "cânula de aço pela ISO 9626 (30 G: Ø 0,298–0,320; 27 G: Ø 0,400–0,420; lúmen ≥ mínimo da norma), oca",
+    "ponta fechada com janela lateral (fenda) ou ponta aberta (corte reto)",
+    "canhão Luer na cor ISO 6009 do calibre; seringa transparente com líquido e êmbolo (desenhada)",
+    "jato de irrigante animado (fluxo): para o lado na saída lateral, para a frente na ponta aberta",
+    "segue o canal pelo trilho até X mm do CT (o X que cabe no canal não preparado do modelo: conferir.mjs)"
+  ],
+  "poses": [
+    "inteiro",
+    "ponta",
+    "irrigando"
+  ],
+  "recursos": [
+    "preset do gerador cone-guta",
+    "calibre: 27 | 30; ponta: 'lateral' | 'aberta'; seringa: true | false",
+    "seguir(curva, { profundidade, aquem })",
+    "qualidade ultra/padrão"
+  ],
+  "fonte": "geometria procedural com medidas da ISO 9626 e cor da ISO 6009 — ver ficha.md",
+  "licenca": "MIT (código do Slidex); sem malha de terceiros",
+  "credito": "Slidex",
+  "conferencias": "objetos/agulha-irrigacao/secoes/conferencia.md",
+  "conferir": "node acervo/objetos/agulha-irrigacao/conferir.mjs",
+  "addons": [
+    "postprocessing/EffectComposer"
+  ],
+  "familia": "instrumentos",
+  "importar": "node acervo/ferramentas/usar.mjs <deck> agulha-irrigacao",
+  "opcional": [
+    "dente-36"
+  ],
+  "previasExtras": [
+    {
+      "arquivo": "canal-36-MV",
+      "titulo": "no canal MV do 36 (30 G, saída lateral)",
+      "ver": "canal=MV&profundidade=1"
+    }
+  ]
+}
