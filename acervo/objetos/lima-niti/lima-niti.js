@@ -1,7 +1,8 @@
 /* Slidex · acervo 3D · lima-niti — lima endodôntica de NiTi (rotatória ou reciprocante).
 
    Script clássico (abre do disco, sem rede). Precisa de acervo/materiais/instrumentos.js antes
-   (materiais e geometria de torno da família); usa acervo/nucleo/nucleo.js se estiver carregado.
+   (materiais e geometria de torno da família); usa acervo/nucleo/nucleo.js se estiver carregado
+   (bloco do canal simulado; e seguir() PRECISA dele: o trilho, SlidexAcervo.nucleo.trilho).
 
      const lima = SlidexAcervo.objetos['lima-niti'].criar(THREE, { qualidade: 'ultra', tamanho: 25, conicidade: 0.06 });
      scene.add(lima.grupo);
@@ -25,7 +26,8 @@
    - curvar: o eixo segue um arco (raio e ângulo do canal) na região apical; girando dentro da
      curva, a seção gira no próprio eixo (o que a fadiga cíclica faz com a lima).
    - seguir(curva, { profundidade }): a parte ativa e a haste seguem uma LINHA CENTRAL 3D qualquer
-     (ex.: dente.canais.MV do dente-36), com a hélice girando em volta do eixo curvo; acima da
+     (ex.: dente.canais.MV do dente-36) pelo trilho do núcleo (nucleo.trilho: referencial sem
+     torção), com a hélice girando em volta do eixo curvo; acima da
      entrada a lima continua reta na tangente da entrada. profundidade 0..1 = da entrada (ou de
      `acima` mm sobre ela) até o comprimento de trabalho (ct, ou comprimento do canal − recuo).
    - fratura: a parte ativa partida em dois (fragmento + restante) com face de fratura; "torção"
@@ -654,5 +656,7 @@
     contorno,
     criar: (THREE, opts) => criarLima(THREE, opts, 'lima-niti'),
     criarLima,
+    // convenção de objeto-gerador (ferramentas/novo-objeto.mjs --base): gerar(THREE, opts, preset)
+    gerar: criarLima,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
