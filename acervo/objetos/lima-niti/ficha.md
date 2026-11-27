@@ -6,7 +6,7 @@
 
 ![prévia](previa.png)
 
-Prévias (ultra, capturadas no SwiftShader, sem GPU — servem para conferir forma e composição; o acabamento ultra de verdade só aparece numa GPU): `previas/inteira.png`, `previas/ponta.png`, `previas/girando.png`, `previas/curvada.png`, `previas/fraturada.png`, `previas/fragmento.png` (fratura por torção, hélice destorcida), `previas/variantes-S-dourada.png` (seção em S, NiTi dourada, hélice à esquerda), `previas/variante-azul.png` (30/.04 azul).
+Prévias (ultra, capturadas no SwiftShader, sem GPU — servem para conferir forma e composição; o acabamento ultra de verdade só aparece numa GPU): `previas/inteira.png`, `previas/ponta.png`, `previas/girando.png`, `previas/curvada.png`, `previas/fraturada.png`, `previas/fragmento.png` (fratura por torção, hélice destorcida), `previas/variantes-S-dourada.png` (seção em S, NiTi dourada, hélice à esquerda), `previas/variante-azul.png` (30/.04 azul), `previas/canal-36-MV.png` e `previas/canal-36-D.png` (15/.04 seguindo os canais MV e D do dente-36, no corte do acesso).
 
 ## O que mostra
 
@@ -28,6 +28,26 @@ Prévias (ultra, capturadas no SwiftShader, sem GPU — servem para conferir for
 | `curvada-girando` | dentro do canal, girando: a seção gira no próprio eixo enquanto o eixo continua curvo |
 | `fraturada` | dentro do canal: o fragmento fica retido na curva e o restante sobe pelo canal |
 | `fragmento` | fora do canal: as duas partes afastadas, faces de fratura à mostra |
+
+## Seguir um canal qualquer (`seguir`)
+
+`lima.seguir(curva, { profundidade, ct, recuo, acima, retoAte })` deforma a parte ativa ao longo de uma **linha central 3D qualquer** (pontos em mm, da entrada para o forame; ou um canal do dente-36, `dente.canais.MV`), com a **hélice girando em volta do eixo curvo**: cada seção é posta num referencial que não torce ao longo da curva (rotation-minimizing frame) e girada de `estado.rot`. A rotação e a reciprocação continuam iguais (o curso maior da reciprocação no sentido de corte da rotação). Acima da entrada, a lima continua **reta**, com a haste e o cabo, na direção do trecho do canal logo abaixo da entrada (os primeiros `retoAte` = 0,6 mm da curva são o funil da entrada, onde o centro da seção escorrega para a câmara: a lima não o segue).
+
+- `profundidade` 0..1 (`estado.profundidade`, animável com `pose({ profundidade: 1 })`): a ponta vai de `acima` mm sobre a entrada até o **comprimento de trabalho** `ct` (padrão: comprimento da curva − `recuo`, `recuo` = 1 mm).
+- Coordenadas: as da curva. Pendure `lima.grupo` no mesmo espaço (para os canais do dente-36: `dente.modelo.add(lima.grupo)`). No modo seguir, o giro de vitrine e o canal simulado ficam desligados. `seguir(null)` volta ao normal.
+
+**Tamanho que cabe no canal do dente-36** (canal não preparado do modelo; conferência sobre o envelope D/2 no comprimento de trabalho, canal − 1 mm):
+
+| Lima (ISO 3630-1) | MV | ML | D | Cabe nos três |
+|---|---|---|---|---|
+| 15/.02 | 0,083 | 0,083 | 0,110 | sim |
+| **15/.04 (escolhida)** | **0,066** | **0,066** | **0,110** | **sim** |
+| 15/.06 | −0,084 | −0,072 | 0,095 | não |
+| 20/.02 | 0,057 | 0,057 | 0,086 | sim |
+| 20/.04 | 0,040 | 0,040 | 0,086 | sim, mas encosta (critério do snapshot) |
+| 25/.04 · 25/.06 (padrão do objeto) | −0,012 · −0,129 | 0,014 · −0,117 | 0,060 · 0,000 | não |
+
+Folga mínima em mm (negativa = entra na dentina). **Escolha: 15/.04**, a maior conicidade que cabe com folga nos três canais e não "encosta" no corte longitudinal (critério do snapshot: a 20/.04 fica a 0,04 mm da parede, abaixo do que o critério aceita como parede); a conicidade .04 acompanha a do canal do modelo. A 25/.06 padrão do objeto **não cabe** no canal do modelo sem preparo.
 
 `pose(nome, { instantaneo, duracao })` devolve a duração; `atualizar(dt)` anima. `estado.velGiro` = giro de vitrine; `estado.rot` = giro da lima no próprio eixo.
 
@@ -62,7 +82,8 @@ Prévias (ultra, capturadas no SwiftShader, sem GPU — servem para conferir for
 - **Ângulo de hélice** medido: cresce da ponta para a haste (passo variável).
 - **Dentro do canal**: na pose `curvada`, todos os vértices da parte ativa ficam dentro do canal simulado (folga mínima ~0,10 mm): a deformação segue o eixo do canal, sem atravessar a parede — o mesmo critério "nada sai pela parede" do 36.
 - Seções transversais para olhar: `secoes/secao-triangular.png`, `secoes/secao-S.png`, `secoes/secao-quadrada.png`.
-- `scripts/geometria.py` (QA de anatomia) não se aplica: não é objeto anatômico.
+- `scripts/geometria.py` (QA de anatomia) não se aplica à lima sozinha: não é objeto anatômico.
+- **Seguindo os canais do 36** (15/.04, malha ultra): em MV, ML e D, profundidades 0 a 1 e dois giros, **nenhum vértice** da parte ativa, da haste ou do cabo em esmalte ou dentina (a lima passa pela cavidade de acesso e fica no espaço do canal); a ponta (1 mm) dentro da polpa em todo o trajeto; folga mínima no comprimento de trabalho 0,040 mm (MV), 0,065 (ML), 0,110 (D). Cortes perpendiculares (ponta e meio) e longitudinal (plano do canal) com `geometria.py checar`: lima dentro do canal, **critério do snapshot: nada a apontar** em todos (`secoes/canal-36-*.png`).
 
 ## O que o autor deve conferir antes de "conferido"
 
@@ -72,6 +93,7 @@ Prévias (ultra, capturadas no SwiftShader, sem GPU — servem para conferir for
 4. Cores dourada e azul do tratamento térmico.
 5. Canal simulado (raio 5 mm, 60°) e posição da fratura (3 mm da ponta); destorção na fratura por torção.
 6. Sentido de corte e ângulos da reciprocação (150°/30° são exemplo; mude por opção).
+7. **Seguindo o canal do 36:** tamanho escolhido (15/.04, porque cabe no canal não preparado do modelo), comprimento de trabalho = canal − 1 mm (o recuo é escolha de desenho: o autor define o CT), direção da lima acima da entrada (a do canal logo abaixo da entrada, derivada do modelo).
 
 ## API
 
@@ -85,6 +107,10 @@ const lima = SlidexAcervo.objetos['lima-niti'].criar(THREE, {
 });
 scene.add(lima.grupo);
 lima.pose('curvada-girando');               // → segundos
+// no canal do 36 (dente-36 carregado; dente na pose 'acesso' ou 'acesso-corte'):
+dente.modelo.add(lima.grupo);
+lima.seguir(dente.canais.MV, { profundidade: 0, acima: 9, recuo: 1 });   // → { comprimento, ct, recuo, acima }
+lima.pose({ profundidade: 1, motor: 1, modo: 'rotacao' }, { duracaoEntrada: 3 });
 onFrame((t, now, dt) => lima.atualizar(dt));
 lima.enquadramento('ponta')                 // { alvo: [x, y, z], raio } para a câmera do deck
 lima.ancoras.ponta / d0 / d16 / parteAtiva / haste / cabo / cursor / fratura / fragmento / canal / curva

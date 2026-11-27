@@ -24,6 +24,10 @@
    - saída da retífica (run-out) para a haste lisa, cabo com anel de cor ISO, cursor de silicone.
    - curvar: o eixo segue um arco (raio e ângulo do canal) na região apical; girando dentro da
      curva, a seção gira no próprio eixo (o que a fadiga cíclica faz com a lima).
+   - seguir(curva, { profundidade }): a parte ativa e a haste seguem uma LINHA CENTRAL 3D qualquer
+     (ex.: dente.canais.MV do dente-36), com a hélice girando em volta do eixo curvo; acima da
+     entrada a lima continua reta na tangente da entrada. profundidade 0..1 = da entrada (ou de
+     `acima` mm sobre ela) até o comprimento de trabalho (ct, ou comprimento do canal − recuo).
    - fratura: a parte ativa partida em dois (fragmento + restante) com face de fratura; "torção"
      destorce a hélice perto da quebra (opção). */
 (function (raiz) {
@@ -385,6 +389,114 @@
       grupoCanal.userData.caixa = caixa;
     }
 
+    // ------------------------------------------------ seguir uma linha central 3D qualquer
+    // A curva (pontos em mm, da ENTRADA para o FORAME) é suavizada, reamostrada a cada 0,02 mm e
+    // ganha um referencial que não torce (rotation-minimizing frame, dupla reflexão): T (para o
+    // forame), N1 e N2 = T × N1. Um ponto da lima (x, y, z) — eixo +y, ponta em y = 0 — com a ponta
+    // no comprimento de arco sTip vai para C(s) + x'·N1(s) + z'·N2(s), s = sTip − y (x', z' = seção
+    // girada de rot: a hélice gira em volta do eixo curvo). s < 0 (acima da entrada): a reta da
+    // tangente da entrada. As coordenadas são as da curva: pendure lima.grupo no mesmo espaço
+    // (para os canais do dente-36: dente.modelo).
+    const DS = 0.02;
+    function prepararCurva(curva, opcoesCurva = {}) {
+      const bruto = (Array.isArray(curva) ? curva : curva.pontos).map((p) => (Array.isArray(p) ? p.slice(0, 3) : [p.x, p.y, p.z]));
+      if (bruto.length < 2) throw new Error(`[acervo] ${preset}: seguir() precisa de pelo menos 2 pontos`);
+      // suavização leve (3 passes de média 1-2-1; as pontas ficam)
+      let pts = bruto.map((p) => p.slice());
+      for (let it = 0; it < 3; it++) pts = pts.map((p, i) => (i === 0 || i === pts.length - 1 ? p : [0, 1, 2].map((k) => (pts[i - 1][k] + 2 * p[k] + pts[i + 1][k]) / 4)));
+      let s = [0]; for (let i = 1; i < pts.length; i++) s.push(s[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]));
+      // a entrada de um canal é um funil (a seção se alarga para a câmara e o centro escorrega):
+      // até `retoAte` mm a lima não segue a curva, vai reta na direção média do trecho logo abaixo
+      // (retoAte … retoAte + 1,6 mm) — é essa reta que continua acima da entrada (acesso em linha reta)
+      const em = (x) => { let j2 = 0; while (j2 < s.length - 2 && s[j2 + 1] < x) j2++; const f = clamp((x - s[j2]) / Math.max(1e-9, s[j2 + 1] - s[j2]), 0, 1); return [0, 1, 2].map((k) => pts[j2][k] + (pts[j2 + 1][k] - pts[j2][k]) * f); };
+      const rA = clamp(opcoesCurva.retoAte ?? 0.6, 0, s[s.length - 1] * 0.3);
+      if (rA > 0) {
+        const a = em(rA); const b = em(Math.min(s[s.length - 1] * 0.6, rA + 1.6));
+        const dv = [0, 1, 2].map((k) => b[k] - a[k]); const l = Math.hypot(...dv) || 1;
+        const novos = []; const k0 = Math.ceil(rA / 0.1);
+        for (let k = 0; k < k0; k++) { const u = rA - (k0 - k) * (rA / k0); novos.push([0, 1, 2].map((q2) => a[q2] + (dv[q2] / l) * (u - rA))); }
+        const resto = pts.filter((_, i) => s[i] >= rA);
+        pts = [...novos, a, ...resto.filter((p, i) => i > 0 || Math.hypot(p[0] - a[0], p[1] - a[1], p[2] - a[2]) > 1e-4)];
+        s = [0]; for (let i = 1; i < pts.length; i++) s.push(s[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]));
+      }
+      const L = s[s.length - 1]; const n = Math.max(2, Math.ceil(L / DS) + 1);
+      const C = new Float64Array(3 * n); const T = new Float64Array(3 * n); const N1 = new Float64Array(3 * n); const N2 = new Float64Array(3 * n);
+      let j = 0;
+      for (let i = 0; i < n; i++) {
+        const si = Math.min(L, i * DS);
+        while (j < s.length - 2 && s[j + 1] < si) j++;
+        const f = (si - s[j]) / Math.max(1e-9, s[j + 1] - s[j]);
+        for (let k = 0; k < 3; k++) C[3 * i + k] = pts[j][k] + (pts[j + 1][k] - pts[j][k]) * f;
+      }
+      for (let i = 0; i < n; i++) {
+        const a = Math.max(0, i - 2); const b = Math.min(n - 1, i + 2);
+        const tx = C[3 * b] - C[3 * a]; const ty = C[3 * b + 1] - C[3 * a + 1]; const tz = C[3 * b + 2] - C[3 * a + 2]; const l = Math.hypot(tx, ty, tz) || 1;
+        T[3 * i] = tx / l; T[3 * i + 1] = ty / l; T[3 * i + 2] = tz / l;
+      }
+      // N1 inicial: ⟂ a T, o mais perto possível de +x (giro inicial previsível)
+      { let ux = 1; let uy = 0; let uz = 0; const d = ux * T[0] + uy * T[1] + uz * T[2]; if (Math.abs(d) > 0.95) { ux = 0; uz = 1; }
+        const d2 = ux * T[0] + uy * T[1] + uz * T[2]; ux -= d2 * T[0]; uy -= d2 * T[1]; uz -= d2 * T[2]; const l = Math.hypot(ux, uy, uz); N1[0] = ux / l; N1[1] = uy / l; N1[2] = uz / l; }
+      for (let i = 0; i < n - 1; i++) {
+        // dupla reflexão (Wang et al. 2008)
+        const v1 = [C[3 * i + 3] - C[3 * i], C[3 * i + 4] - C[3 * i + 1], C[3 * i + 5] - C[3 * i + 2]];
+        const c1 = v1[0] * v1[0] + v1[1] * v1[1] + v1[2] * v1[2] || 1e-12;
+        const r = [N1[3 * i], N1[3 * i + 1], N1[3 * i + 2]]; const t = [T[3 * i], T[3 * i + 1], T[3 * i + 2]];
+        const k1 = (2 / c1) * (v1[0] * r[0] + v1[1] * r[1] + v1[2] * r[2]); const rL = r.map((x, q) => x - k1 * v1[q]);
+        const k2 = (2 / c1) * (v1[0] * t[0] + v1[1] * t[1] + v1[2] * t[2]); const tL = t.map((x, q) => x - k2 * v1[q]);
+        const t2 = [T[3 * i + 3], T[3 * i + 4], T[3 * i + 5]]; const v2 = t2.map((x, q) => x - tL[q]);
+        const c2 = v2[0] * v2[0] + v2[1] * v2[1] + v2[2] * v2[2] || 1e-12;
+        const k3 = (2 / c2) * (v2[0] * rL[0] + v2[1] * rL[1] + v2[2] * rL[2]);
+        let nx = rL[0] - k3 * v2[0]; let ny = rL[1] - k3 * v2[1]; let nz = rL[2] - k3 * v2[2];
+        const dd = nx * t2[0] + ny * t2[1] + nz * t2[2]; nx -= dd * t2[0]; ny -= dd * t2[1]; nz -= dd * t2[2]; const l = Math.hypot(nx, ny, nz) || 1;
+        N1[3 * i + 3] = nx / l; N1[3 * i + 4] = ny / l; N1[3 * i + 5] = nz / l;
+      }
+      for (let i = 0; i < n; i++) {   // N2 = T × N1 (lima: x → N1, y → −T, z → N2, rotação própria)
+        const tx = T[3 * i]; const ty = T[3 * i + 1]; const tz = T[3 * i + 2]; const ax = N1[3 * i]; const ay = N1[3 * i + 1]; const az = N1[3 * i + 2];
+        N2[3 * i] = ty * az - tz * ay; N2[3 * i + 1] = tz * ax - tx * az; N2[3 * i + 2] = tx * ay - ty * ax;
+      }
+      return { n, L, C, T, N1, N2, diametros: !Array.isArray(curva) && curva.diametrosMin ? { s: curva.s, d: curva.diametrosMin } : null };
+    }
+    // referencial no comprimento de arco s (interpolado; fora da curva, a reta da ponta mais perto)
+    const REF = { p: [0, 0, 0], t: [0, 0, 0], n1: [0, 0, 0], n2: [0, 0, 0] };
+    function referencial(tab, s, out = REF) {
+      let i; let f; let ext = 0;
+      if (s <= 0) { i = 0; f = 0; ext = s; } else if (s >= tab.L) { i = tab.n - 2; f = 1; ext = s - tab.L; } else { const u = s / DS; i = Math.min(tab.n - 2, u | 0); f = u - i; }
+      for (let k = 0; k < 3; k++) {
+        const a = 3 * i + k; const b = a + 3;
+        out.t[k] = tab.T[a] + (tab.T[b] - tab.T[a]) * f;
+        out.n1[k] = tab.N1[a] + (tab.N1[b] - tab.N1[a]) * f;
+        out.n2[k] = tab.N2[a] + (tab.N2[b] - tab.N2[a]) * f;
+        out.p[k] = tab.C[a] + (tab.C[b] - tab.C[a]) * f;
+      }
+      if (ext) for (let k = 0; k < 3; k++) out.p[k] += out.t[k] * ext;
+      return out;
+    }
+    let seg = null;   // { tab, ct, acima, chave }
+    function sPonta() { return seg ? -seg.acima + clamp(estado.profundidade, 0, 1) * (seg.ct + seg.acima) : 0; }
+    function deformarSeguindo(P0, N0, Pd, Nd, rot, sTip) {
+      const cs = Math.cos(rot); const sn = Math.sin(rot); const tab = seg.tab;
+      const R = { p: [0, 0, 0], t: [0, 0, 0], n1: [0, 0, 0], n2: [0, 0, 0] };
+      for (let v = 0; v < P0.length; v += 3) {
+        const x0 = P0[v]; const z0 = P0[v + 2];
+        const x = x0 * cs + z0 * sn; const z = -x0 * sn + z0 * cs;
+        const nx = N0[v] * cs + N0[v + 2] * sn; const ny = N0[v + 1]; const nz = -N0[v] * sn + N0[v + 2] * cs;
+        referencial(tab, sTip - P0[v + 1], R);
+        Pd[v] = R.p[0] + x * R.n1[0] + z * R.n2[0];
+        Pd[v + 1] = R.p[1] + x * R.n1[1] + z * R.n2[1];
+        Pd[v + 2] = R.p[2] + x * R.n1[2] + z * R.n2[2];
+        Nd[v] = nx * R.n1[0] - ny * R.t[0] + nz * R.n2[0];
+        Nd[v + 1] = nx * R.n1[1] - ny * R.t[1] + nz * R.n2[1];
+        Nd[v + 2] = nx * R.n1[2] - ny * R.t[2] + nz * R.n2[2];
+      }
+    }
+    // ponto da lima (x, y, z no referencial reto) → espaço da curva, na pose atual
+    function pontoSeguindo(x, y, z, rot = estado.rot) {
+      const cs = Math.cos(rot); const sn = Math.sin(rot);
+      const xr = x * cs + z * sn; const zr = -x * sn + z * cs;
+      const R = referencial(seg.tab, sPonta() - y, { p: [0, 0, 0], t: [0, 0, 0], n1: [0, 0, 0], n2: [0, 0, 0] });
+      return [0, 1, 2].map((k) => R.p[k] + xr * R.n1[k] + zr * R.n2[k]);
+    }
+
     // malhas que curvam (parte ativa, partes da fratura): posições e normais de base
     const deformaveis = ['parteAtiva', 'restante', 'tampaRestante', 'fragmento', 'tampaFragmento'].map((k) => {
       const g = partes[k].geometry;
@@ -411,7 +523,7 @@
     // (fragmento afastado, fora do canal) · retirada (mm, o restante sobe pelo canal) ·
     // motor 0..1 (velocidade) com modo 'rotacao' | 'reciprocacao' · rot (rad, giro no eixo) ·
     // giro / velGiro (vitrine, o conjunto todo).
-    const estado = { curva: 0, canal: 0, fratura: 0, solta: 0, retirada: 0, motor: 0, rot: 0, giro: 0, velGiro: 0, modo: P.motor === 'reciprocacao' ? 'reciprocacao' : 'rotacao', rotFrag: 0 };
+    const estado = { curva: 0, canal: 0, fratura: 0, solta: 0, retirada: 0, motor: 0, rot: 0, giro: 0, velGiro: 0, modo: P.motor === 'reciprocacao' ? 'reciprocacao' : 'rotacao', rotFrag: 0, profundidade: 0 };
     const POSES = {
       inteira: { curva: 0, canal: 0, fratura: 0, solta: 0, retirada: 0, motor: 0 },
       ponta: { curva: 0, canal: 0, fratura: 0, solta: 0, retirada: 0, motor: 0 },
@@ -436,7 +548,7 @@
       const viraFratura = st.fratura !== undefined && st.fratura !== estado.fratura;
       if (viraFratura && st.fratura) estado.rotFrag = estado.rot;
       if (o.instantaneo) {
-        ['curva', 'canal', 'solta', 'retirada', 'motor'].forEach((k) => { if (st[k] !== undefined) estado[k] = st[k]; });
+        ['curva', 'canal', 'solta', 'retirada', 'motor', 'profundidade'].forEach((k) => { if (st[k] !== undefined) estado[k] = st[k]; });
         if (st.fratura !== undefined) estado.fratura = st.fratura;
         if (st.velGiro !== undefined) estado.velGiro = st.velGiro;
         aplicar(true);
@@ -453,8 +565,10 @@
       ['curva', 'canal'].forEach((k) => { if (st[k] !== undefined) anim.para(k, st[k], k === 'canal' && st.canal ? 0 : t, dur); });
       if (st.fratura) { anim.para('retirada', st.retirada || 0, t + dur * 0.35, dur); anim.para('solta', st.solta || 0, t + dur * 0.35, dur); }
       anim.para('motor', st.motor ?? estado.motor, st.motor ? t + dur * 0.5 : 0, dur * 0.6);
+      // seguindo uma linha central: a entrada até o comprimento de trabalho (velocidade quase constante)
+      if (st.profundidade !== undefined) anim.para('profundidade', st.profundidade, t, o.duracaoEntrada || dur * 1.6, (x) => 0.25 * F.anim.ease(x) + 0.75 * x);
       if (st.velGiro !== undefined) estado.velGiro = st.velGiro;
-      return t + dur * (st.fratura ? 1.35 : 1);
+      return Math.max(t + dur * (st.fratura ? 1.35 : 1), st.profundidade !== undefined ? t + (o.duracaoEntrada || dur * 1.6) : 0);
     }
     // eventos agendados no tempo do objeto (sem setTimeout: o QA congela o relógio)
     let agenda = [];
@@ -478,6 +592,7 @@
       aplicar(false);
     }
     function aplicar() {
+      if (seg) { aplicarSeguindo(); return; }
       pivo.rotation.y = estado.giro;
       const kappa = estado.curva * kCanal;
       const fr = estado.fratura > 0.5;
@@ -521,6 +636,65 @@
       const tr = cv < 0.999; if (mb.transparent !== tr) { mb.transparent = tr; mb.needsUpdate = true; }
       mb.opacity = cv;
     }
+    // modo "seguir": a parte ativa se deforma na curva; haste, cabo e cursor (retos) vão na reta da
+    // tangente da entrada; o resto (fratura, canal simulado) some
+    const _mR = new THREE.Matrix4(); const _mY = new THREE.Matrix4();
+    const ANCORAS_RETAS = {};
+    function aplicarSeguindo() {
+      pivo.rotation.y = 0; modelo.position.y = 0;
+      const sTip = sPonta(); const rot = estado.rot;
+      partes.parteAtiva.visible = true;
+      ['restante', 'tampaRestante', 'fragmento', 'tampaFragmento'].forEach((k) => { partes[k].visible = false; });
+      grupoCanal.visible = false;
+      const d = deformaveis[0]; const g = d.malha.geometry;
+      const chave = `s${sTip.toFixed(5)}|${rot.toFixed(5)}|${seg.versao}`;
+      if (chave !== d.chave) {
+        deformarSeguindo(d.P0, d.N0, g.attributes.position.array, g.attributes.normal.array, rot, sTip);
+        g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true;
+        d.chave = chave; d.sujo = true;
+      }
+      d.malha.rotation.y = 0; d.malha.position.y = 0; d.malha.frustumCulled = false;
+      // parte reta: referencial da entrada (s ≤ 0): x → N1, y → −T, z → N2, origem C(0) + T·sTip
+      const R = referencial(seg.tab, 0, { p: [0, 0, 0], t: [0, 0, 0], n1: [0, 0, 0], n2: [0, 0, 0] });
+      _mR.set(R.n1[0], -R.t[0], R.n2[0], R.p[0] + R.t[0] * sTip,
+        R.n1[1], -R.t[1], R.n2[1], R.p[1] + R.t[1] * sTip,
+        R.n1[2], -R.t[2], R.n2[2], R.p[2] + R.t[2] * sTip,
+        0, 0, 0, 1);
+      reto.matrixAutoUpdate = false;
+      reto.matrix.multiplyMatrices(_mR, _mY.makeRotationY(rot));
+      reto.matrixWorldNeedsUpdate = true;
+      // âncoras da parte ativa acompanham a curva
+      Object.entries(ANCORAS_RETAS).forEach(([k, p]) => { if (ancoras[k]) ancoras[k].position.set(...pontoSeguindo(p[0], p[1], p[2], 0)); });
+    }
+    // seguir(curva, { profundidade, ct, recuo, acima }) · seguir(null) volta ao normal
+    //   curva: [[x, y, z], …] da entrada ao forame, ou um canal do dente-36 (dente.canais.MV)
+    //   ct: comprimento de trabalho (mm na curva, a partir da entrada); sem ct: comprimento − recuo
+    //   recuo: mm antes do fim da curva (padrão 1; escolha de desenho, não número de aula)
+    //   acima: mm acima da entrada onde a ponta fica com profundidade 0 (padrão 0)
+    //   retoAte: mm do começo da curva que a lima não segue (funil da entrada; padrão 0,6)
+    // Devolve { comprimento, ct, recuo, acima }.
+    function seguir(curva, o = {}) {
+      if (!curva) {
+        if (seg) {
+          seg = null; reto.matrixAutoUpdate = true; modelo.position.y = -CENTRO_Y;
+          Object.entries(ANCORAS_RETAS).forEach(([k, p]) => { if (ancoras[k]) ancoras[k].position.set(...p); });
+          const d = deformaveis[0]; d.chave = ''; d.malha.frustumCulled = true;
+          if (d.sujo) { const g = d.malha.geometry; g.attributes.position.array.set(d.P0); g.attributes.normal.array.set(d.N0); g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; d.sujo = false; }
+          aplicar();
+        }
+        return null;
+      }
+      const tab = prepararCurva(curva, o);
+      const ct = clamp(o.ct ?? tab.L - (o.recuo ?? 1), 0, tab.L);
+      if (ct > yHaste) console.warn(`[acervo] ${preset}: comprimento de trabalho (${ct.toFixed(1)} mm) passa da parte ativa: a haste reta entraria na curva`);
+      ['ponta', 'd0', 'd16', 'parteAtiva', 'fratura'].forEach((k) => { if (ancoras[k] && !ANCORAS_RETAS[k]) ANCORAS_RETAS[k] = ancoras[k].position.toArray(); });
+      seg = { tab, ct, acima: o.acima ?? 0, versao: (seg ? seg.versao : 0) + 1 };
+      if (o.profundidade !== undefined) estado.profundidade = clamp(o.profundidade, 0, 1);
+      ['curva', 'canal'].forEach((k) => { estado[k] = 0; });
+      aplicar();
+      return { comprimento: tab.L, ct, recuo: tab.L - ct, acima: seg.acima };
+    }
+
     aplicar();
 
     // enquadramento sugerido por pose (centro e raio, mm, coordenadas do grupo)
@@ -556,7 +730,10 @@
     return {
       grupo, pivo, modelo, partes, materiais, ancoras, poses: POSES, estado, pose, atualizar, aplicar, dispose, info, medidas,
       enquadramento, centroY: CENTRO_Y, ocupado: () => anim.restante(),
-      internos: { raio, phiBase, ptoNoCanal, deformarPontos, sA, yF, ANEIS, SEC },
+      seguir, get seguindo() { return seg ? { comprimento: seg.tab.L, ct: seg.ct, acima: seg.acima, sPonta: sPonta() } : null; },
+      pontoSeguindo: (x, y, z) => (seg ? pontoSeguindo(x, y, z) : [x, y - CENTRO_Y, z]),
+      referencial: (s) => (seg ? referencial(seg.tab, s, { p: [0, 0, 0], t: [0, 0, 0], n1: [0, 0, 0], n2: [0, 0, 0] }) : null),
+      internos: { raio, phiBase, ptoNoCanal, deformarPontos, sA, yF, ANEIS, SEC, yHaste, yD0, yD16 },
     };
   }
 

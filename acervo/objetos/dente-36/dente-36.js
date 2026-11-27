@@ -368,6 +368,222 @@
   function definirLado(lado) { LADO = String(lado) === '46' ? 1 : -1; }
 
   // =====================================================================================
+  // ---------------------------------------------------------------- linhas centrais dos canais
+  // =====================================================================================
+  // Tiradas da POLPA do próprio campo (não do desenho dos canais): centro das seções. Começa 1 mm
+  // abaixo do assoalho, numa seção horizontal em volta da entrada do modelo (só para saber qual
+  // região é qual canal); sobe com seções horizontais até a área saltar (o canal se abre na câmara:
+  // é a ENTRADA) e desce com seções PERPENDICULARES ao trajeto (prevê o próximo ponto pela direção
+  // das últimas seções e corrige pelo centro da seção) até o centro sair do dente (o FORAME). Cada
+  // seção dá a área (diâmetro equivalente) e os momentos de inércia (diâmetros menor e maior).
+  const SECAO = { grade: 0.03, passo: 0.1 };
+  function secaoPolpa(P, T, raioMax, avaliar) {
+    const h = SECAO.grade;
+    const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const U = norm(cross(Math.abs(T[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], T)); const V = cross(T, U);
+    const N = Math.ceil(raioMax / h); const W = 2 * N + 1;
+    const vis = new Uint8Array(W * W); const fila = [];
+    const o = new Float64Array(NCAMPOS);
+    const val = (i, j) => { const u = (i - N) * h; const v = (j - N) * h; avaliar(P[0] + U[0] * u + V[0] * v, P[1] + U[1] * u + V[1] * v, P[2] + U[2] * u + V[2] * v, o); return o; };
+    let semente = null;
+    for (let r = 0; r <= 10 && !semente; r++) for (let di = -r; di <= r && !semente; di++) for (let dj = -r; dj <= r && !semente; dj++) {
+      if (Math.max(Math.abs(di), Math.abs(dj)) === r && val(N + di, N + dj)[3] < 0) semente = [N + di, N + dj];
+    }
+    if (!semente) return null;
+    vis[semente[1] * W + semente[0]] = 1; fila.push(semente);
+    let A0 = 0; let su = 0; let sv = 0; let suu = 0; let svv = 0; let suv = 0; let fora = 0; let borda = false;
+    while (fila.length) {
+      const [i, j] = fila.pop();
+      const r = val(i, j); const d = r[3]; const dt = r[0];
+      const w = clamp(0.5 - d / h, 0, 1);   // fração da célula dentro (borda suave: área sem degraus)
+      if (w > 0) {
+        const u = (i - N) * h; const v = (j - N) * h;
+        A0 += w; su += w * u; sv += w * v; suu += w * u * u; svv += w * v * v; suv += w * u * v;
+        if (dt > 0) fora += w;
+      }
+      if (d < 0.5 * h) for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
+        if (a < 0 || b < 0 || a >= W || b >= W) { borda = true; continue; }
+        if (!vis[b * W + a]) { vis[b * W + a] = 1; fila.push([a, b]); }
+      }
+    }
+    if (A0 <= 0) return null;
+    const cu = su / A0; const cv = sv / A0;
+    const Iuu = suu / A0 - cu * cu; const Ivv = svv / A0 - cv * cv; const Iuv = suv / A0 - cu * cv;
+    const tr = Iuu + Ivv; const disc = Math.sqrt(Math.max(0, (tr * tr) / 4 - (Iuu * Ivv - Iuv * Iuv)));
+    const l1 = tr / 2 + disc; const l2 = Math.max(0, tr / 2 - disc);
+    const ang = 0.5 * Math.atan2(2 * Iuv, Iuu - Ivv);   // eixo maior, no plano (U, V)
+    const e1 = [0, 1, 2].map((k) => U[k] * Math.cos(ang) + V[k] * Math.sin(ang));
+    const area = A0 * h * h;
+    return {
+      centro: [0, 1, 2].map((k) => P[k] + U[k] * cu + V[k] * cv), area, borda, foraDoDente: fora / A0,
+      diametro: 2 * Math.sqrt(area / Math.PI), dMax: 4 * Math.sqrt(l1), dMin: 4 * Math.sqrt(l2), eixoMaior: e1,
+    };
+  }
+  function extrairCanaisBruto(avaliar = campo) {
+    const res = {};
+    const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+    const passo = SECAO.passo;
+    for (const [id, c] of Object.entries(CANAIS)) {
+      const s0 = secaoPolpa([LADO * c.entrada[0], -1.0, c.entrada[1]], [0, -1, 0], 1.6, avaliar);
+      // sobe: seções horizontais até a área saltar (a câmara)
+      const sobe = []; let ref = s0.area; let P = s0.centro;
+      for (let y = -1.0 + passo; y < 1.5; y += passo) {
+        const s = secaoPolpa([P[0], y, P[2]], [0, -1, 0], 1.6, avaliar);
+        if (!s || s.borda || s.area > 2.2 * ref) break;
+        sobe.push(s); ref = Math.min(ref, s.area); P = s.centro;
+      }
+      sobe.reverse();
+      // desce: seções perpendiculares ao trajeto, até o centro sair do dente
+      const desce = []; const trilha = [s0.centro]; let T = [0, -1, 0]; P = s0.centro;
+      for (let k = 0; k < 400; k++) {
+        const s = secaoPolpa([P[0] + T[0] * passo, P[1] + T[1] * passo, P[2] + T[2] * passo], T, 1.2, avaliar);
+        if (!s) break;
+        desce.push(s);
+        if (s.foraDoDente > 0.5) break;
+        trilha.push(s.centro);
+        if (trilha.length > 2) { const a = trilha[Math.max(0, trilha.length - 4)]; const z = trilha[trilha.length - 1]; T = norm([z[0] - a[0], z[1] - a[1], z[2] - a[2]]); }
+        P = s.centro;
+      }
+      const todas = [...sobe, s0, ...desce];
+      res[id] = { secoes: todas, entradaSecao: s0 };
+    }
+    return res;
+  }
+  // Resultado empacotado (e guardado no cache do núcleo: a extração custa ~0,3 s; com o cache, nada).
+  const CANAIS_MEMO = {};
+  function linhasCentrais() {
+    const k = String(LADO);
+    if (CANAIS_MEMO[k]) return CANAIS_MEMO[k];
+    const gerar = function* () {
+      const r = extrairCanaisBruto();
+      const ids = Object.keys(r); const arrays = []; const meta = { tipo: 'canais', ids, n: [], entradas: {} };
+      ids.forEach((id) => {
+        const S = r[id].secoes; meta.n.push(S.length);
+        const P = new Float32Array(S.length * 3); const D3 = new Float32Array(S.length * 3);
+        S.forEach((s, i) => { P.set(s.centro, 3 * i); D3[3 * i] = s.diametro; D3[3 * i + 1] = s.dMin; D3[3 * i + 2] = s.dMax; });
+        arrays.push({ dados: P, enc: 0 }, { dados: D3, enc: 0 });
+        const e = r[id].entradaSecao;
+        meta.entradas[id] = { centro: e.centro, dMin: e.dMin, dMax: e.dMax, eixoMaior: e.eixoMaior };
+      });
+      return { meta, arrays };
+    };
+    let pac;
+    if (N.dadosCache) {
+      pac = N.dadosCache({ campo, nCampos: NCAMPOS, caixa: CAIXA, extra: { canais: Object.keys(CANAIS), lado: LADO, secao: SECAO, versao: 1 } }, gerar, { sincrono: true });
+    } else { const g = gerar(); let r; while (!(r = g.next()).done); pac = { meta: r.value.meta, arrays: r.value.arrays.map((a) => a.dados) }; }
+    const out = {};
+    pac.meta.ids.forEach((id, k) => {
+      const P = pac.arrays[2 * k]; const D3 = pac.arrays[2 * k + 1]; const n = pac.meta.n[k];
+      const pontos = []; const diametros = []; const diametrosMin = []; const diametrosMax = []; const s = [0];
+      for (let i = 0; i < n; i++) {
+        pontos.push([P[3 * i], P[3 * i + 1], P[3 * i + 2]]);
+        diametros.push(D3[3 * i]); diametrosMin.push(D3[3 * i + 1]); diametrosMax.push(D3[3 * i + 2]);
+        if (i) s.push(s[i - 1] + Math.hypot(P[3 * i] - P[3 * i - 3], P[3 * i + 1] - P[3 * i - 2], P[3 * i + 2] - P[3 * i - 1]));
+      }
+      out[id] = {
+        id, pontos, diametros, diametrosMin, diametrosMax, s, comprimento: s[n - 1],
+        entrada: pontos[0], forame: pontos[n - 1], secaoEntrada: pac.meta.entradas[id],
+        unidade: 'mm', coordenadas: 'modelo (antes de centralizar): x distal (36), y oclusal, z vestibular',
+      };
+    });
+    CANAIS_MEMO[k] = out;
+    return out;
+  }
+
+  // =====================================================================================
+  // ---------------------------------------------------------------- cavidade de acesso coronário
+  // =====================================================================================
+  // DERIVADO DO MODELO: o contorno no nível do assoalho é a projeção da câmara pulpar (a mesma
+  // superelipse da câmara, com as meias-larguras CAMARA) unida às seções das ENTRADAS dos canais
+  // (elipses tiradas da polpa a 1 mm abaixo do assoalho, pelas linhas centrais acima); acima das
+  // entradas o canal sobe na vertical (a tangente da linha central na entrada), então o prisma
+  // vertical sobre esse contorno dá acesso em linha reta às entradas. O fundo é o próprio assoalho
+  // da câmara (o teto e a polpa da câmara saem; a polpa dos canais fica, 0,3 mm abaixo da entrada).
+  // ESCOLHA DE DESENHO: divergência das paredes para oclusal (5° por parede, a partir do nível do teto),
+  // arredondamento das bordas (0,3 mm), recesso da polpa na entrada (0,3 mm). Ver ficha.md.
+  const ACESSO = { divergencia: 5, apartirDe: CAMARA.teto, arredondamento: 0.3, recessoPolpa: 0.3, folgaCanal: 0.02 };
+  const TAN_DIV = Math.tan((ACESSO.divergencia * Math.PI) / 180);
+  const assoalhoY = (m, b) => -0.35 + 0.15 * clamp(1 - (m * m) / 5 - (b * b) / 3.6, 0, 1);   // o mesmo de camaraCampo
+  let ORIF = null; let ORIF_LADO = null;
+  function orificios() {
+    if (ORIF && ORIF_LADO === LADO) return ORIF;
+    const C = linhasCentrais();
+    ORIF = Object.values(C).map((c) => {
+      const e = c.secaoEntrada; const m = LADO * e.centro[0]; const b = e.centro[2];
+      const em = LADO * e.eixoMaior[0]; const eb = e.eixoMaior[2]; const l = Math.hypot(em, eb) || 1;
+      return { id: c.id, m, b, c: em / l, s: eb / l, a: e.dMax / 2, bb: e.dMin / 2 };
+    });
+    ORIF_LADO = LADO;
+    return ORIF;
+  }
+  // contorno 2D (m, b) expandido de e mm: câmara ∪ entradas
+  function contornoAcesso(m, b, e) {
+    const a = (m >= 0 ? CAMARA.am : CAMARA.ad) + e; const bw = (b >= 0 ? CAMARA.bv : CAMARA.bl) + e;
+    let d = superelipse3(m, b, a, bw);
+    const OR = ORIF && ORIF_LADO === LADO ? ORIF : orificios();
+    for (let i = 0; i < OR.length; i++) {
+      const o = OR[i]; const dm = m - o.m; const db = b - o.b;
+      d = smin(d, elipse(dm * o.c + db * o.s, -dm * o.s + db * o.c, o.a + e, o.bb + e), 0.3);
+    }
+    return d;
+  }
+  function cavidadeAcesso(m, y, b) {
+    const fora = Math.max(Math.abs(m) - 4.2, Math.abs(b) - 4.0, -1.0 - y);
+    if (fora > 0.8) return fora;
+    const e = Math.max(0, y - ACESSO.apartirDe) * TAN_DIV;
+    const prisma = Math.max(contornoAcesso(m, b, e), assoalhoY(m, b) + 0.05 - y);
+    return smin(camaraCampo(m, y, b), prisma, 0.2);
+  }
+  // Campo do dente com o acesso: dente, esmalte e corpo menos a cavidade (subtração suave); o corpo
+  // também perde o espaço dos canais (a dentina em volta do canal; folga de 0,02 mm na polpa); a
+  // polpa perde a câmara (fica a dos canais, recuada da entrada). Longe da cavidade e dos canais,
+  // os valores são EXATAMENTE os de campo() (o resto do dente não muda).
+  function campoAcesso(x, y, z, out) {
+    campo(x, y, z, out);
+    const cav = cavidadeAcesso(LADO * x, y, z);
+    const K = ACESSO.arredondamento;
+    const p0 = out[3];
+    out[0] = smax(out[0], -cav, K);
+    out[1] = smax(out[1], -cav, K);
+    out[5] = Math.max(smax(out[5], -cav, K), -(p0 - ACESSO.folgaCanal));
+    out[3] = Math.max(p0, ACESSO.recessoPolpa - cav);
+    return out;
+  }
+  // Para a animação de abertura (sem regerar malha): alturas por (m, b) numa grade de 0,1 mm —
+  // topo do esmalte (face oclusal), topo da dentina (JAD) e topo da polpa (teto da câmara).
+  function alturasAcesso() {
+    const h = 0.1; const m0 = -3.6; const b0 = -3.4; const nm = Math.round(7.2 / h) + 1; const nb = Math.round(6.8 / h) + 1;
+    const S = new Float32Array(nm * nb); const J = new Float32Array(nm * nb); const PT = new Float32Array(nm * nb);
+    const o = new Float64Array(NCAMPOS); const oc = new Float64Array(2);
+    const te = (y) => 1.3 * smoothstep(0, 2.8, y) + 1.05 * smoothstep(4.6, 7.3, y);
+    for (let j = 0; j < nb; j++) for (let i = 0; i < nm; i++) {
+      const m = m0 + i * h; const b = b0 + j * h; const k = j * nm + i;
+      oclusal(m, b, oc);
+      S[k] = oc[0];
+      // JAD: a superfície do corpo (suave + te = 0) — ponto fixo na altura
+      let y = oc[1] - 2;
+      for (let it = 0; it < 6; it++) { oclusal(m + 0.04, b, OCm); oclusal(m, b + 0.04, OCb); const gm = (OCm[1] - oc[1]) / 0.04; const gb = (OCb[1] - oc[1]) / 0.04; y = oc[1] - te(y) * Math.sqrt(1 + gm * gm + gb * gb); oclusal(m, b, oc); }
+      J[k] = y;
+      // teto da polpa: o y mais alto com polpa < 0 (de 4 mm para baixo)
+      let topo = -Infinity;
+      for (let yy = 4.0; yy > -1.4; yy -= 0.1) {
+        campo(LADO * m, yy, b, o, 3);
+        if (o[3] < 0) { let a = yy; let c = yy + 0.1; for (let q = 0; q < 8; q++) { const mid = (a + c) / 2; campo(LADO * m, mid, b, o, 3); if (o[3] < 0) a = mid; else c = mid; } topo = a; break; }
+      }
+      PT[k] = topo;
+    }
+    const amostrar = (A2, m, b) => {
+      const u = clamp((m - m0) / h, 0, nm - 1.001); const v = clamp((b - b0) / h, 0, nb - 1.001);
+      const i = u | 0; const j = v | 0; const fu = u - i; const fv = v - j;
+      const a = A2[j * nm + i]; const bq = A2[j * nm + i + 1]; const c = A2[(j + 1) * nm + i]; const d = A2[(j + 1) * nm + i + 1];
+      if (!Number.isFinite(a + bq + c + d)) return Math.max(a, bq, c, d);
+      return (a * (1 - fu) + bq * fu) * (1 - fv) + (c * (1 - fu) + d * fu) * fv;
+    };
+    return { oclusal: (m, b) => amostrar(S, m, b), jad: (m, b) => amostrar(J, m, b), tetoPolpa: (m, b) => amostrar(PT, m, b) };
+  }
+
+  // =====================================================================================
   // ---------------------------------------------------------------- objeto 3D (THREE)
   // =====================================================================================
   const QUALIDADES = {
@@ -383,7 +599,8 @@
     const passo = opts.passo || q.passo;
     const M = A.materiais;
     const t0 = performance.now();
-    const res = N.malhar(campo, NCAMPOS, CAIXA, passo, { campos: [1, 5, 3], projetar: q.projetar, espessura: { campo: 0, prof: 1.6, campos: [1, 5] }, cavidade: { campo: 0, campos: [1, 5], raios: [0.22, 0.7] } });
+    const OPC_MALHA = { campos: [1, 5, 3], projetar: q.projetar, espessura: { campo: 0, prof: 1.6, campos: [1, 5] }, cavidade: { campo: 0, campos: [1, 5], raios: [0.22, 0.7] } };
+    const res = N.malhar(campo, NCAMPOS, CAIXA, passo, OPC_MALHA);
     const [mEsm, mCorpo, mPolpa] = res.malhas;
     const tMalha = performance.now() - t0;
 
@@ -400,6 +617,20 @@
       dentina: dentinaComCemento(),
       polpa: fazer('polpa'),
     };
+    // dentina da malha com acesso: a mesma, mais o atributo `esmaltado` (0..1), que pinta de esmalte
+    // o fundo da cavidade enquanto a abertura ainda está no esmalte (animação de abertura)
+    materiais.dentinaAcesso = dentinaComCemento();
+    if (M && M.encadear) {
+      M.encadear(materiais.dentinaAcesso, (shader) => {
+        shader.uniforms.uEsmCor = { value: new THREE.Color('#e4e1d8') };
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nattribute float esmaltado;\nvarying float vEsmaltado;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvEsmaltado = esmaltado;');
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', '#include <common>\nuniform vec3 uEsmCor; varying float vEsmaltado;')
+          .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, uEsmCor, clamp(vEsmaltado, 0.0, 1.0));');
+      }, 'esmaltado');
+    }
     // fantasma (modo raio-x/translúcido): um por parte, para esmaecer cada uma sozinha
     const fantasma = (cor, forca) => (M && M.fantasma ? M.fantasma(THREE, { cor, forca }) : new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.15, depthWrite: false }));
     materiais.fantasmaEsmalte = fantasma('#d6e8ff', 0.42);
@@ -431,11 +662,13 @@
     };
     // dente inteiro: cada peça num suporte (posição do explodido + giro próprio)
     const suportes = {}; const partes = {}; const fantasmas = {};
+    const proprios = new Set();   // malhas do PRÓPRIO dente (esfera() mede só estas, não o que pendurarem no grupo)
     PECAS.forEach((p) => {
       const s = new THREE.Group(); s.name = `suporte-${p}`;
       const eixo = new THREE.Group(); eixo.position.y = CENTRO_Y; s.add(eixo);   // gira no eixo do dente
       const corpo = new THREE.Group(); corpo.position.y = -CENTRO_Y; eixo.add(corpo);
       partes[p] = malha(geo[p], materiais[p], p);
+      proprios.add(partes[p]);
       corpo.add(partes[p]);
       if (p !== 'polpa') {
         fantasmas[p] = new THREE.Mesh(geo[p], p === 'esmalte' ? materiais.fantasmaEsmalte : materiais.fantasmaDentina);
@@ -464,7 +697,10 @@
     // ------------------------------------------------ cortes (metades de verdade + tampa)
     const cortes = {};
     const tampaMat = (dados, pl) => (M && M.tampa ? M.tampa(THREE, { campo: dados, cemento: true }) : new THREE.MeshStandardMaterial({ color: '#e7d3a6', side: THREE.DoubleSide }));
-    function cortar(plOrig, nome = 'corte') {
+    // fonte: de que malhas e de que campo sai o corte (o dente inteiro ou o dente com o acesso)
+    const FONTE_INTEIRO = { malhas: { esmalte: mEsm, dentina: mCorpo, polpa: mPolpa }, campo, nome: 'inteiro' };
+    function cortar(plOrig, nome = 'corte', fonte = FONTE_INTEIRO) {
+      const campoF = fonte.campo;
       const pl = plOrig.u ? plOrig : N.plano(plOrig.o, plOrig.n, plOrig.uDica || [0, 1, 0]);
       // retângulo da tampa: a caixa do dente projetada no plano
       let u0 = Infinity; let u1 = -Infinity; let v0 = Infinity; let v1 = -Infinity;
@@ -474,7 +710,7 @@
         u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v);
       }
       // aperta o retângulo ao contorno do dente no plano (amostra grossa) → textura mais nítida
-      const grosso = N.campoDoCorte(campo, NCAMPOS, pl, [u0, u1, v0, v1], 0.25, [0, 0, 0, 0]);
+      const grosso = N.campoDoCorte(campoF, NCAMPOS, pl, [u0, u1, v0, v1], 0.25, [0, 0, 0, 0]);
       let a0 = Infinity; let a1 = -Infinity; let b0 = Infinity; let b1 = -Infinity;
       for (let j = 0; j < grosso.altura; j++) for (let i = 0; i < grosso.largura; i++) {
         if (grosso.dados[(j * grosso.largura + i) * 4] < 0.3) {
@@ -484,7 +720,7 @@
       }
       if (!Number.isFinite(a0)) return null;
       const ret = [a0 - 0.4, a1 + 0.4, b0 - 0.4, b1 + 0.4];
-      const amostra = N.campoDoCorte(campo, NCAMPOS, pl, ret, q.tampa, [0, 2, 3, 4]);
+      const amostra = N.campoDoCorte(campoF, NCAMPOS, pl, ret, q.tampa, [0, 2, 3, 4]);
       // textura dos campos (meia precisão, filtrável): R dente, G dentina, B polpa, A altura/JAC
       const half = new Uint16Array(amostra.dados.length);
       for (let i = 0; i < half.length; i++) half[i] = THREE.DataUtils.toHalfFloat(clamp(amostra.dados[i], -60, 60));
@@ -513,7 +749,7 @@
         const corpo = new THREE.Group(); g.add(corpo);
         const pecas = {};
         PECAS.forEach((p) => {
-          const src = { esmalte: mEsm, dentina: mCorpo, polpa: mPolpa }[p];
+          const src = fonte.malhas[p];
           const div = N.dividir(src, pl);
           const parte = lado === 'a' ? div.neg : div.pos;
           if (!parte.indices.length) return;
@@ -523,14 +759,16 @@
           mat.customProgramCacheKey = materiais[p].customProgramCacheKey;
           mat.userData = { ...materiais[p].userData };
           pecas[p] = malha(g2, mat, `${nome}-${lado}-${p}`);
+          proprios.add(pecas[p]);
           corpo.add(pecas[p]);
         });
         const t = tampa(lado);
+        proprios.add(t);
         corpo.add(t);
         modelo.add(g);
         return { grupo: g, pecas, tampa: t };
       };
-      const corte = { nome, plano: pl, a: metade('a'), b: metade('b'), dados };
+      const corte = { nome, plano: pl, a: metade('a'), b: metade('b'), dados, fonte: fonte.nome };
       cortes[nome] = corte;
       return corte;
     }
@@ -539,31 +777,148 @@
     cortar(N.plano([0, PLANO_TRANSVERSAL_Y, 0], [0, 1, 0], [0, 0, -1]), 'transversal');
     // âncoras dos cortes (canais no plano do corte longitudinal, canais no transversal)
     const ancoraEm = (corte, nomeA, p) => { const o = new THREE.Object3D(); o.name = `ancora-${nomeA}`; o.position.set(...p); corte.a.grupo.children[0].add(o); ancoras[nomeA] = o; };
+    function ancorasLongitudinais(corte, prefixo) {
+      const o = new Float64Array(4);
+      const nome = (k) => (prefixo ? `${prefixo}${k[0].toUpperCase()}${k.slice(1)}` : k);
+      const proj = (p) => { const pl = corte.plano; const d = (p[0] - pl.o[0]) * pl.n[0] + (p[1] - pl.o[1]) * pl.n[1] + (p[2] - pl.o[2]) * pl.n[2]; return p.map((v, i) => v - d * pl.n[i]); };
+      canalEixo(CANAIS.MV, -7.5, o); ancoraEm(corte, nome('corteCanalMV'), proj([LADO * o[0], -7.5, o[1]]));
+      canalEixo(CANAIS.D, -7.0, o); ancoraEm(corte, nome('corteCanalD'), proj([LADO * o[0], -7.0, o[1]]));
+      ancoraEm(corte, nome('corteCamara'), proj([0, 0.9, 0]));
+      ancoraEm(corte, nome('corteEsmalte'), proj([LADO * 4.3, 6.0, 0]));
+      ancoraEm(corte, nome('corteDentina'), proj([LADO * 3.4, 2.6, 0]));
+      ancoraEm(corte, nome('corteForameMV'), proj(PT.forameMV));
+      if (prefixo) {
+        ancoraEm(corte, nome('corteCavidade'), proj([0, 4.6, 0]));
+        ancoraEm(corte, nome('corteAssoalho'), proj([0, assoalhoY(0, 0) - 0.02, 0]));
+      }
+    }
+    ancorasLongitudinais(cortes.longitudinal, '');
     {
       const o = new Float64Array(4);
-      const proj = (p) => { const pl = cortes.longitudinal.plano; const d = (p[0] - pl.o[0]) * pl.n[0] + (p[1] - pl.o[1]) * pl.n[1] + (p[2] - pl.o[2]) * pl.n[2]; return p.map((v, i) => v - d * pl.n[i]); };
-      canalEixo(CANAIS.MV, -7.5, o); ancoraEm(cortes.longitudinal, 'corteCanalMV', proj([LADO * o[0], -7.5, o[1]]));
-      canalEixo(CANAIS.D, -7.0, o); ancoraEm(cortes.longitudinal, 'corteCanalD', proj([LADO * o[0], -7.0, o[1]]));
-      ancoraEm(cortes.longitudinal, 'corteCamara', proj([0, 0.9, 0]));
-      ancoraEm(cortes.longitudinal, 'corteEsmalte', proj([LADO * 4.3, 6.0, 0]));
-      ancoraEm(cortes.longitudinal, 'corteDentina', proj([LADO * 3.4, 2.6, 0]));
-      ancoraEm(cortes.longitudinal, 'corteForameMV', proj(PT.forameMV));
       const yT = PLANO_TRANSVERSAL_Y;
       ['MV', 'ML', 'D'].forEach((id) => { canalEixo(CANAIS[id], yT, o); ancoraEm(cortes.transversal, `transCanal${id}`, [LADO * o[0], yT, o[1]]); });
     }
 
+    // ------------------------------------------------ acesso coronário
+    // Malha própria (campoAcesso), gerada na primeira vez que uma pose de acesso é pedida (ou por
+    // preparar('acesso')), com o cache do núcleo (chave nova: o campo é outro). A abertura
+    // progressiva NÃO regera malha: os vértices das superfícies novas (paredes, assoalho, canais
+    // abertos) sobem até "a face oclusal rebaixada de d mm" e descem para o lugar à medida que d
+    // cresce (morph na própria malha final); onde o fundo passa do teto da câmara, a câmara abre.
+    const ACS = { pronto: false, partes: {}, geo: {}, malhas: null, morph: [], dMax: 1, ultimo: -1, ms: 0, cache: null, corte: false };
+    const copiaMalha = (m) => ({ ...m, posicoes: m.posicoes.slice(), normais: m.normais.slice(), cavidade: m.cavidade && m.cavidade.slice() });
+    function prepararAcesso() {
+      if (ACS.pronto) return ACS;
+      const t1 = performance.now();
+      orificios();
+      const r = N.malhar(campoAcesso, NCAMPOS, CAIXA, passo, { ...OPC_MALHA, acesso: { ...ACESSO, orificios: ORIF } });
+      const [aEsm, aCorpo, aPolpa] = r.malhas;
+      ACS.malhas = { esmalte: aEsm, dentina: aCorpo, polpa: aPolpa };
+      // geometrias com cópia dos arrays: o morph mexe nelas; as malhas (para os cortes) ficam intactas
+      const gEsm = N.geometria(THREE, copiaMalha(aEsm));
+      const gCorpo = comJac(copiaMalha(aCorpo));
+      gCorpo.setAttribute('esmaltado', new THREE.BufferAttribute(new Float32Array(gCorpo.attributes.position.count), 1));
+      ACS.geo = { esmalte: gEsm, dentina: gCorpo, polpa: N.geometria(THREE, aPolpa) };
+      // vértices que se movem na abertura: os das superfícies NOVAS (dentro do dente inteiro)
+      const alt = alturasAcesso();
+      const o = new Float64Array(NCAMPOS);
+      const e = 0.04;
+      let dMax = 0.5;
+      [['esmalte', 1], ['dentina', 5]].forEach(([p, f]) => {
+        const g = ACS.geo[p]; const P = g.attributes.position.array; const nv = P.length / 3;
+        const idx = []; const y0 = []; const S = []; const dA = []; const nor = []; const J = [];
+        for (let v = 0; v < nv; v++) {
+          const x = P[3 * v]; const y = P[3 * v + 1]; const z = P[3 * v + 2];
+          // só o que fica acima das entradas: os canais abertos na dentina (mais fundo) não aparecem
+          // até a câmara abrir, então ficam parados no lugar
+          if (y < -0.9 || y > 9) continue;
+          const m = LADO * x;
+          if (cavidadeAcesso(m, y, z) > 1.0) continue;   // longe da cavidade (inclui vincos da margem cervical)
+          campo(x, y, z, o);
+          if (o[f] > -0.01) continue;   // superfície que já existia no dente inteiro: não mexe
+          const s = alt.oclusal(m, z); const tp = alt.tetoPolpa(m, z);
+          const abre = Number.isFinite(tp) && tp > -5 ? Math.max(s - tp, s - Math.max(y, tp) + 0.02) : s - y;
+          idx.push(v); y0.push(y); S.push(s); dA.push(Math.max(0, abre)); J.push(alt.jad(m, z));
+          // normal da face oclusal rebaixada (a mesma da face oclusal em m, b)
+          const gm = (alt.oclusal(m + e, z) - alt.oclusal(m - e, z)) / (2 * e); const gb = (alt.oclusal(m, z + e) - alt.oclusal(m, z - e)) / (2 * e);
+          const gx = LADO * gm; const l = Math.hypot(gx, 1, gb);
+          nor.push(-gx / l, 1 / l, -gb / l);
+          dMax = Math.max(dMax, abre);
+        }
+        ACS.morph.push({
+          parte: p, g, idx: Uint32Array.from(idx), y0: Float32Array.from(y0), S: Float32Array.from(S), dA: Float32Array.from(dA), J: Float32Array.from(J),
+          nor: Float32Array.from(nor), N0: g.attributes.normal.array.slice(), C0: g.attributes.cavidade ? g.attributes.cavidade.array.slice() : null,
+        });
+      });
+      ACS.dMax = dMax + 0.02;
+      PECAS.forEach((p) => {
+        const mo = malha(ACS.geo[p], p === 'dentina' ? materiais.dentinaAcesso : materiais[p], `acesso-${p}`);
+        mo.visible = false;
+        suportes[p].corpo.add(mo); ACS.partes[p] = mo; proprios.add(mo);
+      });
+      ACS.pronto = true; ACS.ms = Math.round(performance.now() - t1); ACS.cache = r.cache;
+      ACS.triangulos = r.malhas.reduce((a, m) => a + m.indices.length / 3, 0);
+      return ACS;
+    }
+    // d mm de abertura (0 = face oclusal intacta … dMax = cavidade completa)
+    function morphAcesso(t) {
+      const d = clamp(t, 0, 1) * ACS.dMax;
+      if (Math.abs(d - ACS.ultimo) < 1e-6) return;
+      ACS.ultimo = d;
+      ACS.morph.forEach((M2) => {
+        const P = M2.g.attributes.position.array; const Nn = M2.g.attributes.normal.array;
+        const Es = M2.g.attributes.esmaltado ? M2.g.attributes.esmaltado.array : null; const Cv = M2.g.attributes.cavidade ? M2.g.attributes.cavidade.array : null;
+        for (let k = 0; k < M2.idx.length; k++) {
+          const v = M2.idx[k]; const y = M2.y0[k];
+          const piso = M2.S[k] - d;
+          const sobe = d < M2.dA[k] && piso > y;
+          if (sobe) {
+            P[3 * v + 1] = piso;
+            Nn[3 * v] = M2.nor[3 * k]; Nn[3 * v + 1] = M2.nor[3 * k + 1]; Nn[3 * v + 2] = M2.nor[3 * k + 2];
+            if (Es) Es[v] = smoothstep(M2.J[k] - 0.06, M2.J[k] + 0.06, piso);
+            if (Cv) Cv[v] = 0.2;
+          } else {
+            P[3 * v + 1] = y;
+            Nn[3 * v] = M2.N0[3 * v]; Nn[3 * v + 1] = M2.N0[3 * v + 1]; Nn[3 * v + 2] = M2.N0[3 * v + 2];
+            if (Es) Es[v] = 0;
+            if (Cv) Cv[v] = M2.C0[v];
+          }
+        }
+        M2.g.attributes.position.needsUpdate = true; M2.g.attributes.normal.needsUpdate = true;
+        if (Es) M2.g.attributes.esmaltado.needsUpdate = true;
+        if (Cv) M2.g.attributes.cavidade.needsUpdate = true;
+      });
+    }
+    function prepararCorteAcesso() {
+      prepararAcesso();
+      if (ACS.corte) return cortes.acesso;
+      const c = cortar(plL, 'acesso', { malhas: ACS.malhas, campo: campoAcesso, nome: 'acesso' });
+      ancorasLongitudinais(c, 'acesso');
+      ACS.corte = true;
+      return c;
+    }
+    // âncoras do acesso (dente inteiro com a cavidade)
+    {
+      const add = (nome, p, peca) => { const o = new THREE.Object3D(); o.name = `ancora-${nome}`; o.position.set(...p); suportes[peca].corpo.add(o); ancoras[nome] = o; };
+      add('cavidade', [0, 5.2, 0], 'dentina');
+      add('assoalho', [0, assoalhoY(0, 0) - 0.02, 0], 'dentina');
+    }
+
     // ------------------------------------------------ estado, poses e animação
-    // estado: explodir 0..1 · corte (nome|null) + abertura 0..1 · raiox 0..1 · giro (rad) e
-    // velocidade de giro (rad/s, turntable). pose(nome) agenda tweens (duração fixa: o QA sabe
-    // quanto dura); atualizar(dt) avança.
-    const estado = { explodir: 0, abertura: 0, raiox: 0, giro: 0, velGiro: 0, corte: null };
+    // estado: explodir 0..1 · corte (nome|null) + abertura 0..1 · raiox 0..1 · acesso 0..1 (abertura
+    // da cavidade de acesso: 0 = dente intacto, 1 = cavidade completa) · giro (rad) e velocidade de
+    // giro (rad/s, turntable). pose(nome) agenda tweens (duração fixa: o QA sabe quanto dura);
+    // atualizar(dt) avança.
+    const estado = { explodir: 0, abertura: 0, raiox: 0, acesso: 0, giro: 0, velGiro: 0, corte: null };
     const alvo = { ...estado };
     const POSES = {
-      inteiro: { explodir: 0, abertura: 0, raiox: 0, corte: null },
-      'corte-longitudinal': { explodir: 0, abertura: 1, raiox: 0, corte: 'longitudinal' },
-      'corte-transversal': { explodir: 0, abertura: 1, raiox: 0, corte: 'transversal' },
-      explodido: { explodir: 1, abertura: 0, raiox: 0, corte: null },
-      raiox: { explodir: 0, abertura: 0, raiox: 1, corte: null },
+      inteiro: { explodir: 0, abertura: 0, raiox: 0, acesso: 0, corte: null },
+      'corte-longitudinal': { explodir: 0, abertura: 1, raiox: 0, acesso: 0, corte: 'longitudinal' },
+      'corte-transversal': { explodir: 0, abertura: 1, raiox: 0, acesso: 0, corte: 'transversal' },
+      explodido: { explodir: 1, abertura: 0, raiox: 0, acesso: 0, corte: null },
+      raiox: { explodir: 0, abertura: 0, raiox: 1, acesso: 0, corte: null },
+      acesso: { explodir: 0, abertura: 0, raiox: 0, acesso: 1, corte: null },
+      'acesso-corte': { explodir: 0, abertura: 1, raiox: 0, acesso: 1, corte: 'acesso' },
     };
     const EXPLODIDO = { esmalte: [-15.5, 2.5, 0], dentina: [0, 0, 0], polpa: [15.5, 0, 0] };
     let tweens = [];
@@ -572,29 +927,48 @@
       const st = typeof p === 'string' ? POSES[p] : p;
       if (!st) throw new Error(`[acervo] dente-36: pose "${p}" não existe (${Object.keys(POSES).join(', ')})`);
       const dur = o.duracao || 1.6;
+      if (st.acesso > 0) prepararAcesso();
+      if (st.corte === 'acesso') prepararCorteAcesso();
       Object.assign(alvo, st);
       tweens = [];
       if (o.instantaneo) {
         Object.assign(estado, { ...st });
         if (st.velGiro !== undefined) estado.velGiro = st.velGiro;
+        aplicar();
         return 0;
       }
       let t = 0;
       // trocar de corte: fecha o atual antes de abrir o outro
-      if (estado.corte && estado.corte !== st.corte && estado.abertura > 0.001) {
-        tw('abertura', 0, 0, dur * 0.6); t = dur * 0.6;
+      const trocaCorte = estado.corte && estado.corte !== st.corte && estado.abertura > 0.001;
+      if (trocaCorte) { tw('abertura', 0, 0, dur * 0.6); t = dur * 0.6; }
+      // abrir a cavidade de acesso (antes do corte que a mostra); fechar não anima (não há "restaurar")
+      let tA = 0;
+      if (st.acesso !== undefined) {
+        if (st.acesso > estado.acesso + 1e-4) { tA = o.duracaoAcesso || Math.max(dur, 2.6); tw('acesso', st.acesso, t, tA); }
+        else if (st.acesso < estado.acesso) estado.acesso = st.acesso;
+      }
+      const tCorte = t + (st.corte === 'acesso' ? tA : 0);
+      if (trocaCorte) {
         tweens.push({ chave: 'corte', para: st.corte, t: -t, dur: 0, de: null });
-        if (st.corte) tw('abertura', st.abertura, t, dur);
-        else if (st.abertura) tw('abertura', st.abertura, t, dur);
+        if (st.corte || st.abertura) tw('abertura', st.abertura, tCorte, dur);
       } else {
         if (st.corte !== undefined) estado.corte = st.corte || (estado.abertura > 0.001 ? estado.corte : null);
         if (st.corte) estado.corte = st.corte;
-        tw('abertura', st.abertura ?? estado.abertura, 0, dur);
+        tw('abertura', st.abertura ?? estado.abertura, tCorte, dur);
       }
       tw('explodir', st.explodir ?? estado.explodir, 0, dur);
       tw('raiox', st.raiox ?? estado.raiox, 0, dur * 0.8);
       if (st.velGiro !== undefined) estado.velGiro = st.velGiro;
-      return t + dur;
+      return Math.max(tCorte + dur, t + tA);
+    }
+    // abertura da cavidade direto num valor (0..1), sem tween: abrir(0.5) = metade do caminho
+    function abrir(v) {
+      v = clamp(v, 0, 1);
+      if (v > 0) prepararAcesso();
+      tweens = tweens.filter((w) => w.chave !== 'acesso');
+      estado.acesso = v; alvo.acesso = v;
+      aplicar();
+      return v;
     }
     function atualizar(dt) {
       tweens = tweens.filter((w) => {
@@ -603,7 +977,9 @@
         if (w.chave === 'corte') { estado.corte = w.para; return false; }
         if (w.de === null) w.de = estado[w.chave];
         const p = w.dur ? Math.min(1, w.t / w.dur) : 1;
-        estado[w.chave] = w.de + (w.para - w.de) * N.ease(p);
+        // a abertura da cavidade anda em velocidade quase constante (a broca não "acelera" no meio)
+        const f = w.chave === 'acesso' ? N.easeOut(p) * 0.35 + p * 0.65 : N.ease(p);
+        estado[w.chave] = w.de + (w.para - w.de) * f;
         return p < 1;
       });
       if (!tweens.some((w) => w.chave === 'abertura' || w.chave === 'corte') && estado.abertura < 0.001 && alvo.corte === null) estado.corte = null;
@@ -614,6 +990,8 @@
       const ex = N.ease(estado.explodir);
       const ab = estado.abertura;
       const rx = estado.raiox;
+      if (estado.acesso > 0.0005 && !ACS.pronto) prepararAcesso();
+      const comAcesso = ACS.pronto && estado.acesso > 0.0005;
       // giro: o conjunto gira no eixo do dente; explodido, cada peça gira no próprio eixo
       pivo.rotation.y = estado.giro * (1 - ex);
       const cortado = Boolean(estado.corte) && ab > 0.0005;
@@ -623,9 +1001,14 @@
         s.eixo.rotation.y = estado.giro * ex;
         s.grupo.visible = !cortado;
       });
+      // dente inteiro ou com a cavidade (e o morph da abertura)
+      const atual = comAcesso ? ACS.partes : partes;
+      if (ACS.pronto) PECAS.forEach((p) => { (comAcesso ? partes : ACS.partes)[p].visible = false; });
+      if (comAcesso) morphAcesso(estado.acesso);
+      PECAS.forEach((p) => { if (fantasmas[p]) fantasmas[p].geometry = comAcesso ? ACS.geo[p] : geo[p]; });
       // raio-x: o material normal some, o fantasma aparece; a polpa acende
       const normal = 1 - rx;
-      [['esmalte', partes.esmalte], ['dentina', partes.dentina]].forEach(([p, o]) => {
+      [['esmalte', atual.esmalte], ['dentina', atual.dentina]].forEach(([p, o]) => {
         o.visible = normal > 0.02;
         const m = o.material;
         const transp = normal < 0.999;
@@ -635,7 +1018,7 @@
         if (fantasmas[p].material.uniforms) fantasmas[p].material.uniforms.forca.value = rx;
         else fantasmas[p].material.opacity = 0.15 * rx;
       });
-      partes.polpa.visible = rx < 0.98;
+      atual.polpa.visible = rx < 0.98;
       fantasmas.polpa.visible = rx > 0.02;
       if (fantasmas.polpa.material.uniforms) fantasmas.polpa.material.uniforms.forca.value = rx;
       // cortes
@@ -665,6 +1048,39 @@
     }
     aplicar();
 
+    // ------------------------------------------------ medida: esfera SÓ do dente
+    // Box3.setFromObject(dente.grupo) conta tudo o que estiver pendurado no grupo (grampo, lençol de
+    // 127 mm, a lima): o dente "encolhe" no enquadramento. esfera(pose?) mede só as malhas do próprio
+    // dente que estão visíveis naquela pose, nas coordenadas do GRUPO (o centro vai direto para o
+    // enquadramento da cena). Com pose, mede e volta ao estado de antes (sem mudar nada).
+    const _m4 = new THREE.Matrix4(); const _inv = new THREE.Matrix4(); const _bb = new THREE.Box3();
+    function esfera(p) {
+      const salvo = { ...estado }; const salvoAlvo = { ...alvo }; const salvoTw = tweens;
+      if (p) pose(p, { instantaneo: true });
+      grupo.updateMatrixWorld(true);
+      _inv.copy(grupo.matrixWorld).invert();
+      const box = new THREE.Box3();
+      const visivel = (o) => { for (let q2 = o; q2 && q2 !== grupo; q2 = q2.parent) if (!q2.visible) return false; return true; };
+      proprios.forEach((o) => {
+        if (!visivel(o)) return;
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+        _m4.multiplyMatrices(_inv, o.matrixWorld);
+        _bb.copy(o.geometry.boundingBox).applyMatrix4(_m4); box.union(_bb);
+      });
+      if (p) { Object.assign(estado, salvo); Object.assign(alvo, salvoAlvo); tweens = salvoTw; aplicar(); grupo.updateMatrixWorld(true); }
+      const sph = box.getBoundingSphere(new THREE.Sphere());
+      sph.centro = sph.center.toArray(); sph.raio = sph.radius;
+      return sph;
+    }
+    // preparar('acesso' | 'acesso-corte' | 'canais'): gera agora (fora da animação) o que a pose vai pedir
+    function preparar(nome) {
+      const t1 = performance.now();
+      if (nome === 'acesso' || nome === 'acesso-corte') prepararAcesso();
+      if (nome === 'acesso-corte') prepararCorteAcesso();
+      if (nome === 'canais') linhasCentrais();
+      return Math.round(performance.now() - t1);
+    }
+
     // ------------------------------------------------ limpeza
     function dispose() {
       grupo.traverse((o) => {
@@ -683,11 +1099,17 @@
       ms: Math.round(performance.now() - t0), msMalha: Math.round(tMalha), passo, avaliacoes: res.avaliacoes,
       residuoPlanoLongitudinal: plL.residuo,
     };
-    return {
+    const objeto = {
       grupo, pivo, modelo, partes, fantasmas, suportes, cortes, ancoras, materiais, poses: POSES, estado, alvo,
       pose, atualizar, aplicar, cortar, dispose, info, medidas: MEDIDAS, campo, centroY: CENTRO_Y,
       ocupado: () => Math.max(0, ...tweens.map((w) => w.dur - w.t)),
+      esfera, preparar, abrir, campoAcesso,
+      acesso: { parametros: ACESSO, get partes() { return ACS.partes; }, get pronto() { return ACS.pronto; }, get info() { return { ms: ACS.ms, cache: ACS.cache, triangulos: ACS.triangulos, dMax: ACS.dMax }; } },
     };
+    // canais: { MV, ML, D } → linha central (pontos em mm, coordenadas do MODELO: pendure quem segue
+    // o canal em dente.modelo), diâmetros, comprimento, entrada, forame. Calculado na primeira leitura.
+    Object.defineProperty(objeto, 'canais', { enumerable: true, get: () => linhasCentrais() });
+    return objeto;
   }
 
   A.objetos['dente-36'] = {
@@ -695,8 +1117,10 @@
     nome: 'Primeiro molar inferior esquerdo (36) com canais',
     medidas: MEDIDAS,
     NCAMPOS, CAIXA, CENTRO_Y, PLANO_TRANSVERSAL_Y,
-    campo, pontos, eixoCanal, planoLongitudinal, definirLado,
-    internos: { CUSPIDES, RAIZ, CANAIS, CAMARA, CORNOS, am, ad, bv, bl, jac, oclusal, canalEixo },
+    campo, campoAcesso, pontos, eixoCanal, planoLongitudinal, definirLado,
+    canais: linhasCentrais, cavidadeAcesso, acesso: ACESSO, orificios, alturasAcesso,
+    limparMemoria: () => { Object.keys(CANAIS_MEMO).forEach((k) => delete CANAIS_MEMO[k]); ORIF = null; ORIF_LADO = null; },
+    internos: { CUSPIDES, RAIZ, CANAIS, CAMARA, CORNOS, am, ad, bv, bl, jac, oclusal, canalEixo, camaraCampo, assoalhoY, contornoAcesso, secaoPolpa },
     criar,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

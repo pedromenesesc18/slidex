@@ -28,13 +28,13 @@ const cartao = (o) => {
       <h3>O que mostra</h3>
       <ul>${o.mostra.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
       <h3>Poses</h3>
-      <div class="poses">${previas.map((p) => `<a href="ver.html?obj=${esc(o.id)}&amp;pose=${esc(p)}"><img src="objetos/${esc(o.id)}/previas/${esc(p)}.png" alt="${esc(p)}"><span>${esc(p)}</span></a>`).join('')}</div>
+      <div class="poses">${previas.map((p) => `<a href="ver.html?obj=${esc(o.id)}&amp;pose=${esc(p)}"><img src="objetos/${esc(o.id)}/previas/${esc(p)}.png" alt="${esc(p)}"><span>${esc(p)}</span></a>`).join('')}${(o.previasExtras || []).filter((x) => existsSync(path.join(ACERVO, 'objetos', o.id, 'previas', `${x.arquivo}.png`))).map((x) => `<a href="ver.html?obj=${esc(o.id)}&amp;${esc(x.ver)}"><img src="objetos/${esc(o.id)}/previas/${esc(x.arquivo)}.png" alt="${esc(x.titulo)}"><span>${esc(x.titulo)}</span></a>`).join('')}</div>
       <h3>Licença e crédito</h3>
       <p>${esc(o.licenca)} · ${esc(o.credito)}. Fonte: ${esc(o.fonte)}.</p>
       <h3>Conferências</h3>
       <p><a href="${esc(o.conferencias)}">${esc(o.conferencias)}</a> · <a href="${esc(o.ficha)}">ficha</a></p>
       <h3>Vai junto</h3>
-      <p>${[o.materiais ? `materiais da família: <code>${esc(o.materiais)}</code>` : 'só a biblioteca comum de materiais', (o.depende || []).length ? `depende de: ${o.depende.map((d) => `<code>${esc(d)}</code>`).join(', ')}` : '', o.malhasPreGeradas ? `malhas pré-geradas: ${Object.keys(o.malhasPreGeradas).map(esc).join(', ')}` : ''].filter(Boolean).join(' · ')}</p>
+      <p>${[o.materiais ? `materiais da família: <code>${esc(o.materiais)}</code>` : 'só a biblioteca comum de materiais', (o.depende || []).length ? `depende de: ${o.depende.map((d) => `<code>${esc(d)}</code>`).join(', ')}` : '', (o.opcional || []).length ? `usa, se estiver no deck: ${o.opcional.map((d) => `<code>${esc(d)}</code>`).join(', ')}` : '', o.malhasPreGeradas ? `malhas pré-geradas: ${Object.keys(o.malhasPreGeradas).map(esc).join(', ')}` : ''].filter(Boolean).join(' · ')}</p>
       <h3>Importar</h3>
       <pre>${esc(o.importar)}</pre>
     </div>

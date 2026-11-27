@@ -3,6 +3,9 @@
 // OLHAR) e os contornos em JSON (caminhos SVG em px) para conferir com scripts/geometria.py.
 //
 //   node acervo/ferramentas/secoes.mjs dente-36 [--saida acervo/objetos/dente-36/secoes] [--px 40]
+//   node acervo/ferramentas/secoes.mjs dente-36 --variante acesso [--saida acervo/objetos/dente-36/secoes/acesso]
+//     (o campo do dente COM a cavidade de acesso: os mesmos cortes + VL pelas entradas e
+//      transversais na altura da cavidade)
 //
 // Cortes do dente-36: o longitudinal do objeto (MD, pelos canais MV e D), MD central, um
 // vestibulolingual por raiz (MV e ML na mesial, D na distal) e transversais em várias alturas.
@@ -19,7 +22,8 @@ const ACERVO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const nome = args[0] || 'dente-36';
 const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
-const saida = path.resolve(opt('saida', path.join(ACERVO, 'objetos', nome, 'secoes')));
+const variante = opt('variante', '');
+const saida = path.resolve(opt('saida', path.join(ACERVO, 'objetos', nome, 'secoes', variante)));
 const PX = Number(opt('px', 40));
 mkdirSync(saida, { recursive: true });
 
@@ -30,6 +34,8 @@ const N = globalThis.SlidexAcervo.nucleo;
 const O = globalThis.SlidexAcervo.objetos[nome];
 if (!O || !O.campo) { console.error(`${nome}: objeto sem campo()`); process.exit(1); }
 O.definirLado && O.definirLado('36');
+const CAMPO = variante === 'acesso' ? O.campoAcesso : O.campo;
+if (!CAMPO) { console.error(`${nome}: sem a variante "${variante}"`); process.exit(1); }
 
 // ------------------------------------------------------------ PNG mínimo (RGB)
 function png(arquivo, w, h, rgb) {
@@ -59,7 +65,14 @@ if (nome === 'dente-36') {
   const xM = -I.RAIZ.M.cm(yMid); const xD = -I.RAIZ.D.cm(yMid);
   cortes.push({ id: 'vl-mesial', titulo: 'VL pela raiz mesial (canais MV e ML)', pl: N.plano([xM, -3, 0], [1, 0, 0], [0, 1, 0]), ret: [-7.5, 7.5, -12.5, 12.5] });
   cortes.push({ id: 'vl-distal', titulo: 'VL pela raiz distal (canal D)', pl: N.plano([xD, -3, 0], [1, 0, 0], [0, 1, 0]), ret: [-7.5, 7.5, -12.5, 12.5] });
-  [5.5, 2.0, 0.0, -2.0, O.PLANO_TRANSVERSAL_Y, -8, -10.5, -12.5].forEach((y) => {
+  if (variante === 'acesso') {
+    // pelas entradas dos canais (elipses das entradas, tiradas da polpa)
+    const orif = O.orificios();
+    const mM = (orif.find((o) => o.id === 'MV').m + orif.find((o) => o.id === 'ML').m) / 2; const mD = orif.find((o) => o.id === 'D').m;
+    cortes.push({ id: 'vl-entradas-mesiais', titulo: 'VL pelas entradas MV e ML', pl: N.plano([-mM, -3, 0], [1, 0, 0], [0, 1, 0]), ret: [-7.5, 7.5, -12.5, 12.5] });
+    cortes.push({ id: 'vl-entrada-distal', titulo: 'VL pela entrada D', pl: N.plano([-mD, -3, 0], [1, 0, 0], [0, 1, 0]), ret: [-7.5, 7.5, -12.5, 12.5] });
+  }
+  [...(variante === 'acesso' ? [7.0, 6.0, 4.0, 1.0] : []), 5.5, 2.0, 0.0, -2.0, O.PLANO_TRANSVERSAL_Y, -8, -10.5, -12.5].forEach((y) => {
     cortes.push({ id: `trans${String(y).replace('.', ',')}`, titulo: `Transversal y = ${y} mm`, pl: N.plano([0, y, 0], [0, 1, 0], [0, 0, -1]), ret: [-7, 7, -7, 7] });
   });
 }
@@ -68,7 +81,7 @@ const COR = { fora: [12, 13, 16], esmalte: [226, 232, 238], dentina: [232, 211, 
 const contornosJSON = {};
 const relatorio = [];
 for (const c of cortes) {
-  const amostra = N.campoDoCorte(O.campo, O.NCAMPOS, c.pl, c.ret, 1 / PX, [0, 2, 3, 4]);
+  const amostra = N.campoDoCorte(CAMPO, O.NCAMPOS, c.pl, c.ret, 1 / PX, [0, 2, 3, 4]);
   const { largura: w, altura: h, dados } = amostra;
   const rgb = Buffer.alloc(w * h * 3);
   const gDente = new Float32Array(w * h); const gPolpa = new Float32Array(w * h);

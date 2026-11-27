@@ -8,8 +8,14 @@
 // ângulo de hélice (giro de uma aresta entre fatias) e, curvada no canal simulado, se a lima fica
 // DENTRO do canal (folga mínima) — o mesmo espírito do "polpa dentro do dente" do 36.
 // Também desenha as seções transversais (PNG) para OLHAR: secoes/secao-<tipo>.png.
+// SEGUIR (com o dente-36): a lima nos canais MV, ML e D do 36 com acesso — cada vértice da lima
+// (parte ativa, haste, cabo) fica no espaço livre (cavidade de acesso ou espaço do canal), a ponta
+// dentro da polpa ao longo do trajeto; folga mínima; tabela de tamanhos e conicidades da norma que
+// cabem; e cortes (perpendiculares e longitudinal) com `scripts/geometria.py checar` (o critério
+// do snapshot): secoes/canal-36-<canal>-*.png e secoes/canal-36.json.
 // Saída: relatório no terminal e <saida>/conferencia.md.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import os from 'node:os';
 import vm from 'node:vm';
@@ -31,7 +37,7 @@ const tmp = path.join(os.tmpdir(), `slidex-three-${process.pid}.mjs`);
 writeFileSync(tmp, ctx.window.SLIDEX_THREE_SRC);
 const THREE = await import(tmp);
 globalThis.performance = globalThis.performance || { now: () => Date.now() };
-['nucleo/nucleo.js', 'materiais/instrumentos.js', 'objetos/lima-niti/lima-niti.js', 'objetos/lima-k/lima-k.js'].forEach((f) => vm.runInThisContext(readFileSync(path.join(ACERVO, f), 'utf8')));
+['nucleo/nucleo.js', 'materiais/instrumentos.js', 'objetos/lima-niti/lima-niti.js', 'objetos/lima-k/lima-k.js', 'objetos/dente-36/dente-36.js'].forEach((f) => vm.runInThisContext(readFileSync(path.join(ACERVO, f), 'utf8')));
 const A = globalThis.SlidexAcervo;
 
 function png(arquivo, w, h, rgb) {
@@ -159,6 +165,157 @@ log('- **Folga no canal**: pose `curvada` (canal simulado de raio 5 mm e 60°): 
 log('');
 desenharSecoes();
 log('Seções transversais (para olhar): `secoes/secao-triangular.png`, `secoes/secao-S.png`, `secoes/secao-quadrada.png` — contorno unitário (aresta de corte = ponto vermelho, círculo azul = envelope D/2).');
+log('');
+// ------------------------------------------------------------------ seguir: a lima nos canais do 36
+const ESCOLHA = { tamanho: 15, conicidade: 0.04, recuo: 1 };
+const D36 = A.objetos['dente-36']; D36.definirLado('36');
+const canais = D36.canais();
+const o36 = new Float64Array(D36.NCAMPOS); const p36 = new Float64Array(D36.NCAMPOS);
+// livre = na cavidade de acesso / fora do dente, ou no espaço do canal (polpa do dente inteiro)
+const livre = (x, y, z) => { D36.campoAcesso(x, y, z, o36); if (o36[0] > 0) return { livre: true, folga: Infinity, dentro: false }; D36.campo(x, y, z, p36); return { livre: p36[3] < 0, folga: -p36[3], dentro: true, polpa: p36[3] }; };
+log('');
+log('## Seguindo os canais do dente-36 (`seguir`)');
+log('');
+log(`O 36 com a cavidade de acesso (pose \`acesso\`); a lima segue \`dente.canais.<canal>\` (linha central tirada da polpa), comprimento de trabalho = comprimento do canal − ${ESCOLHA.recuo} mm (recuo: escolha de desenho). Livre = na cavidade/fora do dente ou no espaço do canal.`);
+log('');
+// 1) envelope (D/2) de cada tamanho × conicidade da norma, na profundidade 1 (a mais apertada)
+{
+  const tamanhos = [15, 20, 25, 30]; const conics = [0.02, 0.04, 0.06];
+  log('Tamanhos e conicidades (ISO 3630-1) que cabem no canal do modelo — folga mínima do ENVELOPE (D/2) até a parede, no comprimento de trabalho:');
+  log('');
+  log(`| Lima | ${Object.keys(canais).join(' | ')} | Cabe nos três |`);
+  log(`|---|${Object.keys(canais).map(() => '---|').join('')}---|`);
+  for (const t of tamanhos) for (const c of conics) {
+    const l = A.objetos['lima-niti'].criar(THREE, { qualidade: 'rascunho', tamanho: t, conicidade: c, cursor: false });
+    const folgas = Object.values(canais).map((cn) => {
+      const info = l.seguir(cn, { profundidade: 1, recuo: ESCOLHA.recuo });
+      let fm = Infinity;
+      // folga no canal (a partir de 0,8 mm abaixo da entrada); acima disso (funil, cavidade) só "livre ou não"
+      for (let y = 0.02; y < l.internos.yHaste; y += 0.05) {
+        const R = l.referencial(info.ct - y); const r = l.internos.raio(y);
+        for (let k = 0; k < 24; k++) {
+          const a = (k / 24) * 2 * Math.PI; const q = [0, 1, 2].map((i) => R.p[i] + r * (Math.cos(a) * R.n1[i] + Math.sin(a) * R.n2[i])); const L = livre(...q);
+          if (!L.livre) fm = Math.min(fm, L.folga);   // L.folga ≤ 0: quanto entra na dentina
+          else if (L.dentro && info.ct - y >= 0.8) fm = Math.min(fm, L.folga);
+        }
+      }
+      return fm;
+    });
+    const cabe = folgas.every((f) => f > 0);
+    const marca = t === ESCOLHA.tamanho && c === ESCOLHA.conicidade ? ' **(escolhida)**' : '';
+    log(`| ${t}/.0${Math.round(c * 100)}${marca} | ${folgas.map((f) => `${f >= 0 ? '' : '−'}${Math.abs(f).toFixed(3)} mm`).join(' | ')} | ${cabe ? 'sim' : 'não'} |`);
+    if (marca) { log(''); confere(cabe); }
+    l.dispose();
+  }
+  log('');
+}
+// 2) a malha da lima escolhida (parte ativa deformada + haste e cabo), em várias profundidades e giros
+const limaC = A.objetos['lima-niti'].criar(THREE, { qualidade: 'ultra', tamanho: ESCOLHA.tamanho, conicidade: ESCOLHA.conicidade, cursor: false });
+const grupoDente = new THREE.Group(); grupoDente.add(limaC.grupo);
+const vtmp = new THREE.Vector3();
+log(`Malha da lima escolhida (${ESCOLHA.tamanho}/.0${ESCOLHA.conicidade * 100}, ultra): todos os vértices da parte ativa, da haste e do cabo abaixo de y = 9 mm (acima da face oclusal não há dente).`);
+log('');
+log('| Canal | Comprimento / CT | Profundidade × giro | Vértices fora do espaço livre | Folga mínima na polpa | Ponta (1 mm) dentro da polpa |');
+log('|---|---|---|---|---|---|');
+const relCanal = {};
+for (const [id, cn] of Object.entries(canais)) {
+  const info = limaC.seguir(cn, { profundidade: 0, recuo: ESCOLHA.recuo, acima: 9 });
+  let pior = Infinity; let foraTotal = 0;
+  const linhasC = [];
+  for (const p of [0, 0.25, 0.5, 0.75, 1]) for (const rot of [0, 2.1]) {
+    limaC.estado.profundidade = p; limaC.estado.rot = rot; limaC.aplicar(); grupoDente.updateMatrixWorld(true);
+    let fora = 0; let n = 0; let folga = Infinity; let pontaN = 0; let pontaDentro = 0;
+    const sTip = limaC.seguindo.sPonta;
+    limaC.grupo.traverse((o) => {
+      if (!o.isMesh) return; for (let q = o; q; q = q.parent) if (!q.visible) return;
+      const P = o.geometry.attributes.position;
+      for (let i = 0; i < P.count; i++) {
+        vtmp.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld);
+        if (vtmp.y > 9) continue;
+        n++; const L = livre(vtmp.x, vtmp.y, vtmp.z);
+        if (!L.livre) fora++; else if (L.dentro) folga = Math.min(folga, L.folga);
+        if (o === limaC.partes.parteAtiva && P.getY(i) >= 0 && P.getY(i) < 1.0 && sTip > 1.2) { pontaN++; D36.campo(vtmp.x, vtmp.y, vtmp.z, p36); if (p36[3] < 0) pontaDentro++; }
+      }
+    });
+    foraTotal += fora; pior = Math.min(pior, folga);
+    linhasC.push(`| ${id} | ${info.comprimento.toFixed(2)} / ${info.ct.toFixed(2)} mm | ${p} × ${rot} rad | ${fora}/${n} ${confere(fora === 0)} | ${Number.isFinite(folga) ? `${folga.toFixed(3)} mm` : '— (fora do dente)'} | ${pontaN ? `${pontaDentro}/${pontaN} ${confere(pontaDentro === pontaN)}` : '— (ponta acima da entrada)'} |`);
+  }
+  linhasC.forEach((l) => log(l));
+  relCanal[id] = { ct: info.ct, comprimento: info.comprimento, folgaMin: pior, fora: foraTotal };
+}
+log('');
+log('- **Fora do espaço livre**: vértice da lima em esmalte ou dentina (a lima atravessaria a parede). Tem de ser 0.');
+log('- **Folga mínima**: dos vértices dentro do dente, a menor distância (campo da polpa) até a parede do canal. A ponta começa 9 mm acima da entrada (acima da face oclusal) e desce até o CT.');
+log('');
+// 3) cortes com geometria.py: perpendiculares (ponta e meio do trajeto) e longitudinal (plano do canal), na profundidade 1
+log('Cortes da lima (envelope D/2) e do canal (polpa do campo) com `scripts/geometria.py checar` (critério do snapshot), profundidade 1:');
+log('');
+const PXc = 200;   // px por mm
+const contornosC = {};
+function corteCanal(id, nome, o, U, V, meia, envelope) {
+  const W = Math.round(2 * meia * PXc) + 1;
+  const gP = new Float32Array(W * W); const gL = new Float32Array(W * W); const rgb = Buffer.alloc(W * W * 3);
+  for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+    const u = -meia + i / PXc; const v = meia - j / PXc;
+    const x = o[0] + U[0] * u + V[0] * v; const y = o[1] + U[1] * u + V[1] * v; const z = o[2] + U[2] * u + V[2] * v;
+    D36.campo(x, y, z, p36); const pol = p36[3]; const den = p36[0];
+    const lim = envelope(x, y, z);
+    // borda da imagem = fora (os contornos fecham; o canal continua além do corte)
+    const borda = i === 0 || j === 0 || i === W - 1 || j === W - 1;
+    gP[j * W + i] = borda ? 1 : pol; gL[j * W + i] = borda ? 1 : lim;
+    const cor = lim < 0 ? [205, 210, 218] : pol < 0 ? [184, 52, 64] : den < 0 ? [232, 211, 164] : [14, 14, 18];
+    rgb.set(cor, (j * W + i) * 3);
+  }
+  const caminho = (aneis) => aneis.map((r) => `M${r.map(([a, b]) => `${a.toFixed(1)} ${b.toFixed(1)}`).join(' L')} Z`).join(' ');
+  const aP = A.nucleo.contornos(gP, W, W); const aL = A.nucleo.contornos(gL, W, W);
+  contornosC[`${id}-${nome}`] = { canal: caminho(aP), lima: caminho(aL) };
+  aP.forEach((r, k) => { contornosC[`${id}-${nome}`][`canal${k + 1}`] = caminho([r]); });
+  png(path.join(saida, `canal-36-${id}-${nome}.png`), W, W, rgb);
+  return { aP, aL };
+}
+for (const [id, cn] of Object.entries(canais)) {
+  const info = limaC.seguir(cn, { profundidade: 1, recuo: ESCOLHA.recuo });
+  limaC.estado.rot = 0; limaC.aplicar();
+  const raio = limaC.internos.raio;
+  // envelope da lima: distância ao eixo (curva) − D/2 na altura correspondente
+  const eixo = []; for (let y = 0; y <= limaC.internos.yHaste; y += 0.02) { const R = limaC.referencial(info.ct - y); eixo.push({ y, p: R.p.slice() }); }
+  const envelope = (x, y, z) => { let best = Infinity; let by = 0; for (let k = 0; k < eixo.length; k += 5) { const e = eixo[k].p; const d = (x - e[0]) ** 2 + (y - e[1]) ** 2 + (z - e[2]) ** 2; if (d < best) { best = d; by = k; } } for (let k = Math.max(0, by - 5); k < Math.min(eixo.length, by + 6); k++) { const e = eixo[k].p; const d = (x - e[0]) ** 2 + (y - e[1]) ** 2 + (z - e[2]) ** 2; if (d < best) { best = d; by = k; } } return Math.sqrt(best) - raio(Math.max(0.001, eixo[by].y)); };
+  const secoes = [['ponta', 0.25], ['meio', info.ct * 0.5]];
+  for (const [nome, y] of secoes) {
+    const R = limaC.referencial(info.ct - y);
+    corteCanal(id, nome, R.p, R.n1, R.n2, 1.0, envelope);
+  }
+  // longitudinal: plano que passa pelo eixo da lima no trecho do canal (ponta → entrada)
+  // plano de mínimos quadrados dos pontos do eixo (U ao longo do canal, V a curvatura principal)
+  const a = limaC.referencial(info.ct).p; const c = limaC.referencial(0.6).p;
+  const e1 = [0, 1, 2].map((k) => c[k] - a[k]); const l1 = Math.hypot(...e1); const U = e1.map((v) => v / l1);
+  let V = [0, 0, 0];
+  for (let sx = 0.6; sx < info.ct; sx += 0.2) { const q = limaC.referencial(sx).p; const w = [0, 1, 2].map((k) => q[k] - a[k]); const d = w[0] * U[0] + w[1] * U[1] + w[2] * U[2]; const pr = w.map((v, k) => v - d * U[k]); const sg = pr[0] * V[0] + pr[1] * V[1] + pr[2] * V[2] < 0 ? -1 : 1; V = V.map((v, k) => v + sg * pr[k]); }
+  const lv = Math.hypot(...V); V = lv > 1e-6 ? V.map((v) => v / lv) : [0, 0, 1];
+  const meioL = [0, 1, 2].map((k) => (a[k] + c[k]) / 2);
+  // só abaixo da entrada (o canal acaba na câmara; a lima sobe para a cavidade): os dois cortados no mesmo nível
+  const yCorte = limaC.referencial(0.8);
+  const abaixo = (x, y, z) => (x - yCorte.p[0]) * yCorte.t[0] + (y - yCorte.p[1]) * yCorte.t[1] + (z - yCorte.p[2]) * yCorte.t[2];
+  corteCanal(id, 'longitudinal', meioL, U, V, Math.max(l1 / 2 + 0.6, 1), (x, y, z) => Math.max(envelope(x, y, z), 0.15 - abaixo(x, y, z)));
+}
+writeFileSync(path.join(saida, 'canal-36.json'), JSON.stringify(contornosC));
+log('| Canal | Corte | Lima dentro do canal | Critério do snapshot |');
+log('|---|---|---|---|');
+for (const k of Object.keys(contornosC)) {
+  const [id, nome] = k.split('-');
+  const comps = Object.keys(contornosC[k]).filter((x) => /^canal\d+$/.test(x));
+  let r = null;
+  // externo: a polpa inteira do corte (todos os anéis: canal, e no longitudinal também a câmara)
+  for (const cc of [comps.length === 1 ? comps[0] : 'canal']) {
+    try { r = execFileSync('python3', [path.join(RAIZ, 'scripts/geometria.py'), 'checar', `canal-36.json::${k}.${cc}`, `canal-36.json::${k}.lima`, '--parede', '0'], { cwd: saida, encoding: 'utf8' }); } catch (e) { r = `${e.stdout || ''}${e.stderr || ''}`; }
+  }
+  const dentro = /fora do externo: 0\.00% da área/.test(r);
+  const nada = /critério do snapshot: nada a apontar/.test(r);
+  const pm = (r.match(/parede mínima: ([\d.]+) px/) || [])[1];
+  log(`| ${id} | ${nome}${nome === 'longitudinal' ? ' (abaixo da entrada)' : ''} | ${dentro ? 'sim' : 'não'}${pm ? `, folga ${(Number(pm) / PXc).toFixed(3)} mm` : ''} ${confere(dentro)} | ${nada ? 'nada a apontar' : '**achado**'} ${confere(nada)} |`);
+}
+log('');
+log('Cortes para olhar: `secoes/canal-36-<canal>-ponta.png`, `-meio.png`, `-longitudinal.png` (lima em cinza, polpa em vermelho, dentina em creme); contornos em `secoes/canal-36.json`.');
 log('');
 log(falhas ? `**${falhas} falha(s).**` : 'Todas as conferências passaram.');
 writeFileSync(path.join(saida, 'conferencia.md'), `${linhas.join('\n')}\n`);

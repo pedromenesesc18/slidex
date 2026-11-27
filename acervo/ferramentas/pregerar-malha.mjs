@@ -4,6 +4,9 @@
 //
 //   node acervo/ferramentas/pregerar-malha.mjs <objeto> [--qualidades padrao,ultra] [--opcoes '{"lado":"36"}']
 //        [--saida <pasta>]            (padrão: acervo/objetos/<objeto>/)  [--com-cortes]
+//        [--preparar acesso-corte --sufixo acesso]   só o que obj.preparar(nome) gera, num arquivo à parte
+//                                     (<objeto>.<sufixo>.<qualidade>.malha.js): o dente-36 com a cavidade de acesso,
+//                                     as linhas centrais dos canais, sem repetir a malha do dente inteiro
 //
 // Saída: <pasta>/<objeto>.<qualidade>.malha.js. No deck, uma <script src> desse arquivo em
 // qualquer lugar ANTES da cena (antes ou depois do núcleo). A chave é a impressão digital do campo
@@ -47,11 +50,15 @@ visitar(id);
 ordem.forEach((o) => carregar(o.arquivo));
 const AC = globalThis.SlidexAcervo; const N = AC.nucleo;
 
+const preparar = opt('preparar', '');
+const sufixo = opt('sufixo', '');
 for (const q of qualidades) {
   N.cache.memoria.clear();
+  if (AC.objetos[id].limparMemoria) AC.objetos[id].limparMemoria();
   const t0 = Date.now();
   const obj = AC.objetos[id].criar(THREE, { ...extra, qualidade: q, sincrono: true });
   if (obj.pronto) await obj.pronto;
+  if (preparar) { N.cache.memoria.clear(); preparar.split(',').forEach((x) => obj.preparar(x)); }
   const ms = Date.now() - t0;
   const linhas = []; let total = 0; let cru = 0;
   for (const [chave, valor] of N.cache.memoria) {
@@ -64,8 +71,8 @@ for (const q of qualidades) {
     total += b64.length; cru += pac.length;
     linhas.push(`E['${chave}'] = '${b64}';`);
   }
-  const arquivo = path.join(saida, `${id}.${q}.malha.js`);
-  writeFileSync(arquivo, `/* Slidex · acervo 3D · ${id} — malha${linhas.length > 1 ? 's' : ''} pré-gerada${linhas.length > 1 ? 's' : ''} (qualidade ${q}${Object.keys(extra).length ? `, ${JSON.stringify(extra)}` : ''}).
+  const arquivo = path.join(saida, `${id}.${sufixo ? `${sufixo}.` : ''}${q}.malha.js`);
+  writeFileSync(arquivo, `/* Slidex · acervo 3D · ${id} — malha${linhas.length > 1 ? 's' : ''} pré-gerada${linhas.length > 1 ? 's' : ''} (qualidade ${q}${Object.keys(extra).length ? `, ${JSON.stringify(extra)}` : ''}${preparar ? `; só o que preparar('${preparar}') gera` : ''}).
    Gerado por acervo/ferramentas/pregerar-malha.mjs em ${new Date().toISOString().slice(0, 10)} (núcleo ${N.cache.FORMATO}). Não edite: rode a ferramenta de novo.
    O objeto acha a malha pela chave (impressão digital do campo): se a anatomia mudar, a chave muda
    e este arquivo deixa de ser usado sozinho (o objeto volta a gerar). Carregue antes da cena. */

@@ -6,10 +6,10 @@ Objetos 3D de odontologia com acabamento de vitrine (luz de estúdio, materiais 
 
 | Objeto | O que é | Materiais | Depende de | Malha pré-gerada | Nível |
 |---|---|---|---|---|---|
-| [`dente-36`](objetos/dente-36/ficha.md) | Primeiro molar inferior esquerdo (36) com canais | comum | — | padrao, ultra | piloto |
+| [`dente-36`](objetos/dente-36/ficha.md) | Primeiro molar inferior esquerdo (36) com canais; acesso coronário (com abertura progressiva) e linhas centrais dos canais | comum | — | padrao, ultra (+ acesso) | piloto |
 | [`arcada`](objetos/arcada/ficha.md) | Arcadas superior e inferior permanentes (FDI 11–48) | arcada e imagem | — | padrao | piloto |
 | [`tomografia`](objetos/tomografia/ficha.md) | Tomografia (CBCT) do 36 no osso: voxels e cortes axial, coronal e sagital | arcada e imagem | `dente-36`, `arcada` | padrao | piloto |
-| [`lima-niti`](objetos/lima-niti/ficha.md) | Lima endodôntica de NiTi (rotatória/reciprocante) | instrumentos | — | — | piloto |
+| [`lima-niti`](objetos/lima-niti/ficha.md) | Lima endodôntica de NiTi (rotatória/reciprocante); segue qualquer linha central 3D (os canais do 36) | instrumentos | — (usa `dente-36` se estiver no deck) | — | piloto |
 | [`lima-k`](objetos/lima-k/ficha.md) | Lima tipo K manual (aço inoxidável) | instrumentos | `lima-niti` | — | piloto |
 | [`seringa-carpule`](objetos/seringa-carpule/ficha.md) | Seringa carpule com aspiração, tubete 1,8 mL e agulha | instrumentos | — | — | piloto |
 | [`pinca-palmer`](objetos/pinca-palmer/ficha.md) | Pinça porta-grampo (estilo Palmer) | isolamento | — | — | piloto |
@@ -66,6 +66,8 @@ Slidex.scene('aula', (api) => {
 
 Rótulos: `api.label(el, dente.ancoras.MV)` (HTML, nunca texto na textura).
 
+Lima no canal do 36: `dente.pose('acesso-corte')`, `dente.modelo.add(lima.grupo)`, `lima.seguir(dente.canais.MV, { profundidade: 0, acima: 9 })` e `lima.pose({ profundidade: 1, motor: 1 })` (as coordenadas dos canais são as do modelo do dente). A lima que cabe no canal do modelo é a 15/.04 (ficha da lima).
+
 ## API comum dos objetos
 
 `SlidexAcervo.objetos[id].criar(THREE, opts)` devolve:
@@ -78,6 +80,7 @@ Rótulos: `api.label(el, dente.ancoras.MV)` (HTML, nunca texto na textura).
 | `atualizar(dt)` | anima as poses e o giro (`estado.velGiro`) |
 | `materiais` | materiais por parte (cada parte tem o seu: esmaecer uma não apaga as outras) |
 | `cortar(plano)` | corte em qualquer plano `{ o, n }`: duas metades de geometria real + tampa pintada pelo campo |
+| `esfera(pose)` | (dente-36) centro e raio só do objeto, sem o que estiver pendurado no grupo: use no enquadramento, não `Box3.setFromObject` |
 | `ancoras` | pontos para rótulos |
 | `medidas`, `info`, `dispose()` | origem das medidas, triângulos e tempo de malha, limpeza |
 

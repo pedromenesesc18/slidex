@@ -4,6 +4,7 @@
 //   node acervo/ferramentas/previa.mjs objeto <id> [--pose <pose>] [--saida previa.png] [--largura 1600] [--giro 0.6] [--tema claro]
 //     qualquer objeto do catálogo (catalogo.js): o ver.html carrega os materiais, as dependências e as
 //     malhas pré-geradas dele; sem --pose, a primeira pose do objeto (ou "inteiro", se houver).
+//     --extra "k=v&…": parâmetros a mais do ver.html (vista=oclusal, abrir=0.4, canal=MV…).
 //   node acervo/ferramentas/previa.mjs deck <pasta-do-deck> --slide 3 [--passos 0] [--saida s3.png] [--largura 2560]
 //
 // Sem GPU (este ambiente de QA), o Chromium usa SwiftShader: lento e com AO/DOF/bloom no mesmo
@@ -34,6 +35,8 @@ if (modo === 'objeto') {
   const qs = new URLSearchParams({ obj: alvo, qualidade, limpo: '', parado: '', giro: opt('giro', '0.6') });
   if (opt('pose')) qs.set('pose', opt('pose'));
   if (opt('tema')) qs.set('tema', opt('tema'));
+  // parâmetros extras do ver.html (ex.: --extra "vista=oclusal" ou "canal=MV&profundidade=1&tamanho=20&conicidade=0.04")
+  if (opt('extra')) new URLSearchParams(opt('extra')).forEach((v, k) => qs.set(k, v));
   await page.goto(`file://${path.join(ACERVO, 'ver.html')}?${qs}`);
   await page.waitForFunction(() => window.acervoVer || window.acervoVerErro, null, { timeout: 300000 });
   if (await page.evaluate(() => window.acervoVerErro)) { console.error(`"${alvo}" não está no catálogo (acervo/catalogo.json → node acervo/ferramentas/indice.mjs)`); await browser.close(); process.exit(1); }

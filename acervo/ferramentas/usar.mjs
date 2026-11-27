@@ -10,6 +10,8 @@
 //   - "depende": outros objetos do acervo, copiados e carregados ANTES (ex.: lima-k → lima-niti;
 //     tomografia → dente-36 e arcada; grampo e lençol → dente-36), em qualquer profundidade;
 //   - "malhasPreGeradas": as malhas já geradas (.malha.js; o deck abre sem esperar a malha). --sem-malhas pula.
+//   - "opcional": objetos que este USA se estiverem no deck, sem depender deles (a lima-niti segue os canais
+//     do dente-36 só se o deck também tiver o dente: peça os dois, `usar.mjs <deck> dente-36 lima-niti`).
 // O deck fica autocontido (abre do disco, sem rede; o bundle.mjs embute tudo no HTML único).
 import { cpSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
