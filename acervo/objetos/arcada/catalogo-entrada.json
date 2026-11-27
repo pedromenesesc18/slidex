@@ -1,0 +1,27 @@
+{
+  "id": "arcada",
+  "nome": "Arcadas superior e inferior permanentes (FDI 11–48)",
+  "categoria": "anatomia",
+  "nivel": "piloto",
+  "arquivo": "objetos/arcada/arcada.js",
+  "arquivos": ["objetos/arcada/arcada.js", "materiais/arcada.js"],
+  "malhasPreGeradas": { "padrao": "objetos/arcada/arcada.padrao.malha.js" },
+  "ficha": "objetos/arcada/ficha.md",
+  "previa": "objetos/arcada/previa.png",
+  "mostra": [
+    "32 dentes permanentes (terceiros molares opcionais) com a forma de cada grupo: incisivos (borda incisal, fossa lingual, cíngulo), caninos (ponta), pré-molares (o 14/24 com duas raízes), molares superiores com 3 raízes e romboides com crista oblíqua, inferiores com 2 raízes (o 36/46 é a forma do dente-36)",
+    "medidas da tabela de Wheeler (coroa, raiz, MD e VL na coroa e no colo, curvatura da JAC) em cada dente",
+    "curva de Spee e de Wilson suaves, oclusão (cada superior desce até o contato), relação de molar de Classe I",
+    "gengiva com papilas e palato, osso alveolar opcional, alvéolos",
+    "numeração FDI 11–48 como âncoras para rótulos HTML"
+  ],
+  "poses": ["frontal", "oclusal-inferior", "oclusal-superior", "abertura", "destaque", "quadrantes", "raizes", "osso"],
+  "recursos": ["destaque de um dente (sai da arcada)", "acender dentes (destacar)", "quadrantes separados", "âncoras FDI", "malha em segundo plano (Web Workers) + cache", "qualidade ultra/padrão"],
+  "fonte": "geometria procedural (campos de distância) com medidas da tabela de Wheeler — ver ficha.md",
+  "licenca": "MIT (código do Slidex); sem malha de terceiros",
+  "credito": "Slidex",
+  "conferencias": "objetos/arcada/secoes/conferencia.md",
+  "depende": [],
+  "addons": ["postprocessing/EffectComposer"],
+  "importar": "node acervo/ferramentas/usar.mjs <deck> arcada (e copiar materiais/arcada.js — ver ficha.md)"
+}

@@ -38,8 +38,10 @@ const carregar = (rel) => vm.runInThisContext(readFileSync(path.join(ACERVO, rel
 carregar('nucleo/nucleo.js');
 if (existsSync(path.join(ACERVO, 'materiais/materiais.js'))) carregar('materiais/materiais.js');
 const catalogoEntrada = path.join(ACERVO, 'objetos', id, 'catalogo-entrada.json');
-const deps = existsSync(catalogoEntrada) ? (JSON.parse(readFileSync(catalogoEntrada, 'utf8')).depende || []) : [];
-deps.forEach((d) => carregar(`objetos/${d}/${d}.js`));
+const entrada = existsSync(catalogoEntrada) ? JSON.parse(readFileSync(catalogoEntrada, 'utf8')) : {};
+// arquivos extras do objeto (materiais da família…) e objetos de que ele depende
+(entrada.arquivos || []).filter((f) => f.startsWith('materiais/') && f !== 'materiais/materiais.js').forEach(carregar);
+(entrada.depende || []).forEach((d) => carregar(`objetos/${d}/${d}.js`));
 carregar(`objetos/${id}/${id}.js`);
 const AC = globalThis.SlidexAcervo; const N = AC.nucleo;
 

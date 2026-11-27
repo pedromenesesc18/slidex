@@ -926,6 +926,9 @@ function nucleo(raiz) {
   // Agenda um trabalho em segundo plano (depois do quadro atual), sem disputar com a abertura.
   const depois = (fn, ms = 60) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, ms));
 
+  // cópia dos arrays (quem recebe pode deformar a malha à vontade sem estragar o cache)
+  const copia = (a) => (a ? a.slice() : a);
+  const clonarMalhas = (v) => ({ ...v, malhas: v.malhas.map((m) => ({ ...m, posicoes: copia(m.posicoes), normais: copia(m.normais), indices: copia(m.indices), espessura: copia(m.espessura), cavidade: copia(m.cavidade) })) });
   const malharBruto = (...a) => { const g = malharPassos(...a); let r; while (!(r = g.next()).done); return r.value; };
   // malhar() com cache (a mesma assinatura e o mesmo resultado de antes: compatível com o 36).
   function malhar(avaliar, nCampos, caixa, h, opcoes = {}) {
@@ -933,11 +936,11 @@ function nucleo(raiz) {
     const t0 = agora();
     const chave = impressao(avaliar, nCampos, caixa, { h, opcoes });
     const achado = procurar(chave);
-    if (achado) return { ...achado.valor, ms: agora() - t0, avaliacoes: 384, cache: achado.origem, chave };
+    if (achado) return { ...clonarMalhas(achado.valor), ms: agora() - t0, avaliacoes: 384, cache: achado.origem, chave };
     const res = malharBruto(avaliar, nCampos, caixa, h, opcoes);
-    memoria.set(chave, res);
+    memoria.set(chave, clonarMalhas(res));
     estat.gerado++;
-    depois(() => guardar(chave, pacoteDeMalhas(res)));
+    depois(() => guardar(chave, pacoteDeMalhas(memoria.get(chave))));
     return { ...res, cache: 'gerada', chave };
   }
 
@@ -1009,10 +1012,10 @@ function nucleo(raiz) {
     const chave = impressao(d.avaliar, d.nCampos, d.caixa, { h: d.h, opcoes: d.opcoes });
     if (!semCache && d.opcoes.cache !== false) {
       const achado = procurar(chave);
-      if (achado) return { ...achado.valor, ms: agora() - t0, cache: achado.origem, chave };
+      if (achado) return { ...clonarMalhas(achado.valor), ms: agora() - t0, cache: achado.origem, chave };
       try {
         const env = await bdLer(chave);
-        if (env) { preCarregados.set(chave, env); const a2 = procurar(chave); if (a2) return { ...a2.valor, ms: agora() - t0, cache: a2.origem, chave }; }
+        if (env) { preCarregados.set(chave, env); const a2 = procurar(chave); if (a2) return { ...clonarMalhas(a2.valor), ms: agora() - t0, cache: a2.origem, chave }; }
       } catch (e) { /* sem IndexedDB */ }
     }
     let res = null;
@@ -1022,7 +1025,7 @@ function nucleo(raiz) {
     }
     if (!res) { res = await fatiado(malharPassos(d.avaliar, d.nCampos, d.caixa, d.h, d.opcoes)); res.via = 'fatiado'; }
     estat.gerado++;
-    if (!semCache && d.opcoes.cache !== false) { memoria.set(chave, res); depois(() => guardar(chave, pacoteDeMalhas(res))); }
+    if (!semCache && d.opcoes.cache !== false) { memoria.set(chave, clonarMalhas(res)); depois(() => guardar(chave, pacoteDeMalhas(memoria.get(chave)))); }
     return { ...res, ms: agora() - t0, cache: 'gerada', chave };
   }
   // Dados quaisquer (um volume de voxels…) com o mesmo cache: gerar = function* que devolve

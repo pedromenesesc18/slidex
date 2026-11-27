@@ -1,0 +1,50 @@
+{
+  "id": "grampo",
+  "nome": "Grampos para isolamento absoluto (para molar com asas, para molar sem asas, para pré-molar)",
+  "categoria": "instrumento",
+  "nivel": "piloto",
+  "arquivo": "objetos/grampo/grampo.js",
+  "ficha": "objetos/grampo/ficha.md",
+  "previa": "objetos/grampo/previa.png",
+  "mostra": [
+    "garras em lâmina de aço: saia íngreme junto do colo dobrando para uma aba com o furo da pinça",
+    "borda interna arqueada entre as pontas: só as quatro pontas tocam o dente",
+    "asas (continuação da aba para mesial e distal) no grampo com asas e no de pré-molar",
+    "arco (fita de aço) por distal, inclinado para cima: abrir o grampo flexiona o arco",
+    "com o dente-36: garras ajustadas ao campo do próprio dente, contato calculado (sem penetrar)"
+  ],
+  "poses": [
+    "parado",
+    "aberto",
+    "assentado",
+    "sobre-o-dente"
+  ],
+  "recursos": [
+    "tipo: molar-asas | molar-sem-asas | pre-molar",
+    "abertura por lado (flexão do arco na CPU)",
+    "furos(): posição e eixo dos furos (para a pinça)",
+    "envoltoria(): contorno em planta (para o lençol)",
+    "giro (turntable)",
+    "âncoras (pontas MV, DV, ML, DL, furos, arco, asas)",
+    "qualidade ultra/padrão"
+  ],
+  "fonte": "campo de distância procedural (malhado em tempo de carga) sobre fotos de grampos de catálogo e o colo do dente-36 (Wheeler) — ver ficha.md",
+  "conferencias": "objetos/grampo/conferencia/conferencia.md",
+  "conferir": "node acervo/objetos/grampo/conferir.mjs",
+  "depende": [],
+  "opcional": [
+    "dente-36"
+  ],
+  "arquivos": [
+    "objetos/grampo/grampo.js",
+    "materiais/isolamento.js"
+  ],
+  "licenca": "MIT (código do Slidex); sem malha de terceiros",
+  "credito": "Slidex",
+  "addons": [
+    "postprocessing/EffectComposer"
+  ],
+  "importar": "node acervo/ferramentas/usar.mjs <deck> grampo",
+  "familia": "isolamento",
+  "materiais": "materiais/isolamento.js"
+}

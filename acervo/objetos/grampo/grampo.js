@@ -78,7 +78,7 @@
   // Com o dente-36: bissecção no campo do próprio dente (o MESMO que ele malha). Sem ele: colo
   // genérico (superelipse de expoente 3, maior convexidade a ~2 mm do colo).
   function raioDoDente(opts, tipoDente) {
-    const D = opts.dente;
+    const D = typeof opts.dente === 'string' ? (A.objetos || {})[opts.dente] : opts.dente;
     if (D && D.campo) {
       if (D.definirLado) D.definirLado(opts.lado || '36');
       const nc = D.NCAMPOS || 6; const out = new Float64Array(nc);
@@ -314,7 +314,7 @@
     const passo = opts.passo || q.passo;
     const t0 = performance.now();
     // mesma forma (tipo, passo, dente) → mesma malha (cada grampo tem o próprio buffer: abre sozinho)
-    const chave = `${opts.tipo || 'molar-asas'}|${passo}|${opts.dente ? 'dente' : 'generico'}|${opts.lado || '36'}|${JSON.stringify(opts.ajuste || {})}`;
+    const chave = `${opts.tipo || 'molar-asas'}|${passo}|${opts.dente ? String(opts.dente.id || opts.dente) : 'generico'}|${opts.lado || '36'}|${JSON.stringify(opts.ajuste || {})}`;
     let cache = CACHE.get(chave);
     if (!cache) {
       const G0 = construir(opts);

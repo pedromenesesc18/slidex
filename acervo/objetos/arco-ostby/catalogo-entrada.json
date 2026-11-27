@@ -1,0 +1,37 @@
+{
+  "id": "arco-ostby",
+  "nome": "Arco de Ostby (porta-lençol circular)",
+  "categoria": "instrumento",
+  "nivel": "piloto",
+  "arquivo": "objetos/arco-ostby/arco-ostby.js",
+  "ficha": "objetos/arco-ostby/ficha.md",
+  "previa": "objetos/arco-ostby/previa.png",
+  "mostra": [
+    "anel fechado, chato, quase circular (lados levemente achatados)",
+    "dez pontas para fora",
+    "plástico translúcido (transmissão)"
+  ],
+  "poses": [
+    "sozinho",
+    "prendendo"
+  ],
+  "recursos": [
+    "borda(xb, zb, lado): ponto das pontas para a borda do lençol",
+    "giro (turntable)"
+  ],
+  "fonte": "extrusão procedural sobre a foto do material — forma desenhada, ver ficha.md",
+  "conferencias": "objetos/arco-ostby/ficha.md",
+  "depende": [],
+  "arquivos": [
+    "objetos/arco-ostby/arco-ostby.js",
+    "materiais/isolamento.js"
+  ],
+  "licenca": "MIT (código do Slidex); sem malha de terceiros",
+  "credito": "Slidex",
+  "addons": [
+    "postprocessing/EffectComposer"
+  ],
+  "importar": "node acervo/ferramentas/usar.mjs <deck> arco-ostby",
+  "familia": "isolamento",
+  "materiais": "materiais/isolamento.js"
+}

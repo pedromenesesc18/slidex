@@ -56,7 +56,7 @@
           float face = 0.86 + 0.14 * smoothstep(0.5, -0.5, c.y + c.x * 0.3);   // luz de cima
           float aresta = 1.0 - 0.32 * smoothstep(0.36, 0.5, borda);
           vec3 cor = vec3(vCinza) * face * aresta * uTinta * uBrilho;
-          gl_FragColor = vec4(cor, 1.0);
+          gl_FragColor = vec4(pow(cor, vec3(2.2)), 1.0);   // o cinza é valor de tela: volta a linear (a saída converte)
           #include <colorspace_fragment>
         }`,
       transparent: false, depthWrite: true,
@@ -71,6 +71,7 @@
 
   // ------------------------------------------------------------ corte (plano que lê o volume)
   // opts: { volume (Data3DTexture), min (Vector3, mm), tam (Vector3, mm), dims ([nx, ny, nz]), cor, nivel, largura }
+  // uParaVolume = inversa da matrixWorld do grupo do volume (o objeto atualiza a cada quadro).
   // uPasso > 1 junta voxels (FOV grande = voxel maior); uVoxelado = 1 mostra cada voxel quadrado.
   function fatia(THREE, o = {}) {
     return new THREE.ShaderMaterial({
@@ -78,32 +79,31 @@
         uVol: { value: o.volume }, uMin: { value: o.min }, uTam: { value: o.tam }, uDims: { value: new THREE.Vector3(...o.dims) },
         uNivel: { value: o.nivel ?? 0.5 }, uLargura: { value: o.largura ?? 1.0 }, uPasso: { value: 1 }, uVoxelado: { value: 1 },
         uCor: { value: new THREE.Color(o.cor || '#ffcc33') }, uOpacidade: { value: 1 }, uMoldura: { value: o.moldura ?? 0.35 },
-        uTamPlano: { value: new THREE.Vector2(10, 10) },
+        uTamPlano: { value: new THREE.Vector2(10, 10) }, uParaVolume: { value: new THREE.Matrix4() },
       },
       vertexShader: `
-        varying vec3 vLocal; varying vec2 vUv;
-        void main() { vUv = uv; vec4 p = modelMatrix * vec4(position, 1.0); vLocal = (inverse(mat4(1.0)) * p).xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
+        varying vec3 vMundo; varying vec2 vUv;
+        void main() { vUv = uv; vec4 p = modelMatrix * vec4(position, 1.0); vMundo = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
       fragmentShader: `
         precision highp sampler3D;
         uniform sampler3D uVol; uniform vec3 uMin, uTam, uDims, uCor; uniform float uNivel, uLargura, uPasso, uVoxelado, uOpacidade, uMoldura;
         uniform vec2 uTamPlano; uniform mat4 uParaVolume;
-        varying vec3 vLocal; varying vec2 vUv;
+        varying vec3 vMundo; varying vec2 vUv;
         void main() {
-          vec3 p = (uParaVolume * vec4(vLocal, 1.0)).xyz;
+          vec3 p = (uParaVolume * vec4(vMundo, 1.0)).xyz;
           vec3 uvw = (p - uMin) / uTam;
           vec2 mm = vUv * uTamPlano;
           float borda = min(min(mm.x, uTamPlano.x - mm.x), min(mm.y, uTamPlano.y - mm.y));
           float molda = 1.0 - smoothstep(uMoldura * 0.6, uMoldura, borda);
-          if (any(lessThan(uvw, vec3(0.0))) || any(greaterThan(uvw, vec3(1.0)))) { if (molda < 0.5) discard; gl_FragColor = vec4(uCor, uOpacidade); return; }
+          if (any(lessThan(uvw, vec3(0.0))) || any(greaterThan(uvw, vec3(1.0)))) { if (molda < 0.5) discard; gl_FragColor = vec4(pow(uCor, vec3(2.2)), uOpacidade); return; }
           vec3 g = uvw * uDims;
           if (uVoxelado > 0.5) g = (floor(g / uPasso) + 0.5) * uPasso;
           float v = texture(uVol, g / uDims).r;
           float c = clamp((v - uNivel) / uLargura + 0.5, 0.0, 1.0);
           vec3 cor = mix(vec3(c), uCor, molda);
-          gl_FragColor = vec4(cor, uOpacidade);
+          gl_FragColor = vec4(pow(cor, vec3(2.2)), uOpacidade);
           #include <colorspace_fragment>
         }`,
-      uniformsGroups: [],
       side: THREE.DoubleSide, transparent: true, depthWrite: true,
     });
   }
