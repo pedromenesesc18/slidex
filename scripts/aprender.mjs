@@ -102,7 +102,7 @@ if (cmd === 'onde') {
   if (tipo === 'autor' && !L.palavras) falta.push('--palavras (o que o autor disse, literal)');
   if (falta.length) { console.error(`Falta: ${falta.join(', ')}`); process.exit(1); }
   const l = ler(s);
-  const n = l.filter((x) => x.id && x.id.startsWith(`L-${hoje()}`)).length + 1;
+  const n = todas().filter((x) => x.id && x.id.startsWith(`L-${hoje()}`)).length + 1;   // ids únicos entre as skills
   L.id = `L-${hoje()}-${String(n).padStart(2, '0')}`;
   const parecida = l.find((x) => (x.estado || 'ativa').startsWith('ativa') && x.titulo && x.titulo.toLowerCase() === L.titulo.toLowerCase());
   if (parecida) { console.error(`Já existe ${parecida.id} com o mesmo título: use "reforcar ${parecida.id} --evidencia …".`); process.exit(1); }

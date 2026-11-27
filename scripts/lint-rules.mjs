@@ -494,6 +494,40 @@ export function lintDeck() {
     });
   });
 
+  // Equilíbrio entre TELA e PONTE. Cada troca de slide é de um de dois tipos:
+  //   ponte — algo continua: um elemento voa de um slide para o outro (data-morph / data-morph-from)
+  //           ou o mundo 3D segue atrás dos dois (data-world nos dois: voo de câmera, objeto que
+  //           persiste ou pousa numa data-world-ancora);
+  //   tela  — a tela inteira troca (data-transition: fade, slide, portal, zoom…).
+  // Ponte demais cansa e perde o efeito (vira um único plano-sequência sem capítulos); tela demais
+  // desperdiça a continuidade que explica. A meta é alternar com intenção: ponte onde a ideia
+  // continua (o mesmo objeto em outro papel), tela onde a ideia muda (capítulo, contraste, respiro).
+  {
+    const kinds = [];
+    for (let k = 1; k < originals.length; k++) {
+      const a = originals[k - 1], b = originals[k];
+      const ka = new Set(keysOf(a, '[data-morph]', 'data-morph'));
+      const morph = keysOf(b, '[data-morph]', 'data-morph').some((x) => ka.has(x)) || b.querySelector('[data-morph-from]');
+      const world = a.hasAttribute('data-world') && b.hasAttribute('data-world');
+      kinds.push(morph || world ? 'ponte' : 'tela');
+    }
+    const n = kinds.length;
+    const pontes = kinds.filter((x) => x === 'ponte').length;
+    if (n >= 6) {
+      const frac = pontes / n;
+      const tag = kinds.map((x) => (x === 'ponte' ? 'P' : 'T')).join('');
+      if (frac < 0.15) pushDeck({ level: 'warn', rule: 'equilibrio-transicoes', category: 'quality', msg: `só ${pontes} de ${n} trocas são ponte (algo continua de um slide para o outro) [${tag}] — onde a ideia continua (o mesmo objeto em outro papel, o detalhe que vira o todo), use data-morph ou o mundo 3D; tela inteira em tudo desperdiça a continuidade` });
+      else if (frac > 0.75) pushDeck({ level: 'warn', rule: 'equilibrio-transicoes', category: 'quality', msg: `${pontes} de ${n} trocas são ponte [${tag}] — vira um plano-sequência sem capítulos e o efeito perde força; troque a tela inteira (data-transition) onde a ideia muda: capítulo, contraste, respiro` });
+      let run = 1, maxRun = 1, runKind = kinds[0], at = 0;
+      for (let k = 1; k < n; k++) { run = kinds[k] === kinds[k - 1] ? run + 1 : 1; if (run > maxRun) { maxRun = run; runKind = kinds[k]; at = k - run + 2; } }
+      if (maxRun >= 6) pushDeck({ level: 'info', rule: 'equilibrio-transicoes', category: 'quality', msg: `${maxRun} trocas seguidas de ${runKind} a partir do slide ${at} [${tag}] — alterne: uma ${runKind === 'ponte' ? 'tela inteira' : 'ponte'} no meio quebra a monotonia` });
+      if (pontes >= 3) {
+        const pos = kinds.map((x, k) => (x === 'ponte' ? k : -1)).filter((k) => k >= 0);
+        if (pos[pos.length - 1] - pos[0] < n / 3) pushDeck({ level: 'info', rule: 'equilibrio-transicoes', category: 'quality', msg: `as ${pontes} pontes estão todas entre os slides ${pos[0] + 1} e ${pos[pos.length - 1] + 2} [${tag}] — espalhe a continuidade pela aula em vez de concentrá-la num trecho` });
+      }
+    }
+  }
+
   window.scrollTo(0, 0);
   return { slides: out, deck };
 }

@@ -153,6 +153,22 @@ Cuidados: ponha `data-morph` no elemento do tamanho do que se vê (um `<h2>` de 
 
 Exemplo calibrado: o 36 do acervo em capa (centro) → ao lado do texto → camadas → corte com a porta na câmara pulpar → slide "dentro" aberto pelo portal → pouso no alvo de um card. Os rótulos são os nomes das partes do modelo; o texto dos slides fala da encenação, não de fatos clínicos. Num deck de verdade, cada slide da ponte carrega o conteúdo do original, e a ponte só mostra que é o mesmo dente.
 
+### Equilíbrio: tela e ponte se alternam
+
+Cada troca de slide é de um de dois tipos. **Ponte**: algo continua (um elemento voa, `data-morph`/`data-morph-from`, ou o mundo 3D segue atrás dos dois slides). **Tela**: a tela inteira troca (`data-transition`). As duas explicam coisas diferentes, e a aula precisa das duas:
+
+- **Ponte onde a ideia continua**: o mesmo objeto em outro papel, o detalhe que vira o todo, o passo seguinte do mesmo procedimento.
+- **Tela onde a ideia muda**: abertura de capítulo (`data-chapter`), contraste ("antes × depois", a hipótese derrubada), respiro depois de um trecho denso, mudança de assunto.
+
+Regras de equilíbrio:
+
+1. **Nem tudo ponte, nem tudo tela.** Ponte em quase toda troca vira um plano-sequência sem capítulos: o efeito perde força e a plateia não sente onde um assunto acaba. Tela em tudo desperdiça a continuidade que explica. Faixa saudável: de cerca de 1/4 a 2/3 das trocas como ponte, conforme o material.
+2. **Alterne com intenção.** Um trecho de pontes dentro de um capítulo (o objeto acompanha o procedimento) e uma tela para abrir o próximo. Seis trocas seguidas do mesmo tipo pedem revisão.
+3. **Espalhe a continuidade.** Pontes concentradas num só trecho deixam o resto da aula "de outro deck"; o objeto que aparece na capa pode voltar no encerramento (`data-morph-from`) e amarrar a aula inteira.
+4. **A troca de capítulo é tela por padrão.** Ponte atravessando capítulo só quando é o ponto (o 36 da capa que volta no encerramento).
+
+Antes de construir, escreva a sequência de trocas do deck numa linha (ex.: `T P P T P P P T P T`) e confira com o roteiro: cada P responde "o que continua?", cada T responde "o que muda?". O lint mede isso (`equilibrio-transicoes`): avisa quando menos de 15 % ou mais de 75 % das trocas são ponte, e informa sequências longas de um tipo e pontes concentradas num trecho.
+
 ## 7. Realismo vem da referência, não da memória
 
 Quando o objeto existe no mundo do público (instrumento, aparelho, peça, tecido), **peça ou procure a foto de referência** e liste as partes visíveis antes de modelar. O primeiro modelo "genérico" da pinça (um X de tesoura) foi recusado por quem a usa; o segundo só funcionou depois de listar: bicos longos com pontas dobradas e estriadas, articulação com parafuso, mola, trava, cabo em anel. E mostre o **uso real** (a pinça segura pelos furos, aperta, abre o grampo, leva, solta), não só o objeto parado.
