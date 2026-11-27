@@ -1,0 +1,36 @@
+{
+  "id": "instrumental-mao",
+  "nome": "Instrumental clínico de mão (gerador: cabo, haste e ponta ativa)",
+  "categoria": "instrumento",
+  "nivel": "rascunho",
+  "arquivo": "objetos/instrumental-mao/instrumental-mao.js",
+  "materiais": "materiais/instrumentos.js",
+  "depende": [],
+  "ficha": "objetos/instrumental-mao/ficha.md",
+  "previa": "objetos/instrumental-mao/previa.png",
+  "mostra": [
+    "TODO: o que o objeto mostra (uma linha por parte)"
+  ],
+  "poses": [
+    "inteiro",
+    "deitado"
+  ],
+  "recursos": [
+    "TODO",
+    "qualidade ultra/padrão",
+    "seguir(curva, { profundidade }): qualquer linha central 3D (trilho do núcleo)"
+  ],
+  "fonte": "TODO: geometria procedural com medidas de … (fonte) — ver ficha.md",
+  "licenca": "MIT (código do Slidex); sem malha de terceiros",
+  "credito": "Slidex",
+  "conferencias": "objetos/instrumental-mao/secoes/conferencia.md",
+  "conferir": "node acervo/objetos/instrumental-mao/conferir.mjs",
+  "addons": [
+    "postprocessing/EffectComposer"
+  ],
+  "familia": "instrumentos",
+  "importar": "node acervo/ferramentas/usar.mjs <deck> instrumental-mao",
+  "opcional": [
+    "dente-36"
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "id": "obturacao",
+  "nome": "Obturação do canal (guta-percha e cimento) preenchendo o canal",
+  "categoria": "material",
+  "nivel": "rascunho",
+  "arquivo": "objetos/obturacao/obturacao.js",
+  "materiais": "materiais/instrumentos.js",
+  "depende": [],
+  "ficha": "objetos/obturacao/ficha.md",
+  "previa": "objetos/obturacao/previa.png",
+  "mostra": [
+    "TODO: o que o objeto mostra (uma linha por parte)"
+  ],
+  "poses": [
+    "inteiro",
+    "deitado"
+  ],
+  "recursos": [
+    "TODO",
+    "qualidade ultra/padrão",
+    "seguir(curva, { profundidade }): qualquer linha central 3D (trilho do núcleo)"
+  ],
+  "fonte": "TODO: geometria procedural com medidas de … (fonte) — ver ficha.md",
+  "licenca": "MIT (código do Slidex); sem malha de terceiros",
+  "credito": "Slidex",
+  "conferencias": "objetos/obturacao/secoes/conferencia.md",
+  "conferir": "node acervo/objetos/obturacao/conferir.mjs",
+  "addons": [
+    "postprocessing/EffectComposer"
+  ],
+  "familia": "instrumentos",
+  "importar": "node acervo/ferramentas/usar.mjs <deck> obturacao",
+  "opcional": [
+    "dente-36"
+  ]
+}

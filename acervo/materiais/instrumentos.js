@@ -311,3 +311,87 @@
   juntar();
   familia.juntar = juntar;
 })(typeof window !== 'undefined' ? window : globalThis);
+
+// ---- obturação ----
+// Materiais da família OBTURAÇÃO (cone-guta, cone-papel, espacador, agulha-irrigacao, obturacao).
+// Bloco próprio (outra IIFE): acrescenta em SlidexAcervo.familias.instrumentos.materiais e no
+// catálogo, sem trocar nada do bloco de cima. Cor e rugosidade são aproximações para render
+// (forma desenhada), não dados de aula. Sem textura com luz pintada: fibras e umidade são
+// variações de albedo/rugosidade calculadas no shader sobre a coordenada da PEÇA RETA (atributo
+// aReta = posição antes de seguir o canal; sem ele, a posição), então acompanham a peça curvada.
+(function (raiz) {
+  'use strict';
+  const A = (raiz.SlidexAcervo = raiz.SlidexAcervo || {});
+  const F = A.familias && A.familias.instrumentos;
+  if (!F) return;
+  const cat = {
+    papelAbsorvente: { rotulo: 'Papel absorvente (cone de papel)', base: 'papel enrolado: dielétrico muito fosco (rugosidade ~0,9), sheen de fibra; fibras alongadas no eixo e emenda helicoidal do enrolamento como variação leve de albedo; umidade = frente que sobe da ponta (uniforms userData.umidade: frente em mm, borda, cor úmida), mais escura e menos rugosa' },
+    cimentoEndodontico: { rotulo: 'Cimento obturador (camada)', base: 'pasta opaca clara, semifosca; cor desenhada (varia por produto)' },
+    liquidoIrrigante: { rotulo: 'Solução irrigadora (fantasma)', base: 'líquido incolor: borda de Fresnel aditiva com listras que correm ao longo da peça (uniform tempo); mostra o líquido sem esconder o que está dentro' },
+  };
+  // encadeia onBeforeCompile (o mesmo padrão de escovado)
+  function encadear(mat, chave, fn) {
+    const antes = mat.onBeforeCompile; const chaveAntes = mat.customProgramCacheKey ? mat.customProgramCacheKey.call(mat) : '';
+    mat.onBeforeCompile = function (shader, r) { if (antes) antes.call(this, shader, r); fn(shader); };
+    mat.customProgramCacheKey = () => `${chaveAntes}|${chave}`;
+    return mat;
+  }
+  const RUIDO = `
+    float obHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float obRuido(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+      return mix(mix(obHash(i), obHash(i + vec2(1.0, 0.0)), u.x), mix(obHash(i + vec2(0.0, 1.0)), obHash(i + vec2(1.0, 1.0)), u.x), u.y); }`;
+  function papelAbsorvente(THREE, o = {}) {
+    const mat = new THREE.MeshPhysicalMaterial({ color: o.cor || '#f3efe6', roughness: 0.9, metalness: 0, sheen: 0.55, sheenRoughness: 0.75, sheenColor: new THREE.Color('#ffffff'), envMapIntensity: 0.85 });
+    const u = o.umidade || {
+      uUmFrente: { value: -1 },                 // mm da ponta (peça reta) até onde está úmido; < 0 = seco
+      uUmBorda: { value: o.borda ?? 0.9 },      // largura da transição (mm)
+      uUmCor: { value: new THREE.Color(o.corUmida || '#a99a82') },
+      uFibra: { value: o.fibras ?? 1 },
+      uHelice: { value: o.passoHelice ?? 2.6 }, // passo da emenda do enrolamento (mm) — forma desenhada
+    };   // o.umidade: os uniforms de outro papel (a faixa colorida do colo molha junto com o corpo)
+    mat.userData.umidade = u;
+    return encadear(mat, 'papel-obturacao', (shader) => {
+      Object.assign(shader.uniforms, u);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec3 aReta;\nvarying vec3 vReta;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvReta = (dot(aReta, aReta) > 0.0) ? aReta : position;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>\nvarying vec3 vReta;\nuniform float uUmFrente, uUmBorda, uFibra, uHelice;\nuniform vec3 uUmCor;${RUIDO}
+        float obFibra(vec3 r) { float a = atan(r.x, r.z); float rr = max(length(r.xz), 0.05);
+          vec2 q = vec2(a * rr * 70.0, r.y * 3.0);
+          float f = 0.55 * obRuido(q) + 0.3 * obRuido(q * vec2(2.3, 1.7) + 7.0) + 0.15 * obRuido(q * vec2(5.1, 3.3) + 3.0);
+          float h = fract(a / 6.2831853 + r.y / uHelice); float costura = smoothstep(0.0, 0.025, h) * smoothstep(0.0, 0.025, 1.0 - h);
+          return f * mix(0.75, 1.0, costura); }
+        float obUmido(vec3 r) { if (uUmFrente < 0.0) return 0.0; float j = (obRuido(vec2(atan(r.x, r.z) * 3.0, r.y * 2.0)) - 0.5) * uUmBorda * 0.7;
+          return 1.0 - smoothstep(uUmFrente - 0.5 * uUmBorda, uUmFrente + 0.5 * uUmBorda, r.y + j); }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+        float obF = obFibra(vReta); float obU = obUmido(vReta);
+        diffuseColor.rgb *= mix(1.0, 0.9 + 0.16 * obF, uFibra);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uUmCor * (0.92 + 0.12 * obF), obU);`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = clamp(mix(roughnessFactor + 0.08 * uFibra * (obF - 0.5), 0.42, obU), 0.05, 1.0);`);
+    });
+  }
+  const cimentoEndodontico = (THREE, o = {}) => new THREE.MeshPhysicalMaterial({ color: o.cor || '#ece2cc', roughness: 0.58, metalness: 0, sheen: 0.25, sheenColor: new THREE.Color('#ffffff'), clearcoat: 0.1, clearcoatRoughness: 0.5 });
+  function liquidoIrrigante(THREE, o = {}) {
+    return new THREE.ShaderMaterial({
+      uniforms: { cor: { value: new THREE.Color(o.cor || '#bfe6ff') }, forca: { value: 1 }, intensidade: { value: o.intensidade ?? 0.8 }, tempo: { value: 0 }, listras: { value: o.listras ?? 1 }, velocidade: { value: o.velocidade ?? 6 } },
+      vertexShader: `attribute vec3 aReta; varying vec3 vN; varying vec3 vV; varying float vY;
+        void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz);
+          vY = (dot(aReta, aReta) > 0.0) ? aReta.y : position.y; gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform vec3 cor; uniform float forca, intensidade, tempo, listras, velocidade; varying vec3 vN; varying vec3 vV; varying float vY;
+        void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0);
+          float l = 0.5 + 0.5 * sin(vY * 9.0 - tempo * velocidade); l = mix(1.0, 0.55 + 0.9 * l * l, listras);
+          gl_FragColor = vec4(cor * (0.05 + f * intensidade) * l * forca, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    });
+  }
+  Object.assign(F.materiais, { papelAbsorvente, cimentoEndodontico, liquidoIrrigante });
+  Object.assign(F.catalogo, cat);
+  if (F.materiais.catalogo && F.materiais.catalogo !== F.catalogo) Object.assign(F.materiais.catalogo, cat);
+  if (F.juntar) F.juntar();
+})(typeof window !== 'undefined' ? window : globalThis);
+// ---- fim obturação ----

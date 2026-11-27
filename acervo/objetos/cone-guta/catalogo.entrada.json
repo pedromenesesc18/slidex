@@ -1,0 +1,36 @@
+{
+  "id": "cone-guta",
+  "nome": "Cone de guta-percha (padronizado ISO, conicidade maior e acessório)",
+  "categoria": "instrumento",
+  "nivel": "rascunho",
+  "arquivo": "objetos/cone-guta/cone-guta.js",
+  "materiais": "materiais/instrumentos.js",
+  "depende": [],
+  "ficha": "objetos/cone-guta/ficha.md",
+  "previa": "objetos/cone-guta/previa.png",
+  "mostra": [
+    "TODO: o que o objeto mostra (uma linha por parte)"
+  ],
+  "poses": [
+    "inteiro",
+    "deitado"
+  ],
+  "recursos": [
+    "TODO",
+    "qualidade ultra/padrão",
+    "seguir(curva, { profundidade }): qualquer linha central 3D (trilho do núcleo)"
+  ],
+  "fonte": "TODO: geometria procedural com medidas de … (fonte) — ver ficha.md",
+  "licenca": "MIT (código do Slidex); sem malha de terceiros",
+  "credito": "Slidex",
+  "conferencias": "objetos/cone-guta/secoes/conferencia.md",
+  "conferir": "node acervo/objetos/cone-guta/conferir.mjs",
+  "addons": [
+    "postprocessing/EffectComposer"
+  ],
+  "familia": "instrumentos",
+  "importar": "node acervo/ferramentas/usar.mjs <deck> cone-guta",
+  "opcional": [
+    "dente-36"
+  ]
+}

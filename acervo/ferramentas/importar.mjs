@@ -344,6 +344,13 @@ if (opt('girar')) {
   const mm3 = (A_, B_) => A_.map((l) => [0, 1, 2].map((j) => l[0] * B_[0][j] + l[1] * B_[1][j] + l[2] * B_[2][j]));
   R = mm3(mm3(mm3(Rz, Ry), Rx), R);
 }
+// --rotacao r00,r01,…,r22: giro extra (matriz 3×3, linha a linha) depois do PCA — ex.: o alinhamento
+// ao dente-36 que o comparar-36.mjs encontrou (T.R), para o item nascer no referencial do acervo
+if (opt('rotacao')) {
+  const v = opt('rotacao').split(',').map(Number);
+  const Rx_ = [[v[0], v[1], v[2]], [v[3], v[4], v[5]], [v[6], v[7], v[8]]];
+  R = Rx_.map((l) => [0, 1, 2].map((j) => l[0] * R[0][j] + l[1] * R[1][j] + l[2] * R[2][j]));
+}
 // aplica: p' = s · R (p − centro); depois centraliza na caixa e (opcional) ajusta o comprimento em y
 todas.forEach((p) => { const P = p.posicoes; for (let v = 0; v < P.length; v += 3) { const d = [P[v] - CENTRO0[0], P[v + 1] - CENTRO0[1], P[v + 2] - CENTRO0[2]]; for (let c = 0; c < 3; c++) P[v + c] = ESCALA * dot(R[c], d); } });
 function caixaDe(lista) { const mn = [Infinity, Infinity, Infinity]; const mx = [-Infinity, -Infinity, -Infinity]; lista.forEach((p) => { for (let i = 0; i < p.posicoes.length; i++) { const c = i % 3; mn[c] = Math.min(mn[c], p.posicoes[i]); mx[c] = Math.max(mx[c], p.posicoes[i]); } }); return { min: mn, max: mx }; }
