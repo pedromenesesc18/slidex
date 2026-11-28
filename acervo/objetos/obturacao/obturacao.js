@@ -10,6 +10,7 @@
      dente.modelo.add(ob.grupo);
      ob.seguir(dente.canais.MV, { recuo: 1 });   // a forma vem do canal do próprio dente
      ob.preencher(0); ob.pose({ preenchimento: 1 }, { duracao: 4 });   // apical → cervical
+     // canal PREPARADO (gerador de dente, preparar('preparo-corte')): criar(THREE, { dente, campoCanal: dente.canalPreparado.espaco })
      onFrame((t, now, dt) => ob.atualizar(dt));
 
    FORMA: nada de cilindro desenhado. Em cada seção do canal (perpendicular ao TRILHO do núcleo, o
@@ -60,7 +61,9 @@
     // ------------------------------------------------ o dente (campo da polpa)
     const fonteDente = () => P.dente || A.objetos['dente-36'] || null;
     const outCampo = new Float64Array(8);
-    function polpa(x, y, z) { const d = fonteDente(); d.campo(x, y, z, outCampo); return outCampo[3]; }
+    // o espaço do canal: a polpa do campo do dente (canal natural) ou, com opts.campoCanal (x, y, z) →
+    // distância assinada, outro canal — o PREPARADO: campoCanal = dente.canalPreparado.espaco
+    function polpa(x, y, z) { if (P.campoCanal) return P.campoCanal(x, y, z); const d = fonteDente(); d.campo(x, y, z, outCampo); return outCampo[3]; }
 
     // ------------------------------------------------ materiais
     const BIB = A.materiais || {};

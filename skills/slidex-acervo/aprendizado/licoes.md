@@ -122,8 +122,9 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - evidência: resposta do autor em 2026-11-28 à pergunta sobre o grampo que usa
 - regra: A família grampo cobre os números 200 a 212, 26, W8A e 00, cada um pela referência real de catálogo
 - checagem: nenhuma
-- estado: ativa
+- estado: promovida
 - vezes: 1
+- nota: 2026-11-28: Cumprida em 2026-11-28: um preset por número (200–212, 26, W8A, 00) em acervo/objetos/grampo/grampo.js pela referência de catálogo (referencias.md: Golgran seguida; Hu-Friedy, KSK, YDM, Ivory, FORP-USP, Odonto Up); checagem em acervo/objetos/grampo/conferir.mjs (forma dos 16 medida na malha contra o catálogo; encaixe dos de molar no 36 e no 46; pré-molar/anterior: encaixe pendente, auxiliar na arcada; --simular-erro-forma reprova)
 
 ### L-2026-11-28-05 · Ajustar raízes do 36 pela comparação com dentes reais
 - tipo: autor

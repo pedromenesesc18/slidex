@@ -28,54 +28,54 @@ Tamanhos e conicidades (ISO 3630-1) que cabem no canal do modelo — folga míni
 
 | Lima | MV | ML | D | Cabe nos três |
 |---|---|---|---|---|
-| 15/.02 | 0.083 mm | 0.083 mm | 0.110 mm | sim |
-| 15/.04 **(escolhida)** | 0.066 mm | 0.066 mm | 0.110 mm | sim |
+| 15/.02 | 0.080 mm | 0.080 mm | 0.097 mm | sim |
+| 15/.04 **(escolhida)** | 0.056 mm | 0.055 mm | 0.097 mm | sim |
 
-| 15/.06 | −0.084 mm | −0.072 mm | 0.095 mm | não |
-| 20/.02 | 0.057 mm | 0.057 mm | 0.086 mm | sim |
-| 20/.04 | 0.040 mm | 0.040 mm | 0.086 mm | sim |
-| 20/.06 | −0.107 mm | −0.095 mm | 0.070 mm | não |
-| 25/.02 | 0.029 mm | 0.030 mm | 0.060 mm | sim |
-| 25/.04 | −0.012 mm | 0.014 mm | 0.060 mm | não |
-| 25/.06 | −0.129 mm | −0.117 mm | −0.000 mm | não |
-| 30/.02 | 0.003 mm | 0.003 mm | 0.037 mm | sim |
-| 30/.04 | −0.034 mm | −0.022 mm | 0.037 mm | não |
-| 30/.06 | −0.152 mm | −0.140 mm | −0.022 mm | não |
+| 15/.06 | −0.103 mm | −0.086 mm | 0.080 mm | não |
+| 20/.02 | 0.053 mm | 0.053 mm | 0.070 mm | sim |
+| 20/.04 | −0.008 mm | 0.029 mm | 0.069 mm | não |
+| 20/.06 | −0.125 mm | −0.108 mm | −0.003 mm | não |
+| 25/.02 | 0.026 mm | 0.026 mm | 0.041 mm | sim |
+| 25/.04 | −0.030 mm | −0.013 mm | 0.041 mm | não |
+| 25/.06 | −0.147 mm | −0.130 mm | −0.024 mm | não |
+| 30/.02 | −0.001 mm | −0.001 mm | 0.016 mm | não |
+| 30/.04 | −0.052 mm | −0.035 mm | 0.015 mm | não |
+| 30/.06 | −0.170 mm | −0.153 mm | −0.046 mm | não |
 
 Malha da lima escolhida (15/.04, ultra): todos os vértices da parte ativa, da haste e do cabo abaixo de y = 9 mm (acima da face oclusal não há dente).
 
 | Canal | Comprimento / CT | Profundidade × giro | Vértices fora do espaço livre | Folga mínima na polpa | Ponta (1 mm) dentro da polpa |
 |---|---|---|---|---|---|
-| MV | 13.96 / 12.96 mm | 0 × 0 rad | 0/14275 OK | — (fora do dente) | — (ponta acima da entrada) |
-| MV | 13.96 / 12.96 mm | 0 × 2.1 rad | 0/14276 OK | — (fora do dente) | — (ponta acima da entrada) |
-| MV | 13.96 / 12.96 mm | 0.25 × 0 rad | 0/59054 OK | — (fora do dente) | — (ponta acima da entrada) |
-| MV | 13.96 / 12.96 mm | 0.25 × 2.1 rad | 0/59053 OK | — (fora do dente) | — (ponta acima da entrada) |
-| MV | 13.96 / 12.96 mm | 0.5 × 0 rad | 0/89222 OK | 0.226 mm | 13906/13906 OK |
-| MV | 13.96 / 12.96 mm | 0.5 × 2.1 rad | 0/89221 OK | 0.226 mm | 13906/13906 OK |
-| MV | 13.96 / 12.96 mm | 0.75 × 0 rad | 0/110470 OK | 0.152 mm | 13906/13906 OK |
-| MV | 13.96 / 12.96 mm | 0.75 × 2.1 rad | 0/110471 OK | 0.152 mm | 13906/13906 OK |
-| MV | 13.96 / 12.96 mm | 1 × 0 rad | 0/111715 OK | 0.040 mm | 13906/13906 OK |
-| MV | 13.96 / 12.96 mm | 1 × 2.1 rad | 0/111715 OK | 0.041 mm | 13906/13906 OK |
-| ML | 14.10 / 13.10 mm | 0 × 0 rad | 0/12782 OK | — (fora do dente) | — (ponta acima da entrada) |
-| ML | 14.10 / 13.10 mm | 0 × 2.1 rad | 0/12782 OK | — (fora do dente) | — (ponta acima da entrada) |
-| ML | 14.10 / 13.10 mm | 0.25 × 0 rad | 0/58375 OK | — (fora do dente) | — (ponta acima da entrada) |
-| ML | 14.10 / 13.10 mm | 0.25 × 2.1 rad | 0/58375 OK | — (fora do dente) | — (ponta acima da entrada) |
-| ML | 14.10 / 13.10 mm | 0.5 × 0 rad | 0/88879 OK | 0.240 mm | 13906/13906 OK |
-| ML | 14.10 / 13.10 mm | 0.5 × 2.1 rad | 0/88879 OK | 0.240 mm | 13906/13906 OK |
-| ML | 14.10 / 13.10 mm | 0.75 × 0 rad | 0/110459 OK | 0.146 mm | 13906/13906 OK |
-| ML | 14.10 / 13.10 mm | 0.75 × 2.1 rad | 0/110459 OK | 0.146 mm | 13906/13906 OK |
-| ML | 14.10 / 13.10 mm | 1 × 0 rad | 0/111715 OK | 0.065 mm | 13906/13906 OK |
-| ML | 14.10 / 13.10 mm | 1 × 2.1 rad | 0/111715 OK | 0.065 mm | 13906/13906 OK |
-| D | 12.75 / 11.75 mm | 0 × 0 rad | 0/13214 OK | — (fora do dente) | — (ponta acima da entrada) |
-| D | 12.75 / 11.75 mm | 0 × 2.1 rad | 0/13215 OK | — (fora do dente) | — (ponta acima da entrada) |
-| D | 12.75 / 11.75 mm | 0.25 × 0 rad | 0/56411 OK | — (fora do dente) | — (ponta acima da entrada) |
-| D | 12.75 / 11.75 mm | 0.25 × 2.1 rad | 0/56411 OK | — (fora do dente) | — (ponta acima da entrada) |
-| D | 12.75 / 11.75 mm | 0.5 × 0 rad | 0/85853 OK | 0.324 mm | 13906/13906 OK |
-| D | 12.75 / 11.75 mm | 0.5 × 2.1 rad | 0/85852 OK | 0.324 mm | 13906/13906 OK |
-| D | 12.75 / 11.75 mm | 0.75 × 0 rad | 0/108212 OK | 0.277 mm | 13906/13906 OK |
-| D | 12.75 / 11.75 mm | 0.75 × 2.1 rad | 0/108210 OK | 0.277 mm | 13906/13906 OK |
-| D | 12.75 / 11.75 mm | 1 × 0 rad | 0/111419 OK | 0.110 mm | 13906/13906 OK |
-| D | 12.75 / 11.75 mm | 1 × 2.1 rad | 0/111417 OK | 0.110 mm | 13906/13906 OK |
+| MV | 14.16 / 13.16 mm | 0 × 0 rad | 0/15892 OK | — (fora do dente) | — (ponta acima da entrada) |
+| MV | 14.16 / 13.16 mm | 0 × 2.1 rad | 0/15892 OK | — (fora do dente) | — (ponta acima da entrada) |
+| MV | 14.16 / 13.16 mm | 0.25 × 0 rad | 0/60395 OK | — (fora do dente) | — (ponta acima da entrada) |
+| MV | 14.16 / 13.16 mm | 0.25 × 2.1 rad | 0/60393 OK | — (fora do dente) | — (ponta acima da entrada) |
+| MV | 14.16 / 13.16 mm | 0.5 × 0 rad | 0/90428 OK | 0.214 mm | 13906/13906 OK |
+| MV | 14.16 / 13.16 mm | 0.5 × 2.1 rad | 0/90427 OK | 0.215 mm | 13906/13906 OK |
+| MV | 14.16 / 13.16 mm | 0.75 × 0 rad | 0/110554 OK | 0.118 mm | 13906/13906 OK |
+| MV | 14.16 / 13.16 mm | 0.75 × 2.1 rad | 0/110554 OK | 0.118 mm | 13906/13906 OK |
+| MV | 14.16 / 13.16 mm | 1 × 0 rad | 0/111788 OK | 0.044 mm | 13906/13906 OK |
+| MV | 14.16 / 13.16 mm | 1 × 2.1 rad | 0/111789 OK | 0.044 mm | 13906/13906 OK |
+| ML | 14.30 / 13.30 mm | 0 × 0 rad | 0/14179 OK | — (fora do dente) | — (ponta acima da entrada) |
+| ML | 14.30 / 13.30 mm | 0 × 2.1 rad | 0/14178 OK | — (fora do dente) | — (ponta acima da entrada) |
+| ML | 14.30 / 13.30 mm | 0.25 × 0 rad | 0/59553 OK | — (fora do dente) | — (ponta acima da entrada) |
+| ML | 14.30 / 13.30 mm | 0.25 × 2.1 rad | 0/59550 OK | — (fora do dente) | — (ponta acima da entrada) |
+| ML | 14.30 / 13.30 mm | 0.5 × 0 rad | 0/89974 OK | 0.236 mm | 13906/13906 OK |
+| ML | 14.30 / 13.30 mm | 0.5 × 2.1 rad | 0/89974 OK | 0.236 mm | 13906/13906 OK |
+| ML | 14.30 / 13.30 mm | 0.75 × 0 rad | 0/110539 OK | 0.128 mm | 13906/13906 OK |
+| ML | 14.30 / 13.30 mm | 0.75 × 2.1 rad | 0/110539 OK | 0.128 mm | 13906/13906 OK |
+| ML | 14.30 / 13.30 mm | 1 × 0 rad | 0/111783 OK | 0.055 mm | 13906/13906 OK |
+| ML | 14.30 / 13.30 mm | 1 × 2.1 rad | 0/111783 OK | 0.055 mm | 13906/13906 OK |
+| D | 13.04 / 12.04 mm | 0 × 0 rad | 0/14800 OK | — (fora do dente) | — (ponta acima da entrada) |
+| D | 13.04 / 12.04 mm | 0 × 2.1 rad | 0/14799 OK | — (fora do dente) | — (ponta acima da entrada) |
+| D | 13.04 / 12.04 mm | 0.25 × 0 rad | 0/57899 OK | — (fora do dente) | — (ponta acima da entrada) |
+| D | 13.04 / 12.04 mm | 0.25 × 2.1 rad | 0/57899 OK | — (fora do dente) | — (ponta acima da entrada) |
+| D | 13.04 / 12.04 mm | 0.5 × 0 rad | 0/87293 OK | 0.309 mm | 13906/13906 OK |
+| D | 13.04 / 12.04 mm | 0.5 × 2.1 rad | 0/87294 OK | 0.309 mm | 13906/13906 OK |
+| D | 13.04 / 12.04 mm | 0.75 × 0 rad | 0/109683 OK | 0.220 mm | 13906/13906 OK |
+| D | 13.04 / 12.04 mm | 0.75 × 2.1 rad | 0/109684 OK | 0.220 mm | 13906/13906 OK |
+| D | 13.04 / 12.04 mm | 1 × 0 rad | 0/111513 OK | 0.096 mm | 13906/13906 OK |
+| D | 13.04 / 12.04 mm | 1 × 2.1 rad | 0/111512 OK | 0.096 mm | 13906/13906 OK |
 
 - **Fora do espaço livre**: vértice da lima em esmalte ou dentina (a lima atravessaria a parede). Tem de ser 0.
 - **Folga mínima**: dos vértices dentro do dente, a menor distância (campo da polpa) até a parede do canal. A ponta começa 9 mm acima da entrada (acima da face oclusal) e desce até o CT.
@@ -84,17 +84,65 @@ Cortes da lima (envelope D/2) e do canal (polpa do campo) com `scripts/geometria
 
 | Canal | Corte | Lima dentro do canal | Critério do snapshot |
 |---|---|---|---|
-| MV | ponta | sim, folga 0.075 mm OK | nada a apontar OK |
-| MV | meio | sim, folga 0.093 mm OK | nada a apontar OK |
-| MV | longitudinal (abaixo da entrada) | sim, folga 0.065 mm OK | nada a apontar OK |
-| ML | ponta | sim, folga 0.075 mm OK | nada a apontar OK |
-| ML | meio | sim, folga 0.094 mm OK | nada a apontar OK |
-| ML | longitudinal (abaixo da entrada) | sim, folga 0.064 mm OK | nada a apontar OK |
-| D | ponta | sim, folga 0.110 mm OK | nada a apontar OK |
-| D | meio | sim, folga 0.185 mm OK | nada a apontar OK |
-| D | longitudinal (abaixo da entrada) | sim, folga 0.105 mm OK | nada a apontar OK |
+| MV | ponta | sim, folga 0.072 mm OK | nada a apontar OK |
+| MV | meio | sim, folga 0.091 mm OK | nada a apontar OK |
+| MV | longitudinal (abaixo da entrada) | sim, folga 0.052 mm OK | nada a apontar OK |
+| ML | ponta | sim, folga 0.072 mm OK | nada a apontar OK |
+| ML | meio | sim, folga 0.091 mm OK | nada a apontar OK |
+| ML | longitudinal (abaixo da entrada) | sim, folga 0.052 mm OK | nada a apontar OK |
+| D | ponta | sim, folga 0.087 mm OK | nada a apontar OK |
+| D | meio | sim, folga 0.177 mm OK | nada a apontar OK |
+| D | longitudinal (abaixo da entrada) | sim, folga 0.083 mm OK | nada a apontar OK |
 
 Cortes para olhar: `secoes/canal-36-<canal>-ponta.png`, `-meio.png`, `-longitudinal.png` (lima em cinza, polpa em vermelho, dentina em creme); contornos em `secoes/canal-36.json`.
+
+## No canal PREPARADO do dente-36: lima 25/.08
+
+Perfil: o raio da lima (`internos.raio`) e o do volume do preparo (`envelopeLima` do gerador de dente, sem a folga de 0.01 mm) da ponta ao fim da parte ativa: diferença máxima 0.0e+0 mm OK (a mesma fórmula: ISO 3630-1, ponta 75°, D0 0.25 mm, +0.08 mm/mm, Ø máx. 1.2 mm). D16 nominal 1.53 mm → limitado a 1.2 mm.
+
+| Canal | CT (lima × preparo) | Profundidade × giro | Vértices fora do espaço livre | Folga mínima no canal | Ponta (1 mm) no canal | Ponta → CT |
+|---|---|---|---|---|---|---|
+| MV | 13.16 × 13.16 mm OK | 0.5 × 0 rad | 0/90122 OK | 0.000 mm | 13231/13231 OK | — |
+| MV | 13.16 × 13.16 mm OK | 0.5 × 1.05 rad | 0/90108 OK | 0.000 mm | 13231/13231 OK | — |
+| MV | 13.16 × 13.16 mm OK | 0.5 × 2.1 rad | 0/90126 OK | 0.000 mm | 13231/13231 OK | — |
+| MV | 13.16 × 13.16 mm OK | 0.75 × 0 rad | 0/110521 OK | 0.000 mm | 13231/13231 OK | — |
+| MV | 13.16 × 13.16 mm OK | 0.75 × 1.05 rad | 0/110521 OK | 0.000 mm | 13231/13231 OK | — |
+| MV | 13.16 × 13.16 mm OK | 0.75 × 2.1 rad | 0/110521 OK | 0.000 mm | 13231/13231 OK | — |
+| MV | 13.16 × 13.16 mm OK | 1 × 0 rad | 0/111783 OK | 0.000 mm | 13231/13231 OK | 0.000 mm OK |
+| MV | 13.16 × 13.16 mm OK | 1 × 1.05 rad | 0/111784 OK | 0.000 mm | 13231/13231 OK | 0.000 mm OK |
+| MV | 13.16 × 13.16 mm OK | 1 × 2.1 rad | 0/111783 OK | 0.000 mm | 13231/13231 OK | 0.000 mm OK |
+| ML | 13.30 × 13.30 mm OK | 0.5 × 0 rad | 0/89656 OK | 0.000 mm | 13231/13231 OK | — |
+| ML | 13.30 × 13.30 mm OK | 0.5 × 1.05 rad | 0/89681 OK | 0.000 mm | 13231/13231 OK | — |
+| ML | 13.30 × 13.30 mm OK | 0.5 × 2.1 rad | 0/89658 OK | 0.000 mm | 13231/13231 OK | — |
+| ML | 13.30 × 13.30 mm OK | 0.75 × 0 rad | 0/110509 OK | 0.000 mm | 13231/13231 OK | — |
+| ML | 13.30 × 13.30 mm OK | 0.75 × 1.05 rad | 0/110509 OK | 0.000 mm | 13231/13231 OK | — |
+| ML | 13.30 × 13.30 mm OK | 0.75 × 2.1 rad | 0/110509 OK | 0.000 mm | 13231/13231 OK | — |
+| ML | 13.30 × 13.30 mm OK | 1 × 0 rad | 0/111779 OK | 0.000 mm | 13231/13231 OK | 0.000 mm OK |
+| ML | 13.30 × 13.30 mm OK | 1 × 1.05 rad | 0/111779 OK | 0.000 mm | 13231/13231 OK | 0.000 mm OK |
+| ML | 13.30 × 13.30 mm OK | 1 × 2.1 rad | 0/111779 OK | 0.000 mm | 13231/13231 OK | 0.000 mm OK |
+| D | 12.04 × 12.04 mm OK | 0.5 × 0 rad | 0/86980 OK | 0.000 mm | 13231/13231 OK | — |
+| D | 12.04 × 12.04 mm OK | 0.5 × 1.05 rad | 0/86980 OK | 0.000 mm | 13231/13231 OK | — |
+| D | 12.04 × 12.04 mm OK | 0.5 × 2.1 rad | 0/86983 OK | 0.000 mm | 13231/13231 OK | — |
+| D | 12.04 × 12.04 mm OK | 0.75 × 0 rad | 0/109422 OK | 0.000 mm | 13231/13231 OK | — |
+| D | 12.04 × 12.04 mm OK | 0.75 × 1.05 rad | 0/109421 OK | 0.000 mm | 13231/13231 OK | — |
+| D | 12.04 × 12.04 mm OK | 0.75 × 2.1 rad | 0/109422 OK | 0.000 mm | 13231/13231 OK | — |
+| D | 12.04 × 12.04 mm OK | 1 × 0 rad | 0/111510 OK | 0.000 mm | 13231/13231 OK | 0.000 mm OK |
+| D | 12.04 × 12.04 mm OK | 1 × 1.05 rad | 0/111510 OK | 0.000 mm | 13231/13231 OK | 0.000 mm OK |
+| D | 12.04 × 12.04 mm OK | 1 × 2.1 rad | 0/111510 OK | 0.000 mm | 13231/13231 OK | 0.000 mm OK |
+
+| Canal | Corte (canal preparado × lima 25/.08) | Lima dentro do canal | Critério do snapshot |
+|---|---|---|---|
+| MV | ponta | sim, folga 0.021 mm OK | nada a apontar OK |
+| MV | meio | sim, folga 0.010 mm OK | nada a apontar OK |
+| MV | longitudinal | sim, folga 0.009 mm OK | nada a apontar OK |
+| ML | ponta | sim, folga 0.021 mm OK | nada a apontar OK |
+| ML | meio | sim, folga 0.011 mm OK | nada a apontar OK |
+| ML | longitudinal | sim, folga 0.009 mm OK | nada a apontar OK |
+| D | ponta | sim, folga 0.036 mm OK | nada a apontar OK |
+| D | meio | sim, folga 0.011 mm OK | nada a apontar OK |
+| D | longitudinal | sim, folga 0.010 mm OK | **achado** **FALHA** |
+
+A lima ENCOSTA na parede do canal preparado (folga = a do preparo, 0.01 mm, no raio): é o canal que ela mesma preparou. Cortes: `secoes/preparo-36-<canal>-ponta.png`, `-meio.png`, `-longitudinal.png`.
 
 
 ## Sentido de giro (corte e reciprocação)
@@ -123,4 +171,4 @@ Medido na malha, visto do cabo (horário = negativo), dt = 1/240 s. O sentido de
 | no canal MV do 36 (cabo) | reciprocação | 12 ciclos: curso no sentido de corte 148.4° (objeto: 150°), no contrário 28.4° (objeto: 30°); líquido por ciclo 120.0° no sentido de corte | OK |
 | no canal MV do 36 (parte ativa, 3 mm da ponta) | reciprocação | 12 ciclos: curso no sentido de corte 148.4° (objeto: 150°), no contrário 28.4° (objeto: 30°); líquido por ciclo 120.0° no sentido de corte | OK |
 
-Todas as conferências passaram.
+**1 falha(s).**

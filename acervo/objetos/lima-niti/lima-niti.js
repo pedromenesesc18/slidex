@@ -115,6 +115,14 @@
     // lima K manual de aço: seção quadrada torcida, .02, cabo plástico ISO
     'lima-k': { material: 'aco', tamanho: 25, conicidade: 0.02, comprimento: 25, parteAtiva: 16, secao: 'quadrada', passo: [1.9, 2.4], helice: 'direita', motor: 'manual', diametroMax: 2, cabo: 'manual', cursor: { posicao: 19, cor: '#2c8fd6' } },
   };
+  // tamanhos nomeados (opção `variante`): a lima do canal PREPARADO do gerador de dente — decisão do
+  // autor de 2026-11-28 ("a lima e o cone devem ser iguais, então pegue uma lima 25.08 e um cone 25.08").
+  // Conicidade CONSTANTE .08 na parte ativa (como as de conicidade única; as reciprocantes 25/.08 do
+  // mercado têm conicidade regressiva acima dos 3 mm apicais — ver ficha), limitada a Ø 1,2 mm
+  // (diametroMax, forma desenhada: o D16 nominal seria 1,53 mm). O cone 25/.08 (cone-guta) usa a mesma.
+  const VARIANTES = {
+    '25/.08': { tamanho: 25, conicidade: 0.08, diametroMax: 1.2 },
+  };
   const QUALIDADES = {
     ultra: { secao: 132, dPhi: (2.6 * Math.PI) / 180, dyMax: 0.08, volta: 128, ponta: 30 },
     padrao: { secao: 78, dPhi: (4.5 * Math.PI) / 180, dyMax: 0.16, volta: 72, ponta: 18 },
@@ -125,7 +133,7 @@
     const F = A.familias && A.familias.instrumentos;
     if (!F) throw new Error('[acervo] lima: carregue acervo/materiais/instrumentos.js antes.');
     const G = F.geo; const MI = F.materiais;
-    const P = { ...PRESETS[preset], ...opts };
+    const P = { ...PRESETS[preset], ...(VARIANTES[opts.variante] || {}), ...opts };
     if (opts.cursor !== undefined) P.cursor = opts.cursor === false ? false : { ...PRESETS[preset].cursor, ...opts.cursor };
     const q = QUALIDADES[P.qualidade] || QUALIDADES.padrao;
     const t0 = performance.now();
@@ -654,7 +662,7 @@
   A.objetos['lima-niti'] = {
     id: 'lima-niti',
     nome: 'Lima endodôntica de NiTi (rotatória/reciprocante)',
-    presets: PRESETS, secoes: Object.keys(SECOES), iso: ISO,
+    presets: PRESETS, variantes: VARIANTES, secoes: Object.keys(SECOES), iso: ISO,
     contorno,
     criar: (THREE, opts) => criarLima(THREE, opts, 'lima-niti'),
     criarLima,

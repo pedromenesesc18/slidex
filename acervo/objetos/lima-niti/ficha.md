@@ -49,6 +49,22 @@ Prévias (ultra, capturadas no SwiftShader, sem GPU — servem para conferir for
 
 Folga mínima em mm (negativa = entra na dentina). **Escolha: 15/.04**, a maior conicidade que cabe com folga nos três canais e não "encosta" no corte longitudinal (critério do snapshot: a 20/.04 fica a 0,04 mm da parede, abaixo do que o critério aceita como parede); a conicidade .04 acompanha a do canal do modelo. A 25/.06 padrão do objeto **não cabe** no canal do modelo sem preparo.
 
+## Lima 25/.08 e o canal PREPARADO (decisão do autor, 2026-11-28)
+
+> "A lima e o cone devem ser iguais, então pegue uma lima 25.08 e um cone 25.08." — o autor, 2026-11-28.
+
+A 25/.08 não cabe no canal **natural** do modelo (tabela acima); com ela o canal tem de estar **preparado**. O gerador de dente agora tem o canal preparado (`dente.preparar('preparo-corte')`, poses `acesso-preparado` / `acesso-corte-preparado`, `dente.preparo(t)`; ficha do `dente-36`): o canal natural unido ao **volume desta lima** com a ponta no CT, ao longo do mesmo trilho. Por isso a lima e o preparo usam **a mesma fórmula de envelope** (`internos.raio` = `envelopeLima` do gerador; diferença medida: 0).
+
+- **Opção**: `criar(THREE, { variante: '25/.08' })` = `{ tamanho: 25, conicidade: 0.08, diametroMax: 1.2 }` (`variantes` no módulo). Cor ISO do 25: vermelho (tabela da família, ISO 3630-1).
+- **O que o modelo assume**: conicidade **constante** .08 (D = 0,25 + 0,08·y) na parte ativa de 16 mm, como as limas de conicidade única 25/.08 (ex.: a TF 25/.08 do catálogo Kerr, ref. 3 abaixo), **limitada a Ø 1,2 mm** (`diametroMax`, forma desenhada já usada pela lima: o D16 nominal seria 1,53 mm). As reciprocantes 25/.08 do mercado têm conicidade **regressiva/variável**: .08 só nos ~3 mm apicais e menor acima (R25: "regressive taper .08", Ø 1,05 mm a 16 mm; WaveOne Primary: 8 % de D1 a D3 e decrescente de D4 a D16 — refs. 1 e 2). O modelo não copia nenhuma delas (nada de marca); a parte apical é igual (D0 0,25, .08), o terço coronal da 25/.08 do modelo é mais largo que o de uma reciprocante — **para o autor conferir**.
+- **Conferido** (`conferir.mjs`, seção "No canal PREPARADO", 36 e 46): a 25/.08 (ultra) em MV, ML e D, profundidades 0,5 / 0,75 / 1 e três giros: **0 vértices** em esmalte ou dentina do dente preparado; ponta (1 mm) no canal; **ponta no CT** (0,000 mm); o CT da lima = o do preparo. Cortes com `geometria.py`: lima dentro do canal preparado (0 % fora) com folga de ~0,01 mm (a folga do preparo, no raio): ela **encosta** na parede do canal que ela mesma preparou — por isso o critério do snapshot ali é informativo (como na obturação).
+
+| # | Referência (25/.08) | O que dá |
+|---|---|---|
+| 1 | Dentsply Sirona — família Reciproc / Reciproc Blue: <https://www.dentsplysirona.com/en-gb/explore/endodontics/brands/reciproc-family.html> | R25: ponta 0,25 mm, "regressive taper .08"; 21, 25 e 31 mm; cones de papel e de guta "dedicados" |
+| 2 | Feitosa et al., *Braz Dent Sci* 27(3):e4270, 2024 (CC BY): <https://doi.org/10.4322/bds.2024.e4270> | ProTaper Gold F2 e Reciproc Blue R25 (#25/.08, conicidade variável) e os cones de guta correspondentes (do fabricante e de três marcas); ISO 6877: ±0,05 mm até o #25 |
+| 3 | Kerr Dental, catálogo de endodontia (Twisted File): <https://online.flippingbook.com/view/719427474/18-19/> | TF 25/.08 (conicidade única), 23 e 27 mm |
+
 `pose(nome, { instantaneo, duracao })` devolve a duração; `atualizar(dt)` anima. `estado.velGiro` = giro de vitrine; `estado.rot` = giro da lima no próprio eixo.
 
 ## Medidas e fontes (`medidas` no módulo)
@@ -95,7 +111,12 @@ Folga mínima em mm (negativa = entra na dentina). **Escolha: 15/.04**, a maior 
 4. Cores dourada e azul do tratamento térmico.
 5. Canal simulado (raio 5 mm, 60°) e posição da fratura (3 mm da ponta); destorção na fratura por torção.
 6. Sentido de corte e ângulos da reciprocação (150°/30° são exemplo; mude por opção).
-7. **Seguindo o canal do 36:** tamanho escolhido (15/.04, porque cabe no canal não preparado do modelo), comprimento de trabalho = canal − 1 mm (o recuo é escolha de desenho: o autor define o CT), direção da lima acima da entrada (a do canal logo abaixo da entrada, derivada do modelo).
+7. **Seguindo o canal do 36:** no canal NATURAL cabe a 15/.04; a aula e as cenas usam a **25/.08 no canal PREPARADO** (decisão do autor de 2026-11-28); comprimento de trabalho = canal − 1 mm (o recuo é escolha de desenho: o autor define o CT), direção da lima acima da entrada (a do canal logo abaixo da entrada, derivada do modelo).
+8. **25/.08 de conicidade constante** limitada a Ø 1,2 mm (as reciprocantes do mercado têm conicidade regressiva acima dos 3 mm apicais): manter a constante ou desenhar uma variável (mudaria a lima, o cone e o preparo juntos)?
+
+## Decisões do autor
+
+- **2026-11-28 — lima e cone iguais, 25/.08**: "A lima e o cone devem ser iguais, então pegue uma lima 25.08 e um cone 25.08." → `variante: '25/.08'`, o canal preparado do gerador de dente é o volume desta lima no CT, o cone de guta 25/.08 tem a mesma forma (ficha do `cone-guta`), e as cenas de instrumentação e obturação usam os dois.
 
 ## API
 
@@ -103,7 +124,7 @@ Folga mínima em mm (negativa = entra na dentina). **Escolha: 15/.04**, a maior 
 const lima = SlidexAcervo.objetos['lima-niti'].criar(THREE, {
   qualidade: 'ultra' | 'padrao', tamanho: 25, conicidade: 0.06, comprimento: 25, parteAtiva: 16,
   secao: 'triangular' | 'S' | 'quadrada', passo: [1.6, 4.8], helice: 'direita' | 'esquerda',
-  cor: 'natural' | 'dourado' | 'azul', diametroMax: 1.2, motor: 'rotacao' | 'reciprocacao',
+  cor: 'natural' | 'dourado' | 'azul', diametroMax: 1.2, motor: 'rotacao' | 'reciprocacao', variante: '25/.08',
   reciprocacao: { corte: 150, alivio: 30 }, rpmVisual: 40, cursor: { posicao: 19, cor } | false,
   canal: { raio: 5, angulo: 60 }, fratura: { posicao: 3, tipo: 'flexao' | 'torcao' },
 });

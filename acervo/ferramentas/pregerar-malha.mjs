@@ -7,6 +7,9 @@
 //        [--preparar acesso-corte --sufixo acesso]   só o que obj.preparar(nome) gera, num arquivo à parte
 //                                     (<objeto>.<sufixo>.<qualidade>.malha.js): o dente-36 com a cavidade de acesso,
 //                                     as linhas centrais dos canais, sem repetir a malha do dente inteiro
+//        [--antes acesso-corte]       prepara isto ANTES de limpar a memória (fica fora do arquivo): o canal
+//                                     preparado sem repetir o acesso → --preparar preparo-corte --antes
+//                                     acesso-corte --sufixo preparo (só a dentina preparada do dente-36)
 //
 // Saída: <pasta>/<objeto>.<qualidade>.malha.js. No deck, uma <script src> desse arquivo em
 // qualquer lugar ANTES da cena (antes ou depois do núcleo). A chave é a impressão digital do campo
@@ -59,6 +62,8 @@ for (const q of qualidades) {
   const t0 = Date.now();
   const obj = AC.objetos[id].criar(THREE, { ...extra, qualidade: q, sincrono: true });
   if (obj.pronto) await obj.pronto;
+  const antes = opt('antes', '');
+  if (antes) antes.split(',').forEach((x) => obj.preparar(x));
   if (preparar) { N.cache.memoria.clear(); preparar.split(',').forEach((x) => obj.preparar(x)); }
   const ms = Date.now() - t0;
   const linhas = []; let total = 0; let cru = 0;

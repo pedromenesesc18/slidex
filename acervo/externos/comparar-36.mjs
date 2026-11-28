@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Compara a POLPA de um primeiro molar inferior real (item externo, micro-CT) com a do nosso dente-36.
 //
-//   node acervo/externos/comparar-36.mjs <id-externo> [--saida acervo/externos/<id>/comparacao-36.json]
+//   node acervo/externos/comparar-36.mjs <id-externo> [--saida acervo/externos/<id>/comparacao-36.json] [--especie <dente-36.js>]
 //
 // O dado real é só o sistema de canais (câmara + canais): coroa e raízes não estão nele. Então se
 // compara o que dá para comparar com honestidade, no MESMO referencial (o do modelo do 36: mm,
@@ -12,6 +12,7 @@
 //      (a última fatia de um componente só), altura e largura MD/VL da câmara, entradas dos canais
 //      (nº e posição logo abaixo do assoalho), canais seguidos fatia a fatia (comprimento, fim/forame,
 //      direção), divergência mesial × distal no plano MD (indício da divergência das raízes);
+//      e o ângulo de curvatura de Schneider de cada canal nas vistas clínica (MD) e proximal (VL);
 //   3. a polpa real dentro do NOSSO dente: quanto dela sai do dente (ou fica a < 0,3 mm da superfície),
 //      por terço — onde as raízes do 36 estariam curtas, retas ou juntas demais para esse indivíduo.
 // Um dente real é UM indivíduo: serve para achar forma implausível, não substitui a tabela de média.
@@ -27,8 +28,9 @@ const ID = args[0];
 if (!ID) { console.error('Uso: node acervo/externos/comparar-36.mjs <id-externo>'); process.exit(1); }
 globalThis.window = globalThis;
 globalThis.performance = globalThis.performance || { now: () => Date.now() };
-const carregar = (rel) => vm.runInThisContext(readFileSync(path.join(ACERVO, rel), 'utf8'), { filename: rel });
-carregar('nucleo/nucleo.js'); carregar('objetos/dente/dente.js'); carregar('objetos/dente-36/dente-36.js');
+const carregar = (rel) => vm.runInThisContext(readFileSync(path.isAbsolute(rel) ? rel : path.join(ACERVO, rel), 'utf8'), { filename: rel });
+// --especie <arquivo>: outra versão da espécie 36 (ex.: a de antes de um ajuste, para comparar antes × depois)
+carregar('nucleo/nucleo.js'); carregar('objetos/dente/dente.js'); carregar(opt('especie', 'objetos/dente-36/dente-36.js'));
 carregar(opt('modulo', `externos/${ID}/${ID}.js`));
 const AC = globalThis.SlidexAcervo; const N = AC.nucleo;
 const D36 = AC.objetos['dente-36']; const EXT = AC.objetos[ID];
@@ -147,6 +149,23 @@ function fatia(f, y) {
   comps.rotulos = rotulos;
   return comps;
 }
+// Ângulo de curvatura de Schneider (1971) no plano MD (vista clínica: x, y) e no VL (vista proximal: z, y),
+// pelo trajeto do canal a partir de 2 mm abaixo do assoalho: reta do terço coronal (ajuste), ponto em
+// que o canal deixa essa reta (> 0,15 mm), reta desse ponto ao fim; o ângulo agudo entre as duas.
+function schneider2D(pts) {
+  if (pts.length < 6) return null;
+  const s = [0]; for (let i = 1; i < pts.length; i++) s.push(s[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const Lt = s[s.length - 1]; const cor = pts.filter((_, i) => s[i] <= Lt / 3); if (cor.length < 3) return null;
+  const mx = cor.reduce((a, p) => a + p[0], 0) / cor.length; const my = cor.reduce((a, p) => a + p[1], 0) / cor.length;
+  let sxx = 0; let syy = 0; let sxy = 0; cor.forEach((p) => { sxx += (p[0] - mx) ** 2; syy += (p[1] - my) ** 2; sxy += (p[0] - mx) * (p[1] - my); });
+  const th = 0.5 * Math.atan2(2 * sxy, sxx - syy); let d = [Math.cos(th), Math.sin(th)];
+  const fim = pts[pts.length - 1]; if ((fim[0] - mx) * d[0] + (fim[1] - my) * d[1] < 0) d = [-d[0], -d[1]];
+  let ia = -1; for (let i = 0; i < pts.length; i++) if (s[i] > Lt / 3 && Math.abs((pts[i][0] - mx) * d[1] - (pts[i][1] - my) * d[0]) > 0.15) { ia = Math.max(0, i - 1); break; }
+  if (ia < 0) return 0;
+  const v = [fim[0] - pts[ia][0], fim[1] - pts[ia][1]]; const lv = Math.hypot(...v) || 1;
+  return +((Math.acos(Math.max(-1, Math.min(1, (v[0] * d[0] + v[1] * d[1]) / lv))) * 180) / Math.PI).toFixed(1);
+}
+const schneiderDe = (pts) => ({ md: schneider2D(pts.map((p) => [p[0], p[1]])), vl: schneider2D(pts.map((p) => [p[2], p[1]])) });
 function medir(f, rotulo) {
   const fatias = [];
   for (let y = 9; y >= -17; y -= 0.1) { const cs = fatia(f, +y.toFixed(2)); fatias.push({ y: +y.toFixed(2), cs }); }
@@ -192,7 +211,7 @@ function medir(f, rotulo) {
     // desvio máximo da corda (curvatura)
     const d = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]]; const L = Math.hypot(...d);
     let desvio = 0; t.pts.forEach((p) => { const v = [p[0] - p0[0], p[1] - p0[1], p[2] - p0[2]]; const pr = (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / (L || 1); desvio = Math.max(desvio, Math.sqrt(Math.max(0, v[0] ** 2 + v[1] ** 2 + v[2] ** 2 - pr * pr))); });
-    return { juntaEmY: t.juntouEm ?? null, entrada: p0.map((v) => +v.toFixed(2)), fim: p1.map((v) => +v.toFixed(2)), comprimento: +comp.toFixed(2), corda: +L.toFixed(2), desvioMax: +desvio.toFixed(2), direcao: d.map((v) => v / (L || 1)) };
+    return { juntaEmY: t.juntouEm ?? null, entrada: p0.map((v) => +v.toFixed(2)), fim: p1.map((v) => +v.toFixed(2)), comprimento: +comp.toFixed(2), corda: +L.toFixed(2), desvioMax: +desvio.toFixed(2), direcao: d.map((v) => v / (L || 1)), schneider: schneiderDe(t.pts.filter((p) => p[1] <= assoalho - 2)) };
   });
   // lado de cada canal: mesial (x < 0 no 36) ou distal
   // lado de cada canal (mesial: x < 0 no 36) pela posição 2 mm abaixo do assoalho (logo abaixo dele as
@@ -217,7 +236,7 @@ function medir(f, rotulo) {
   };
   console.log(`${rotulo}: topo ${r.topoCornos} · assoalho ${r.assoalho} · fundo ${r.fundo} · câmara ${r.alturaCamara} mm (MD ${r.camara.mdMax} × VL ${r.camara.vlMax}) · ${entradas.length} entrada(s) · divergência M×D ${divergencia}° · volume ${r.volume} mm³`);
   entradasPorProfundidade.forEach((e) => console.log(`   ${e.abaixoDoAssoalho} mm abaixo do assoalho: ${e.n} luz(es) ${e.centros.map((c) => `(${c.join(', ')})`).join(' ')}`));
-  canais.forEach((c) => console.log(`   ${c.lado.padEnd(7)} entrada (${c.entrada[0]}, ${c.entrada[2]}) → fim (${c.fim[0]}, ${c.fim[1]}, ${c.fim[2]}) · comprimento ${c.comprimento} mm · corda ${c.corda} · desvio ${c.desvioMax}`));
+  canais.forEach((c) => console.log(`   ${c.lado.padEnd(7)} entrada (${c.entrada[0]}, ${c.entrada[2]}) → fim (${c.fim[0]}, ${c.fim[1]}, ${c.fim[2]}) · comprimento ${c.comprimento} mm · corda ${c.corda} · desvio ${c.desvioMax} · Schneider MD ${c.schneider.md}° VL ${c.schneider.vl}°`));
   return r;
 }
 const m36 = medir(polpa36, 'dente-36 (modelo)');

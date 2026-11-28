@@ -11,12 +11,16 @@
      api.onSlide(({ step, instant }) => api.busy(c.passo(step, { instantaneo: instant })));
      api.onFrame((t, now, dt) => c.atualizar(api.print ? 0 : dt));
 
-   Passos: 0 canal · 1 irrigacao · 2 papel · 3 guta · 4 espacador · 5 obturacao. Em cada passo só o
-   instrumento do passo fica no canal (no canal NATURAL do modelo, cone e espaçador não cabem juntos).
-   Tamanhos (opção tamanhos): papel 20, guta 20/.02, espaçador 25 — os que cabem no canal NÃO
-   preparado do modelo (conferir.mjs de cada objeto); agulha 30 G a 2,5 mm do CT; CT = canal − 1 mm.
-   Tudo escolha de desenho, não número de aula. Conferido por cenas/obturacao/conferir.mjs em cada
-   passo, no 36 e no 46. */
+   Passos: 0 canal · 1 irrigacao · 2 papel · 3 guta · 4 espacador · 5 obturacao. Tudo no canal
+   PREPARADO (o volume da lima 25/.08 no CT: dente.preparar('preparo-corte'); o canal escolhido
+   preparado, os outros naturais — a mesma cena da instrumentação, sobre o mesmo dente). Em cada
+   passo só o instrumento do passo fica no canal (o cone 25/.08 enche o preparo: nada cabe ao lado).
+   Tamanhos (opção tamanhos): guta 25/.08 IGUAL à lima (decisão do autor de 2026-11-28: "a lima e o
+   cone devem ser iguais, então pegue uma lima 25.08 e um cone 25.08"; Ø máx. = o da lima), papel
+   25/.08 (há cones de papel de conicidade .08 #25 e os "dedicados" aos sistemas 25/.08: ficha do
+   cone-papel), espaçador 25 (.02, a 1 mm do CT), agulha 30 G a 2,5 mm do CT (decisão do autor); CT =
+   canal − 1 mm. A obturação e o líquido têm a forma do canal PREPARADO (dente.canalPreparado.espaco).
+   Conferido por cenas/obturacao/conferir.mjs em cada passo, no 36 e no 46. */
 (function (raiz) {
   'use strict';
   const A = (raiz.SlidexAcervo = raiz.SlidexAcervo || {});
@@ -43,25 +47,32 @@
     const DD = B.dente(THREE, opts, Q);
     const { dente } = DD;
     if (DD.proprio) grupo.add(dente.grupo);
-    dente.preparar('acesso-corte');
-    dente.pose('acesso-corte', { instantaneo: true });
     const CANAL = opts.canal || 'MV';
     const canal = dente.canais[CANAL];
     if (!canal) throw new Error(`[acervo] cena ${ID}: canal "${CANAL}" (${Object.keys(dente.canais).join(', ')})`);
-    const T = { papel: 20, guta: 20, espacador: 25, ...(opts.tamanhos || {}) };
-    const recuo = opts.recuo ?? 1;
+    dente.preparar('acesso-corte');
+    dente.preparar('preparo-corte', { recuo: opts.recuo ?? 1, ...(opts.preparo || {}) });
+    const PAR = dente.canalPreparado.parametros;
+    const estadoDente = { explodir: 0, abertura: 1, raiox: 0, acesso: 1, corte: 'acesso', preparo: { [CANAL]: 1 } };
+    dente.pose(estadoDente, { instantaneo: true });
+    // a lima do preparo: o cone de guta e o de papel têm a MESMA forma (tamanho, conicidade, Ø máx.)
+    const lima = { tamanho: PAR.tamanho, conicidade: PAR.conicidade, diametroMax: PAR.diametroMax };
+    const T = { papel: lima, guta: lima, espacador: { tamanho: 25 }, ...(opts.tamanhos || {}) };
+    const tam = (v) => (typeof v === 'number' ? { tamanho: v } : v);
+    const recuo = PAR.recuo;
     const O = {
       agulha: B.objeto('agulha-irrigacao', ID).criar(THREE, { qualidade: Q }),
-      papel: B.objeto('cone-papel', ID).criar(THREE, { qualidade: Q, tamanho: T.papel }),
-      guta: B.objeto('cone-guta', ID).criar(THREE, { qualidade: Q, tamanho: T.guta }),
-      espacador: B.objeto('espacador', ID).criar(THREE, { qualidade: Q, tamanho: T.espacador }),
+      papel: B.objeto('cone-papel', ID).criar(THREE, { qualidade: Q, ...tam(T.papel) }),
+      guta: B.objeto('cone-guta', ID).criar(THREE, { qualidade: Q, ...tam(T.guta) }),
+      espacador: B.objeto('espacador', ID).criar(THREE, { qualidade: Q, ...tam(T.espacador) }),
     };
     const info = {};
     Object.entries(O).forEach(([k, o]) => { dente.modelo.add(o.grupo); info[k] = o.seguir(canal, { profundidade: 0, acima: 9, recuo }); o.grupo.visible = false; });
     // o líquido: do alvo da agulha até a entrada; a obturação: do CT até a entrada (forma do canal do próprio dente)
     const OB = B.objeto('obturacao', ID);
-    const liquido = OB.criar(THREE, { qualidade: Q, conteudo: 'irrigante', dente });
-    const obt = OB.criar(THREE, { qualidade: Q, dente });
+    const espaco = (x, y, z) => dente.canalPreparado.espaco(x, y, z);   // o canal PREPARADO
+    const liquido = OB.criar(THREE, { qualidade: Q, conteudo: 'irrigante', dente, campoCanal: espaco });
+    const obt = OB.criar(THREE, { qualidade: Q, dente, campoCanal: espaco });
     dente.modelo.add(liquido.grupo); dente.modelo.add(obt.grupo);
     info.liquido = liquido.seguir(canal, { ct: info.agulha.alvo }); info.obt = obt.seguir(canal, { recuo });
     liquido.preencher(0); obt.preencher(0);
@@ -74,7 +85,7 @@
       liquido.preencher(E.liquido); obt.preencher(E.obt);
     }
     function aplicar(i, { instantaneo, depois }) {
-      dente.pose('acesso-corte', { instantaneo: true });
+      dente.pose(estadoDente, { instantaneo: true });
       const E = ESTADOS[i];
       if (instantaneo) { estadoJa(E); return 0; }
       liquido.grupo.visible = true; obt.grupo.visible = true;
@@ -109,7 +120,7 @@
     const ENQ = { centro: sph.center.toArray(), raio: sph.radius, direcao: B.direcaoNoGrupo(THREE, grupo, dente.modelo, [nH[0] / l, 0.09, nH[2] / l]), cima: [0, 1, 0] };
     const enquadramento = () => ({ ...ENQ });
     const cena = {
-      id: ID, grupo, dente, objetos: { dente, ...O, liquido, obturacao: obt }, passos: PASSOS.slice(), canal: CANAL, info,
+      id: ID, grupo, dente, objetos: { dente, ...O, liquido, obturacao: obt }, passos: PASSOS.slice(), canal: CANAL, info, preparo: PAR, tamanhos: T,
       get indice() { return M.indice; },
       passo: M.passo, atualizar: M.atualizar, ocupado: M.ocupado,
       ancoras, rotulos: (i = M.indice ?? 0) => ROTULOS[i].filter((k) => ancoras[k]),

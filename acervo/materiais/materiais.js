@@ -181,6 +181,18 @@
         uCemento: { value: new THREE.Color(o.cemento || '#c4a46a') },
         uBrilhoTampa: { value: o.brilho ?? 0.72 },
       };
+      // canal preparado (gerador de dente, preparo(t)): o volume da lima sai da tampa na hora. mapa =
+      // textura (s no trilho, canal, ρ do eixo, perto de canal); lima = envelope (D0, conicidade, Ø máx.,
+      // Lt, yD16, folga, tan da ponta); uPrepSP = ponta da lima virtual (s) de cada canal (até 4)
+      const PR = o.preparo;
+      if (PR) {
+        const L = PR.lima;
+        Object.assign(u, {
+          uPrepMapa: { value: PR.mapa }, uPrepSP: { value: new THREE.Vector4(-99, -99, -99, -99) },
+          uPrepLima: { value: new THREE.Vector4(L.D0, L.conicidade, L.diametroMax, L.Lt) },
+          uPrepExtra: { value: new THREE.Vector3(L.yD16, L.folga, L.tanPonta) },
+        });
+      }
       mat.userData.tampa = u;
       return encadear(mat, (shader) => {
         Object.assign(shader.uniforms, u);
@@ -194,10 +206,26 @@
             uniform vec3 uEsmalte, uEsmalteFundo, uDentina, uDentinaFundo, uPredentina, uPolpa, uPolpaBorda, uCemento;
             float h1(float n) { return fract(sin(n) * 43758.5453); }
             float ruido1(float x) { float i = floor(x); float f = fract(x); return mix(h1(i), h1(i + 1.0), f * f * (3.0 - 2.0 * f)); }
-            float tampaRug; uniform float uBrilhoTampa;`)
+            float tampaRug; uniform float uBrilhoTampa;
+            ${PR ? `uniform sampler2D uPrepMapa; uniform vec4 uPrepSP, uPrepLima; uniform vec3 uPrepExtra;
+            float raioLimaPrep(float y) {
+              if (y < 0.0 || y > uPrepExtra.x) return -1.0;
+              float r = y < uPrepLima.w ? min(y * uPrepExtra.z, 0.5 * uPrepLima.x) : 0.5 * min(uPrepLima.z, uPrepLima.x + uPrepLima.y * (y - uPrepLima.w));
+              return r + uPrepExtra.y;
+            }` : ''}
+            vec4 campoTampa(vec2 uv) {
+              vec4 F = texture2D(uCampo, uv);
+              ${PR ? `vec4 M = texture2D(uPrepMapa, uv);
+              if (M.a > 0.5) {
+                float sp = M.g < 0.5 ? uPrepSP.x : M.g < 1.5 ? uPrepSP.y : M.g < 2.5 ? uPrepSP.z : uPrepSP.w;
+                float rn = raioLimaPrep(sp - M.r);
+                if (rn > 0.0) { float h = rn - M.b; F.r = max(F.r, h); F.b = max(F.b, h); }
+              }` : ''}
+              return F;
+            }`)
           .replace('#include <color_fragment>', `#include <color_fragment>
             {
-              vec4 F = texture2D(uCampo, vCorte);
+              vec4 F = campoTampa(vCorte);
               float dT = F.r, dD = F.g, dP = F.b, e = F.a;
               float aT = fwidth(dT) + 1e-4;
               if (dT > aT) discard;
@@ -207,8 +235,8 @@
               float coroa = smoothstep(-aE, aE, e);
               vec2 mm = vCorte * uTam;
               // gradiente da polpa (direção dos túbulos: da polpa para a JAD)
-              vec2 g = vec2(texture2D(uCampo, vCorte + vec2(uTexel.x, 0.0)).b - texture2D(uCampo, vCorte - vec2(uTexel.x, 0.0)).b,
-                            texture2D(uCampo, vCorte + vec2(0.0, uTexel.y)).b - texture2D(uCampo, vCorte - vec2(0.0, uTexel.y)).b);
+              vec2 g = vec2(campoTampa(vCorte + vec2(uTexel.x, 0.0)).b - campoTampa(vCorte - vec2(uTexel.x, 0.0)).b,
+                            campoTampa(vCorte + vec2(0.0, uTexel.y)).b - campoTampa(vCorte - vec2(0.0, uTexel.y)).b);
               vec2 gn = normalize(g * uTam + 1e-6);
               float perp = dot(mm, vec2(-gn.y, gn.x));
               float tubulos = ruido1(perp * 38.0) * ruido1(perp * 9.0 + 3.1);
@@ -235,7 +263,7 @@
               tampaRug = mix(tampaRug, 0.34, emPolpa);
             }`)
           .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = tampaRug;');
-      }, 'tampa');
+      }, PR ? 'tampa-preparo' : 'tampa');
     },
 
     // ---------------------------------------------------------- raio-x / translúcido

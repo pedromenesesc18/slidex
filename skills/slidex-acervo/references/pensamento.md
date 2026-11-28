@@ -29,7 +29,7 @@ Liste os verbos que a aula vai pedir: **girar, cortar, abrir, explodir em partes
 
 ## 3. O caminho (do mais barato ao mais caro)
 
-1. **Preset de um gerador que já existe** — tamanhos, conicidades, tipos (lima-k da lima-niti; grampo `molar-asas`/`molar-sem-asas`/`pre-molar`). Um arquivo fino.
+1. **Preset de um gerador que já existe** — tamanhos, conicidades, tipos (lima-k da lima-niti; grampo nº 200–212, 26, W8A e 00 — um preset por número de catálogo — e os genéricos `molar-asas`/`molar-sem-asas`/`pre-molar`). Um arquivo fino.
 2. **Espécie de um gerador** — mais um dente: as tabelas da espécie; o 46 é `espelhar('36')`.
 3. **Gerador novo procedural**:
    - **por campo de distância** (`nucleo.sdf` + `nucleo.malhar`): formas orgânicas, camadas, cortes — dentes, osso, gengiva, material obturador;

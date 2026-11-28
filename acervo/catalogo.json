@@ -21,17 +21,20 @@
         "padrao": "nucleo/cache/dente-36.padrao.malha.js",
         "ultra": "nucleo/cache/dente-36.ultra.malha.js",
         "acesso-padrao": "nucleo/cache/dente-36.acesso.padrao.malha.js",
-        "acesso-ultra": "nucleo/cache/dente-36.acesso.ultra.malha.js"
+        "acesso-ultra": "nucleo/cache/dente-36.acesso.ultra.malha.js",
+        "preparo-padrao": "nucleo/cache/dente-36.preparo.padrao.malha.js",
+        "preparo-ultra": "nucleo/cache/dente-36.preparo.ultra.malha.js"
       },
       "ficha": "objetos/dente-36/ficha.md",
       "previa": "objetos/dente-36/previa.png",
       "mostra": [
         "coroa com 5 cúspides (MV, DV, D, ML, DL), sulcos, fossetas e cristas marginais",
-        "duas raízes (mesial curva, larga no sentido VL, com depressões; distal mais reta) e furca",
+        "duas raízes (mesial curva para distal, larga no sentido VL, com depressões; distal inclinada e curva para distal; curvaturas na faixa média da literatura) e furca",
         "esmalte (só na coroa), dentina, cemento (abaixo da JAC), câmara pulpar com cornos",
         "canais MV, ML (Vertucci IV) e D (achatado), cada um no eixo da sua raiz, com forame",
         "cavidade de acesso coronário derivada do próprio modelo (projeção da câmara e das entradas MV, ML e D, paredes divergentes para oclusal), com abertura progressiva",
-        "linhas centrais dos canais (dente.canais: MV, ML, D) tiradas da polpa, com diâmetro local, da entrada ao forame"
+        "linhas centrais dos canais (dente.canais: MV, ML, D) tiradas da polpa, com diâmetro local, da entrada ao forame",
+        "canal PREPARADO: o canal natural ∪ o volume da lima 25/.08 no comprimento de trabalho (preparar('preparo-corte'), poses acesso-preparado e acesso-corte-preparado), com preparo(t) do natural ao preparado"
       ],
       "poses": [
         "inteiro",
@@ -40,7 +43,9 @@
         "explodido",
         "raiox",
         "acesso",
-        "acesso-corte"
+        "acesso-corte",
+        "acesso-preparado",
+        "acesso-corte-preparado"
       ],
       "recursos": [
         "giro (turntable)",
@@ -50,7 +55,8 @@
         "abrir(t): abertura progressiva da cavidade de acesso (sem regerar malha)",
         "canais: linhas centrais 3D com diâmetro",
         "esfera(pose): centro e raio só do dente",
-        "gerado pelo gerador de dente (objetos/dente/dente.js): a espécie 36 é só a tabela de dados"
+        "gerado pelo gerador de dente (objetos/dente/dente.js): a espécie 36 é só a tabela de dados",
+        "preparo(t, canal): canal natural → preparado (lima 25/.08 no CT), sem regerar malha; canalPreparado.espaco(x, y, z) para o que preenche o canal"
       ],
       "fonte": "geometria procedural (campo de distância) com medidas de tabela (Wheeler) — ver ficha.md",
       "licenca": "MIT (código do Slidex); sem malha de terceiros",
@@ -89,18 +95,21 @@
         "padrao": "nucleo/cache/dente-46.padrao.malha.js",
         "ultra": "nucleo/cache/dente-46.ultra.malha.js",
         "acesso-padrao": "nucleo/cache/dente-46.acesso.padrao.malha.js",
-        "acesso-ultra": "nucleo/cache/dente-46.acesso.ultra.malha.js"
+        "acesso-ultra": "nucleo/cache/dente-46.acesso.ultra.malha.js",
+        "preparo-padrao": "nucleo/cache/dente-46.preparo.padrao.malha.js",
+        "preparo-ultra": "nucleo/cache/dente-46.preparo.ultra.malha.js"
       },
       "ficha": "objetos/dente-46/ficha.md",
       "previa": "objetos/dente-46/previa.png",
       "mostra": [
         "o espelho EXATO do dente-36 no plano sagital (campo46(x, y, z) = campo36(−x, y, z)): a mesma anatomia conferida, do lado direito",
         "coroa com 5 cúspides (MV, DV, D, ML, DL), sulcos, fossetas e cristas marginais",
-        "duas raízes (mesial curva, larga no sentido VL, com depressões; distal mais reta) e furca",
+        "duas raízes (mesial curva para distal, larga no sentido VL, com depressões; distal inclinada e curva para distal; curvaturas na faixa média da literatura) e furca",
         "esmalte (só na coroa), dentina, cemento (abaixo da JAC), câmara pulpar com cornos",
         "canais MV, ML (Vertucci IV) e D (achatado), cada um no eixo da sua raiz, com forame",
         "cavidade de acesso coronário derivada do próprio modelo (projeção da câmara e das entradas MV, ML e D, paredes divergentes para oclusal), com abertura progressiva",
-        "linhas centrais dos canais (dente.canais: MV, ML, D) tiradas da polpa, com diâmetro local, da entrada ao forame"
+        "linhas centrais dos canais (dente.canais: MV, ML, D) tiradas da polpa, com diâmetro local, da entrada ao forame",
+        "canal PREPARADO (o do 36, espelhado): o canal natural ∪ o volume da lima 25/.08 no comprimento de trabalho, com preparo(t)"
       ],
       "poses": [
         "inteiro",
@@ -109,7 +118,9 @@
         "explodido",
         "raiox",
         "acesso",
-        "acesso-corte"
+        "acesso-corte",
+        "acesso-preparado",
+        "acesso-corte-preparado"
       ],
       "recursos": [
         "giro (turntable)",
@@ -119,7 +130,8 @@
         "abrir(t): abertura progressiva da cavidade de acesso (sem regerar malha)",
         "canais: linhas centrais 3D com diâmetro",
         "esfera(pose): centro e raio só do dente",
-        "gerado pelo gerador de dente (objetos/dente/dente.js): a espécie 46 é o espelho da 36 (mesmos dados)"
+        "gerado pelo gerador de dente (objetos/dente/dente.js): a espécie 46 é o espelho da 36 (mesmos dados)",
+        "preparo(t, canal): canal natural → preparado (lima 25/.08 no CT), sem regerar malha; canalPreparado.espaco(x, y, z) para o que preenche o canal"
       ],
       "fonte": "espelho do dente-36 (geometria procedural com medidas de tabela de Wheeler) — ver ficha.md",
       "licenca": "MIT (código do Slidex); sem malha de terceiros",
@@ -432,7 +444,7 @@
     },
     {
       "id": "grampo",
-      "nome": "Grampos para isolamento absoluto (para molar com asas, para molar sem asas, para pré-molar)",
+      "nome": "Grampos para isolamento absoluto (nº 200 a 212, 26, W8A e 00; e os tipos genéricos)",
       "categoria": "instrumento",
       "nivel": "piloto",
       "arquivo": "objetos/grampo/grampo.js",
@@ -443,11 +455,11 @@
       "ficha": "objetos/grampo/ficha.md",
       "previa": "objetos/grampo/previa.png",
       "mostra": [
+        "um preset por número (200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 26, W8A, 00) pela referência de catálogo: asas sim/não, garras planas ou festonadas, um ou dois arcos, garras em par (203/204) e desniveladas (211, 212)",
         "garras em lâmina de aço: saia íngreme junto do colo dobrando para uma aba com o furo da pinça",
         "borda interna arqueada entre as pontas: só as quatro pontas tocam o dente",
-        "asas (continuação da aba para mesial e distal) no grampo com asas e no de pré-molar",
-        "arco (fita de aço) por distal, inclinado para cima: abrir o grampo flexiona o arco",
-        "no dente-36 ou no dente-46 (arco sempre para distal): garras ajustadas ao campo do próprio dente, contato calculado (sem penetrar)"
+        "arco (fita de aço) por distal, inclinado para cima (210, 211, 212: um arco de cada lado); abrir o grampo flexiona o(s) arco(s)",
+        "grampos de molar (200–205, 26, W8A e os genéricos) no dente-36 ou no dente-46 (arco sempre para distal): garras ajustadas ao campo do próprio dente, contato calculado (sem penetrar); os de pré-molar e anterior usam o colo da tabela de Wheeler (o acervo não tem o dente)"
       ],
       "poses": [
         "parado",
@@ -456,15 +468,16 @@
         "sobre-o-dente"
       ],
       "recursos": [
-        "tipo: molar-asas | molar-sem-asas | pre-molar",
+        "numero: '200'…'212' | '26' | 'W8A' | '00' (ou tipo: o número, ou molar-asas | molar-sem-asas | pre-molar)",
         "abertura por lado (flexão do arco na CPU)",
         "furos(): posição e eixo dos furos (para a pinça)",
         "envoltoria(): contorno em planta (para o lençol)",
         "giro (turntable)",
-        "âncoras (pontas MV, DV, ML, DL, furos, arco, asas)",
+        "âncoras (pontas MV, DV, ML, DL, furos, arco, arcoMesial nos de dois arcos, asas)",
+        "ficha de catálogo por número (SlidexAcervo.objetos.grampo.catalogo)",
         "qualidade ultra/padrão"
       ],
-      "fonte": "campo de distância procedural (malhado em tempo de carga) sobre fotos de grampos de catálogo e o colo do dente-36 (Wheeler) — ver ficha.md",
+      "fonte": "campo de distância procedural (malhado em tempo de carga) sobre fotos e descrições de catálogo (Golgran, Hu-Friedy, KSK, YDM, Ivory) e o colo do dente-36 / da tabela de Wheeler — ver referencias.md e ficha.md",
       "conferencias": "objetos/grampo/conferencia/conferencia.md",
       "conferir": "node acervo/objetos/grampo/conferir.mjs",
       "opcional": [],

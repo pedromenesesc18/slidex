@@ -9,10 +9,12 @@
 //     livre (cavidade de acesso / fora do dente, ou o espaço do canal);
 //   - a ponta (1 mm) dentro da polpa quando a lima está no canal;
 //   - no CT: a ponta a ±0,05 mm do CT, medido no trilho do canal (maisProximo(ponta).s − ct);
-//   - passo canal: a ponta `acima` mm sobre a entrada (fora do canal).
+//   - passo canal: a ponta `acima` mm sobre a entrada (fora do canal); canal natural;
+//   - o espaço livre é o do canal PREPARADO (lima 25/.08 no CT; decisão do autor de 2026-11-28) e o
+//     canal do passo está preparado nos passos 1 e 2 (os outros, naturais).
 // Animado (canal → rotação → reciprocação, quadros de 1/30 s): a lima não atravessa a parede durante
-// a entrada (amostrado a cada 3 quadros), o modo do motor do passo, e a ponta no fim = a do passo
-// instantâneo (≤ 0,01 mm).
+// a entrada (amostrado a cada 3 quadros), o canal acompanha a ponta (preparo do dente = posição da
+// ponta), o modo do motor do passo, e a ponta e o preparo no fim = os do passo instantâneo.
 // Saída: relatório e cenas/instrumentacao/conferencia.md; código 1 se algo reprovar.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,9 +33,10 @@ const rel = relatorio(AQUI);
 const { log, confere } = rel;
 const f3 = (v) => (Number.isFinite(v) ? v.toFixed(3).replace('.', ',') : '—');
 
+const c0 = { preparo: A.objetos[DENTES[0]].preparoPadrao().parametros };   // a configuração das cenas (a padrão do gerador)
 log('# Cena pronta · instrumentação · conferência');
 log('');
-log(`Gerado por \`node acervo/cenas/instrumentacao/conferir.mjs\` em ${new Date().toISOString().slice(0, 10)} (qualidade ${qualidade}). Lima 15/.04 (a que cabe no canal não preparado do modelo), CT = canal − 1 mm. Coordenadas do modelo de cada dente (mm).`);
+log(`Gerado por \`node acervo/cenas/instrumentacao/conferir.mjs\` em ${new Date().toISOString().slice(0, 10)} (qualidade ${qualidade}). Lima ${c0.preparo.tamanho}/.0${Math.round(c0.preparo.conicidade * 100)} (decisão do autor de 2026-11-28: lima e cone 25/.08), CT = canal − ${c0.preparo.recuo} mm; o canal se alarga conforme a ponta da lima avança (preparo(t) do dente): o espaço do canal conferido é o do canal PREPARADO (natural ∪ volume da lima no CT). Coordenadas do modelo de cada dente (mm).`);
 
 for (const idDente of DENTES) {
   for (const CANAL of CANAIS) {
@@ -41,7 +44,7 @@ for (const idDente of DENTES) {
     const raiz = new THREE.Group();
     const c = cena.montar(THREE, { pai: raiz, dente: idDente, qualidade, canal: CANAL });
     D.definirLado(D.lado);
-    const cam = camadasDoDente(D);
+    const cam = camadasDoDente(D, { preparado: true });
     const { lima } = c.objetos;
     const tr = lima.seguindo.trilho;
     const noModelo = (obj) => obj.getWorldPosition(new THREE.Vector3()).applyMatrix4(new THREE.Matrix4().copy(c.dente.modelo.matrixWorld).invert()).toArray();
@@ -81,20 +84,31 @@ for (const idDente of DENTES) {
         tabelaRegras({ regras: Object.values(pior) }, { ok: confere }).forEach((l) => log(l));
         log(`- Motor no modo do passo (${c.passos[i] === 'rotacao' ? 'rotação' : 'reciprocação'}): ${confere(lima.estado.modo === (i === 1 ? 'rotacao' : 'reciprocacao') && lima.estado.motor === 1)}`);
       }
+      // o canal: natural no passo 0; preparado (só o deste passo) depois
+      const pv = Object.fromEntries(Object.keys(c.dente.canais).map((k) => [k, c.dente.estado[`preparo${k}`] || 0]));
+      const esperado = Object.fromEntries(Object.keys(pv).map((k) => [k, i >= 1 && k === CANAL ? 1 : 0]));
+      log(`- Canal ${i >= 1 ? 'preparado' : 'natural'}: preparo ${Object.entries(pv).map(([k, v]) => `${k} ${v}`).join(' · ')} ${confere(Object.keys(pv).every((k) => Math.abs(pv[k] - esperado[k]) < 1e-9))}`);
       pontasInst[i] = noModelo(lima.ancoras.ponta);
     }
     // animado
     log('');
-    log('| Passo (animado) | Duração (s) | Vértices em esmalte/dentina durante a coreografia | Ponta no fim × instantâneo (mm) |');
-    log('|---|---|---|---|');
+    log('| Passo (animado) | Duração (s) | Vértices em esmalte/dentina durante a coreografia | Ponta no fim × instantâneo (mm) | Canal × ponta da lima (maior diferença de preparo) | Preparo no fim (= instantâneo: 1) |');
+    log('|---|---|---|---|---|---|');
     c.passo(0, { instantaneo: true });
     for (let i = 1; i < c.passos.length; i++) {
       let viol = 0; let amostras = 0;
-      const amostrar = () => { raiz.updateMatrixWorld(true); const P = coletarVertices(lima.grupo, { em: c.dente.modelo, filtro: (q) => !(q.y > 9) }); const r = conferirEncaixe({ pontos: P, camadas: cam, regras: [{ nome: 'livre', tipo: 'dentro', camada: 'livre' }] }); viol += r.regras[0].violacoes; amostras++; };
+      let dessinc = 0;
+      const amostrar = () => {
+        raiz.updateMatrixWorld(true); const P = coletarVertices(lima.grupo, { em: c.dente.modelo, filtro: (q) => !(q.y > 9) }); const r = conferirEncaixe({ pontos: P, camadas: cam, regras: [{ nome: 'livre', tipo: 'dentro', camada: 'livre' }] }); viol += r.regras[0].violacoes; amostras++;
+        // o canal acompanha a ponta: preparo = (s da ponta − sTop) / (CT − sTop), limitado a [0, 1]
+        const cp = c.dente.canalPreparado.canais[CANAL]; const tEsp = Math.max(0, Math.min(1, (lima.seguindo.sPonta - cp.sTop) / (cp.ct - cp.sTop)));
+        dessinc = Math.max(dessinc, Math.abs((c.dente.estado[`preparo${CANAL}`] || 0) - tEsp));
+      };
       const { duracao } = percorrer(c, i, amostrar, { dt: 1 / 30, cadaQuadros: 3 });
       const p = noModelo(lima.ancoras.ponta);
       const d = Math.hypot(p[0] - pontasInst[i][0], p[1] - pontasInst[i][1], p[2] - pontasInst[i][2]);
-      log(`| ${i} · ${c.passos[i]} | ${duracao.toFixed(1)} | ${viol} em ${amostras} quadros amostrados ${confere(viol === 0)} | ${f3(d)} ${confere(d < 0.01)} |`);
+      const pFim = c.dente.estado[`preparo${CANAL}`];
+      log(`| ${i} · ${c.passos[i]} | ${duracao.toFixed(1)} | ${viol} em ${amostras} quadros amostrados ${confere(viol === 0)} | ${f3(d)} ${confere(d < 0.01)} | ${f3(dessinc)} ${confere(dessinc < 1e-6)} | ${pFim} ${confere(pFim === 1)} |`);
     }
     c.dispose();
   }

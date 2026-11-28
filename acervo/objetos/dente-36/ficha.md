@@ -29,6 +29,12 @@ Campo de distância (SDF) em milímetros, malhado em tempo de carga (surface net
 | Coroa VL / colo VL | 10,5 / 9,0 mm | tabela de Wheeler |
 | Curvatura da JAC mesial / distal | 1,0 / 0,0 mm | tabela de Wheeler |
 | Raiz distal | ~13 mm | forma desenhada ("mais curta que a mesial") |
+| Curvatura do canal mesial (Schneider, vista clínica) | **23,0°** (MV e ML) | faixa da literatura: 25,2 ± 6,0° (11–40°) em micro-CT de 50 primeiros molares de 2 raízes (Tang et al. 2025); 24,3° (MV) e 22,4° (ML) (Gu et al. 2010) — `referencias.md` |
+| Curvatura do canal distal (Schneider, vista clínica) | **13,1°** | 13,7° no canal DV (Gu et al. 2010, micro-CT) — `referencias.md` |
+| Direção das curvas (vista clínica) | as duas para distal | 90–91 % dos mesiais e 97–100 % dos distais curvam para distal (CBCT, 312 primeiros molares; Chuppani Dastgerdi et al. 2020) |
+| Ângulo entre as raízes (faces da furca, 5 mm abaixo dela) | **23,6°** | 29,5 ± 9,2° (11,3–46,7°) entre as raízes mesial e distal na vista vestibular (Qiu et al. 2024, micro-CT; o artigo não diz como traçou as retas: aqui, retas ajustadas às faces da furca) |
+| Inclinação da raiz distal (eixo, furca → ápice) | **12,8° para distal** | forma desenhada (a literatura dá a direção, não o número); ápice distal 1,35 mm mais para distal que antes |
+| Forma das curvas (centros `cm` por altura) | — | forma desenhada (não é um indivíduo): mesial vai para mesial no terço cervical e curva para distal no médio/apical; distal com curva parabólica para distal |
 | Tronco radicular (furca) | ~3 mm V, ~4 mm L | forma desenhada |
 | Esmalte | ~2,35 cúspide · ~1,5 fossa · ~1,3 axial | forma desenhada |
 | Câmara: assoalho / teto / cornos MV, ML | JAC / 1,8 / 3,05, 3,15 mm acima da JAC | forma desenhada (assoalho no nível da JAC) |
@@ -60,7 +66,7 @@ Campo de distância (SDF) em milímetros, malhado em tempo de carga (surface net
 ## O que o autor deve conferir antes de "conferido"
 
 1. Altura das cúspides e profundidade das fossas (fossa central ~2 mm abaixo da ML).
-2. Curvatura da raiz mesial e inclinação da distal; comprimento da distal (13 mm).
+2. Curvatura das raízes (ajustada em 2026-11-28, decisão do autor): mesial 23,0° e distal 13,1° (Schneider, vista clínica), distal inclinada 12,8° para distal, ângulo da furca 23,6° — dentro da faixa da literatura (seção "Curvatura das raízes"); a FORMA da curva é desenhada. Comprimento da distal (13 mm).
 3. Forma da câmara (cornos, assoalho) e posição das entradas dos canais.
 4. Configuração dos canais mesiais (IV com dois forames) — os canais são a tabela `canais` da espécie (em `dente-36.js`).
 5. Espessura do esmalte e posição da JAC (curvatura mesial 1 mm).

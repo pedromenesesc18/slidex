@@ -16,6 +16,9 @@
 // 5. O resto do dente não muda: campo idêntico longe da cavidade e dos canais; vértices da malha
 //    inteira (longe da cavidade) presentes, idênticos, na malha com acesso.
 // 6. Contorno e extensão da cavidade (para o autor conferir) e a abertura progressiva (morph).
+// 7. Canal PREPARADO (lima 25/.08 no CT): espessura de dentina remanescente por canal (natural ×
+//    preparada, medida por raios), perfuração, trajetória (o volume segue a linha central), cortes do
+//    espaço do canal preparado com geometria.py e o morph preparo(t) (sem regerar malha).
 // Saída: terminal e objetos/<id>/secoes/acesso/conferencia.md. Código de saída 1 se alguma conferência falhar.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -289,6 +292,129 @@ const PF = dente.acesso.partes.dentina.geometry.attributes.position.array;
 let iguaisFim = true;
 for (let v = 0; v < PF.length; v++) if (PF[v] !== PO[v]) iguaisFim = false;
 log(`- Abertura progressiva (morph, sem regerar malha): com abrir(0,001), ${rente}/${nM} vértices da cavidade (dentina) rentes à face oclusal (±0,05 mm) ${ok(rente / Math.max(1, nM) > 0.98)}; com abrir(1), a malha final ${ok(iguaisFim)}; profundidade total da abertura ${f2(dente.acesso.info.dMax)} mm.`);
+log('');
+// ------------------------------------------------------------------ 7. canal preparado (lima 25/.08)
+log('## 7. Canal PREPARADO (volume da lima no CT)');
+log('');
+const GP = D.preparoPadrao(); const PP = GP.parametros;
+log(`Configuração padrão do gerador (\`preparar('preparo')\`): lima ${PP.tamanho}/.${String(Math.round(PP.conicidade * 100)).padStart(2, '0')} (D0 ${f2(PP.tamanho / 100)} mm, +${f2(PP.conicidade)} mm/mm, Ø máx. ${f2(PP.diametroMax)} mm, parte ativa ${PP.parteAtiva} mm, ponta ${PP.angPonta}°), ponta da lima no CT = canal − ${f2(PP.recuo, 1)} mm, folga ${f2(PP.folga)} mm no raio, até ${f2(PP.acimaEntrada, 1)} mm acima da entrada. CT: ${GP.ids.map((id) => `${id} ${f2(GP.canais[id].ct)} mm`).join(' · ')}.`);
+log('');
+const campoPrepD = (x, y, z, o) => D.campoPreparo(x, y, z, o);
+const oP = new Float64Array(D.NCAMPOS);
+function paredeRaio(campoF, c, dir, rMax = 4) {
+  const f = (r) => { campoF(c[0] + dir[0] * r, c[1] + dir[1] * r, c[2] + dir[2] * r, oP); return oP[5]; };
+  let r = 0; if (f(0) < 0) return { rin: 0, w: NaN };
+  while (r < rMax && f(r) >= 0) r += 0.005;
+  const rin = r;
+  while (r < rMax && f(r) < 0) r += 0.005;
+  return { rin, w: r - rin };
+}
+const frP = { p: [0, 0, 0], t: [0, 0, 0], n1: [0, 0, 0], n2: [0, 0, 0] };
+const rotDir = (dm, db) => { const lados = []; if (dm > 0.5) lados.push('mesial'); if (dm < -0.5) lados.push('distal'); if (db > 0.5) lados.push('vestibular'); if (db < -0.5) lados.push('lingual'); return lados.join('-') || 'oblíqua'; };
+const CRIT_PAREDE = 0.5;   // o critério das seções transversais de conferir-dente.sh (--parede 20 px = 0,5 mm)
+const perguntas = [];
+log('Espessura de dentina remanescente, MEDIDA (não suposta): seções perpendiculares ao trilho do canal a cada 0,25 mm (da entrada + 0,5 mm ao CT), 72 raios do eixo para fora em cada uma; parede = trecho de dentina atravessado (até a superfície externa ou outro canal). Natural = o canal do modelo (dente com acesso); preparado = com o volume da lima.');
+log('');
+log('| Canal | Parede mínima: natural → preparada (onde) | Fora dos 3 mm apicais: natural → preparada (onde) | Para a furca, 1–7 mm da entrada: natural → preparada | Maior desgaste | Perfuração | Critério (≥ 0,5 mm fora dos 3 mm apicais) |');
+log('|---|---|---|---|---|---|---|');
+const resumoParedes = {};
+for (const id of GP.ids) {
+  const c = GP.canais[id]; const tr = c.trilho;
+  let pior = null; let piorN = null; let pF3 = null; let pNF3 = null; let furca = null; let furcaN = null; let red = null; let perf = 0; let raios = 0;
+  for (let s = 0.5; s <= c.ct + 1e-6; s += 0.25) {
+    tr.em(s, frP);
+    for (let a = 0; a < 72; a++) {
+      const th = (a * Math.PI) / 36; const dir = [0, 1, 2].map((k) => Math.cos(th) * frP.n1[k] + Math.sin(th) * frP.n2[k]);
+      const n = paredeRaio(D.campoAcesso, frP.p, dir); const p = paredeRaio(campoPrepD, frP.p, dir);
+      if (!Number.isFinite(p.w) || !Number.isFinite(n.w)) continue;
+      raios++;
+      // perfuração: a parede some, ou a borda do preparo já está fora do dente inteiro
+      D.campo(frP.p[0] + dir[0] * p.rin, frP.p[1] + dir[1] * p.rin, frP.p[2] + dir[2] * p.rin, oP);
+      if (p.w <= 0.005 || oP[0] >= 0) perf++;
+      const q = { s, ct: c.ct - s, dm: L * dir[0], db: dir[2], w: p.w, wn: n.w };
+      if (!pior || p.w < pior.w) pior = q;
+      if (!piorN || n.w < piorN.w) piorN = q;
+      if (c.ct - s > 3) { if (!pF3 || p.w < pF3.w) pF3 = q; if (!pNF3 || n.w < pNF3.w) pNF3 = q; }
+      const paraFurca = I.CANAIS[id].raiz === 'M' ? q.dm < -0.5 : q.dm > 0.5;
+      if (paraFurca && s >= 1 && s <= 7) { if (!furca || p.w < furca.w) furca = q; if (!furcaN || n.w < furcaN.w) furcaN = q; }
+      if (!red || n.w - p.w > red.d) red = { ...q, d: n.w - p.w };
+    }
+  }
+  const onde = (q) => `${f2(q.ct, 1)} mm do CT, ${rotDir(q.dm, q.db)}`;
+  const okP = pF3.w >= CRIT_PAREDE - 1e-9;
+  if (!okP) perguntas.push(`${id}: parede preparada de ${f2(pF3.w)} mm (${onde(pF3)}), abaixo de ${f2(CRIT_PAREDE, 1)} mm — trocar a lima desse canal (ex.: 25/.06)?`);
+  resumoParedes[id] = { natural: piorN.w, preparada: pior.w, fora3Natural: pNF3.w, fora3: pF3.w, furcaNatural: furcaN ? furcaN.w : null, furca: furca ? furca.w : null, maiorDesgaste: red.d, perfuracoes: perf };
+  log(`| ${id} | ${f2(piorN.w)} → **${f2(pior.w)} mm** (${onde(pior)}) | ${f2(pNF3.w)} → **${f2(pF3.w)} mm** (${onde(pF3)}) | ${furca ? `${f2(furcaN.w)} → **${f2(furca.w)} mm** (${onde(furca)})` : '—'} | ${f2(red.d)} mm (${onde(red)}: ${f2(red.wn)} → ${f2(red.w)}) | ${perf}/${raios} raios ${ok(perf === 0)} | ${okP ? 'OK' : '**PERGUNTA AO AUTOR**'} |`);
+}
+log('');
+log('- Nos 3 mm apicais a parede do MODELO já é fina (a raiz afina até o ápice; conferir-dente.sh aceita); o preparo não a afina mais onde a parede natural é a mínima (compare as duas colunas).');
+log(`- Parede abaixo do critério: ${perguntas.length ? perguntas.join(' · ') : 'nenhuma — a 25/.08 não deixa parede abaixo de 0,5 mm fora dos 3 mm apicais em nenhum canal'}.`);
+log('');
+// trajetória: o volume da lima é de revolução em volta do trilho (centro = linha central, por construção);
+// medido: centro da seção do volume × trilho, e centro da seção do canal (natural → preparado)
+log('Trajetória (sem desvio): em seções perpendiculares ao trilho a cada 0,5 mm (grade de 0,02 mm, janela de ±1,6 mm):');
+log('');
+log('| Canal | Centro do volume da lima × linha central (máx.) | Deslocamento do centro do canal, natural → preparado (máx., onde) |');
+log('|---|---|---|');
+for (const id of GP.ids) {
+  const c = GP.canais[id]; const tr = c.trilho; let maxL = 0; let maxC = { d: 0, s: 0 };
+  for (let s = 1; s <= c.ct - 0.3; s += 0.5) {
+    tr.em(s, frP);
+    let aL = 0; let uL = 0; let vL = 0; let aN = 0; let uN = 0; let vN = 0; let aP = 0; let uPp = 0; let vP = 0;
+    for (let u = -1.6; u <= 1.6; u += 0.02) for (let v = -1.6; v <= 1.6; v += 0.02) {
+      const x = frP.p[0] + u * frP.n1[0] + v * frP.n2[0]; const y = frP.p[1] + u * frP.n1[1] + v * frP.n2[1]; const z = frP.p[2] + u * frP.n1[2] + v * frP.n2[2];
+      if (GP.sdf(x, y, z) < 0) { aL++; uL += u; vL += v; }
+      D.campo(x, y, z, oP); if (oP[3] < 0) { aN++; uN += u; vN += v; }
+      D.campoCanalPreparado(x, y, z, oP); if (oP[3] < 0) { aP++; uPp += u; vP += v; }
+    }
+    if (aL) maxL = Math.max(maxL, Math.hypot(uL / aL, vL / aL));
+    if (aN && aP) { const d = Math.hypot(uPp / aP - uN / aN, vP / aP - vN / aN); if (d > maxC.d) maxC = { d, s }; }
+  }
+  log(`| ${id} | ${f2(maxL, 3)} mm ${ok(maxL < 0.02)} | ${f2(maxC.d, 3)} mm (${f2(c.ct - maxC.s, 1)} mm do CT) |`);
+}
+log('');
+log('(O centro do canal se move quando o canal natural não é concêntrico à lima — no D, achatado, a lima alarga o meio e o achatamento continua; não é desvio do trajeto: o preparo segue a linha central.)');
+log('');
+// cortes + geometria.py sobre o espaço do canal preparado
+const SAIDA_P = path.join(ACERVO, 'objetos', ID, 'secoes', 'preparo');
+mkdirSync(SAIDA_P, { recursive: true });
+execFileSync('node', [path.join(ACERVO, 'ferramentas/secoes.mjs'), ID, '--variante', 'preparo', '--saida', SAIDA_P], { stdio: 'pipe' });
+const contP = JSON.parse(readFileSync(path.join(SAIDA_P, 'contornos.json'), 'utf8'));
+const geoP = (...a) => { try { return { ok: true, txt: execFileSync('python3', [path.join(RAIZ, 'scripts/geometria.py'), ...a], { cwd: SAIDA_P, encoding: 'utf8' }) }; } catch (e) { return { ok: false, txt: `${e.stdout || ''}${e.stderr || ''}` }; } };
+let critP = 0; let totP = 0; const achP = [];
+for (const [cid, cc] of Object.entries(contP)) {
+  const dentes = Object.keys(cc).filter((k) => /^dente\d+$/.test(k)); const polpas = Object.keys(cc).filter((k) => /^polpa\d+$/.test(k));
+  polpas.forEach((pp) => {
+    let melhor = null;
+    for (const dd of dentes) { const r = geoP('checar', `contornos.json::${cid}.${dd}`, `contornos.json::${cid}.${pp}`, '--parede', '0'); const fora = Number((r.txt.match(/fora do externo: ([\d.]+)% da área/) || [])[1] ?? 100); if (!melhor || fora < melhor.fora) melhor = { r, fora }; }
+    if (!melhor) return;
+    totP++; if (/critério do snapshot: nada a apontar/.test(melhor.r.txt)) critP++; else achP.push(`${cid}.${pp}`);
+  });
+}
+log(`Cortes do espaço do canal preparado (\`secoes.mjs --variante preparo\` → \`secoes/preparo/\`) com \`scripts/geometria.py checar\`: ${critP} de ${totP} contornos com "nada a apontar" no critério do snapshot ${ok(critP === totP)}${achP.length ? ` (achados: ${achP.join(', ')})` : ''}.`);
+log('');
+// a malha preparada e o morph preparo(t)
+const tp = Date.now();
+dente.preparar('preparo-corte');
+log(`Malha do canal preparado (dentina, ${QUAL}): ${Math.round(dente.canalPreparado.info.triangulos).toLocaleString('pt-BR')} triângulos, ${Date.now() - tp} ms (com o corte); ${dente.canalPreparado.info.vertMorph.toLocaleString('pt-BR')} vértices no morph.`);
+dente.pose('acesso-preparado', { instantaneo: true });
+const geoDent = (() => { let g = null; dente.grupo.traverse((o) => { if (o.name === 'preparo-dentina') g = o.geometry; }); return g; })();
+const geoPolpa = (() => { let g = null; dente.grupo.traverse((o) => { if (o.name === 'preparo-polpa') g = o.geometry; }); return g; })();
+const Pfinal = geoDent.attributes.position.array.slice();
+dente.preparo(0.001);
+const P0m = geoDent.attributes.position.array;
+let naParede = 0; let movidos = 0;
+for (let v = 0; v < P0m.length; v += 3) {
+  if (P0m[v] === Pfinal[v] && P0m[v + 1] === Pfinal[v + 1] && P0m[v + 2] === Pfinal[v + 2]) continue;
+  movidos++; D.campoAcesso(P0m[v], P0m[v + 1], P0m[v + 2], oP); if (Math.abs(oP[5]) < 0.03 || oP[5] > 0) naParede++;
+}
+dente.preparo(1);
+let iguaisPrep = true; const P1m = geoDent.attributes.position.array; for (let v = 0; v < P1m.length; v++) if (P1m[v] !== Pfinal[v]) iguaisPrep = false;
+// polpa: no fim, a que a lima alcançou fica atrás da parede (dentro da dentina do campo preparado)
+let atras = 0; let empurrados = 0; const PP0 = geoPolpa.attributes.position.array;
+dente.preparo(0.001); const Pnat = PP0.slice(); dente.preparo(1);
+for (let v = 0; v < PP0.length; v += 3) { if (PP0[v] === Pnat[v] && PP0[v + 1] === Pnat[v + 1] && PP0[v + 2] === Pnat[v + 2]) continue; empurrados++; D.campoPreparo(PP0[v], PP0[v + 1], PP0[v + 2], oP); if (oP[5] < 0) atras++; }
+log(`- preparo(t), sem regerar malha: com t ≈ 0, ${naParede}/${movidos} vértices das paredes novas sobre a parede natural do canal (|corpo| < 0,03 mm) ${ok(naParede / Math.max(1, movidos) > 0.97)}; com t = 1, a malha preparada exata ${ok(iguaisPrep)}; ${atras}/${empurrados} vértices da polpa que a lima alcança atrás da parede (dentro da dentina) ${ok(atras / Math.max(1, empurrados) > 0.97)}.`);
 log('');
 log(falhas ? `**${falhas} falha(s).**` : 'Todas as conferências passaram.');
 writeFileSync(path.join(SAIDA, 'conferencia.md'), `${linhas.join('\n')}\n`);

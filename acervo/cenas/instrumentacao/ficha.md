@@ -1,15 +1,17 @@
 # Cena pronta · instrumentação
 
-**O que monta:** um molar inferior (36 ou 46) com o acesso em corte e a lima de NiTi no canal escolhido (MV, ML ou D), seguindo a linha central do canal do próprio dente (trilho do núcleo) até o comprimento de trabalho.
+**O que monta:** um molar inferior (36 ou 46) com o acesso em corte e a lima de NiTi **25/.08** no canal escolhido (MV, ML ou D), seguindo a linha central do canal do próprio dente (trilho do núcleo) até o comprimento de trabalho; **o canal se alarga conforme a ponta da lima avança** (o canal natural vira o preparado: `dente.preparo(t)`, sem regerar malha).
 **Nível:** piloto (QA automático verde nos 3 canais, no 36 e no 46; falta o autor). **Arquivo:** `instrumentacao.js` (usa `../cenas.js`).
 
 | Passo | Estado | Coreografia |
 |---|---|---|
-| 0 `canal` | a lima parada, a ponta 9 mm acima da entrada | — |
-| 1 `rotacao` | no CT, rotação contínua (sentido de corte) | entra girando até o CT (≈ 3,4 s) |
-| 2 `reciprocacao` | no CT, reciprocação (curso maior no sentido de corte) | troca de modo (≈ 1,6 s) |
+| 0 `canal` | canal natural; a lima parada, a ponta 9 mm acima da entrada | — |
+| 1 `rotacao` | no CT, rotação contínua (sentido de corte); **o canal do passo preparado** (os outros, naturais) | entra girando até o CT (≈ 3,4 s); em cada altura o canal abre até o raio da lima naquele instante e a polpa que ela alcança some |
+| 2 `reciprocacao` | no CT, reciprocação (curso maior no sentido de corte); canal preparado | troca de modo (≈ 1,6 s) |
 
-Opções: `dente`, `qualidade`, `canal` ('MV' | 'ML' | 'D'), `tamanho`/`conicidade` (15/.04: a lima que cabe no canal **não preparado** do modelo — ficha da lima), `recuo` (CT = canal − 1 mm), `acima` (9 mm), `rpmVisual` (20: giro visível, não o do motor). Âncoras: `ponta`, `ct` (no trilho), `entrada`, `canal`, `cabo`. `cena.ct`, `cena.comprimento`.
+Opções: `dente`, `qualidade`, `canal` ('MV' | 'ML' | 'D'), `tamanho`/`conicidade` (**25/.08**: decisão do autor de 2026-11-28 — "a lima e o cone devem ser iguais, então pegue uma lima 25.08 e um cone 25.08"; é a lima do preparo do dente: o canal preparado é o volume DESTA lima no CT, `dente.preparar('preparo-corte', cfg)`), `recuo` (CT = canal − 1 mm, o mesmo do preparo), `preparo` (cfg extra do preparo), `acima` (9 mm), `rpmVisual` (20: giro visível, não o do motor). Âncoras: `ponta`, `ct` (no trilho), `entrada`, `canal`, `cabo`. `cena.ct`, `cena.comprimento`, `cena.preparo` (parâmetros do preparo).
+
+A sincronia canal × lima é da cena (um objeto a mais no relógio dela, depois da lima): `dente.preparo(t, canal)` com t = (s da ponta − sTop) / (CT − sTop), só crescendo. Fim animado = estado instantâneo (lima no CT e `preparo<canal>` = 1).
 
 **Objetos:** dente, `lima-niti` (piloto); versões em `conferencia.md`.
 
@@ -25,5 +27,10 @@ Prévias: `previas/<dente>-<n>-<passo>.jpg`.
 
 ## O que o autor deve conferir
 
-1. CT = canal − 1 mm e a lima 15/.04 são escolhas de desenho (o canal do modelo é o natural, não preparado).
+1. CT = canal − 1 mm é escolha de desenho; a lima 25/.08 é decisão do autor (2026-11-28) e o canal preparado é o volume dela (conicidade .08 constante até Ø 1,2 mm: ficha da `lima-niti`).
 2. A velocidade visível (rpmVisual 20) é só para ver o giro.
+3. O alargamento acompanha a ponta da lima (uma passada até o CT); a sequência clínica de limas não é modelada (uma lima só, a do autor).
+
+## Decisões do autor
+
+- **2026-11-28 — lima e cone iguais, 25/.08**: "A lima e o cone devem ser iguais, então pegue uma lima 25.08 e um cone 25.08." → a cena usa a 25/.08 e o canal preparado por ela (antes: 15/.04 no canal natural).

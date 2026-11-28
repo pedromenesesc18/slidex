@@ -36,14 +36,14 @@ const INSTR = ['agulha', 'papel', 'guta', 'espacador'];
 
 log('# Cena pronta · obturação · conferência');
 log('');
-log(`Gerado por \`node acervo/cenas/obturacao/conferir.mjs\` em ${new Date().toISOString().slice(0, 10)} (qualidade ${qualidade}), canal ${CANAL}. Tamanhos da cena: papel 20, guta 20/.02, espaçador 25, agulha 30 G; CT = canal − 1 mm. Coordenadas do modelo de cada dente (mm).`);
+log(`Gerado por \`node acervo/cenas/obturacao/conferir.mjs\` em ${new Date().toISOString().slice(0, 10)} (qualidade ${qualidade}), canal ${CANAL}. No canal PREPARADO (natural ∪ volume da lima 25/.08 no CT; o espaço do canal conferido é esse). Tamanhos da cena: guta 25/.08 e papel 25/.08 com a forma da lima (decisão do autor de 2026-11-28: lima e cone iguais, 25/.08), espaçador 25 (.02) a 1 mm do CT, agulha 30 G a 2,5 mm do CT; CT = canal − 1 mm. Coordenadas do modelo de cada dente (mm).`);
 
 for (const idDente of DENTES) {
   const D = A.objetos[idDente];
   const raiz = new THREE.Group();
   const c = cena.montar(THREE, { pai: raiz, dente: idDente, qualidade, canal: CANAL });
   D.definirLado(D.lado);
-  const cam = camadasDoDente(D);
+  const cam = camadasDoDente(D, { preparado: true });
   const O = c.objetos;
   const tr = O.guta.seguindo.trilho;
   const ct = c.info.guta.ct;
@@ -67,6 +67,8 @@ for (const idDente of DENTES) {
     const em = { irrigacao: 'agulha', papel: 'papel', guta: 'guta', espacador: 'espacador' }[nome];
     const soOInstrumento = INSTR.every((k) => O[k].grupo.visible === (k === em));
     regras.push({ nome: `só o instrumento do passo em cena (${em || 'nenhum'})`, tipo: 'medida', valor: soOInstrumento ? 1 : 0, entre: [1, 1], unidade: '', ok: soOInstrumento });
+    const prepOk = Object.keys(c.dente.canais).every((k) => (c.dente.estado[`preparo${k}`] || 0) === (k === CANAL ? 1 : 0));
+    regras.push({ nome: `canal ${CANAL} preparado (os outros naturais)`, tipo: 'medida', valor: c.dente.estado[`preparo${CANAL}`], entre: [1, 1], unidade: '', ok: prepOk });
     if (em === 'agulha') {
       const r = conferirEncaixe({ pontos: pts(O.agulha), camadas, regras: [
         { nome: 'agulha: nada em esmalte/dentina, sem prender (≥ 0,05 mm)', tipo: 'dentro', camada: 'livre', folga: 0.05 },
@@ -84,6 +86,13 @@ for (const idDente of DENTES) {
         { nome: `${em}: ponta ${em === 'espacador' ? 'a 1 mm do CT' : 'no CT'}`, tipo: 'medida', unidade: 'mm', entre: [-0.05, 0.05], valor: () => sPonta(o) - alvo },
       ] });
       regras.push(...r.regras);
+      if (em === 'guta' || em === 'papel') {
+        // a MESMA forma da lima do preparo: diâmetro do cone (malha reta) × o da lima, ponta a ponta
+        const env = D.envelopeLima(c.preparo); const gC = o.partes.corpo.geometry; const P = gC.userData.reta || (gC.attributes.aReta ? gC.attributes.aReta.array : gC.attributes.position.array); const anel = new Map();
+        for (let v = 0; v < P.length; v += 3) { const k = Math.round(P[v + 1] * 1e4); anel.set(k, Math.max(anel.get(k) || 0, Math.hypot(P[v], P[v + 2]))); }
+        let dMax = 0; anel.forEach((r, k) => { const y = k / 1e4; if (y < 0.3 || y > 16) return; dMax = Math.max(dMax, Math.abs(2 * r - 2 * env.raio(y))); });
+        regras.push({ nome: `${em}: mesma forma que a lima ${c.preparo.tamanho}/.0${Math.round(c.preparo.conicidade * 100)} (Δ diâmetro, 0,3–16 mm da ponta; norma ±0,05)`, tipo: 'medida', unidade: 'mm', valor: dMax, entre: [0, 0.05], ok: dMax <= 0.05 });
+      }
       if (em === 'papel') regras.push({ nome: 'papel úmido; líquido absorvido (vazio)', tipo: 'medida', valor: o.estado.umidade, entre: [1, 1], ok: o.estado.umidade > 0.999 && O.liquido.estado.preenchimento < 0.001 });
     }
     if (nome === 'obturacao') {

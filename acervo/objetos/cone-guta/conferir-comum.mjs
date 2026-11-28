@@ -11,7 +11,8 @@
 //      (envelope no fim do trajeto), a escolha (o maior que cabe com folga ≥ 0,05 mm nos três; na
 //      agulha, o menor X), a malha da escolha em várias profundidades (nada em esmalte/dentina,
 //      ponta na polpa, ponta no CT / a X mm do CT) e cortes com scripts/geometria.py (critério do
-//      snapshot). Saída: <saida>/conferencia.md (+ PNG e JSON dos cortes); código 1 se reprovar.
+//      snapshot); 5) no canal PREPARADO (gerador de dente, lima 25/.08 no CT): cone e papel 25/.08
+//      com a forma da lima, espaçador e agulha — encaixe e ponta no alvo. Saída: <saida>/conferencia.md (+ PNG e JSON dos cortes); código 1 se reprovar.
 import path from 'node:path';
 import { writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -294,6 +295,52 @@ export async function conferirPreset({ id, preset, saida, arquivo }) {
   log('');
   log(`Cortes para olhar: \`secoes/canal-36-<canal>-ponta.png\`, \`-meio.png\`, \`-longitudinal.png\` (peça em bege, polpa em vermelho, dentina em creme); contornos em \`secoes/canal-36.json\`.`);
   log('');
+  // ---------------------------------------------------------------- 5) no canal PREPARADO (25/.08)
+  // Decisão do autor (2026-11-28): lima e cone iguais, 25/.08. O canal preparado do gerador de dente
+  // (campoCanalPreparado: o natural ∪ o volume da lima 25/.08 com a ponta no CT) é o hospedeiro.
+  if (D36.preparoPadrao) {
+    const GP = D36.preparoPadrao(); const CFG = GP.parametros;
+    const pP = new Float64Array(D36.NCAMPOS);
+    const canalP = (x, y, z) => { D36.campoCanalPreparado(x, y, z, pP); return pP[3]; };
+    const CAM_P = { livre: (x, y, z) => { D36.campoAcesso(x, y, z, o36); if (o36[0] > 0) return -Infinity; return canalP(x, y, z); }, canal: canalP };
+    const nomeLima = `${CFG.tamanho}/.0${Math.round(CFG.conicidade * 100)}`;
+    // o que entra no canal preparado (escolha documentada na ficha de cada objeto)
+    const NO_PREPARO = tipo === 'agulha' ? { op: { calibre: PR.calibre, aquem: PR.aquem }, nome: `${PR.calibre} G a ${PR.aquem} mm do CT`, folga: 0.05 }
+      : tipo === 'espacador' ? { op: { tamanho: PR.tamanho }, nome: `${PR.tamanho} (.02) a ${PR.aquem} mm do CT`, folga: 0.05 }
+        : { op: { tamanho: CFG.tamanho, conicidade: CFG.conicidade, diametroMax: CFG.diametroMax }, nome: `${nomeLima} (Ø máx. ${CFG.diametroMax} mm, o da lima)`, folga: 0 };
+    log(`## No canal PREPARADO do dente-36 (lima ${nomeLima} no CT)`);
+    log('');
+    log(`O canal preparado do gerador de dente (\`preparar('preparo')\`: o canal natural ∪ o volume da lima ${nomeLima} com a ponta no CT = canal − ${CFG.recuo} mm, folga de ${CFG.folga} mm no raio). Peça: **${NO_PREPARO.nome}**. Livre = cavidade/fora do dente ou espaço do canal preparado${NO_PREPARO.folga ? `, com ${NO_PREPARO.folga} mm de folga (não prende)` : ''}.`);
+    log('');
+    const cP = criar(NO_PREPARO.op);
+    if (tipo === 'cone') {
+      // mesma forma que a lima: diâmetro do cone (malha) × diâmetro da lima (envelope do preparo) na mesma
+      // distância da ponta, ambos com a ponta no CT
+      const env = D36.envelopeLima(CFG); const pm = perfilMedido(cP.partes.corpo);
+      let dMax = 0; let yMax = 0;
+      for (let y = 0.3; y <= 16; y += 0.05) { const d = Math.abs(2 * pm.raio(y) - 2 * env.raio(y)); if (d > dMax) { dMax = d; yMax = y; } }
+      const tolN = PR.material === 'papel' ? 0.05 : 0.05;   // ISO 6877 (≤ 025) e ISO 7551 (≤ 060): ±0,05 mm
+      log(`- Mesma forma que a lima ${nomeLima}: diferença de diâmetro cone × lima, da ponta (0,3 mm) a 16 mm, ambos com a ponta no CT: máx. ${dMax.toFixed(3)} mm (a ${yMax.toFixed(2)} mm da ponta) ${confere(dMax <= tolN)} — tolerância da norma ±${tolN} mm (${PR.material === 'papel' ? 'ISO 7551' : 'ISO 6877'}). (A lima tem D0 = 0,25 mm a ${env.Lt.toFixed(3)} mm da ponta, no fim da ponta inativa; o cone, na ponta: ${(CFG.conicidade * env.Lt).toFixed(3)} mm a mais no mesmo nível.)`);
+      log('');
+    }
+    const hP = new THREE.Group(); hP.add(cP.grupo);
+    log('| Canal | CT / alvo | Profundidade | Fora do espaço livre | Folga mínima no canal | Ponta (1 mm) no canal | Ponta → alvo |');
+    log('|---|---|---|---|---|---|---|');
+    for (const [cid, cn] of Object.entries(canais)) {
+      const info = cP.seguir(cn, { profundidade: 0, recuo: CFG.recuo, acima: 9, ...(tipo === 'agulha' ? { aquem: PR.aquem } : {}) });
+      for (const p of [0.5, 1]) {
+        cP.estado.profundidade = p; cP.estado.rot = 0; cP.aplicar(); hP.updateMatrixWorld(true);
+        const P = coletarVertices(cP.grupo, { filtro: (q) => !(q.y > 9) });
+        const regras = [{ nome: 'livre', tipo: 'dentro', camada: 'livre', folga: NO_PREPARO.folga }, { nome: 'ponta', tipo: 'ponta', camada: 'canal', pontos: (q) => q.ly >= 0 && q.ly < 1.0 && cP.internos.DEFORMAVEIS.includes(q.malha) }];
+        if (p === 1) { const pt = cP.ancoras.ponta.getWorldPosition(new THREE.Vector3()).toArray(); regras.push({ nome: 'alvo', tipo: 'medida', unidade: 'mm', entre: tipo === 'agulha' ? [-0.1, 0.1] : [-0.05, 0.05], valor: () => cP.seguindo.trilho.maisProximo(pt).s - info.alvo }); }
+        const r = conferirEncaixe({ pontos: P, camadas: CAM_P, regras });
+        const [livre, ponta, med] = r.regras;
+        log(`| ${cid} | ${info.ct.toFixed(2)} / ${info.alvo.toFixed(2)} mm | ${p} | ${livre.violacoes}/${livre.n} ${confere(livre.ok)} | ${Number.isFinite(livre.folgaMin) ? `${livre.folgaMin.toFixed(3)} mm` : '—'} | ${ponta.aplica ? `${ponta.n - ponta.violacoes}/${ponta.n} ${confere(ponta.ok)}` : '—'} | ${med ? `${med.valor >= 0 ? '+' : ''}${med.valor.toFixed(3)} mm ${confere(med.ok)}` : '—'} |`);
+      }
+    }
+    log('');
+    cP.dispose();
+  }
   log(rel.falhas ? `**${rel.falhas} falha(s).**` : 'Todas as conferências passaram.');
   rel.gravar();
   console.log(`ESCOLHA ${JSON.stringify(ESCOLHA)}`);

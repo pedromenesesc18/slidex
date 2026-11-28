@@ -65,19 +65,33 @@ Edição: a ISO 6877:2021 foi consultada pela amostra pública (cláusulas 1–4
   Escolha das prévias e do deck: **20/.02**, o maior que cabe nos três sem encostar (abaixo de 0,05 mm o critério do snapshot aponta "encostado", como na lima 20/.04). Num canal preparado cabe mais: o tamanho da aula é do autor.
 - **20/.02 seguindo MV, ML e D** (ultra, profundidades 0–1): 0 vértices em esmalte/dentina; ponta (1 mm) dentro da polpa; **ponta no CT** (−0,000 mm). Cortes perpendiculares (ponta, meio) e longitudinal com `scripts/geometria.py checar`: cone dentro do canal, **critério do snapshot: nada a apontar** em todos.
 
+## Cone 25/.08 no canal PREPARADO (decisão do autor, 2026-11-28)
+
+> "A lima e o cone devem ser iguais, então pegue uma lima 25.08 e um cone 25.08." — o autor, 2026-11-28.
+
+- **Opção**: `criar(THREE, { variante: '25/.08' })` = `{ tamanho: 25, conicidade: 0.08, diametroMax: 1.2 }` (`variantes` no módulo): ISO 6877 "conicidade maior" (.08 uniforme), **o mesmo Ø máximo da lima** (1,2 mm; sem o limite, o cone viraria cilindro só no d16 nominal de 1,53 mm). Faixa de cor do 25: vermelho.
+- **Cones casados com a lima existem**: os fabricantes de sistemas 25/.08 vendem cones de guta "dedicados" à lima (Reciproc R25, ProTaper F2), e outras marcas fazem cones compatíveis (Feitosa et al. 2024 mediram os da Dentsply e de três marcas contra as limas; ver `referencias.md`). Nas reciprocantes a conicidade é variável; o modelo usa a .08 constante da lima do acervo (ficha da `lima-niti`) — cone e lima têm, de propósito, a mesma forma.
+- **Conferido** (`conferir.mjs` → `secoes/conferencia.md`, seção "No canal PREPARADO"): **mesma forma da lima** — diferença de diâmetro cone × lima, da ponta a 16 mm, com as duas pontas no CT: **0,013 mm** no máximo (tolerância da ISO 6877 até o #25: ±0,05 mm); a diferença é a ponta inativa da lima (D0 da lima fica 0,165 mm acima da ponta; o D do cone, na ponta). No canal **preparado** do 36 (MV, ML e D; profundidades 0,5 e 1): 0 vértices em esmalte/dentina, ponta (1 mm) no canal, **ponta no CT** (0,000 mm).
+- No canal **natural** o 25/.08 não cabe (o 25/.04 já entra na dentina: tabela acima).
+
 ## O que o autor deve conferir
 
 1. A **ISO 6877:2025** (edição nova): Tabela 1, tolerâncias, comprimento.
 2. Acessório **M** (ANSI/ADA 57 via fonte secundária) e se quer outros acessórios (XF…XL não têm medida aberta: não modelados).
 3. Forma da ponta (calota) e do topo; comprimento da faixa de cor; cor da guta.
-4. O cone que a aula usa (20/.02 foi escolhido porque cabe no canal NÃO preparado do modelo) e o CT (canal − 1 mm é escolha de desenho).
+4. O cone que a aula usa: no canal NATURAL cabe o 20/.02; nas cenas (canal PREPARADO) é o **25/.08 igual à lima** (decisão do autor de 2026-11-28). O CT (canal − 1 mm) é escolha de desenho.
+5. O 25/.08 com Ø máximo de 1,2 mm (o da lima): os cones comerciais casados seguem a conicidade variável da lima do sistema.
+
+## Decisões do autor
+
+- **2026-11-28 — lima e cone iguais, 25/.08**: "A lima e o cone devem ser iguais, então pegue uma lima 25.08 e um cone 25.08." → `variante: '25/.08'` (mesmo Ø máximo da lima); a cena `obturacao` usa o cone 25/.08 no canal preparado pela lima 25/.08.
 
 ## API
 
 ```js
 const cone = SlidexAcervo.objetos['cone-guta'].criar(THREE, {
   qualidade: 'ultra' | 'padrao', tamanho: 25, conicidade: 0.02, acessorio: 'M', comprimento: 28,
-  marca: 'topo' | 'nenhuma', marcaComp: 2.2, corGuta: '#e2683a', diametroMax,
+  marca: 'topo' | 'nenhuma', marcaComp: 2.2, corGuta: '#e2683a', diametroMax, variante: '25/.08',
 });
 cone.pose('inteiro' | 'ponta' | 'topo');
 dente.modelo.add(cone.grupo);

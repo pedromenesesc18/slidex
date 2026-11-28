@@ -17,6 +17,16 @@
      D.criarDente(THREE, '46', opts)      // = D.especie('46').criar(THREE, opts): a API comum do acervo
      D.modulo('36')                       // o objeto de A.objetos['dente-36'] (com definirLado legado)
 
+   CANAL PREPARADO (desde 2026-11-28): preparar('preparo-corte', { tamanho: 25, conicidade: 0.08, ct |
+   recuo, canais: 'todos' | 'MV' | [...] }) gera a dentina do dente com o acesso e os canais PREPARADOS
+   (o canal natural ∪ o volume da lima com a ponta no CT, ao longo do trilho da linha central);
+   poses 'acesso-preparado' e 'acesso-corte-preparado'; preparo(t, canal) anima de natural (0) a
+   preparado (1) sem regerar malha (a ponta de uma lima "virtual" desce até o CT e o canal abre até o
+   raio dela naquele instante; a polpa que ela alcança some atrás da parede; a tampa do corte faz o
+   mesmo no shader). Espécie: campoPreparo, campoCanalPreparado (espaço do canal), geometriaPreparo,
+   preparoPadrao, envelopeLima. Conferência: objetos/dente/conferir.mjs §7 (paredes, perfuração,
+   trajetória, cortes, morph).
+
    Coordenadas do modelo (antes de centralizar): mm, y = oclusal (+), JAC vestibular em y = 0,
    z = vestibular (+), x = m·lado, com m = MESIAL (+): no 36 (lado −1) a mesial fica em −x; no 46
    (lado +1), em +x. Olhando a face vestibular (câmera em +z), a mesial do 36 fica à esquerda e a do
@@ -560,6 +570,152 @@
     }
 
     // =====================================================================================
+    // ---------------------------------------------------------------- canal PREPARADO (lima de conicidade)
+    // =====================================================================================
+    // O canal do modelo é o NATURAL. O preparado é a UNIÃO do canal natural com o volume que a lima
+    // ocupa no comprimento de trabalho: o envelope de revolução da lima (o mesmo da lima-niti: ponta
+    // inativa de 75° com nariz arredondado, D0 = tamanho/100, + conicidade mm/mm na parte ativa de 16 mm,
+    // limitado a diametroMax) ao longo do TRILHO do canal (nucleo.trilho da linha central, o mesmo
+    // caminho de lima, cones e agulha), com a ponta da lima no CT (ct = comprimento − recuo) e
+    // `folga` mm a mais no raio (as malhas da lima e do cone não tocam a parede). Acima da entrada o
+    // trilho é reto (a tangente da entrada): o preparo sobe `acimaEntrada` mm por ela e para (a cavidade
+    // de acesso já está aberta ali) — a entrada fica alargada em funil pelo próprio cone da lima.
+    // Nada de parede afinada à parte: onde o canal natural é mais largo que a lima (o D achatado), ele
+    // continua; onde a lima é mais larga, a dentina sai. Ver ficha (seção "Canal preparado").
+    const PREP_PADRAO = { tamanho: 25, conicidade: 0.08, diametroMax: 1.2, parteAtiva: 16, angPonta: 75, recuo: 1, folga: 0.01, acimaEntrada: 1, canais: 'todos', ...(E.preparo || {}) };
+    function normalizarPreparo(cfg = {}) {
+      const P = { ...PREP_PADRAO, ...cfg };
+      const ids = !P.canais || P.canais === 'todos' ? Object.keys(CANAIS) : [].concat(P.canais);
+      ids.forEach((id) => { if (!CANAIS[id]) throw new Error(`[acervo] ${ID}: preparo — canal "${id}" não existe (${Object.keys(CANAIS).join(', ')})`); });
+      return { tamanho: P.tamanho, conicidade: P.conicidade, diametroMax: P.diametroMax, parteAtiva: P.parteAtiva, angPonta: P.angPonta, recuo: P.recuo, folga: P.folga, acimaEntrada: P.acimaEntrada, ct: P.ct ?? null, canais: Object.keys(CANAIS).filter((id) => ids.includes(id)) };
+    }
+    // envelope da lima por y (mm da ponta): o MESMO raio(y) da lima-niti (objetos/lima-niti/lima-niti.js)
+    function envelopeLima(P) {
+      const D0 = P.tamanho / 100; const R0 = D0 / 2;
+      const BETA = ((P.angPonta / 2) * Math.PI) / 180; const TB = Math.tan(BETA);
+      const RN = 0.3 * R0; const KC = 0.35 * R0;
+      const YC = RN / Math.sin(BETA); const APICE = -(YC - RN); const YT = APICE + YC * Math.cos(BETA) ** 2;
+      const sminR = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+      const pontaR = (y) => sminR(y < YT ? Math.sqrt(Math.max(0, RN * RN - (y - APICE - YC) ** 2)) : (y - APICE) * TB, R0, KC);
+      const Lt = APICE + R0 / TB + KC * 0.6;
+      const yD16 = Lt + P.parteAtiva;
+      const Dy = (y) => Math.min(P.diametroMax, D0 + P.conicidade * Math.max(0, y - Lt));
+      // −1 = fora da lima (antes da ponta ou acima da parte ativa)
+      const raio = (y) => (y < 0 || y > yD16 ? -1 : y <= Lt ? Math.min(pontaR(y), R0) : Dy(y) / 2);
+      return { D0, Lt, yD16, raio, Dy };
+    }
+    // a geometria do preparo para uma configuração: por canal, o trilho, o CT e uma corrente de cones
+    // arredondados (segmentos de 0,05 mm, raio linear) com uma grade de busca; sdf(p) = distância
+    // assinada ao volume da lima no CT (< 0 dentro), e em `info` o canal, o s (mm no trilho) e ρ (mm do eixo)
+    const PREP_FAIXA = 1.0;   // além disso do volume, a distância não importa (devolve ≥ PREP_FAIXA)
+    const PREP_MEMO = {};
+    function geometriaPreparo(cfg) {
+      const P = normalizarPreparo(cfg);
+      const chave = JSON.stringify(P);
+      if (PREP_MEMO[chave]) return PREP_MEMO[chave];
+      const C = linhasCentrais();
+      const env = envelopeLima(P);
+      const canais = {}; const segs = [];   // seg: [ax, ay, az, bx, by, bz, ra, rb, sA, sB, k]
+      const fr = { p: [0, 0, 0], t: [0, 0, 0], n1: [0, 0, 0], n2: [0, 0, 0] };
+      P.canais.forEach((id, k) => {
+        const tr = N.trilho(C[id], { retoAte: 0.6, suavizar: 3, passo: 0.02 });
+        const ctC = clamp(typeof P.ct === 'number' ? P.ct : (P.ct && P.ct[id]) ?? tr.comprimento - P.recuo, 1, tr.comprimento);
+        const sTop = -P.acimaEntrada;
+        const sBase = Math.max(sTop, ctC - env.yD16);
+        canais[id] = { id, k, trilho: tr, ct: ctC, sTop, sBase, comprimento: tr.comprimento };
+        const ds = 0.05; const ss = [];
+        for (let s = ctC; s > sBase + 1e-6; s -= ds) ss.push(s);
+        ss.push(sBase);
+        ss.reverse();
+        let ant = null;
+        ss.forEach((s) => {
+          tr.em(s, fr);
+          const r = env.raio(ctC - s);
+          const atual = [fr.p[0], fr.p[1], fr.p[2], (r < 0 ? 0 : r) + P.folga, s];
+          if (ant) segs.push([ant[0], ant[1], ant[2], atual[0], atual[1], atual[2], ant[3], atual[3], ant[4], atual[4], k]);
+          ant = atual;
+        });
+      });
+      // grade de busca (células de 0,5 mm): cada segmento entra nas células que a cápsula dele + a faixa toca
+      const CEL = 0.5;
+      const mn = [Infinity, Infinity, Infinity]; const mx = [-Infinity, -Infinity, -Infinity];
+      segs.forEach((g) => { for (let c = 0; c < 3; c++) { const r = Math.max(g[6], g[7]) + PREP_FAIXA; mn[c] = Math.min(mn[c], g[c] - r, g[c + 3] - r); mx[c] = Math.max(mx[c], g[c] + r, g[c + 3] + r); } });
+      const nG = [0, 1, 2].map((c) => Math.max(1, Math.ceil((mx[c] - mn[c]) / CEL)));
+      const celulas = new Map();
+      segs.forEach((g, i) => {
+        const r = Math.max(g[6], g[7]) + PREP_FAIXA;
+        const a = [0, 1, 2].map((c) => clamp(Math.floor((Math.min(g[c], g[c + 3]) - r - mn[c]) / CEL), 0, nG[c] - 1));
+        const b = [0, 1, 2].map((c) => clamp(Math.floor((Math.max(g[c], g[c + 3]) + r - mn[c]) / CEL), 0, nG[c] - 1));
+        for (let x = a[0]; x <= b[0]; x++) for (let y = a[1]; y <= b[1]; y++) for (let z = a[2]; z <= b[2]; z++) {
+          const key = (x * nG[1] + y) * nG[2] + z; let l = celulas.get(key); if (!l) { l = []; celulas.set(key, l); } l.push(i);
+        }
+      });
+      const S = Float64Array.from(segs.flat()); const NS = 11;
+      // distância exata a um cone de pontas arredondadas (Quilez), com a projeção no eixo
+      const INFO = { k: -1, s: 0, rho: 0, cx: 0, cy: 0, cz: 0 };
+      function sdf(x, y, z, info = INFO) {
+        const gx = Math.floor((x - mn[0]) / CEL); const gy = Math.floor((y - mn[1]) / CEL); const gz = Math.floor((z - mn[2]) / CEL);
+        info.k = -1;
+        if (gx < 0 || gy < 0 || gz < 0 || gx >= nG[0] || gy >= nG[1] || gz >= nG[2]) return PREP_FAIXA;
+        const l = celulas.get((gx * nG[1] + gy) * nG[2] + gz);
+        if (!l) return PREP_FAIXA;
+        let melhor = PREP_FAIXA;
+        for (let q = 0; q < l.length; q++) {
+          const o = l[q] * NS;
+          const ax = S[o]; const ay = S[o + 1]; const az = S[o + 2];
+          const bax = S[o + 3] - ax; const bay = S[o + 4] - ay; const baz = S[o + 5] - az;
+          const r1 = S[o + 6]; const r2 = S[o + 7];
+          const l2 = bax * bax + bay * bay + baz * baz; const rr = r1 - r2; const a2 = l2 - rr * rr; const il2 = 1 / l2;
+          const pax = x - ax; const pay = y - ay; const paz = z - az;
+          const yy = pax * bax + pay * bay + paz * baz; const zz = yy - l2;
+          const xvx = pax * l2 - bax * yy; const xvy = pay * l2 - bay * yy; const xvz = paz * l2 - baz * yy;
+          const x2 = xvx * xvx + xvy * xvy + xvz * xvz; const y2 = yy * yy * l2; const z2 = zz * zz * l2;
+          const kk = Math.sign(rr) * rr * rr * x2;
+          let d;
+          if (Math.sign(zz) * a2 * z2 > kk) d = Math.sqrt(x2 + z2) * il2 - r2;
+          else if (Math.sign(yy) * a2 * y2 < kk) d = Math.sqrt(x2 + y2) * il2 - r1;
+          else d = (Math.sqrt(x2 * a2 * il2) + yy * rr) * il2 - r1;
+          if (d < melhor) {
+            melhor = d;
+            const t = clamp(yy * il2, 0, 1);
+            info.k = S[o + 10]; info.s = S[o + 8] + (S[o + 9] - S[o + 8]) * t;
+            info.cx = ax + bax * t; info.cy = ay + bay * t; info.cz = az + baz * t;
+            info.rho = Math.hypot(x - info.cx, y - info.cy, z - info.cz);
+          }
+        }
+        return melhor;
+      }
+      const G = { parametros: P, chave, env, canais, ids: P.canais, sdf, segmentos: segs.length };
+      PREP_MEMO[chave] = G;
+      return G;
+    }
+    // campos do dente com o canal preparado (o acesso aberto + o volume da lima): o volume vira espaço
+    // VAZIO (out[0] > 0: a polpa que estava ali saiu com a lima); a polpa que fica é a do canal natural
+    // fora do volume (o achatamento do D, por exemplo); a dentina (corpo) perde o volume.
+    function campoPreparoDe(G) {
+      return function campoPreparo(x, y, z, out) {
+        campoAcesso(x, y, z, out);
+        const d = G.sdf(x, y, z);
+        if (d < PREP_FAIXA) { const n = -d; if (n > out[0]) out[0] = n; if (n > out[5]) out[5] = n; if (n > out[3]) out[3] = n; }
+        return out;
+      };
+    }
+    // ESPAÇO DO CANAL preparado (para conferir paredes e para quem preenche o canal): o dente do acesso
+    // (sem buraco) e out[3] = canal natural ∪ volume da lima
+    function campoCanalPreparadoDe(G) {
+      return function campoCanalPreparado(x, y, z, out) {
+        campoAcesso(x, y, z, out);
+        const d = Math.max(G.sdf(x, y, z), out[0]);   // só a parte DENTRO do dente (acima da entrada é a cavidade)
+        if (d < out[3]) out[3] = d;
+        return out;
+      };
+    }
+    let PREP_PAD = null;
+    const preparoPadrao = () => PREP_PAD || (PREP_PAD = geometriaPreparo({}));
+    const campoPreparo = (x, y, z, out) => { const G = preparoPadrao(); if (!G.campo) G.campo = campoPreparoDe(G); return G.campo(x, y, z, out); };
+    const campoCanalPreparado = (x, y, z, out) => { const G = preparoPadrao(); if (!G.campoCanal) G.campoCanal = campoCanalPreparadoDe(G); return G.campoCanal(x, y, z, out); };
+
+    // =====================================================================================
     // ---------------------------------------------------------------- objeto 3D (THREE)
     // =====================================================================================
     const QUALIDADES = {
@@ -672,7 +828,8 @@
 
       // ------------------------------------------------ cortes (metades de verdade + tampa)
       const cortes = {};
-      const tampaMat = (dados, pl) => (M && M.tampa ? M.tampa(THREE, { campo: dados, cemento: true }) : new THREE.MeshStandardMaterial({ color: '#e7d3a6', side: THREE.DoubleSide }));
+      const tampaMat = (dados, pl, extra) => (M && M.tampa ? M.tampa(THREE, { campo: dados, cemento: true, ...(extra || {}) }) : new THREE.MeshStandardMaterial({ color: '#e7d3a6', side: THREE.DoubleSide }));
+      const meiaPrecisao = (arr) => { const h = new Uint16Array(arr.length); for (let i = 0; i < h.length; i++) h[i] = THREE.DataUtils.toHalfFloat(clamp(arr[i], -60, 60)); return h; };
       // fonte: de que malhas e de que campo sai o corte (o dente inteiro ou o dente com o acesso)
       const FONTE_INTEIRO = { malhas: { esmalte: mEsm, dentina: mCorpo, polpa: mPolpa }, campo, nome: 'inteiro' };
       function cortar(plOrig, nome = 'corte', fonte = FONTE_INTEIRO) {
@@ -704,11 +861,22 @@
         tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false;
         tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
         const dados = { textura: tex, largura: amostra.largura, altura: amostra.altura, tamanho: [ret[1] - ret[0], ret[3] - ret[2]] };
+        // canal preparado: um segundo mapa no MESMO retângulo (canal, s no trilho, ρ do eixo) — a tampa
+        // tira o volume da lima na hora, conforme ela avança (preparo(t)), sem regerar a textura
+        let extraTampa = null;
+        if (fonte.mapaPreparo) {
+          const am2 = N.campoDoCorte(fonte.mapaPreparo, 4, pl, ret, q.tampa, [0, 1, 2, 3]);
+          const tex2 = new THREE.DataTexture(meiaPrecisao(am2.dados), am2.largura, am2.altura, THREE.RGBAFormat, THREE.HalfFloatType);
+          tex2.minFilter = THREE.LinearFilter; tex2.magFilter = THREE.LinearFilter; tex2.generateMipmaps = false;
+          tex2.wrapS = tex2.wrapT = THREE.ClampToEdgeWrapping; tex2.needsUpdate = true;
+          dados.mapaPreparo = tex2;
+          extraTampa = { preparo: { mapa: tex2, lima: fonte.limaTampa } };
+        }
         const planoGeo = new THREE.PlaneGeometry(ret[1] - ret[0], ret[3] - ret[2]);
         const base = new THREE.Matrix4().makeBasis(new THREE.Vector3(...pl.u), new THREE.Vector3(...pl.v), new THREE.Vector3(...pl.n));
         const centro = new THREE.Vector3(...pl.o).addScaledVector(new THREE.Vector3(...pl.u), (ret[0] + ret[1]) / 2).addScaledVector(new THREE.Vector3(...pl.v), (ret[2] + ret[3]) / 2);
         const tampa = (lado) => {
-          const mat = tampaMat(dados, pl);
+          const mat = tampaMat(dados, pl, extraTampa);
           const t = new THREE.Mesh(planoGeo, mat); t.name = `tampa-${nome}-${lado}`;
           t.matrixAutoUpdate = false;
           // a tampa de A olha para +n (onde estava B); a de B, para −n (espelhada)
@@ -874,6 +1042,121 @@
         ACS.corte = true;
         return c;
       }
+      // ------------------------------------------------ canal preparado (malha própria + morph)
+      // preparar('preparo', cfg) gera (fora da animação) a dentina do dente com o acesso e os canais
+      // preparados (campoPreparo); o esmalte é o do acesso e a polpa é a do acesso. preparo(t, canal)
+      // anima SEM regerar malha: t = 0 natural, 1 preparado; a ponta da lima "virtual" vai de
+      // `acimaEntrada` mm sobre a entrada (t = 0) até o CT (t = 1) e o canal, em cada altura s, abre até
+      // o raio da lima NAQUELE instante (max(natural, raio da lima em sPonta − s)): os vértices das
+      // paredes novas saem da parede natural (radialmente, a partir do eixo do trilho) e a polpa que a
+      // lima alcança vai para trás da parede (some). A tampa do corte faz o mesmo no shader.
+      const PRE = { pronto: false, G: null, cfg: null, malhas: null, geo: {}, partes: {}, morph: [], corte: false, ultimo: '', ms: 0, tampas: [] };
+      const PREP_IDS = Object.keys(CANAIS);
+      const chavePrep = (id) => `preparo${id}`;
+      const valoresPrep = (v) => Object.fromEntries(PREP_IDS.map((id) => [chavePrep(id), v]));
+      function morphDados(g, tipo) {
+        const G = PRE.G; const P = g.attributes.position.array; const nv = P.length / 3;
+        const o = new Float64Array(NCAMPOS); const info = { k: -1, s: 0, rho: 0, cx: 0, cy: 0, cz: 0 };
+        const idx = []; const K = []; const Sv = []; const Cc = []; const Dd = []; const R0 = []; const R1 = []; const P1 = [];
+        for (let v = 0; v < nv; v++) {
+          const x = P[3 * v]; const y = P[3 * v + 1]; const z = P[3 * v + 2];
+          const d = G.sdf(x, y, z, info);
+          if (info.k < 0 || info.rho < 1e-6) continue;
+          if (tipo === 'dentina') {
+            if (Math.abs(d) > 0.03) continue;
+            campoAcesso(x, y, z, o); if (o[5] > -0.01) continue;   // parede que já existia no acesso
+          } else if (d > 0.005) continue;                          // polpa fora do volume da lima: fica
+          const rho = info.rho; const dx = (x - info.cx) / rho; const dy = (y - info.cy) / rho; const dz = (z - info.cz) / rho;
+          let r0 = rho;
+          if (tipo === 'dentina') {
+            // parede natural nesse raio: do eixo para fora, onde o corpo (dentina) começa
+            const corpo = (r) => { campoAcesso(info.cx + dx * r, info.cy + dy * r, info.cz + dz * r, o); return o[5]; };
+            if (corpo(0) < 0) r0 = 0;
+            else { let a = 0; let b = 0; while (b < rho && corpo(b) >= 0) { a = b; b += 0.01; } b = Math.min(b, rho); for (let it = 0; it < 10; it++) { const m = (a + b) / 2; if (corpo(m) >= 0) a = m; else b = m; } r0 = a; }
+          }
+          idx.push(v); K.push(info.k); Sv.push(info.s); Cc.push(info.cx, info.cy, info.cz); Dd.push(dx, dy, dz); R0.push(r0); R1.push(rho); P1.push(x, y, z);
+        }
+        const M2 = { g, tipo, idx: Uint32Array.from(idx), K: Uint8Array.from(K), S: Float32Array.from(Sv), C: Float32Array.from(Cc), D: Float32Array.from(Dd), R0: Float32Array.from(R0), R1: Float32Array.from(R1), P1: Float32Array.from(P1) };
+        PRE.morph.push(M2);
+        return M2;
+      }
+      // ponta da lima virtual (s no trilho) de cada canal preparado, pelo estado
+      const pontasPreparo = () => PRE.G.ids.map((id) => { const c = PRE.G.canais[id]; return c.sTop + (c.ct - c.sTop) * clamp(estado[chavePrep(id)] || 0, 0, 1); });
+      function morphPreparo() {
+        const sP = pontasPreparo();
+        const cheio = PRE.G.ids.map((id) => (estado[chavePrep(id)] || 0) >= 1);
+        const chave = sP.map((v) => v.toFixed(5)).join(',');
+        PRE.tampas.forEach((u) => { for (let k = 0; k < 4; k++) u.uPrepSP.value.setComponent(k, k < sP.length ? sP[k] : -99); });
+        if (chave === PRE.ultimo) return;
+        PRE.ultimo = chave;
+        const env = PRE.G.env; const folga = PRE.G.parametros.folga;
+        PRE.morph.forEach((M2) => {
+          const P = M2.g.attributes.position.array;
+          for (let q = 0; q < M2.idx.length; q++) {
+            const v = 3 * M2.idx[q]; const k = M2.K[q];
+            const rl = env.raio(sP[k] - M2.S[q]); const rN = rl < 0 ? -1 : rl + folga;
+            let r;
+            if (M2.tipo === 'dentina') {
+              if (cheio[k]) r = M2.R1[q]; else r = Math.min(M2.R1[q], Math.max(M2.R0[q], rN));
+              if (r >= M2.R1[q]) { P[v] = M2.P1[3 * q]; P[v + 1] = M2.P1[3 * q + 1]; P[v + 2] = M2.P1[3 * q + 2]; continue; }
+            } else {
+              if (!(rN + 0.03 > M2.R1[q])) { P[v] = M2.P1[3 * q]; P[v + 1] = M2.P1[3 * q + 1]; P[v + 2] = M2.P1[3 * q + 2]; continue; }
+              r = rN + 0.03;   // a lima passou: a polpa vai para trás da parede (some)
+            }
+            P[v] = M2.C[3 * q] + M2.D[3 * q] * r; P[v + 1] = M2.C[3 * q + 1] + M2.D[3 * q + 1] * r; P[v + 2] = M2.C[3 * q + 2] + M2.D[3 * q + 2] * r;
+          }
+          M2.g.attributes.position.needsUpdate = true;
+          M2.g.boundingBox = null; M2.g.boundingSphere = null;
+        });
+      }
+      function descartarPreparo() {
+        PECAS.forEach((p) => { const o = PRE.partes[p]; if (o) { o.parent.remove(o); proprios.delete(o); if (p !== 'esmalte') o.geometry.dispose(); } });
+        if (cortes.preparo) { const c = cortes.preparo; ['a', 'b'].forEach((l) => { modelo.remove(c[l].grupo); c[l].grupo.traverse((o) => { proprios.delete(o); if (o.geometry) o.geometry.dispose(); }); }); if (c.dados.mapaPreparo) c.dados.mapaPreparo.dispose(); c.dados.textura.dispose(); delete cortes.preparo; }
+        Object.assign(PRE, { pronto: false, G: null, malhas: null, geo: {}, partes: {}, morph: [], corte: false, ultimo: '', tampas: [] });
+      }
+      function prepararPreparo(cfg) {
+        prepararAcesso();
+        const G = cfg ? geometriaPreparo(cfg) : PRE.cfg ? geometriaPreparo(PRE.cfg) : preparoPadrao();
+        if (PRE.pronto && PRE.G === G) return PRE;
+        if (PRE.pronto) descartarPreparo();
+        if (cfg) PRE.cfg = cfg;
+        const t1 = performance.now();
+        PRE.G = G; if (!G.campo) G.campo = campoPreparoDe(G);
+        const so5 = (o) => ({ ...o, campos: [5] });
+        const r = N.malhar(G.campo, NCAMPOS, CAIXA, passo, { ...OPC_MALHA, campos: [5], espessura: so5(OPC_MALHA.espessura), cavidade: so5(OPC_MALHA.cavidade), acesso: { ...ACESSO, orificios: ORIF }, preparo: G.parametros });
+        const aCorpo = r.malhas[0];
+        PRE.malhas = { esmalte: ACS.malhas.esmalte, dentina: aCorpo, polpa: ACS.malhas.polpa };
+        const gCorpo = comJac(copiaMalha(aCorpo));
+        gCorpo.setAttribute('esmaltado', new THREE.BufferAttribute(new Float32Array(gCorpo.attributes.position.count), 1));
+        PRE.geo = { esmalte: ACS.geo.esmalte, dentina: gCorpo, polpa: N.geometria(THREE, copiaMalha(ACS.malhas.polpa)) };
+        morphDados(PRE.geo.dentina, 'dentina'); morphDados(PRE.geo.polpa, 'polpa');
+        PECAS.forEach((p) => {
+          const mo = malha(PRE.geo[p], p === 'dentina' ? materiais.dentinaAcesso : materiais[p], `preparo-${p}`);
+          mo.visible = false;
+          suportes[p].corpo.add(mo); PRE.partes[p] = mo; proprios.add(mo);
+        });
+        PRE.pronto = true; PRE.ms = Math.round(performance.now() - t1); PRE.cache = r.cache; PRE.ultimo = '';
+        PRE.triangulos = aCorpo.indices.length / 3;
+        return PRE;
+      }
+      function prepararCortePreparo(cfg) {
+        prepararPreparo(cfg);
+        prepararCorteAcesso();
+        if (PRE.corte) return cortes.preparo;
+        const G = PRE.G; const info = { k: -1, s: 0, rho: 0, cx: 0, cy: 0, cz: 0 };
+        // mapa da tampa: s no trilho, canal, ρ e "perto de um canal preparado"
+        const mapa = (x, y, z, out) => { G.sdf(x, y, z, info); if (info.k < 0) { out[0] = -99; out[1] = 0; out[2] = 9; out[3] = 0; } else { out[0] = info.s; out[1] = info.k; out[2] = info.rho; out[3] = 1; } return out; };
+        const P = G.parametros; const env = G.env;
+        const c = cortar(plL, 'preparo', { malhas: PRE.malhas, campo: campoAcesso, nome: 'preparo', mapaPreparo: mapa, limaTampa: { D0: env.D0, conicidade: P.conicidade, diametroMax: P.diametroMax, Lt: env.Lt, yD16: env.yD16, folga: P.folga, tanPonta: Math.tan(((P.angPonta / 2) * Math.PI) / 180) } });
+        ancorasLongitudinais(c, 'preparo');
+        ['a', 'b'].forEach((l) => {
+          if (c[l].pecas.dentina) morphDados(c[l].pecas.dentina.geometry, 'dentina');
+          if (c[l].pecas.polpa) morphDados(c[l].pecas.polpa.geometry, 'polpa');
+          const u = c[l].tampa.material.userData.tampa; if (u && u.uPrepSP) PRE.tampas.push(u);
+        });
+        PRE.corte = true; PRE.ultimo = '';
+        return c;
+      }
       // âncoras do acesso (dente inteiro com a cavidade)
       {
         const add = (nome, p, peca) => { const o = new THREE.Object3D(); o.name = `ancora-${nome}`; o.position.set(...p); suportes[peca].corpo.add(o); ancoras[nome] = o; };
@@ -886,26 +1169,40 @@
       // da cavidade de acesso: 0 = dente intacto, 1 = cavidade completa) · giro (rad) e velocidade de
       // giro (rad/s, turntable). pose(nome) agenda tweens (duração fixa: o QA sabe quanto dura);
       // atualizar(dt) avança.
-      const estado = { explodir: 0, abertura: 0, raiox: 0, acesso: 0, giro: 0, velGiro: 0, corte: null };
+      // preparo<canal> (preparoMV, preparoML, preparoD…) 0..1: o canal natural → preparado (preparo(t))
+      const P0 = valoresPrep(0); const P1 = valoresPrep(1);
+      const estado = { explodir: 0, abertura: 0, raiox: 0, acesso: 0, giro: 0, velGiro: 0, corte: null, ...P0 };
       const alvo = { ...estado };
       const POSES = {
-        inteiro: { explodir: 0, abertura: 0, raiox: 0, acesso: 0, corte: null },
-        'corte-longitudinal': { explodir: 0, abertura: 1, raiox: 0, acesso: 0, corte: 'longitudinal' },
-        'corte-transversal': { explodir: 0, abertura: 1, raiox: 0, acesso: 0, corte: 'transversal' },
-        explodido: { explodir: 1, abertura: 0, raiox: 0, acesso: 0, corte: null },
-        raiox: { explodir: 0, abertura: 0, raiox: 1, acesso: 0, corte: null },
-        acesso: { explodir: 0, abertura: 0, raiox: 0, acesso: 1, corte: null },
-        'acesso-corte': { explodir: 0, abertura: 1, raiox: 0, acesso: 1, corte: 'acesso' },
+        inteiro: { explodir: 0, abertura: 0, raiox: 0, acesso: 0, corte: null, ...P0 },
+        'corte-longitudinal': { explodir: 0, abertura: 1, raiox: 0, acesso: 0, corte: 'longitudinal', ...P0 },
+        'corte-transversal': { explodir: 0, abertura: 1, raiox: 0, acesso: 0, corte: 'transversal', ...P0 },
+        explodido: { explodir: 1, abertura: 0, raiox: 0, acesso: 0, corte: null, ...P0 },
+        raiox: { explodir: 0, abertura: 0, raiox: 1, acesso: 0, corte: null, ...P0 },
+        acesso: { explodir: 0, abertura: 0, raiox: 0, acesso: 1, corte: null, ...P0 },
+        'acesso-corte': { explodir: 0, abertura: 1, raiox: 0, acesso: 1, corte: 'acesso', ...P0 },
+        'acesso-preparado': { explodir: 0, abertura: 0, raiox: 0, acesso: 1, corte: null, ...P1 },
+        'acesso-corte-preparado': { explodir: 0, abertura: 1, raiox: 0, acesso: 1, corte: 'acesso', ...P1 },
       };
       const EXPLODIDO = { esmalte: [-15.5, 2.5, 0], dentina: [0, 0, 0], polpa: [15.5, 0, 0] };
       let tweens = [];
       const tw = (chave, para, atraso, dur) => tweens.push({ chave, de: null, para, t: -atraso, dur });
+      // { preparo: t } ou { preparo: { MV: t, … } } → preparoMV… (no objeto, os canais que faltam = 0)
+      function normalizarEstado(st) {
+        if (st.preparo === undefined) return st;
+        const r = { ...st }; delete r.preparo;
+        PREP_IDS.forEach((id) => { r[chavePrep(id)] = typeof st.preparo === 'number' ? st.preparo : clamp(Number(st.preparo[id]) || 0, 0, 1); });
+        return r;
+      }
+      const temPreparo = (st) => PREP_IDS.some((id) => st[chavePrep(id)] > 0);
       function pose(p, o = {}) {
-        const st = typeof p === 'string' ? POSES[p] : p;
-        if (!st) throw new Error(`[acervo] ${ID}: pose "${p}" não existe (${Object.keys(POSES).join(', ')})`);
+        const st0 = typeof p === 'string' ? POSES[p] : p;
+        if (!st0) throw new Error(`[acervo] ${ID}: pose "${p}" não existe (${Object.keys(POSES).join(', ')})`);
+        const st = normalizarEstado(st0);
         const dur = o.duracao || 1.6;
         if (st.acesso > 0) prepararAcesso();
         if (st.corte === 'acesso') prepararCorteAcesso();
+        if (temPreparo(st)) { prepararPreparo(o.preparo); if (st.corte === 'acesso' || (st.corte === undefined && estado.corte === 'acesso')) prepararCortePreparo(); }
         Object.assign(alvo, st);
         tweens = [];
         if (o.instantaneo) {
@@ -936,8 +1233,27 @@
         tw('explodir', st.explodir ?? estado.explodir, 0, dur);
         tw('raiox', st.raiox ?? estado.raiox, 0, dur * 0.8);
         if (st.velGiro !== undefined) estado.velGiro = st.velGiro;
-        return Math.max(tCorte + dur, t + tA);
+        // preparo: alarga depois de a cavidade abrir; voltar ao natural não anima (não há "desfazer")
+        let tP = 0;
+        PREP_IDS.forEach((id) => {
+          const k = chavePrep(id);
+          if (st[k] === undefined) return;
+          if (st[k] > estado[k] + 1e-4) { tP = o.duracaoPreparo || 3; tw(k, st[k], t + tA, tP); } else if (st[k] < estado[k]) estado[k] = st[k];
+        });
+        return Math.max(tCorte + dur, t + tA, t + tA + tP);
       }
+      // canal natural → preparado direto num valor (0..1), sem tween, num canal ou em todos
+      // (preparo(0.5, 'MV'): a ponta da lima virtual na metade do caminho até o CT do MV)
+      function preparo(t, canal) {
+        t = clamp(t, 0, 1);
+        const ids = canal && canal !== 'todos' ? [].concat(canal) : PREP_IDS;
+        if (t > 0) { prepararPreparo(); if (estado.corte === 'acesso') prepararCortePreparo(); }
+        ids.forEach((id) => { const k = chavePrep(id); tweens = tweens.filter((w) => w.chave !== k); estado[k] = t; alvo[k] = t; });
+        aplicar();
+        return t;
+      }
+      // a ponta da lima virtual num s (mm no trilho do canal, da entrada; o CT da configuração = 1)
+      preparo.ate = (canal, s) => { prepararPreparo(); const c = PRE.G.canais[canal]; if (!c) return 0; return preparo((s - c.sTop) / (c.ct - c.sTop), canal); };
       // abertura da cavidade direto num valor (0..1), sem tween: abrir(0.5) = metade do caminho
       function abrir(v) {
         v = clamp(v, 0, 1);
@@ -954,8 +1270,8 @@
           if (w.chave === 'corte') { estado.corte = w.para; return false; }
           if (w.de === null) w.de = estado[w.chave];
           const p = w.dur ? Math.min(1, w.t / w.dur) : 1;
-          // a abertura da cavidade anda em velocidade quase constante (a broca não "acelera" no meio)
-          const f = w.chave === 'acesso' ? N.easeOut(p) * 0.35 + p * 0.65 : N.ease(p);
+          // a abertura da cavidade e o preparo andam em velocidade quase constante (broca e lima não "aceleram")
+          const f = w.chave === 'acesso' || w.chave.startsWith('preparo') ? N.easeOut(p) * 0.35 + p * 0.65 : N.ease(p);
           estado[w.chave] = w.de + (w.para - w.de) * f;
           return p < 1;
         });
@@ -978,11 +1294,15 @@
           s.eixo.rotation.y = estado.giro * ex;
           s.grupo.visible = !cortado;
         });
-        // dente inteiro ou com a cavidade (e o morph da abertura)
-        const atual = comAcesso ? ACS.partes : partes;
-        if (ACS.pronto) PECAS.forEach((p) => { (comAcesso ? partes : ACS.partes)[p].visible = false; });
+        // dente inteiro, com a cavidade (e o morph da abertura) ou com os canais preparados (morph do preparo)
+        const prepMax = Math.max(...PREP_IDS.map((id) => estado[chavePrep(id)] || 0));
+        if (comAcesso && prepMax > 0.0005 && !PRE.pronto) prepararPreparo();
+        const comPreparo = comAcesso && PRE.pronto && prepMax > 0.0005;
+        const atual = comPreparo ? PRE.partes : comAcesso ? ACS.partes : partes;
+        [partes, ACS.pronto && ACS.partes, PRE.pronto && PRE.partes].forEach((cj) => { if (cj && cj !== atual) PECAS.forEach((p) => { cj[p].visible = false; }); });
         if (comAcesso) morphAcesso(estado.acesso);
-        PECAS.forEach((p) => { if (fantasmas[p]) fantasmas[p].geometry = comAcesso ? ACS.geo[p] : geo[p]; });
+        if (comPreparo) morphPreparo();
+        PECAS.forEach((p) => { if (fantasmas[p]) fantasmas[p].geometry = comPreparo ? PRE.geo[p] : comAcesso ? ACS.geo[p] : geo[p]; });
         // raio-x: o material normal some, o fantasma aparece; a polpa acende
         const normal = 1 - rx;
         [['esmalte', atual.esmalte], ['dentina', atual.dentina]].forEach(([p, o]) => {
@@ -998,9 +1318,11 @@
         atual.polpa.visible = rx < 0.98;
         fantasmas.polpa.visible = rx > 0.02;
         if (fantasmas.polpa.material.uniforms) fantasmas.polpa.material.uniforms.forca.value = rx;
-        // cortes
+        // cortes (o do acesso, com algum canal preparado, é o corte 'preparo': a mesma cena, com o morph)
+        if (cortado && estado.corte === 'acesso' && comPreparo && !PRE.corte) prepararCortePreparo();
+        const corteVisto = cortado && estado.corte === 'acesso' && comPreparo && PRE.corte ? 'preparo' : estado.corte;
         Object.values(cortes).forEach((c) => {
-          const ativo = cortado && estado.corte === c.nome;
+          const ativo = cortado && corteVisto === c.nome;
           c.a.grupo.visible = ativo; c.b.grupo.visible = ativo;
           if (!ativo) return;
           const e = N.ease(ab);
@@ -1050,11 +1372,18 @@
         return sph;
       }
       // preparar('acesso' | 'acesso-corte' | 'canais'): gera agora (fora da animação) o que a pose vai pedir
-      function preparar(nome) {
+      // preparar('preparo' | 'preparo-corte', cfg): o canal preparado (cfg: { tamanho, conicidade, ct,
+      // recuo, canais: 'todos' | 'MV' | ['MV', 'D'], diametroMax, folga }; padrão 25/.08, CT = canal − 1 mm,
+      // todos os canais). preparar('MV' | 'todos', cfg) = preparar('preparo-corte', { ...cfg, canais }).
+      function preparar(nome, cfg) {
         const t1 = performance.now();
         if (nome === 'acesso' || nome === 'acesso-corte') prepararAcesso();
         if (nome === 'acesso-corte') prepararCorteAcesso();
         if (nome === 'canais') linhasCentrais();
+        if (nome === 'preparo') prepararPreparo(cfg);
+        if (nome === 'preparo-corte') prepararCortePreparo(cfg);
+        if (nome === 'todos' || CANAIS[nome]) prepararCortePreparo({ ...(cfg || {}), canais: nome });
+        if (PRE.pronto) { PRE.ultimo = ''; aplicar(); }
         return Math.round(performance.now() - t1);
       }
 
@@ -1067,7 +1396,7 @@
             m.dispose();
           });
         });
-        Object.values(cortes).forEach((c) => c.dados.textura.dispose());
+        Object.values(cortes).forEach((c) => { c.dados.textura.dispose(); if (c.dados.mapaPreparo) c.dados.mapaPreparo.dispose(); });
       }
 
       const info = {
@@ -1076,11 +1405,22 @@
         ms: Math.round(performance.now() - t0), msMalha: Math.round(tMalha), passo, avaliacoes: res.avaliacoes,
         residuoPlanoLongitudinal: plL.residuo,
       };
+      const espacoOut = new Float64Array(NCAMPOS);
       const objeto = {
         grupo, pivo, modelo, partes, fantasmas, suportes, cortes, ancoras, materiais, poses: POSES, estado, alvo,
         pose, atualizar, aplicar, cortar, dispose, info, medidas: MEDIDAS, campo, centroY: CENTRO_Y,
         ocupado: () => Math.max(0, ...tweens.map((w) => w.dur - w.t)),
-        esfera, preparar, abrir, campoAcesso,
+        esfera, preparar, abrir, campoAcesso, preparo,
+        // o canal preparado desta instância: parâmetros, canais (trilho, ct, sTop), campo (o dente com o
+        // acesso e o volume da lima vazio) e espaco(x, y, z) = espaço do canal (natural ∪ lima; < 0 dentro)
+        canalPreparado: {
+          get pronto() { return PRE.pronto; }, get parametros() { const G = PRE.G || preparoPadrao(); return G.parametros; },
+          get canais() { const G = PRE.G || preparoPadrao(); return G.canais; },
+          get envelope() { const G = PRE.G || preparoPadrao(); return G.env; },
+          campo(x, y, z, out) { const G = PRE.G || preparoPadrao(); if (!G.campo) G.campo = campoPreparoDe(G); return G.campo(x, y, z, out); },
+          espaco(x, y, z) { const G = PRE.G || preparoPadrao(); if (!G.campoCanal) G.campoCanal = campoCanalPreparadoDe(G); const o = espacoOut; G.campoCanal(x, y, z, o); return o[3]; },
+          get info() { return { ms: PRE.ms, cache: PRE.cache, triangulos: PRE.triangulos, vertMorph: PRE.morph.reduce((a, m) => a + m.idx.length, 0) }; },
+        },
         acesso: { parametros: ACESSO, get partes() { return ACS.partes; }, get pronto() { return ACS.pronto; }, get info() { return { ms: ACS.ms, cache: ACS.cache, triangulos: ACS.triangulos, dMax: ACS.dMax }; } },
       };
       // espécie (não enumerável: a API do 36 continua com as mesmas chaves)
@@ -1097,7 +1437,8 @@
       NCAMPOS, CAIXA, CENTRO_Y, PLANO_TRANSVERSAL_Y,
       campo, campoAcesso, pontos, eixoCanal, planoLongitudinal,
       canais: linhasCentrais, cavidadeAcesso, acesso: ACESSO, orificios, alturasAcesso,
-      limparMemoria: () => { Object.keys(CANAIS_MEMO).forEach((k) => delete CANAIS_MEMO[k]); ORIF = null; },
+      campoPreparo, campoCanalPreparado, geometriaPreparo, preparoPadrao, envelopeLima, normalizarPreparo,
+      limparMemoria: () => { Object.keys(CANAIS_MEMO).forEach((k) => delete CANAIS_MEMO[k]); Object.keys(PREP_MEMO).forEach((k) => delete PREP_MEMO[k]); PREP_PAD = null; ORIF = null; },
       internos: { LADO, CUSPIDES, RAIZ, CANAIS, CAMARA, CORNOS, am, ad, bv, bl, jac, oclusal, canalEixo, camaraCampo, assoalhoY, contornoAcesso, secaoPolpa },
       criar,
     };
@@ -1143,7 +1484,8 @@
   // O objeto do catálogo (A.objetos['dente-<id>']): a máquina da espécie + definirLado (legado do
   // dente-36: definirLado('46') faz campo, pontos, canais… responderem pelo espelho; criar com
   // { lado: '46' } cria o espelho). Ferramentas que já sabem a espécie não precisam dele.
-  const CHAVES = ['medidas', 'NCAMPOS', 'CAIXA', 'CENTRO_Y', 'PLANO_TRANSVERSAL_Y', 'campo', 'campoAcesso', 'pontos', 'eixoCanal', 'planoLongitudinal', 'canais', 'cavidadeAcesso', 'acesso', 'orificios', 'alturasAcesso', 'internos'];
+  const CHAVES = ['medidas', 'NCAMPOS', 'CAIXA', 'CENTRO_Y', 'PLANO_TRANSVERSAL_Y', 'campo', 'campoAcesso', 'pontos', 'eixoCanal', 'planoLongitudinal', 'canais', 'cavidadeAcesso', 'acesso', 'orificios', 'alturasAcesso', 'internos',
+    'campoPreparo', 'campoCanalPreparado', 'geometriaPreparo', 'preparoPadrao', 'envelopeLima', 'normalizarPreparo'];
   GD.modulo = (id, extra = {}) => {
     id = String(id);
     const proprio = GD.especie(id);

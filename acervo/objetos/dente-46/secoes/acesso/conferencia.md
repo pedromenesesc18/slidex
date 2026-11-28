@@ -1,16 +1,16 @@
 # dente-46 · conferência do acesso coronário e das linhas centrais dos canais
 
-Gerado por `node acervo/objetos/dente/conferir.mjs --dente dente-46` em 2026-11-27 (malha padrao). Mede o CAMPO e a MALHA gerada, não os parâmetros.
+Gerado por `node acervo/objetos/dente/conferir.mjs --dente dente-46` em 2026-11-28 (malha padrao). Mede o CAMPO e a MALHA gerada, não os parâmetros.
 
 ## 1. Linhas centrais dos canais (`dente.canais`)
 
-Extraídas da polpa do campo (centro das seções perpendiculares, grade de 0,03 mm, passo de 0,1 mm) em 536 ms.
+Extraídas da polpa do campo (centro das seções perpendiculares, grade de 0,03 mm, passo de 0,1 mm) em 370 ms.
 
 | Canal | Pontos | Comprimento (entrada → forame) | Entrada (x, y, z) | Forame (x, y, z) | Ø entrada / meio / 1 mm do forame (menor–maior) | Desvio do eixo desenhado |
 |---|---|---|---|---|---|---|
-| MV | 140 | 13,97 mm | 1,70; -0,40; 1,25 | 1,36; -13,88; 0,58 | 1,08 (1,01–1,17) / 0,62 (0,57–0,67) / 0,32 (0,30–0,35) | 0,037 mm OK |
-| ML | 141 | 14,12 mm | 1,63; -0,30; -1,13 | 1,37; -13,87; -0,58 | 1,23 (1,18–1,32) / 0,62 (0,58–0,67) / 0,32 (0,30–0,35) | 0,038 mm OK |
-| D | 128 | 12,76 mm | -1,67; -0,40; 0,01 | -3,71; -12,91; -0,10 | 1,72 (1,20–2,45) / 0,98 (0,72–1,34) / 0,43 (0,35–0,53) | 0,012 mm OK |
+| MV | 142 | 14,17 mm | 1,70; -0,40; 1,25 | 1,29; -13,89; 0,56 | 1,08 (1,01–1,17) / 0,61 (0,57–0,66) / 0,32 (0,29–0,35) | 0,037 mm OK |
+| ML | 143 | 14,32 mm | 1,63; -0,30; -1,13 | 1,29; -13,89; -0,56 | 1,23 (1,18–1,32) / 0,62 (0,57–0,67) / 0,32 (0,29–0,35) | 0,038 mm OK |
+| D | 131 | 13,06 mm | -1,67; -0,40; 0,01 | -5,06; -12,89; -0,10 | 1,72 (1,20–2,45) / 0,97 (0,71–1,33) / 0,40 (0,31–0,52) | 0,012 mm OK |
 
 Desvio: distância horizontal entre o centro das seções e o eixo com que o campo desenha o canal, entre 0,5 mm abaixo do assoalho e 0,6 mm antes do ápice (no funil da entrada e no forame a seção não é mais um tubo). Limite: 0,08 mm (duas células da malha ultra).
 
@@ -20,49 +20,49 @@ Desvio: distância horizontal entre o centro das seções e o eixo com que o cam
 |---|---|---|---|---|
 | longitudinal | polpa1 em dente1 | 0,00 % da área | 0,30 mm | nada a apontar OK |
 | longitudinal | polpa2 em dente1 | 0,00 % da área | 0,30 mm | nada a apontar OK |
-| md-central | polpa1 em dente1 | 0,10 % da área (sai pelo forame) | 0,01 mm | nada a apontar OK |
-| vl-mesial | polpa1 em dente1 | 0,00 % da área | 1,69 mm | nada a apontar OK |
-| vl-mesial | polpa2 em dente1 | 0,00 % da área | 1,69 mm | nada a apontar OK |
-| vl-distal | polpa1 em dente1 | 0,00 % da área | 2,15 mm | nada a apontar OK |
+| md-central | polpa1 em dente1 | 0,10 % da área (sai pelo forame) | 0,00 mm | nada a apontar OK |
+| vl-mesial | polpa1 em dente1 | 0,00 % da área | 1,42 mm | nada a apontar OK |
+| vl-mesial | polpa2 em dente1 | 0,00 % da área | 1,42 mm | nada a apontar OK |
+| vl-distal | polpa1 em dente1 | 0,00 % da área | 0,32 mm | nada a apontar OK |
 | vl-entradas-mesiais | polpa1 em dente1 | 0,00 % da área | 0,31 mm | nada a apontar OK |
 | vl-entradas-mesiais | polpa2 em dente1 | 0,00 % da área | 0,30 mm | nada a apontar OK |
-| vl-entradas-mesiais | polpa3 em dente1 | 0,00 % da área | 0,57 mm | nada a apontar OK |
-| vl-entradas-mesiais | polpa4 em dente1 | 0,00 % da área | 0,57 mm | nada a apontar OK |
+| vl-entradas-mesiais | polpa3 em dente2 | 0,00 % da área | 0,45 mm | nada a apontar OK |
+| vl-entradas-mesiais | polpa4 em dente2 | 0,00 % da área | 0,45 mm | nada a apontar OK |
 | vl-entrada-distal | polpa1 em dente1 | 0,00 % da área | 0,33 mm | nada a apontar OK |
 | trans-2 | polpa1 em dente1 | 0,00 % da área | 1,83 mm | nada a apontar OK |
 | trans-2 | polpa2 em dente1 | 0,00 % da área | 1,89 mm | nada a apontar OK |
-| trans-2 | polpa3 em dente1 | 0,00 % da área | 1,88 mm | nada a apontar OK |
+| trans-2 | polpa3 em dente1 | 0,00 % da área | 1,87 mm | nada a apontar OK |
 | trans-5,6 | polpa1 em dente1 | 0,00 % da área | 0,83 mm | nada a apontar OK |
-| trans-5,6 | polpa2 em dente2 | 0,00 % da área | 1,00 mm | nada a apontar OK |
+| trans-5,6 | polpa2 em dente2 | 0,00 % da área | 1,01 mm | nada a apontar OK |
 | trans-5,6 | polpa3 em dente1 | 0,00 % da área | 0,83 mm | nada a apontar OK |
 | trans-8 | polpa1 em dente1 | 0,00 % da área | 0,81 mm | nada a apontar OK |
-| trans-8 | polpa2 em dente2 | 0,00 % da área | 0,96 mm | nada a apontar OK |
+| trans-8 | polpa2 em dente2 | 0,00 % da área | 0,97 mm | nada a apontar OK |
 | trans-8 | polpa3 em dente1 | 0,00 % da área | 0,81 mm | nada a apontar OK |
-| trans-10,5 | polpa1 em dente1 | 0,00 % da área | 0,70 mm | nada a apontar OK |
-| trans-10,5 | polpa2 em dente2 | 0,00 % da área | 0,88 mm | nada a apontar OK |
-| trans-10,5 | polpa3 em dente1 | 0,00 % da área | 0,70 mm | nada a apontar OK |
-| trans-12,5 | polpa1 em dente1 | 0,00 % da área | 0,55 mm | nada a apontar OK |
-| trans-12,5 | polpa2 em dente2 | 0,00 % da área | 0,06 mm | nada a apontar OK |
-| trans-12,5 | polpa3 em dente1 | 0,00 % da área | 0,55 mm | nada a apontar OK |
+| trans-10,5 | polpa1 em dente1 | 0,00 % da área | 0,71 mm | nada a apontar OK |
+| trans-10,5 | polpa2 em dente2 | 0,00 % da área | 0,92 mm | nada a apontar OK |
+| trans-10,5 | polpa3 em dente1 | 0,00 % da área | 0,71 mm | nada a apontar OK |
+| trans-12,5 | polpa1 em dente1 | 0,00 % da área | 0,56 mm | nada a apontar OK |
+| trans-12,5 | polpa2 em dente2 | 0,00 % da área | 0,09 mm | nada a apontar OK |
+| trans-12,5 | polpa3 em dente1 | 0,00 % da área | 0,56 mm | nada a apontar OK |
 
 26 de 26 contornos de polpa com "nada a apontar" no critério do snapshot (o mesmo do svg-geometry) OK.
 
 Eixo do contorno da polpa no corte longitudinal (`geometria.py eixo`) × linha central projetada no plano:
 
-- polpa1 (canal D): eixo de 12,11 mm; distância à linha central projetada: mediana 0,038 mm, máx. 0,061 mm (10–90 % do eixo) OK
-- polpa2 (canal MV): eixo de 12,13 mm; distância à linha central projetada: mediana 0,016 mm, máx. 0,050 mm (10–90 % do eixo) OK
+- polpa1 (canal D): eixo de 11,93 mm; distância à linha central projetada: mediana 0,046 mm, máx. 0,059 mm (10–90 % do eixo) OK
+- polpa2 (canal MV): eixo de 12,10 mm; distância à linha central projetada: mediana 0,039 mm, máx. 0,053 mm (10–90 % do eixo) OK
 
 (O plano longitudinal passa pelos eixos MV e D com resíduo de ~0,16 mm: a projeção da linha central e o eixo 2D do contorno não coincidem exatamente; o limite é 0,25 mm.)
 
-Malhas: dente inteiro + acesso, qualidade padrao, 4485 ms (acesso: 255.732 triângulos).
+Malhas: dente inteiro + acesso, qualidade padrao, 4849 ms (acesso: 258.020 triângulos).
 
 ## 3. Paredes da cavidade: não perfuram
 
 - Parede lateral (abaixo de y = 4,5 mm, isto é, abaixo das fossas e sulcos da face oclusal) até as faces axiais (raios a até ±10° da horizontal): menor espessura = **2,26 mm** em (1,70; 4,49; 2,11) OK — mínimo pedido: 1,0 mm
-- (Em qualquer direção, a parede mais fina fica perto da borda, sob uma fossa ou sulco da face oclusal: 1,24 mm em (-2,42; 4,50; 0,81) — é a borda cavo-superficial, por onde a cavidade abre; não é perfuração.)
+- (Em qualquer direção, a parede mais fina fica perto da borda, sob uma fossa ou sulco da face oclusal: 1,29 mm em (-2,47; 4,50; 0,70) — é a borda cavo-superficial, por onde a cavidade abre; não é perfuração.)
 - Na borda (y ≥ 4,5 mm), a menor distância da parede a outra superfície do dente é 0,02 mm em (-2,50; 6,06; 1,42): a margem encontra a face oclusal (informativo).
-- Assoalho da câmara até a superfície externa (furca): **2,35 mm** em (2,15; -0,30; -1,57) OK — mínimo pedido: 2,0 mm
-- 11735 vértices nas superfícies novas da cavidade (8731 de parede, 846 de assoalho); 60 de cada grupo, os de menor distância pelo campo, medidos por raios (98 direções).
+- Assoalho da câmara até a superfície externa (furca): **2,34 mm** em (2,16; -0,30; -1,57) OK — mínimo pedido: 2,0 mm
+- 11748 vértices nas superfícies novas da cavidade (8738 de parede, 848 de assoalho); 60 de cada grupo, os de menor distância pelo campo, medidos por raios (98 direções).
 - Pontas das cúspides fora da cavidade (distância ao contorno na altura da ponta): MV 0,93 mm · DV 0,42 mm · D 1,31 mm · ML 0,67 mm · DL 0,55 mm OK
 
 ## 4. Entradas dos canais visíveis de oclusal
@@ -73,19 +73,49 @@ Malhas: dente inteiro + acesso, qualidade padrao, 4485 ms (acesso: 255.732 triâ
 
 ## 5. O resto do dente não muda
 
-- Campo: 183449/183449 pontos aleatórios a mais de 0,6 mm da cavidade e 0,1 mm da polpa com o mesmo sinal nos 6 campos (mesma forma) OK; 23086/23086 pontos a menos de 0,3 mm de uma superfície do dente inteiro (longe da cavidade e dos canais) com o valor idêntico OK. (Dentro da dentina o valor muda perto da cavidade e dos canais: a distância passa a contar a superfície nova; a forma não muda.)
-- Malha "esmalte": 30531/30531 vértices do dente inteiro (a mais de 1,2 mm da cavidade e 0,5 mm dos canais) presentes, idênticos, na malha com acesso (100,00 %) OK
-- Malha "dentina": 50854/50854 vértices do dente inteiro (a mais de 1,2 mm da cavidade e 0,5 mm dos canais) presentes, idênticos, na malha com acesso (100,00 %) OK
-- Malha "polpa": 7267/7271 vértices do dente inteiro (a mais de 1,2 mm da cavidade) presentes, idênticos, na malha com acesso (99,94 %) OK
+- Campo: 183376/183376 pontos aleatórios a mais de 0,6 mm da cavidade e 0,1 mm da polpa com o mesmo sinal nos 6 campos (mesma forma) OK; 23032/23032 pontos a menos de 0,3 mm de uma superfície do dente inteiro (longe da cavidade e dos canais) com o valor idêntico OK. (Dentro da dentina o valor muda perto da cavidade e dos canais: a distância passa a contar a superfície nova; a forma não muda.)
+- Malha "esmalte": 30512/30512 vértices do dente inteiro (a mais de 1,2 mm da cavidade e 0,5 mm dos canais) presentes, idênticos, na malha com acesso (100,00 %) OK
+- Malha "dentina": 51499/51499 vértices do dente inteiro (a mais de 1,2 mm da cavidade e 0,5 mm dos canais) presentes, idênticos, na malha com acesso (100,00 %) OK
+- Malha "polpa": 7495/7501 vértices do dente inteiro (a mais de 1,2 mm da cavidade) presentes, idênticos, na malha com acesso (99,92 %) OK
 
 ## 6. Contorno e extensão da cavidade (para o autor conferir)
 
-- y = 0,10 mm (logo acima do assoalho): MD 4,58 mm (mesial 2,26 · distal 2,32 do centro) × VL 3,84 mm (vestibular 2,00 · lingual 1,84)
-- y = 1,80 mm (nível do teto da câmara): MD 4,58 mm (mesial 2,26 · distal 2,32 do centro) × VL 3,84 mm (vestibular 2,00 · lingual 1,84)
+- y = 0,10 mm (logo acima do assoalho): MD 4,60 mm (mesial 2,26 · distal 2,34 do centro) × VL 3,84 mm (vestibular 2,00 · lingual 1,84)
+- y = 1,80 mm (nível do teto da câmara): MD 4,60 mm (mesial 2,26 · distal 2,34 do centro) × VL 3,84 mm (vestibular 2,00 · lingual 1,84)
 - y = 5,55 mm (perto da face oclusal): MD 5,24 mm (mesial 2,58 · distal 2,66 do centro) × VL 4,40 mm (vestibular 2,28 · lingual 2,12)
 - Parâmetros de desenho: divergência 5° por parede a partir de y = 1,80 mm (teto da câmara), arredondamento 0,30 mm, polpa recuada 0,30 mm na entrada, folga de 0,02 mm entre a polpa e a dentina do canal aberto.
-- Entradas (elipses da seção da polpa 1 mm abaixo do assoalho, que entram no contorno): MV centro (m 1,86; b 1,36), Ø 0,96 × 0,81 mm · ML centro (m 1,86; b -1,32), Ø 0,96 × 0,81 mm · D centro (m -1,81; b -0,00), Ø 2,08 × 1,05 mm
+- Entradas (elipses da seção da polpa 1 mm abaixo do assoalho, que entram no contorno): MV centro (m 1,87; b 1,36), Ø 0,96 × 0,81 mm · ML centro (m 1,87; b -1,32), Ø 0,96 × 0,81 mm · D centro (m -1,82; b -0,00), Ø 2,08 × 1,05 mm
 
-- Abertura progressiva (morph, sem regerar malha): com abrir(0,001), 8786/8786 vértices da cavidade (dentina) rentes à face oclusal (±0,05 mm) OK; com abrir(1), a malha final OK; profundidade total da abertura 8,75 mm.
+- Abertura progressiva (morph, sem regerar malha): com abrir(0,001), 8794/8794 vértices da cavidade (dentina) rentes à face oclusal (±0,05 mm) OK; com abrir(1), a malha final OK; profundidade total da abertura 8,80 mm.
 
-Todas as conferências passaram.
+## 7. Canal PREPARADO (volume da lima no CT)
+
+Configuração padrão do gerador (`preparar('preparo')`): lima 25/.08 (D0 0,25 mm, +0,08 mm/mm, Ø máx. 1,20 mm, parte ativa 16 mm, ponta 75°), ponta da lima no CT = canal − 1,0 mm, folga 0,01 mm no raio, até 1,0 mm acima da entrada. CT: MV 13,16 mm · ML 13,30 mm · D 12,04 mm.
+
+Espessura de dentina remanescente, MEDIDA (não suposta): seções perpendiculares ao trilho do canal a cada 0,25 mm (da entrada + 0,5 mm ao CT), 72 raios do eixo para fora em cada uma; parede = trecho de dentina atravessado (até a superfície externa ou outro canal). Natural = o canal do modelo (dente com acesso); preparado = com o volume da lima.
+
+| Canal | Parede mínima: natural → preparada (onde) | Fora dos 3 mm apicais: natural → preparada (onde) | Para a furca, 1–7 mm da entrada: natural → preparada | Maior desgaste | Perfuração | Critério (≥ 0,5 mm fora dos 3 mm apicais) |
+|---|---|---|---|---|---|---|
+| MV | 0,37 → **0,37 mm** (0,2 mm do CT, mesial) | 0,67 → **0,67 mm** (3,2 mm do CT, mesial) | 0,74 → **0,68 mm** (8,7 mm do CT, distal) | 1,73 mm (12,2 mm do CT, lingual: 3,52 → 1,79) | 0/3672 raios OK | OK |
+| ML | 0,35 → **0,35 mm** (0,0 mm do CT, mesial) | 0,68 → **0,66 mm** (3,0 mm do CT, mesial) | 0,80 → **0,68 mm** (8,8 mm do CT, distal) | 1,78 mm (12,3 mm do CT, vestibular: 3,52 → 1,73) | 0/3744 raios OK | OK |
+| D | 0,53 → **0,53 mm** (0,0 mm do CT, mesial) | 0,86 → **0,86 mm** (3,0 mm do CT, mesial) | 0,94 → **0,94 mm** (5,0 mm do CT, mesial) | 0,09 mm (11,5 mm do CT, mesial: 3,46 → 3,37) | 0/3384 raios OK | OK |
+
+- Nos 3 mm apicais a parede do MODELO já é fina (a raiz afina até o ápice; conferir-dente.sh aceita); o preparo não a afina mais onde a parede natural é a mínima (compare as duas colunas).
+- Parede abaixo do critério: nenhuma — a 25/.08 não deixa parede abaixo de 0,5 mm fora dos 3 mm apicais em nenhum canal.
+
+Trajetória (sem desvio): em seções perpendiculares ao trilho a cada 0,5 mm (grade de 0,02 mm, janela de ±1,6 mm):
+
+| Canal | Centro do volume da lima × linha central (máx.) | Deslocamento do centro do canal, natural → preparado (máx., onde) |
+|---|---|---|
+| MV | 0,000 mm OK | 0,002 mm (10,2 mm do CT) |
+| ML | 0,001 mm OK | 0,003 mm (9,8 mm do CT) |
+| D | 0,000 mm OK | 0,001 mm (9,0 mm do CT) |
+
+(O centro do canal se move quando o canal natural não é concêntrico à lima — no D, achatado, a lima alarga o meio e o achatamento continua; não é desvio do trajeto: o preparo segue a linha central.)
+
+Cortes do espaço do canal preparado (`secoes.mjs --variante preparo` → `secoes/preparo/`) com `scripts/geometria.py checar`: 28 de 28 contornos com "nada a apontar" no critério do snapshot OK.
+
+Malha do canal preparado (dentina, padrao): 150.340 triângulos, 3233 ms (com o corte); 23.460 vértices no morph.
+- preparo(t), sem regerar malha: com t ≈ 0, 5540/5540 vértices das paredes novas sobre a parede natural do canal (|corpo| < 0,03 mm) OK; com t = 1, a malha preparada exata OK; 0/0 vértices da polpa que a lima alcança atrás da parede (dentro da dentina) **FALHA**.
+
+**1 falha(s).**

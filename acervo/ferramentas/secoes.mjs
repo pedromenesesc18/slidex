@@ -6,6 +6,8 @@
 //   node acervo/ferramentas/secoes.mjs dente-36 --variante acesso [--saida acervo/objetos/dente-36/secoes/acesso]
 //     (o campo do dente COM a cavidade de acesso: os mesmos cortes + VL pelas entradas e
 //      transversais na altura da cavidade)
+//   node acervo/ferramentas/secoes.mjs dente-36 --variante preparo   (o espaço do canal PREPARADO — natural ∪
+//     volume da lima 25/.08 no CT, campoCanalPreparado do gerador — como "polpa"; os cortes do acesso)
 //   node acervo/ferramentas/secoes.mjs dente-46 …   (qualquer dente do gerador de dente: dente-36, dente-46…)
 //
 // Cortes de um dente (dente-36, dente-46…): o longitudinal do objeto (MD, pelos canais do plano
@@ -45,7 +47,8 @@ const N = globalThis.SlidexAcervo.nucleo;
 const O = globalThis.SlidexAcervo.objetos[nome];
 if (!O || !O.campo) { console.error(`${nome}: objeto sem campo()`); process.exit(1); }
 O.definirLado && O.definirLado(O.lado || '36');
-const CAMPO = variante === 'acesso' ? O.campoAcesso : O.campo;
+// preparo: o ESPAÇO DO CANAL preparado (canal natural ∪ volume da lima 25/.08 no CT, gerador de dente) como "polpa"
+const CAMPO = variante === 'acesso' ? O.campoAcesso : variante === 'preparo' ? O.campoCanalPreparado : O.campo;
 if (!CAMPO) { console.error(`${nome}: sem a variante "${variante}"`); process.exit(1); }
 
 // ------------------------------------------------------------ PNG mínimo (RGB)
@@ -74,17 +77,23 @@ if (O.dente) {
   cortes.push({ id: 'longitudinal', titulo: 'Longitudinal MD pelos canais MV e D (o corte do objeto)', pl: plL, ret: [-7.5, 7.5, -12.5, 12.5] });
   cortes.push({ id: 'md-central', titulo: 'MD central (z = 0): passa ENTRE MV e ML', pl: N.plano([0, -3, 0], [0, 0, 1], [0, 1, 0]), ret: [-7.5, 7.5, -12.5, 12.5] });
   // vestibulolingual pela raiz mesial (plano x = centro da raiz no terço médio) e pela distal
-  const xM = L * I.RAIZ.M.cm(yMid); const xD = L * I.RAIZ.D.cm(yMid);
-  cortes.push({ id: 'vl-mesial', titulo: 'VL pela raiz mesial (canais MV e ML)', pl: N.plano([xM, -3, 0], [1, 0, 0], [0, 1, 0]), ret: [-7.5, 7.5, -12.5, 12.5] });
-  cortes.push({ id: 'vl-distal', titulo: 'VL pela raiz distal (canal D)', pl: N.plano([xD, -3, 0], [1, 0, 0], [0, 1, 0]), ret: [-7.5, 7.5, -12.5, 12.5] });
-  if (variante === 'acesso') {
+  // o plano acompanha a INCLINAÇÃO da raiz no sentido MD (o eixo do desenho, da furca ao ápice): numa
+  // raiz inclinada para distal (o 36 desde 28/11/2026), um plano vertical cortaria o canal na diagonal
+  const planoVL = (R) => {
+    const yF = Math.max(R.apice + 2, yMid + 4.6); const t = [L * (R.cm(R.apice) - R.cm(yF)), R.apice - yF, 0]; const l = Math.hypot(t[0], t[1]);
+    const n = [-t[1] / l, t[0] / l, 0]; const x0 = L * R.cm(yMid) + (-3 - yMid) * (t[0] / t[1]);
+    return N.plano([x0, -3, 0], n, [0, 1, 0]);
+  };
+  cortes.push({ id: 'vl-mesial', titulo: 'VL pela raiz mesial (canais MV e ML), no eixo MD da raiz', pl: planoVL(I.RAIZ.M), ret: [-7.5, 7.5, -12.5, 12.5] });
+  cortes.push({ id: 'vl-distal', titulo: 'VL pela raiz distal (canal D), no eixo MD da raiz', pl: planoVL(I.RAIZ.D), ret: [-7.5, 7.5, -12.5, 12.5] });
+  if (variante === 'acesso' || variante === 'preparo') {
     // pelas entradas dos canais (elipses das entradas, tiradas da polpa)
     const orif = O.orificios();
     const mM = (orif.find((o) => o.id === 'MV').m + orif.find((o) => o.id === 'ML').m) / 2; const mD = orif.find((o) => o.id === 'D').m;
     cortes.push({ id: 'vl-entradas-mesiais', titulo: 'VL pelas entradas MV e ML', pl: N.plano([L * mM, -3, 0], [1, 0, 0], [0, 1, 0]), ret: [-7.5, 7.5, -12.5, 12.5] });
     cortes.push({ id: 'vl-entrada-distal', titulo: 'VL pela entrada D', pl: N.plano([L * mD, -3, 0], [1, 0, 0], [0, 1, 0]), ret: [-7.5, 7.5, -12.5, 12.5] });
   }
-  [...(variante === 'acesso' ? [7.0, 6.0, 4.0, 1.0] : []), 5.5, 2.0, 0.0, -2.0, O.PLANO_TRANSVERSAL_Y, -8, -10.5, -12.5].forEach((y) => {
+  [...(variante === 'acesso' || variante === 'preparo' ? [7.0, 6.0, 4.0, 1.0] : []), 5.5, 2.0, 0.0, -2.0, O.PLANO_TRANSVERSAL_Y, -8, -10.5, -12.5].forEach((y) => {
     cortes.push({ id: `trans${String(y).replace('.', ',')}`, titulo: `Transversal y = ${y} mm`, pl: N.plano([0, y, 0], [0, 1, 0], [0, 0, -1]), ret: [-7, 7, -7, 7] });
   });
 }

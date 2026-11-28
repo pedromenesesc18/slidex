@@ -16,12 +16,15 @@
        partes: { esmalte, dentina, polpa },        // malhas do dente inteiro
        cortes: { longitudinal, transversal },      // { plano, a, b, tampaA, tampaB } (metades reais)
        ancoras: { MV, DV, D, ML, DL, forameMV, forameML, forameD, furca, jacMesial, … } (Object3D, para rótulos)
-       poses: { inteiro, 'corte-longitudinal', 'corte-transversal', explodido, raiox, acesso, 'acesso-corte' },
+       poses: { inteiro, 'corte-longitudinal', 'corte-transversal', explodido, raiox, acesso, 'acesso-corte',
+                'acesso-preparado', 'acesso-corte-preparado' },   // + canal PREPARADO (lima 25/.08 no CT)
        materiais: { esmalte, dentina, polpa, tampa, fantasma… },
        pose(nome | estado, { instantaneo, duracao }) → segundos até assentar,
        atualizar(dt), estado (valores atuais), alvo, abrir(t), canais: { MV, ML, D }, esfera(pose),
        cortar(plano) → corte novo (metades + tampa) num plano qualquer { o, n } em mm,
-       medidas, campo(x, y, z, out), preparar(nome), dispose()
+       medidas, campo(x, y, z, out), preparar(nome[, cfg]), dispose(),
+       preparo(t, canal?), preparo.ate(canal, s)   // canal natural (0) → preparado (1), sem regerar malha
+       canalPreparado: { parametros, canais, envelope, campo, espaco(x, y, z) }   // o volume da lima no CT
      }
 
    Coordenadas do modelo (antes de centralizar): mm, y = oclusal (+), JAC vestibular em y = 0,
@@ -35,7 +38,8 @@
    linguais mais altas; sulcos central, mesiovestibular, distovestibular e lingual; cristas
    marginais; tronco radicular (furca ~3 mm vestibular, ~4 mm lingual); raiz mesial larga
    (VL) com depressões mesial e distal, curva para mesial no terço cervical e para distal no apical;
-   raiz distal mais reta, inclinada para distal. Câmara pulpar no nível da JAC (assoalho), cornos
+   raiz distal inclinada para distal e curva para distal no terço apical (curvaturas na faixa média da
+   literatura: referencias.md e ficha). Câmara pulpar no nível da JAC (assoalho), cornos
    sob as cúspides; canais MV, ML (Vertucci IV, forames separados) e D (achatado VL), cada um no
    MESMO eixo da raiz que o contém (centro da raiz + deslocamento proporcional à largura dela). */
 (function (raiz) {
@@ -138,11 +142,19 @@
     // Centro (cm, cb) e meias-larguras (MD = a, VL = bb) por altura [y, valor]; ápice arredondado
     // (s0a, s0b: últimos mm em que o perfil encolhe com √s). A mesial é larga no sentido VL e tem
     // depressões nas faces mesial e distal (corte em "rim"); a distal é mais oval.
+    // CURVATURA (decisão do autor de 2026-11-28, "Sim" à comparação com dentes reais): os centros `cm`
+    // foram redesenhados para que os canais (que seguem o centro da raiz) fiquem na faixa média da
+    // literatura (referencias.md): ângulo de Schneider na vista clínica (MD) ~23–25° na mesial (micro-CT:
+    // 25,2 ± 6,0°, Tang et al. 2025; 24,3/22,4°, Gu et al. 2010) e ~13–14° na distal (13,7°, raiz DV,
+    // Gu et al. 2010), as duas curvas para distal (90–97 % dos canais, Chuppani Dastgerdi et al.
+    // 2020); a distal inclinada para distal (~13° do eixo do dente), ângulo entre as faces da furca de
+    // ~24° nos 5 mm abaixo dela (29,5 ± 9,2°, 11–47°, Qiu et al. 2024). A FORMA da curva é desenhada
+    // (cm por altura): não é a de um indivíduo. Agora: mesial 23,0°, distal 13,1°, furca 23,6°; antes: mesial 19,7°, distal ~0° (reta e vertical).
     raizTopo: 0.6,
     raizes: {
       M: {
         ladoMD: 1, apice: -14.0, s0a: 2.0, s0b: 0.9,
-        cm: [[0.6, 2.55], [-3.5, 2.6], [-6, 2.85], [-9, 2.75], [-11.5, 2.25], [-13.2, 1.6], [-14.2, 1.3]],
+        cm: [[0.6, 2.5], [-3.5, 2.75], [-6, 3.1], [-8, 3.2], [-10, 3.0], [-11.5, 2.65], [-13, 2.05], [-14.2, 1.55]],
         cb: [[0.6, 0], [-14.2, 0]],
         a: [[0.6, 1.95], [-3.5, 1.72], [-6, 1.68], [-9, 1.55], [-11.5, 1.25], [-13, 0.95], [-14.2, 0.85]],
         bb: [[0.6, 4.35], [-3.5, 4.2], [-6, 3.95], [-9, 3.45], [-11.5, 2.7], [-13, 1.9], [-14.2, 1.55]],
@@ -151,7 +163,7 @@
       },
       D: {
         ladoMD: -1, apice: -13.0, s0a: 1.8, s0b: 1.2,
-        cm: [[0.6, -2.5], [-3.5, -2.55], [-6, -2.8], [-9, -3.15], [-11.5, -3.4], [-13.2, -3.5]],
+        cm: [[0.6, -2.5], [-3.5, -2.68], [-6, -2.98], [-8.5, -3.45], [-10.5, -3.98], [-12, -4.48], [-13.2, -4.92]],
         cb: [[0.6, 0], [-13.2, -0.1]],
         a: [[0.6, 1.95], [-3.5, 1.72], [-6, 1.63], [-9, 1.45], [-11, 1.15], [-13.2, 0.78]],
         bb: [[0.6, 4.0], [-3.5, 3.85], [-6, 3.5], [-9, 2.9], [-11, 2.2], [-13.2, 1.3]],

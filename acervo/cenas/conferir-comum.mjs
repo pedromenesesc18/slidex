@@ -3,9 +3,10 @@
 // encaixe com ferramentas/encaixe.mjs (nada fora do lugar). Este módulo:
 //   carregarCena(id)            → { THREE, A, cena }   carrega, pelo catálogo das cenas, os objetos, os
 //                                 dois dentes, a máquina (cenas.js) e a cena (como o usar.mjs no deck)
-//   camadasDoDente(D)           → { dente, polpa, livre }  distâncias assinadas (mm, < 0 dentro) do módulo
-//                                 do dente: dente (esmalte ∪ dentina ∪ polpa), polpa (espaço do canal) e
-//                                 livre (cavidade de acesso/fora = −∞, senão o espaço do canal)
+//   camadasDoDente(D, { preparado }) → { dente, polpa, livre }  distâncias assinadas (mm, < 0 dentro) do módulo
+//                                 do dente: dente (esmalte ∪ dentina ∪ polpa), polpa (espaço do canal; com
+//                                 preparado, o do canal preparado) e livre (cavidade de acesso/fora = −∞,
+//                                 senão o espaço do canal)
 //   percorrer(c, i, cada, { dt, max, cadaQuadros })   anima do passo i − 1 ao i em quadros de dt,
 //                                 chamando cada(t) a cada `cadaQuadros` quadros e no fim; devolve a duração
 //   posicoes(obj)               → Float32Array com todos os vértices visíveis (no referencial do grupo)
@@ -30,12 +31,15 @@ export async function carregarCena(id) {
   return { THREE, A, cena: A.cenas[id], entrada: c };
 }
 
-export function camadasDoDente(D) {
+export function camadasDoDente(D, { preparado = false } = {}) {
   const o = new Float64Array(D.NCAMPOS);
+  // preparado: o espaço do canal é o do canal PREPARADO (natural ∪ volume da lima 25/.08 no CT,
+  // campoCanalPreparado da espécie, configuração padrão do gerador — a das cenas)
+  const canal = preparado ? (x, y, z) => { D.campoCanalPreparado(x, y, z, o); return o[3]; } : (x, y, z) => { D.campo(x, y, z, o); return o[3]; };
   return {
     dente: (x, y, z) => { D.campo(x, y, z, o, 0); return o[0]; },
-    polpa: (x, y, z) => { D.campo(x, y, z, o); return o[3]; },   // sem `so`: todos os campos (com 0, só o[0])
-    livre: (x, y, z) => { D.campoAcesso(x, y, z, o); if (o[0] > 0) return -Infinity; D.campo(x, y, z, o); return o[3]; },
+    polpa: canal,   // sem `so`: todos os campos (com 0, só o[0]); no preparado, o espaço do canal
+    livre: (x, y, z) => { D.campoAcesso(x, y, z, o); if (o[0] > 0) return -Infinity; return canal(x, y, z); },
   };
 }
 

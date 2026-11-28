@@ -104,6 +104,14 @@
     espacador: { tipo: 'espacador', material: 'aco', tamanho: 25, conicidade: 0.02, parteTrabalho: 16, comprimento: 25, ponta: 'aguda', aquem: 1 },
     'agulha-irrigacao': { tipo: 'agulha', calibre: 30, parede: 'normal', ponta: 'lateral', comprimento: 25, seringa: true, janela: 0.6, janelas: 1, aquem: 2.5 },
   };
+  // tamanhos nomeados (opção `variante`): o cone casado com a lima 25/.08 do canal PREPARADO (gerador de
+  // dente) — decisão do autor de 2026-11-28 ("a lima e o cone devem ser iguais, então pegue uma lima
+  // 25.08 e um cone 25.08"). Conicidade .08 uniforme (ISO 6877, "conicidade maior") até o Ø máximo da
+  // lima (1,2 mm, o diametroMax da lima-niti; forma desenhada: o d16 nominal seria 1,53 mm): a MESMA
+  // forma da lima (conferido em conferir-comum.mjs, "No canal PREPARADO"). Vale para guta e papel.
+  const VARIANTES = {
+    '25/.08': { tamanho: 25, conicidade: 0.08, diametroMax: 1.2 },
+  };
   const QUALIDADES = {
     ultra: { volta: 112, dy: 0.04, ponta: 40 },
     padrao: { volta: 56, dy: 0.08, ponta: 22 },
@@ -114,7 +122,7 @@
     const F = A.familias && A.familias.instrumentos;
     if (!F) throw new Error(`[acervo] ${preset}: carregue acervo/materiais/instrumentos.js antes.`);
     const G = F.geo; const MI = F.materiais; const N = A.nucleo;
-    const P = { ...PRESETS[preset], ...opts };
+    const P = { ...PRESETS[preset], ...(VARIANTES[opts.variante] || {}), ...opts };
     const q = QUALIDADES[P.qualidade] || QUALIDADES.padrao;
     const t0 = (typeof performance !== 'undefined' ? performance : Date).now();
     const tipo = P.tipo;
@@ -597,7 +605,7 @@
   A.objetos[ID] = {
     id: ID,
     nome: 'Cone de guta-percha (padronizado ISO, conicidade maior e acessório)',
-    presets: PRESETS, normas: NORMAS, tabela02: TABELA_02,
+    presets: PRESETS, variantes: VARIANTES, normas: NORMAS, tabela02: TABELA_02,
     criar: (THREE, opts) => gerar(THREE, opts, 'cone-guta'),
     // convenção de objeto-gerador (ferramentas/novo-objeto.mjs --base): gerar(THREE, opts, preset)
     gerar,

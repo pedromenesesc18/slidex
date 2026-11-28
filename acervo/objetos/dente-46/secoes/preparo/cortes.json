@@ -1,0 +1,545 @@
+{
+ "pxPorMm": 40,
+ "cortes": [
+  {
+   "id": "longitudinal",
+   "titulo": "Longitudinal MD pelos canais MV e D (o corte do objeto)",
+   "origem": [
+    0,
+    -3,
+    0.7882801849055847
+   ],
+   "normal": [
+    -0.22617864155062087,
+    -0.013264065061413435,
+    0.9739955270350897
+   ],
+   "u": [
+    0.9740812184993933,
+    0,
+    0.2261985405937383
+   ],
+   "v": [
+    -0.003000312159232113,
+    0.9999120284195238,
+    0.01292027665727683
+   ],
+   "retangulo": [
+    -7.5,
+    7.5,
+    -12.5,
+    12.5
+   ]
+  },
+  {
+   "id": "md-central",
+   "titulo": "MD central (z = 0): passa ENTRE MV e ML",
+   "origem": [
+    0,
+    -3,
+    0
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "u": [
+    1,
+    0,
+    0
+   ],
+   "v": [
+    0,
+    1,
+    0
+   ],
+   "retangulo": [
+    -7.5,
+    7.5,
+    -12.5,
+    12.5
+   ]
+  },
+  {
+   "id": "vl-mesial",
+   "titulo": "VL pela raiz mesial (canais MV e ML), no eixo MD da raiz",
+   "origem": [
+    3.8334909707828446,
+    -3,
+    0
+   ],
+   "normal": [
+    0.9907857386283914,
+    -0.13543862126658335,
+    0
+   ],
+   "u": [
+    0,
+    0,
+    -1
+   ],
+   "v": [
+    0.13543862126658335,
+    0.9907857386283914,
+    0
+   ],
+   "retangulo": [
+    -7.5,
+    7.5,
+    -12.5,
+    12.5
+   ]
+  },
+  {
+   "id": "vl-distal",
+   "titulo": "VL pela raiz distal (canal D), no eixo MD da raiz",
+   "origem": [
+    -2.210409046990164,
+    -3,
+    0
+   ],
+   "normal": [
+    0.9753198368255495,
+    -0.22079677510005327,
+    0
+   ],
+   "u": [
+    0,
+    0,
+    -1
+   ],
+   "v": [
+    0.22079677510005327,
+    0.9753198368255495,
+    0
+   ],
+   "retangulo": [
+    -7.5,
+    7.5,
+    -12.5,
+    12.5
+   ]
+  },
+  {
+   "id": "vl-entradas-mesiais",
+   "titulo": "VL pelas entradas MV e ML",
+   "origem": [
+    1.8670565880628196,
+    -3,
+    0
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "u": [
+    0,
+    0,
+    -1
+   ],
+   "v": [
+    0,
+    1,
+    0
+   ],
+   "retangulo": [
+    -7.5,
+    7.5,
+    -12.5,
+    12.5
+   ]
+  },
+  {
+   "id": "vl-entrada-distal",
+   "titulo": "VL pela entrada D",
+   "origem": [
+    -1.8203383427021247,
+    -3,
+    0
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "u": [
+    0,
+    0,
+    -1
+   ],
+   "v": [
+    0,
+    1,
+    0
+   ],
+   "retangulo": [
+    -7.5,
+    7.5,
+    -12.5,
+    12.5
+   ]
+  },
+  {
+   "id": "trans7",
+   "titulo": "Transversal y = 7 mm",
+   "origem": [
+    0,
+    7,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "u": [
+    1,
+    0,
+    0
+   ],
+   "v": [
+    0,
+    0,
+    -1
+   ],
+   "retangulo": [
+    -7,
+    7,
+    -7,
+    7
+   ]
+  },
+  {
+   "id": "trans6",
+   "titulo": "Transversal y = 6 mm",
+   "origem": [
+    0,
+    6,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "u": [
+    1,
+    0,
+    0
+   ],
+   "v": [
+    0,
+    0,
+    -1
+   ],
+   "retangulo": [
+    -7,
+    7,
+    -7,
+    7
+   ]
+  },
+  {
+   "id": "trans4",
+   "titulo": "Transversal y = 4 mm",
+   "origem": [
+    0,
+    4,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "u": [
+    1,
+    0,
+    0
+   ],
+   "v": [
+    0,
+    0,
+    -1
+   ],
+   "retangulo": [
+    -7,
+    7,
+    -7,
+    7
+   ]
+  },
+  {
+   "id": "trans1",
+   "titulo": "Transversal y = 1 mm",
+   "origem": [
+    0,
+    1,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "u": [
+    1,
+    0,
+    0
+   ],
+   "v": [
+    0,
+    0,
+    -1
+   ],
+   "retangulo": [
+    -7,
+    7,
+    -7,
+    7
+   ]
+  },
+  {
+   "id": "trans5,5",
+   "titulo": "Transversal y = 5.5 mm",
+   "origem": [
+    0,
+    5.5,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "u": [
+    1,
+    0,
+    0
+   ],
+   "v": [
+    0,
+    0,
+    -1
+   ],
+   "retangulo": [
+    -7,
+    7,
+    -7,
+    7
+   ]
+  },
+  {
+   "id": "trans2",
+   "titulo": "Transversal y = 2 mm",
+   "origem": [
+    0,
+    2,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "u": [
+    1,
+    0,
+    0
+   ],
+   "v": [
+    0,
+    0,
+    -1
+   ],
+   "retangulo": [
+    -7,
+    7,
+    -7,
+    7
+   ]
+  },
+  {
+   "id": "trans0",
+   "titulo": "Transversal y = 0 mm",
+   "origem": [
+    0,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "u": [
+    1,
+    0,
+    0
+   ],
+   "v": [
+    0,
+    0,
+    -1
+   ],
+   "retangulo": [
+    -7,
+    7,
+    -7,
+    7
+   ]
+  },
+  {
+   "id": "trans-2",
+   "titulo": "Transversal y = -2 mm",
+   "origem": [
+    0,
+    -2,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "u": [
+    1,
+    0,
+    0
+   ],
+   "v": [
+    0,
+    0,
+    -1
+   ],
+   "retangulo": [
+    -7,
+    7,
+    -7,
+    7
+   ]
+  },
+  {
+   "id": "trans-5,6",
+   "titulo": "Transversal y = -5.6 mm",
+   "origem": [
+    0,
+    -5.6,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "u": [
+    1,
+    0,
+    0
+   ],
+   "v": [
+    0,
+    0,
+    -1
+   ],
+   "retangulo": [
+    -7,
+    7,
+    -7,
+    7
+   ]
+  },
+  {
+   "id": "trans-8",
+   "titulo": "Transversal y = -8 mm",
+   "origem": [
+    0,
+    -8,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "u": [
+    1,
+    0,
+    0
+   ],
+   "v": [
+    0,
+    0,
+    -1
+   ],
+   "retangulo": [
+    -7,
+    7,
+    -7,
+    7
+   ]
+  },
+  {
+   "id": "trans-10,5",
+   "titulo": "Transversal y = -10.5 mm",
+   "origem": [
+    0,
+    -10.5,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "u": [
+    1,
+    0,
+    0
+   ],
+   "v": [
+    0,
+    0,
+    -1
+   ],
+   "retangulo": [
+    -7,
+    7,
+    -7,
+    7
+   ]
+  },
+  {
+   "id": "trans-12,5",
+   "titulo": "Transversal y = -12.5 mm",
+   "origem": [
+    0,
+    -12.5,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "u": [
+    1,
+    0,
+    0
+   ],
+   "v": [
+    0,
+    0,
+    -1
+   ],
+   "retangulo": [
+    -7,
+    7,
+    -7,
+    7
+   ]
+  }
+ ]
+}

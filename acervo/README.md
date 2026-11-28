@@ -14,7 +14,7 @@ Objetos 3D de odontologia com acabamento de vitrine (luz de estúdio, materiais 
 | [`lima-k`](objetos/lima-k/ficha.md) | Lima tipo K manual (aço inoxidável) | instrumentos | `lima-niti` | — | piloto |
 | [`seringa-carpule`](objetos/seringa-carpule/ficha.md) | Seringa carpule com aspiração, tubete 1,8 mL e agulha | instrumentos | — | — | piloto |
 | [`pinca-palmer`](objetos/pinca-palmer/ficha.md) | Pinça porta-grampo (estilo Palmer) | isolamento | — | — | piloto |
-| [`grampo`](objetos/grampo/ficha.md) | Grampos para isolamento absoluto (para molar com asas, para molar sem asas, para pré-molar) | isolamento | `dente-36` | — | piloto |
+| [`grampo`](objetos/grampo/ficha.md) | Grampos para isolamento absoluto: nº 200 a 212, 26, W8A e 00 (um preset por número, pelo catálogo) e os tipos genéricos | isolamento | `dente-36` | — | piloto |
 | [`lencol`](objetos/lencol/ficha.md) | Lençol de borracha (dique de látex) | isolamento | `dente-36` | — | piloto |
 | [`arco-young`](objetos/arco-young/ficha.md) | Arco de Young (porta-lençol em U) | isolamento | — | — | piloto |
 | [`arco-ostby`](objetos/arco-ostby/ficha.md) | Arco de Ostby (porta-lençol circular) | isolamento | — | — | piloto |
@@ -77,7 +77,7 @@ Combinações **conferidas** de objetos do acervo, já encaixadas e com **passos
 
 | Cena | Passos | Objetos | Conferida |
 |---|---|---|---|
-| [`isolamento`](cenas/isolamento/ficha.md) | dente → grampo (a pinça leva ao colo) → sobre-grampo → no-colo → arco | grampo, lençol, arco de Young, pinça porta-grampo | 36 e 46, cada passo, animado e instantâneo; arco do grampo pela distal |
+| [`isolamento`](cenas/isolamento/ficha.md) | dente → grampo (a pinça leva ao colo) → sobre-grampo → no-colo → arco | grampo (`grampo: '205'` etc., os de molar), lençol, arco de Young, pinça porta-grampo | 36 e 46, cada passo, animado e instantâneo; arco do grampo pela distal |
 | [`acesso`](cenas/acesso/ficha.md) | fechado → abrindo → corte (com âncoras para rótulos) | o dente | 36 e 46; âncoras na camada que nomeiam |
 | [`instrumentacao`](cenas/instrumentacao/ficha.md) | canal → rotação (entra até o CT) → reciprocação | lima-niti 15/.04 | canais MV, ML e D, 36 e 46; ponta no CT |
 | [`obturacao`](cenas/obturacao/ficha.md) | canal → irrigação → papel → guta → espaçador → obturação | agulha, cone de papel, cone de guta, espaçador, obturação | 36 e 46; cada instrumento pela receita de encaixe |

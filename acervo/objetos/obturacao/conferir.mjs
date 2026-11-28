@@ -12,6 +12,8 @@
 //   4) vazios: pontos da polpa (≥ 0,02 mm dentro da parede) entre o topo e o ct cobertos pela
 //      obturação (cobertura ≥ 99 %, maior vazio);
 //   5) cortes com scripts/geometria.py checar (externo = polpa, interno = obturação): 0 % fora.
+//   2–5 duas vezes: no canal NATURAL e no canal PREPARADO (gerador de dente: o natural ∪ o volume da lima
+//      25/.08 no CT; a obturação com campoCanal = o espaço do canal preparado) → preparo-36-*.png/json.
 //      O critério do snapshot aponta "encostado na parede" — é o que uma obturação faz (informativo).
 // Saída: <saida>/conferencia.md (+ PNG/JSON dos cortes); código 1 se reprovar.
 import path from 'node:path';
@@ -30,7 +32,7 @@ const { log, confere } = rel;
 const D36 = A.objetos['dente-36']; D36.definirLado('36');
 const canais = D36.canais();
 const o36 = new Float64Array(D36.NCAMPOS);
-const polpa = (x, y, z) => { D36.campo(x, y, z, o36); return o36[3]; };
+const polpaNatural = (x, y, z) => { D36.campo(x, y, z, o36); return o36[3]; };
 
 log('# Conferência automática · obturacao');
 log('');
@@ -50,11 +52,16 @@ log('|---|---|---|---|');
 Object.entries(ob0.medidas).forEach(([k, v]) => { if (v && typeof v === 'object' && 'origem' in v) log(`| ${k} | ${v.valor} | ${v.origem} | ${confere(!/TODO/.test(v.origem))} |`); });
 log('');
 
+for (const PREP of [false, true]) {
+const PFX = PREP ? 'preparo-36' : 'canal-36';
+const pP = new Float64Array(D36.NCAMPOS);
+const polpa = PREP ? (x, y, z) => { D36.campoCanalPreparado(x, y, z, pP); return pP[3]; } : polpaNatural;
 // ---------------------------------------------------------------- 2–4) nos canais
-const ob = A.objetos.obturacao.criar(THREE, { qualidade: 'ultra', dente: D36 });
+const ob = A.objetos.obturacao.criar(THREE, { qualidade: 'ultra', dente: D36, ...(PREP ? { campoCanal: polpa } : {}) });
 const hosp = new THREE.Group(); hosp.add(ob.grupo);
 const plano = D36.planoLongitudinal();
-log('## Dentro do canal, nível e vazios');
+log(PREP ? `## Canal PREPARADO (lima ${D36.preparoPadrao().parametros.tamanho}/.0${Math.round(D36.preparoPadrao().parametros.conicidade * 100)} no CT): dentro do canal, nível e vazios` : '## Canal natural: dentro do canal, nível e vazios');
+if (PREP) { log(''); log('A obturação recebe `campoCanal: dente.canalPreparado.espaco` (o canal natural ∪ o volume da lima no CT; aqui o campo da espécie, `campoCanalPreparado`, com a configuração padrão do gerador). "Polpa" abaixo = esse espaço do canal.'); }
 log('');
 log('| Canal | ct / topo | Preenchimento | Corte | Vértices fora da polpa | Folga mínima | Frente (s) medida / pedida | Fundo (s) / ct |');
 log('|---|---|---|---|---|---|---|---|');
@@ -106,7 +113,7 @@ log('');
 
 // conteúdo irrigante (o mesmo canal, uma camada de líquido)
 {
-  const li = A.objetos.obturacao.criar(THREE, { qualidade: 'padrao', conteudo: 'irrigante', dente: D36 });
+  const li = A.objetos.obturacao.criar(THREE, { qualidade: 'padrao', conteudo: 'irrigante', dente: D36, ...(PREP ? { campoCanal: polpa } : {}) });
   const h2 = new THREE.Group(); h2.add(li.grupo); li.seguir(canais.MV, { recuo: 1 }); li.preencher(1); h2.updateMatrixWorld(true);
   const r = conferirEncaixe({ pontos: coletarVertices(li.grupo, { em: h2 }), camadas: { polpa }, regras: [{ tipo: 'dentro', camada: 'polpa' }] });
   log(`- \`conteudo: 'irrigante'\` no MV (uma camada de líquido): ${r.regras[0].violacoes}/${r.regras[0].n} vértices fora da polpa ${confere(r.regras[0].ok)}.`);
@@ -114,7 +121,7 @@ log('');
 }
 
 // ---------------------------------------------------------------- 5) cortes com geometria.py
-log('## Cortes (scripts/geometria.py checar)');
+log(PREP ? '## Cortes no canal preparado (scripts/geometria.py checar)' : '## Cortes (scripts/geometria.py checar)');
 log('');
 const PX = 200; const contornos = {};
 const COR = { ob: [226, 112, 60], cim: [236, 226, 204], polpa: [184, 52, 64], dentina: [232, 211, 164], fora: [14, 14, 18] };
@@ -134,7 +141,7 @@ for (const [cid, cn] of Object.entries(canais)) {
   planos.push(['longitudinal', planoLongitudinal((sx) => tr.em(sx), C.ct, 0.8)]);
   for (const [nome, pl] of planos) {
     const k = `${cid}-${nome}`;
-    const cc = corte({ ...pl, px: PX, arquivo: path.join(saida, `canal-36-${k}.png`), amostrar: (x, y, z, s) => {
+    const cc = corte({ ...pl, px: PX, arquivo: path.join(saida, `${PFX}-${k}.png`), amostrar: (x, y, z, s) => {
       const p = polpa(x, y, z); D36.campo(x, y, z, o36); const den = o36[0]; const e = dentroOb(x, y, z);
       s.externo = p; s.interno = e;
       s.cor = e < 0 ? (dentroOb(x, y, z, folga + cim) < 0 ? COR.ob : COR.cim) : p < 0 ? COR.polpa : den < 0 ? COR.dentina : COR.fora;
@@ -143,7 +150,7 @@ for (const [cid, cn] of Object.entries(canais)) {
     cc.externo.forEach((r, i) => { contornos[k][`canal${i + 1}`] = caminhoSVG([r]); });
   }
 }
-writeFileSync(path.join(saida, 'canal-36.json'), JSON.stringify(contornos));
+writeFileSync(path.join(saida, `${PFX}.json`), JSON.stringify(contornos));
 log('| Canal | Corte | Obturação dentro do canal | Critério do snapshot (informativo) |');
 log('|---|---|---|---|');
 for (const k of Object.keys(contornos)) {
@@ -151,12 +158,13 @@ for (const k of Object.keys(contornos)) {
   const comps = Object.keys(contornos[k]).filter((x) => /^canal\d+$/.test(x));
   // externo: o anel do canal que contém a peça (no longitudinal o plano pode pegar outro trecho de
   // polpa — câmara, o canal vizinho — como anel à parte; o caminho com todos os anéis vale como hole)
-  const tentativas = [...comps, 'canal'].map((x) => geometriaChecar('canal-36.json', `${k}.${x}`, `${k}.obturacao`, { parede: 0, cwd: saida }));
+  const tentativas = [...comps, 'canal'].map((x) => geometriaChecar(`${PFX}.json`, `${k}.${x}`, `${k}.obturacao`, { parede: 0, cwd: saida }));
   const g = tentativas.find((x) => x.dentro) || tentativas[tentativas.length - 1];
   log(`| ${cid} | ${nome} | ${g.dentro ? 'sim (0 % fora)' : 'não'}${g.paredeMinPx !== null ? `, parede mínima ${(g.paredeMinPx / PX).toFixed(3)} mm` : ''} ${confere(g.dentro)} | ${g.nada ? 'nada a apontar' : 'aponta (encosta na parede: esperado numa obturação)'} |`);
 }
 log('');
-log('Cortes para olhar: `secoes/canal-36-<canal>-meio.png`, `-apical.png`, `-longitudinal.png` (guta-percha em laranja, cimento em creme, polpa não preenchida em vermelho, dentina em creme-escuro); contornos em `secoes/canal-36.json`.');
+log(`Cortes para olhar: \`secoes/${PFX}-<canal>-meio.png\`, \`-apical.png\`, \`-longitudinal.png\` (guta-percha em laranja, cimento em creme, ${PREP ? 'canal' : 'polpa'} não preenchido em vermelho, dentina em creme-escuro); contornos em \`secoes/${PFX}.json\`.`);
 log('');
+}
 log(rel.falhas ? `**${rel.falhas} falha(s).**` : 'Todas as conferências passaram.');
 rel.fim();

@@ -271,6 +271,72 @@ for (const k of Object.keys(contornosC)) {
 log('');
 log(`Cortes para olhar: \`secoes/canal-${NUM}-<canal>-ponta.png\`, \`-meio.png\`, \`-longitudinal.png\` (lima em cinza, polpa em vermelho, dentina em creme); contornos em \`secoes/canal-${NUM}.json\`.`);
 log('');
+// ------------------------------------------------------------------ no canal PREPARADO: a 25/.08
+// Decisão do autor (2026-11-28): "a lima e o cone devem ser iguais, então pegue uma lima 25.08 e um
+// cone 25.08". O canal do modelo é o natural; o PREPARADO (gerador de dente: preparar('preparo'),
+// campoCanalPreparado) é o natural ∪ o volume da lima 25/.08 com a ponta no CT. Aqui: a lima 25/.08
+// (o mesmo envelope do preparo), em várias profundidades e giros, no espaço livre do dente preparado;
+// a ponta no CT; e cortes com geometria.py.
+if (D36.preparoPadrao) {
+  const GP = D36.preparoPadrao(); const CFG = GP.parametros;
+  const p36b = new Float64Array(D36.NCAMPOS);
+  const canalP = (x, y, z) => { D36.campoCanalPreparado(x, y, z, p36b); return p36b[3]; };
+  const CAM_P = { livre: (x, y, z) => { D36.campoAcesso(x, y, z, o36); if (o36[0] > 0) return -Infinity; return canalP(x, y, z); }, canal: canalP };
+  log(`## No canal PREPARADO do ${DENTE}: lima ${CFG.tamanho}/.0${Math.round(CFG.conicidade * 100)}`);
+  log('');
+  const lP = A.objetos['lima-niti'].criar(THREE, { qualidade: 'ultra', tamanho: CFG.tamanho, conicidade: CFG.conicidade, diametroMax: CFG.diametroMax, cursor: false });
+  const env = D36.envelopeLima(CFG);
+  let dPerfil = 0; for (let y = 0; y <= lP.internos.yHaste - 0.95; y += 0.01) dPerfil = Math.max(dPerfil, Math.abs(lP.internos.raio(y) - env.raio(y)));
+  log(`Perfil: o raio da lima (\`internos.raio\`) e o do volume do preparo (\`envelopeLima\` do gerador de dente, sem a folga de ${CFG.folga} mm) da ponta ao fim da parte ativa: diferença máxima ${dPerfil.toExponential(1)} mm ${confere(dPerfil < 1e-9)} (a mesma fórmula: ISO 3630-1, ponta 75°, D0 ${CFG.tamanho / 100} mm, +${CFG.conicidade} mm/mm, Ø máx. ${CFG.diametroMax} mm). D16 nominal ${(CFG.tamanho / 100 + 16 * CFG.conicidade).toFixed(2)} mm → limitado a ${CFG.diametroMax} mm.`);
+  log('');
+  const gP = new THREE.Group(); gP.add(lP.grupo);
+  log('| Canal | CT (lima × preparo) | Profundidade × giro | Vértices fora do espaço livre | Folga mínima no canal | Ponta (1 mm) no canal | Ponta → CT |');
+  log('|---|---|---|---|---|---|---|');
+  const contP = {};
+  for (const [id, cn] of Object.entries(canais)) {
+    const c = GP.canais[id]; if (!c) continue;
+    const info = lP.seguir(cn, { profundidade: 0, recuo: CFG.recuo, acima: 9 });
+    const ctOk = Math.abs(info.ct - c.ct) < 1e-6;
+    for (const p of [0.5, 0.75, 1]) for (const rot of [0, 1.05, 2.1]) {
+      lP.estado.profundidade = p; lP.estado.rot = rot; lP.aplicar(); gP.updateMatrixWorld(true);
+      const P = coletarVertices(lP.grupo, { filtro: (q) => !(q.y > 9) });
+      const ponta = lP.ancoras.ponta.getWorldPosition(new THREE.Vector3()).toArray();
+      const regras = [{ nome: 'livre', tipo: 'dentro', camada: 'livre' }, { nome: 'ponta', tipo: 'ponta', camada: 'canal', pontos: (q) => q.obj === lP.partes.parteAtiva && q.ly >= 0 && q.ly < 1.0 }];
+      if (p === 1) regras.push({ nome: 'ct', tipo: 'medida', unidade: 'mm', entre: [-0.05, 0.05], valor: () => lP.seguindo.trilho.maisProximo(ponta).s - info.ct });
+      const r = conferirEncaixe({ pontos: P, camadas: CAM_P, regras });
+      const [livre, pt, ct] = r.regras;
+      log(`| ${id} | ${info.ct.toFixed(2)} × ${c.ct.toFixed(2)} mm ${confere(ctOk)} | ${p} × ${rot} rad | ${livre.violacoes}/${livre.n} ${confere(livre.ok)} | ${Number.isFinite(livre.folgaMin) ? `${livre.folgaMin.toFixed(3)} mm` : '—'} | ${pt.aplica ? `${pt.n - pt.violacoes}/${pt.n} ${confere(pt.ok)}` : '—'} | ${ct ? `${ct.valor.toFixed(3)} mm ${confere(ct.ok)}` : '—'} |`);
+    }
+    // cortes (profundidade 1): perpendiculares (ponta, meio) e longitudinal; externo = espaço do canal preparado
+    lP.estado.profundidade = 1; lP.estado.rot = 0; lP.aplicar();
+    const envL = envelopeAoLongo((y) => lP.referencial(info.ct - y).p.slice(), lP.internos.raio, { ate: lP.internos.yHaste });
+    const corteP = (nome, plano, envelope) => {
+      const cc = corte({ ...plano, px: PXc, arquivo: path.join(saida, `preparo-${NUM}-${id}-${nome}.png`), amostrar: (x, y, z, s) => { const can = canalP(x, y, z); D36.campo(x, y, z, p36); const lim = envelope(x, y, z); s.externo = can; s.interno = lim; s.cor = lim < 0 ? COR.lima : can < 0 ? COR.polpa : p36[0] < 0 ? COR.dentina : COR.fora; } });
+      contP[`${id}-${nome}`] = { canal: cc.svgExterno, lima: cc.svgInterno };
+      cc.externo.forEach((rr, k) => { contP[`${id}-${nome}`][`canal${k + 1}`] = caminhoSVG([rr]); });
+    };
+    for (const [nome, y] of [['ponta', 0.25], ['meio', info.ct * 0.5]]) { const R = lP.referencial(info.ct - y); corteP(nome, { o: R.p, U: R.n1, V: R.n2, meia: 1.0 }, envL); }
+    const pl = planoLongitudinal((sx) => lP.referencial(sx), info.ct, 0.6);
+    const yC = lP.referencial(0.8);
+    const abaixo = (x, y, z) => (x - yC.p[0]) * yC.t[0] + (y - yC.p[1]) * yC.t[1] + (z - yC.p[2]) * yC.t[2];
+    corteP('longitudinal', pl, (x, y, z) => Math.max(envL(x, y, z), 0.15 - abaixo(x, y, z)));
+  }
+  log('');
+  writeFileSync(path.join(saida, `preparo-${NUM}.json`), JSON.stringify(contP));
+  log('| Canal | Corte (canal preparado × lima 25/.08) | Lima dentro do canal | Critério do snapshot |');
+  log('|---|---|---|---|');
+  for (const k of Object.keys(contP)) {
+    const [id, nome] = k.split('-');
+    const comps = Object.keys(contP[k]).filter((x) => /^canal\d+$/.test(x));
+    const g = geometriaChecar(`preparo-${NUM}.json`, `${k}.${comps.length === 1 ? comps[0] : 'canal'}`, `${k}.lima`, { parede: 0, cwd: saida });
+    const pm = g.paredeMinPx;
+    log(`| ${id} | ${nome} | ${g.dentro ? 'sim' : 'não'}${pm !== null ? `, folga ${(pm / PXc).toFixed(3)} mm` : ''} ${confere(g.dentro)} | ${g.nada ? 'nada a apontar' : 'aponta "encosta na parede" (esperado: informativo)'} |`);
+  }
+  log('');
+  log(`Critério do snapshot aqui é INFORMATIVO (como na obturação): a lima ocupa o canal que ela mesma preparou e encosta na parede por construção; o que reprova é sair do canal (coluna "Lima dentro do canal", 0 % fora). A lima ENCOSTA na parede do canal preparado (folga = a do preparo, ${CFG.folga} mm, no raio): é o canal que ela mesma preparou. Cortes: \`secoes/preparo-${NUM}-<canal>-ponta.png\`, \`-meio.png\`, \`-longitudinal.png\`.`);
+  log('');
+  lP.dispose();
+}
 // ------------------------------------------------------------------ SENTIDO DE GIRO (corte, reciprocação)
 // L-2026-11-27-05: a reciprocação ficou invertida até um teste medir o sinal de Δrot. Aqui o sinal é
 // medido na MALHA (não em estado.rot): o ângulo de um ponto do cabo em volta do eixo da lima, visto
