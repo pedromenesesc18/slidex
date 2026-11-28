@@ -6,7 +6,7 @@ Gerado por `node acervo/objetos/cone-guta/conferir.mjs` em 2026-11-28 (preset "c
 
 - Campos: `grupo` OK · `partes` OK · `poses` OK · `pose` OK · `atualizar` OK · `materiais` OK · `ancoras` OK · `medidas` OK · `info` OK · `dispose` OK · `enquadramento` OK · `seguir` OK
 - Poses (instantânea, animada e enquadramento): `inteiro` OK · `ponta` OK · `topo` OK
-- Malha ultra: 122.304 triângulos (71 ms); padrão: 32.032.
+- Malha ultra: 122.304 triângulos (82 ms); padrão: 32.032.
 
 ## Medidas e origem
 
@@ -48,24 +48,24 @@ Tamanhos (ISO 6877) que cabem no canal do modelo — folga mínima do ENVELOPE a
 
 | Cone | MV | ML | D | Cabe nos três | Sem encostar (≥ 0.05 mm) |
 |---|---|---|---|---|---|
-| 15/.02 | 0.078 mm | 0.078 mm | 0.094 mm | sim | sim |
-| 15/.04 | 0.053 mm | 0.053 mm | 0.093 mm | sim | sim |
-| 15/.06 | −0.106 mm | −0.089 mm | 0.077 mm | não | não |
-| 20/.02 **(escolhida)** | 0.051 mm | 0.051 mm | 0.067 mm | sim | sim |
-| 20/.04 | −0.010 mm | 0.026 mm | 0.065 mm | não | não |
-| 20/.06 | −0.129 mm | −0.112 mm | −0.007 mm | não | não |
-| 25/.02 | 0.024 mm | 0.024 mm | 0.038 mm | sim | não |
-| 25/.04 | −0.033 mm | −0.016 mm | 0.037 mm | não | não |
-| 25/.06 | −0.152 mm | −0.135 mm | −0.029 mm | não | não |
-| 30/.02 | −0.004 mm | −0.004 mm | 0.011 mm | não | não |
-| 30/.04 | −0.055 mm | −0.039 mm | 0.009 mm | não | não |
-| 30/.06 | −0.175 mm | −0.159 mm | −0.051 mm | não | não |
-| 35/.02 | −0.032 mm | −0.032 mm | −0.017 mm | não | não |
-| 35/.04 | −0.078 mm | −0.061 mm | −0.019 mm | não | não |
-| 35/.06 | −0.199 mm | −0.184 mm | −0.074 mm | não | não |
-| 40/.02 | −0.059 mm | −0.059 mm | −0.044 mm | não | não |
-| 40/.04 | −0.101 mm | −0.085 mm | −0.046 mm | não | não |
-| 40/.06 | −0.222 mm | −0.212 mm | −0.096 mm | não | não |
+| 15/.02 | 0.081 mm | 0.081 mm | 0.094 mm | sim | sim |
+| 15/.04 | 0.056 mm | 0.055 mm | 0.093 mm | sim | sim |
+| 15/.06 | −0.103 mm | −0.086 mm | 0.077 mm | não | não |
+| 20/.02 **(escolhida)** | 0.054 mm | 0.054 mm | 0.067 mm | sim | sim |
+| 20/.04 | −0.008 mm | 0.028 mm | 0.065 mm | não | não |
+| 20/.06 | −0.126 mm | −0.109 mm | −0.007 mm | não | não |
+| 25/.02 | 0.026 mm | 0.026 mm | 0.038 mm | sim | não |
+| 25/.04 | −0.031 mm | −0.014 mm | 0.037 mm | não | não |
+| 25/.06 | −0.149 mm | −0.132 mm | −0.029 mm | não | não |
+| 30/.02 | −0.001 mm | −0.001 mm | 0.011 mm | não | não |
+| 30/.04 | −0.054 mm | −0.037 mm | 0.009 mm | não | não |
+| 30/.06 | −0.172 mm | −0.156 mm | −0.051 mm | não | não |
+| 35/.02 | −0.029 mm | −0.029 mm | −0.017 mm | não | não |
+| 35/.04 | −0.076 mm | −0.059 mm | −0.019 mm | não | não |
+| 35/.06 | −0.196 mm | −0.181 mm | −0.074 mm | não | não |
+| 40/.02 | −0.056 mm | −0.056 mm | −0.044 mm | não | não |
+| 40/.04 | −0.099 mm | −0.083 mm | −0.046 mm | não | não |
+| 40/.06 | −0.219 mm | −0.209 mm | −0.096 mm | não | não |
 
 **Escolha para as prévias e o deck: 20/.02** — o maior tamanho (e, nele, a maior conicidade) que cabe nos três canais sem encostar (folga ≥ 0.05 mm: abaixo disso o critério do snapshot aponta "encostado na parede", como na lima 20/.04). Num canal preparado cabe mais: o tamanho da aula é do autor.
 
@@ -73,14 +73,14 @@ Malha da escolha (ultra): todos os vértices visíveis abaixo de y = 9 mm (acima
 
 | Canal | CT / alvo da ponta | Profundidade × giro | Fora do espaço livre | Folga mínima na polpa | Ponta (1 mm) na polpa | Ponta → alvo |
 |---|---|---|---|---|---|---|
-| MV | 13.16 / 13.16 mm | 0 × 0 | 0/6615 OK | — (fora do dente) | — (acima da entrada) | — |
-| MV | 13.16 / 13.16 mm | 0.5 × 0 | 0/27495 OK | 0.198 mm | 6215/6215 OK | — |
-| MV | 13.16 / 13.16 mm | 0.75 × 0 | 0/37923 OK | 0.154 mm | 6215/6215 OK | — |
-| MV | 13.16 / 13.16 mm | 1 × 0 | 0/48357 OK | 0.051 mm | 6215/6215 OK | +0.000 mm OK |
-| ML | 13.30 / 13.30 mm | 0 × 0 | 0/6305 OK | — (fora do dente) | — (acima da entrada) | — |
-| ML | 13.30 / 13.30 mm | 0.5 × 0 | 0/27305 OK | 0.213 mm | 6215/6215 OK | — |
-| ML | 13.30 / 13.30 mm | 0.75 × 0 | 0/37805 OK | 0.169 mm | 6215/6215 OK | — |
-| ML | 13.30 / 13.30 mm | 1 × 0 | 0/48308 OK | 0.051 mm | 6215/6215 OK | +0.000 mm OK |
+| MV | 13.06 / 13.06 mm | 0 × 0 | 0/6615 OK | — (fora do dente) | — (acima da entrada) | — |
+| MV | 13.06 / 13.06 mm | 0.5 × 0 | 0/27395 OK | 0.199 mm | 6215/6215 OK | — |
+| MV | 13.06 / 13.06 mm | 0.75 × 0 | 0/37775 OK | 0.154 mm | 6215/6215 OK | — |
+| MV | 13.06 / 13.06 mm | 1 × 0 | 0/48159 OK | 0.053 mm | 6215/6215 OK | +0.000 mm OK |
+| ML | 13.20 / 13.20 mm | 0 × 0 | 0/6305 OK | — (fora do dente) | — (acima da entrada) | — |
+| ML | 13.20 / 13.20 mm | 0.5 × 0 | 0/27206 OK | 0.213 mm | 6215/6215 OK | — |
+| ML | 13.20 / 13.20 mm | 0.75 × 0 | 0/37663 OK | 0.170 mm | 6215/6215 OK | — |
+| ML | 13.20 / 13.20 mm | 1 × 0 | 0/48122 OK | 0.054 mm | 6215/6215 OK | +0.000 mm OK |
 | D | 12.04 / 12.04 mm | 0 × 0 | 0/6417 OK | — (fora do dente) | — (acima da entrada) | — |
 | D | 12.04 / 12.04 mm | 0.5 × 0 | 0/26240 OK | 0.294 mm | 6215/6215 OK | — |
 | D | 12.04 / 12.04 mm | 0.75 × 0 | 0/36144 OK | 0.246 mm | 6215/6215 OK | — |
@@ -93,12 +93,12 @@ Cortes do envelope da peça e do canal (polpa do campo) com `scripts/geometria.p
 
 | Canal | Corte | Peça dentro do canal | Critério do snapshot |
 |---|---|---|---|
-| MV | ponta | sim, folga 0.048 mm OK | nada a apontar OK |
-| MV | meio | sim, folga 0.129 mm OK | nada a apontar OK |
-| MV | longitudinal (abaixo da entrada) | sim, folga 0.047 mm OK | nada a apontar OK |
-| ML | ponta | sim, folga 0.048 mm OK | nada a apontar OK |
-| ML | meio | sim, folga 0.130 mm OK | nada a apontar OK |
-| ML | longitudinal (abaixo da entrada) | sim, folga 0.047 mm OK | nada a apontar OK |
+| MV | ponta | sim, folga 0.050 mm OK | nada a apontar OK |
+| MV | meio | sim, folga 0.131 mm OK | nada a apontar OK |
+| MV | longitudinal (abaixo da entrada) | sim, folga 0.049 mm OK | nada a apontar OK |
+| ML | ponta | sim, folga 0.050 mm OK | nada a apontar OK |
+| ML | meio | sim, folga 0.131 mm OK | nada a apontar OK |
+| ML | longitudinal (abaixo da entrada) | sim, folga 0.050 mm OK | nada a apontar OK |
 | D | ponta | sim, folga 0.063 mm OK | nada a apontar OK |
 | D | meio | sim, folga 0.211 mm OK | nada a apontar OK |
 | D | longitudinal (abaixo da entrada) | sim, folga 0.057 mm OK | nada a apontar OK |
@@ -113,11 +113,11 @@ O canal preparado do gerador de dente (`preparar('preparo')`: o canal natural �
 
 | Canal | CT / alvo | Profundidade | Fora do espaço livre | Folga mínima no canal | Ponta (1 mm) no canal | Ponta → alvo |
 |---|---|---|---|---|---|---|
-| MV | 13.16 / 13.16 mm | 0.5 | 0/27445 OK | 0.000 mm | 6215/6215 OK | — |
-| MV | 13.16 / 13.16 mm | 1 | 0/48308 OK | 0.001 mm | 6215/6215 OK | +0.000 mm OK |
-| ML | 13.30 / 13.30 mm | 0.5 | 0/27258 OK | 0.000 mm | 6215/6215 OK | — |
-| ML | 13.30 / 13.30 mm | 1 | 0/48258 OK | 0.000 mm | 6215/6215 OK | +0.000 mm OK |
-| D | 12.04 / 12.04 mm | 0.5 | 0/26196 OK | 0.000 mm | 6215/6215 OK | — |
-| D | 12.04 / 12.04 mm | 1 | 0/46009 OK | 0.000 mm | 6215/6215 OK | +0.000 mm OK |
+| MV | 13.06 / 13.06 mm | 0.5 | 0/27344 OK | 0.398 mm | 6215/6215 OK | — |
+| MV | 13.06 / 13.06 mm | 1 | 0/48118 OK | 0.003 mm | 6215/6215 OK | +0.000 mm OK |
+| ML | 13.20 / 13.20 mm | 0.5 | 0/27158 OK | 0.401 mm | 6215/6215 OK | — |
+| ML | 13.20 / 13.20 mm | 1 | 0/48062 OK | 0.003 mm | 6215/6215 OK | +0.000 mm OK |
+| D | 12.04 / 12.04 mm | 0.5 | 0/26196 OK | 0.418 mm | 6215/6215 OK | — |
+| D | 12.04 / 12.04 mm | 1 | 0/46009 OK | 0.003 mm | 6215/6215 OK | +0.000 mm OK |
 
 Todas as conferências passaram.

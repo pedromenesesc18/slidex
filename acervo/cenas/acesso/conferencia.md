@@ -30,11 +30,11 @@ Gerado por `node acervo/cenas/acesso/conferir.mjs` em 2026-11-28 (qualidade padr
 - Corte do acesso ativo (abertura 1): OK
 | Regra | Pontos | Violações | Folga mínima / valor | |
 |---|---|---|---|---|
-| câmara e canais MV, D na polpa (ou na cavidade) | 3 | 0 | 0.286 mm em (-2.86, -7.50, 1.46) | OK |
-| esmalte no esmalte | 1 | 0 | 0.926 mm em (-3.78, 5.96, 1.98) | OK |
-| dentina na dentina | 1 | 0 | 1.090 mm em (-2.96, 2.56, 1.69) | OK |
-| cavidade (corte) na cavidade | 1 | 0 | 1.316 mm em (0.24, 4.58, 0.90) | OK |
-| assoalho a ≤ 0,3 mm da cavidade | 1 | 0 | 0.280 mm em (0.21, -0.24, 0.80) | OK |
+| câmara e canais MV, D na polpa (ou na cavidade) | 3 | 0 | 0.274 mm em (-3.21, -7.50, 1.44) | OK |
+| esmalte no esmalte | 1 | 0 | 0.838 mm em (-3.88, 5.97, 1.84) | OK |
+| dentina na dentina | 1 | 0 | 1.119 mm em (-3.04, 2.57, 1.59) | OK |
+| cavidade (corte) na cavidade | 1 | 0 | 1.329 mm em (0.20, 4.58, 0.88) | OK |
+| assoalho a ≤ 0,3 mm da cavidade | 1 | 0 | 0.278 mm em (0.18, -0.23, 0.80) | OK |
 | âncoras no plano do corte (maior distância) | — | — | 0.000 mm (entre 0 e 0.01) | OK |
 
 ### Animado (fechado → abrindo → corte), no 36
@@ -72,11 +72,11 @@ Gerado por `node acervo/cenas/acesso/conferir.mjs` em 2026-11-28 (qualidade padr
 - Corte do acesso ativo (abertura 1): OK
 | Regra | Pontos | Violações | Folga mínima / valor | |
 |---|---|---|---|---|
-| câmara e canais MV, D na polpa (ou na cavidade) | 3 | 0 | 0.286 mm em (2.86, -7.50, 1.46) | OK |
-| esmalte no esmalte | 1 | 0 | 0.926 mm em (3.78, 5.96, 1.98) | OK |
-| dentina na dentina | 1 | 0 | 1.090 mm em (2.96, 2.56, 1.69) | OK |
-| cavidade (corte) na cavidade | 1 | 0 | 1.316 mm em (-0.24, 4.58, 0.90) | OK |
-| assoalho a ≤ 0,3 mm da cavidade | 1 | 0 | 0.280 mm em (-0.21, -0.24, 0.80) | OK |
+| câmara e canais MV, D na polpa (ou na cavidade) | 3 | 0 | 0.274 mm em (3.21, -7.50, 1.44) | OK |
+| esmalte no esmalte | 1 | 0 | 0.838 mm em (3.88, 5.97, 1.84) | OK |
+| dentina na dentina | 1 | 0 | 1.119 mm em (3.04, 2.57, 1.59) | OK |
+| cavidade (corte) na cavidade | 1 | 0 | 1.329 mm em (-0.20, 4.58, 0.88) | OK |
+| assoalho a ≤ 0,3 mm da cavidade | 1 | 0 | 0.278 mm em (-0.18, -0.23, 0.80) | OK |
 | âncoras no plano do corte (maior distância) | — | — | 0.000 mm (entre 0 e 0.01) | OK |
 
 ### Animado (fechado → abrindo → corte), no 46
@@ -92,8 +92,8 @@ Gerado por `node acervo/cenas/acesso/conferir.mjs` em 2026-11-28 (qualidade padr
 |---|---|---|
 | cena: `cenas/acesso/acesso.js` | — | cd9f6297a114 |
 | máquina das cenas: `cenas/cenas.js` | — | 354b1cfcf348 |
-| gerador de dente: `objetos/dente/dente.js` | — | 28bb022855f5 |
-| dente-36: `objetos/dente-36/dente-36.js` | piloto | 9ca44c5e93a3 |
+| gerador de dente: `objetos/dente/dente.js` | — | bcd84d3b2d67 |
+| dente-36: `objetos/dente-36/dente-36.js` | piloto | 9d6faa4ea1b6 |
 | dente-46: `objetos/dente-46/dente-46.js` | piloto | 68a02f1db32b |
 
 Todas as conferências passaram.

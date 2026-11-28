@@ -223,7 +223,8 @@ function medir(f, rotulo) {
     const d = [p1[0] - p2[0], p1[1] - p2[1], p1[2] - p2[2]]; const L = Math.hypot(...d) || 1;
     canais[k].direcao = d.map((v) => v / L);
   });
-  const ang = (a, b) => (Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1]) / (Math.hypot(a[0], a[1]) * Math.hypot(b[0], b[1])))) * 180) / Math.PI;
+  // (até 2026-11-28 o limite [−1, 1] vinha ANTES de normalizar: dava acos(1/(|a|·|b|)) ≈ 60° para quase tudo)
+  const ang = (a, b) => (Math.acos(Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1]) / (Math.hypot(a[0], a[1]) * Math.hypot(b[0], b[1]))))) * 180) / Math.PI;
   const media = (l) => { const s = [0, 0, 0]; l.forEach((c) => c.direcao.forEach((v, k) => { s[k] += v; })); return s; };
   const M_ = canais.filter((c) => c.lado === 'mesial'); const D_ = canais.filter((c) => c.lado === 'distal');
   const divergencia = M_.length && D_.length ? +ang(media(M_), media(D_)).toFixed(1) : null;

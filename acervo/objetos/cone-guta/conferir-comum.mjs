@@ -301,7 +301,7 @@ export async function conferirPreset({ id, preset, saida, arquivo }) {
   if (D36.preparoPadrao) {
     const GP = D36.preparoPadrao(); const CFG = GP.parametros;
     const pP = new Float64Array(D36.NCAMPOS);
-    const canalP = (x, y, z) => { D36.campoCanalPreparado(x, y, z, pP); return pP[3]; };
+    const canalP = (x, y, z) => D36.espacoCanalPreparado(x, y, z);
     const CAM_P = { livre: (x, y, z) => { D36.campoAcesso(x, y, z, o36); if (o36[0] > 0) return -Infinity; return canalP(x, y, z); }, canal: canalP };
     const nomeLima = `${CFG.tamanho}/.0${Math.round(CFG.conicidade * 100)}`;
     // o que entra no canal preparado (escolha documentada na ficha de cada objeto)
@@ -331,10 +331,12 @@ export async function conferirPreset({ id, preset, saida, arquivo }) {
       for (const p of [0.5, 1]) {
         cP.estado.profundidade = p; cP.estado.rot = 0; cP.aplicar(); hP.updateMatrixWorld(true);
         const P = coletarVertices(cP.grupo, { filtro: (q) => !(q.y > 9) });
-        const regras = [{ nome: 'livre', tipo: 'dentro', camada: 'livre', folga: NO_PREPARO.folga }, { nome: 'ponta', tipo: 'ponta', camada: 'canal', pontos: (q) => q.ly >= 0 && q.ly < 1.0 && cP.internos.DEFORMAVEIS.includes(q.malha) }];
+        const regras = [{ nome: 'livre', tipo: 'dentro', camada: 'livre', folga: NO_PREPARO.folga }];
+        // ponta (1 mm) no canal, depois que entrou nele (a agulha, aquém do CT, ainda está na cavidade na metade)
+        if (cP.seguindo.sPonta > 1.2) regras.push({ nome: 'ponta', tipo: 'ponta', camada: 'canal', pontos: (q) => q.ly >= 0 && q.ly < 1.0 && cP.internos.DEFORMAVEIS.includes(q.malha) });
         if (p === 1) { const pt = cP.ancoras.ponta.getWorldPosition(new THREE.Vector3()).toArray(); regras.push({ nome: 'alvo', tipo: 'medida', unidade: 'mm', entre: tipo === 'agulha' ? [-0.1, 0.1] : [-0.05, 0.05], valor: () => cP.seguindo.trilho.maisProximo(pt).s - info.alvo }); }
         const r = conferirEncaixe({ pontos: P, camadas: CAM_P, regras });
-        const [livre, ponta, med] = r.regras;
+        const livre = r.regras[0]; const ponta = r.regras.find((x) => x.nome === 'ponta') || { aplica: false }; const med = r.regras.find((x) => x.tipo === 'medida');
         log(`| ${cid} | ${info.ct.toFixed(2)} / ${info.alvo.toFixed(2)} mm | ${p} | ${livre.violacoes}/${livre.n} ${confere(livre.ok)} | ${Number.isFinite(livre.folgaMin) ? `${livre.folgaMin.toFixed(3)} mm` : '—'} | ${ponta.aplica ? `${ponta.n - ponta.violacoes}/${ponta.n} ${confere(ponta.ok)}` : '—'} | ${med ? `${med.valor >= 0 ? '+' : ''}${med.valor.toFixed(3)} mm ${confere(med.ok)}` : '—'} |`);
       }
     }

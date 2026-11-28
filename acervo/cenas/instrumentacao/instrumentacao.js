@@ -58,7 +58,7 @@
     const SEG = { recuo: PAR.recuo, acima: opts.acima ?? 9 };
     const info = lima.seguir(canal, { ...SEG, profundidade: 0 });
     // o canal acompanha a ponta da lima (só alarga: na reciprocação a ponta fica no CT)
-    const sinc = { ativo: false, atualizar() { if (!sinc.ativo || !lima.seguindo) return; const s = lima.seguindo.sPonta; const c = dente.canalPreparado.canais[CANAL]; const t = Math.max(0, Math.min(1, (s - c.sTop) / (c.ct - c.sTop))); if (t > (dente.estado[`preparo${CANAL}`] || 0) + 1e-6) dente.preparo(t, CANAL); } };
+    const sinc = { ativo: false, atualizar() { if (!sinc.ativo || !lima.seguindo) return; const s = lima.seguindo.sPonta; const c = dente.canalPreparado.canais[CANAL]; let t = Math.max(0, Math.min(1, (s - c.sTop) / (c.ct - c.sTop))); if (t > 1 - 1e-6) t = 1; if (t > (dente.estado[`preparo${CANAL}`] || 0) + 1e-6) dente.preparo(t, CANAL); } };
     const estadoDente = (t) => ({ explodir: 0, abertura: 1, raiox: 0, acesso: 1, corte: 'acesso', preparo: { [CANAL]: t } });
 
     function aplicar(i, { instantaneo }) {

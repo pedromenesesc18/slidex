@@ -39,6 +39,9 @@ A ISO 3630-3:2015 foi **retirada em 2021** (substituída pela ISO 3630-3:2021, n
 `node acervo/objetos/espacador/conferir.mjs` → `secoes/conferencia.md` (todas passaram):
 
 - Malha × Tabela 2 (15, 25, 40, 45; 25 NiTi): d2, d3 e d1 projetado ±0,002 mm.
+
+> **Raízes do 36 ajustadas em 2026-11-28** (canais mais curvos): as folgas da tabela do canal NATURAL abaixo mudaram alguns centésimos; os números atuais estão em `secoes/conferencia.md` (a escolha não mudou: a mesma do canal natural, conferida de novo).
+
 - Cabe / não cabe no canal NÃO preparado do 36 (ponta a 1 mm do CT):
 
 | Espaçador | MV | ML | D | Sem encostar |
@@ -52,11 +55,12 @@ A ISO 3630-3:2015 foi **retirada em 2021** (substituída pela ISO 3630-3:2021, n
 
 - 25/.02 em MV, ML e D: 0 vértices em esmalte/dentina (parte de trabalho, colo e cabo), ponta na polpa, ponta a 1,000 mm do CT; cortes com `geometria.py`: nada a apontar.
 - **Limitação**: no canal NÃO preparado do modelo o espaçador e o cone de guta **não cabem juntos** (no deck de teste o cone sai de cena no passo do espaçador). Num canal preparado o autor decide.
+- **No canal PREPARADO** (lima 25/.08 no CT; decisão do autor de 2026-11-28 para lima e cone): o mesmo espaçador 25 (.02) a 1 mm do CT cabe com folga (conferido em MV, ML e D com ≥ 0,05 mm da parede: `conferir.mjs`, seção "No canal PREPARADO"). Com o cone 25/.08 casado, que enche o preparo, não sobra espaço ao lado dele: na cena `obturacao` o espaçador é um passo à parte (o cone sai de cena) — se a aula usa condensação lateral com cone casado é decisão do autor.
 
 ## O que o autor deve conferir
 
 1. ISO 3630-3:2021 (edição vigente); perfil da ponta; comprimento e cabo (proporção das fotos).
-2. Aquém do CT (1 mm) e o tamanho (25, o que cabe no canal NÃO preparado).
+2. Aquém do CT (1 mm) e o tamanho (25: cabe no canal natural e no preparado pela 25/.08).
 
 ## API
 

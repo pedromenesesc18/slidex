@@ -36,6 +36,9 @@ Prévias (ultra, SwiftShader): `previa.png` (com a seringa), `previas/ponta.png`
 `node acervo/objetos/agulha-irrigacao/conferir.mjs` → `secoes/conferencia.md` (todas passaram):
 
 - Malha × ISO 9626: Ø externo dentro da faixa e Ø interno ≥ mínimo em 30 G e 27 G (lateral e aberta); janela aberta (0 triângulos na fenda), lúmen cego atrás da janela; ponta aberta com o lúmen até a boca.
+
+> **Raízes do 36 ajustadas em 2026-11-28** (canais mais curvos): as folgas da tabela do canal NATURAL abaixo mudaram alguns centésimos; os números atuais estão em `secoes/conferencia.md` (a escolha não mudou: a mesma do canal natural, conferida de novo).
+
 - **X em que a agulha não prende** no canal NÃO preparado (passo 0,5 mm):
 
 | Agulha | MV | ML | D | Serve nos três |
@@ -44,13 +47,14 @@ Prévias (ultra, SwiftShader): `previa.png` (com a seringa), `previas/ponta.png`
 | 27 G | 4,5 mm | 4,5 mm | 2 mm | 4,5 mm |
 
 - 30 G a 2,5 mm do CT em MV, ML e D, dois giros: 0 vértices em esmalte/dentina ou a menos de 0,05 mm da parede (folga mínima 0,061 mm no MV/ML, 0,124 no D), ponta na polpa, **ponta → CT − 2,5 mm** = 0,000 mm; cortes com `geometria.py`: nada a apontar.
+- **No canal PREPARADO** (lima 25/.08 no CT; cena `obturacao`): a mesma 30 G a 2,5 mm do CT (decisão do autor) não prende — folga ≥ 0,05 mm da parede em MV, ML e D, ponta a 2,5 mm do CT (`conferir.mjs`, seção "No canal PREPARADO").
 - Fonte recomendada por literatura (aberta a 2–3 mm, lateral a 1 mm do CT, Merete et al.) **não** foi usada: o X da aula é do autor.
 
 ## O que o autor deve conferir
 
 1. ISO 9626:2016 (edição vigente). (Cor do canhão: amarelo no 30 G, decisão do autor em 2026-11-28.)
 2. Janela (posição, tamanho, uma ou duas), comprimento da cânula, canhão e seringa.
-3. X da aula (2,5 mm é o que cabe no canal NÃO preparado; num canal preparado a agulha vai mais fundo).
+3. X da aula (2,5 mm é o que cabe no canal NÃO preparado e é o que a cena usa também no canal preparado pela 25/.08; num canal preparado a agulha poderia ir mais fundo: o X é do autor).
 
 ## API
 

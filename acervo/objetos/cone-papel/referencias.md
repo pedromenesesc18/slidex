@@ -9,8 +9,12 @@ Pesquisadas antes de fechar a forma. **Nenhuma foto no repositório**: cópias p
 | 3 | R&S — ISO colour-coded paper points | <https://www.rs-dental-products.com/en/rsproduit/iso-coloured-paper-points/> | caixa com cones por tamanho, "partially coloured points" (só o topo colorido) | comprimento 28 mm; conformes à ISO 7551 |
 | 4 | Alfred Becht — Paper Points | <https://www.alfredbecht.de/en/products/pro-medix/endodontics/paper-points.html> | descrição: cônico, superfície lisa sem fiapos, marcação pela ISO 7551 | comprimento total 28 mm |
 | 5 | DiaDent — Reference Guide (2020) | <https://cdn.shopify.com/s/files/1/0136/0828/8320/files/GPPP_Reference_Guide.pdf> | cones de papel brancos com topo colorido, "hand rolled", pontas arredondadas | 28 mm ± 1 |
+| 6 | Kerr — Autofit Greater Taper Absorbent Paper Points (.04, .06, .08, .10, .12; .08 vermelho, ref. 972-0113, em distribuidor) | <https://medident.com.au/product/kerr-endodontics-autofit-greater-taper-paper-points-spill-proof-pack-08-taper-red-100/> | cones de papel de conicidade .08 ("greater taper") para canais preparados com limas de conicidade maior | conicidade .08; tamanho #25 não confirmado na página |
+| 7 | Dentsply Sirona — família Reciproc (R25: ponta 0,25, conicidade .08 regressiva; "dedicated absorbent paper points") | <https://www.dentsplysirona.com/en-gb/explore/endodontics/brands/reciproc-family.html> | cones de papel dedicados à lima 25/.08 do sistema | ponta 0,25; .08 |
 
 ## O que a referência mudou no modelo
+
+- **Papel 25/.08 no canal preparado (2026-11-28)**: as refs. 6 e 7 mostram cones de papel .08 e "dedicados" às limas 25/.08; a cena `obturacao` usa o papel com a forma da lima (`variante: '25/.08'`), conferido no canal preparado (`conferir.mjs`).
 
 - **Cor do papel**: de creme para **branco** (#f0eee8): as fotos mostram papel branco.
 - **Faixa de cor**: de 3,5 para **2,0 mm**, só no topo (fotos JMU/R&S; a ISO 7551 permite a cor só no colo).

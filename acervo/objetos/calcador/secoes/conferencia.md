@@ -40,7 +40,7 @@ Gerado por `node acervo/objetos/calcador/conferir.mjs` em 2026-11-28 (qualidade 
 
 ## Malha medida
 
-323744 triângulos · 119 ms · caixa no referencial do modelo 23,6 × 160,6 × 6,3 mm (eixo do cabo = y)
+323744 triângulos · 152 ms · caixa no referencial do modelo 23,6 × 160,6 × 6,3 mm (eixo do cabo = y)
 
 | Medida | Malha | Faixa | Origem | |
 |---|---|---|---|---|

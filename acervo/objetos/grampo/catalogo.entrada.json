@@ -1,6 +1,6 @@
 {
   "id": "grampo",
-  "nome": "Grampos para isolamento absoluto (nº 200 a 212, 26, W8A e 00; e os tipos genéricos)",
+  "nome": "Grampos para isolamento absoluto (nº 200 a 212, 26, W8A e 00, pela silhueta Golgran)",
   "categoria": "instrumento",
   "nivel": "piloto",
   "arquivo": "objetos/grampo/grampo.js",
@@ -11,11 +11,11 @@
   "ficha": "objetos/grampo/ficha.md",
   "previa": "objetos/grampo/previa.png",
   "mostra": [
-    "um preset por número (200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 26, W8A, 00) pela referência de catálogo: asas sim/não, garras planas ou festonadas, um ou dois arcos, garras em par (203/204) e desniveladas (211, 212)",
-    "garras em lâmina de aço: saia íngreme junto do colo dobrando para uma aba com o furo da pinça",
-    "borda interna arqueada entre as pontas: só as quatro pontas tocam o dente",
-    "arco (fita de aço) por distal, inclinado para cima (210, 211, 212: um arco de cada lado); abrir o grampo flexiona o(s) arco(s)",
-    "grampos de molar (200–205, 26, W8A e os genéricos) no dente-36 ou no dente-46 (arco sempre para distal): garras ajustadas ao campo do próprio dente, contato calculado (sem penetrar); os de pré-molar e anterior usam o colo da tabela de Wheeler (o acervo não tem o dente)"
+    "um grampo por número (200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 26, W8A, 00) com a silhueta da foto de catálogo Golgran de cada um (contorno vetorizado em mm, escala pelo furo da pinça): placas recortadas com furo e fenda, asas, arco em fita",
+    "uma chapa de aço recortada e dobrada: placas quase planas no terço cervical, a lâmina de ancoragem (o C da foto) dobrada até o colo, arco em fita subindo das placas",
+    "as quatro pontas (os cantos do C da foto) tocam o colo abaixo da maior convexidade; só elas tocam",
+    "em repouso (pose parado) a forma exata da foto; assentado, cada garra aberta até o colo; abrir o grampo flexiona o(s) arco(s)",
+    "grampos de molar (200–205, 26, W8A) no dente-36 ou no dente-46 (arco sempre para distal), ajustados ao campo do próprio dente; os de pré-molar e anterior usam o colo da tabela de Wheeler (o acervo não tem o dente)"
   ],
   "poses": [
     "parado",
@@ -24,16 +24,16 @@
     "sobre-o-dente"
   ],
   "recursos": [
-    "numero: '200'…'212' | '26' | 'W8A' | '00' (ou tipo: o número, ou molar-asas | molar-sem-asas | pre-molar)",
-    "abertura por lado (flexão do arco na CPU)",
+    "numero: '200'…'212' | '26' | 'W8A' | '00' (ou tipo: o número; os tipos antigos são apelidos: molar-asas → 200, molar-sem-asas → 26, pre-molar → 206)",
+    "abertura por lado (flexão do arco na CPU) e repouso (a forma da foto)",
     "furos(): posição e eixo dos furos (para a pinça)",
     "envoltoria(): contorno em planta (para o lençol)",
     "giro (turntable)",
-    "âncoras (pontas MV, DV, ML, DL, furos, arco, arcoMesial nos de dois arcos, asas)",
-    "ficha de catálogo por número (SlidexAcervo.objetos.grampo.catalogo)",
+    "âncoras (pontas MV, DV, ML, DL, furos, arco, arcoMesial nos de dois arcos, asas, garras)",
+    "ficha de catálogo por número (SlidexAcervo.objetos.grampo.catalogo) e o contorno da foto (….silhuetas)",
     "qualidade ultra/padrão"
   ],
-  "fonte": "campo de distância procedural (malhado em tempo de carga) sobre fotos e descrições de catálogo (Golgran, Hu-Friedy, KSK, YDM, Ivory) e o colo do dente-36 / da tabela de Wheeler — ver referencias.md e ficha.md",
+  "fonte": "campo de distância procedural (malhado em tempo de carga): a silhueta de cada número vetorizada da foto de catálogo Golgran (objetos/grampo/silhuetas.py; escala pelo furo da pinça), o colo do dente-36/46 ou da tabela de Wheeler; apoio das descrições Hu-Friedy, KSK, YDM, Ivory — ver referencias.md e ficha.md",
   "conferencias": "objetos/grampo/conferencia/conferencia.md",
   "conferir": "node acervo/objetos/grampo/conferir.mjs",
   "opcional": [],

@@ -17,10 +17,10 @@ A sincronia canal × lima é da cena (um objeto a mais no relógio dela, depois 
 
 ## Conferência
 
-`node acervo/cenas/instrumentacao/conferir.mjs` → `conferencia.md` (todas passaram), canais MV, ML e D, no 36 e no 46, em cada passo e em 6 fases do giro (0°–200°):
-- nada da lima em esmalte ou dentina (folga mínima 0,035–0,11 mm); ponta (1 mm) na polpa; **ponta no CT** (0,000 mm, medido no trilho);
-- passo `canal`: a ponta 9,000 mm acima da entrada;
-- animado: 0 vértices em esmalte/dentina durante a entrada (amostrado a cada 3 quadros) e a ponta no fim = a do estado instantâneo (0,000 mm).
+`node acervo/cenas/instrumentacao/conferir.mjs` → `conferencia.md` (todas passaram), canais MV, ML e D, no 36 e no 46, em cada passo e em 6 fases do giro (0°–200°), com o espaço do canal **preparado** (`camadasDoDente(D, { preparado: true })`):
+- nada da lima 25/.08 em esmalte ou dentina (ela encosta na parede do canal que preparou: folga ~0,01 mm, a do preparo); ponta (1 mm) no canal; **ponta no CT** (0,000 mm, medido no trilho);
+- passo `canal`: a ponta 9,000 mm acima da entrada; canal natural (preparo 0 nos três); passos 1 e 2: o canal do passo preparado (1), os outros naturais (0);
+- animado: 0 vértices em esmalte/dentina durante a entrada (amostrado a cada 3 quadros); o canal acompanha a ponta (preparo do dente = posição da ponta da lima, diferença 0,000); a ponta e o preparo no fim = os do estado instantâneo (0,000 mm; preparo 1).
 - O sentido de giro (rotação e reciprocação) é conferido no objeto: `objetos/lima-niti/conferir.mjs` (seção "Sentido de giro").
 
 Prévias: `previas/<dente>-<n>-<passo>.jpg`.

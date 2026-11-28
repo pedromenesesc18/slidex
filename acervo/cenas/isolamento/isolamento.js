@@ -15,7 +15,7 @@
      2 sobre-grampo   o lençol perfurado desce e estica por fora do grampo (as asas seguram o látex)
      3 no-colo        o furo abraça o colo do dente (o látex passa por baixo das garras)
      4 arco           o arco desce e o lençol é preso nos pinos
-   Opções: dente, qualidade, pai, grampo (padrão 'molar-asas'; ou 'molar-sem-asas'; ou o NÚMERO de um grampo
+   Opções: dente, qualidade, pai, grampo (padrão 'molar-asas' = nº 200; ou 'molar-sem-asas' = nº 26; ou o NÚMERO de um grampo
    de molar: '200'…'205', '26', 'W8A' — os de pré-molar e anterior não servem num molar e dão erro),
    cor ('azul'…, a do lençol),
    pinca (true: a pinça leva o grampo; false: o grampo desce sozinho), yArco (6 mm acima da JAC).

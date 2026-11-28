@@ -110,8 +110,9 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - evidência: resposta do autor em 2026-11-28 à pergunta sobre 15/.04 e 20/.02 no canal não preparado
 - regra: Na sequência instrumentação → obturação, o cone tem o mesmo tamanho e conicidade da última lima (padrão 25/.08); o canal é preparado com a forma dessa lima antes de o cone entrar
 - checagem: nenhuma
-- estado: ativa
+- estado: promovida
 - vezes: 1
+- nota: 2026-11-28: Feito em 2026-11-28: canal PREPARADO no gerador de dente (preparar('preparo-corte'), preparo(t)); lima-niti e cone-guta variante '25/.08' com a mesma forma (Δ 0,013 mm); cenas instrumentacao/obturacao e a aula de demonstração usam 25/.08; conferido em dente/conferir.mjs §7, lima-niti e cone-guta (seção 'No canal PREPARADO'), cenas
 
 ### L-2026-11-28-04 · Grampos numerados do autor
 - tipo: autor
@@ -135,5 +136,41 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - evidência: resposta do autor em 2026-11-28; acervo/externos/COMPARACAO-36.md
 - regra: A raiz distal do 36 deixa de ser reta e vertical e a curvatura mesial aumenta, dentro da faixa dos escaneamentos reais e de literatura citada
 - checagem: nenhuma
+- estado: promovida
+- vezes: 1
+- nota: 2026-11-28: Feito em 2026-11-28: cm das raízes do 36 (Schneider mesial 19,7 → 23,0°, distal 0 → 13,1°, furca 18,4 → 23,6°; literatura em objetos/dente-36/referencias.md); B2 fora no apical 28,9 → 7,7 % (externos/COMPARACAO-36.md)
+
+### L-2026-11-28-06 · Rerrodar o alinhamento (ICP) depois de mudar a forma
+- tipo: tecnica
+- skill: acervo
+- quando: 2026-11-28
+- tags: dente,comparacao,icp
+- evidência: 36, 2026-11-28: o distal ajustado pelo alinhamento antigo do B2 caiu de 63 % para 15 % fora, mas o ICP refeito deslocou o real ~0,4 mm e o mesial passou de 1,7 % para 21,7 % fora; o ápice mesial voltou (Schneider 25,2 → 23,0°) e ficou 2,3 % (externos/COMPARACAO-36.md, 'Depois do ajuste')
+- regra: Ajuste de forma guiado por um real alinhado por ICP: depois de mudar a forma, rode o comparar de novo (o alinhamento muda junto) e meça os três reais, mirando a média publicada, não o indivíduo
+- checagem: externos/comparar-36.mjs (Schneider MD/VL por canal; --especie para o antes)
+- estado: promovida
+- vezes: 1
+- nota: 2026-11-28: → skills/slidex-acervo/references/pensamento.md §6 ('Comparar com um real alinhado') e a medida de Schneider no comparar-36.mjs
+
+### L-2026-11-28-07 · Medida que não muda quando a forma muda é suspeita
+- tipo: tecnica
+- skill: acervo
+- quando: 2026-11-28
+- tags: comparacao,medida
+- evidência: externos/comparar-36.mjs, divergência M×D: o cosseno era limitado a [−1, 1] ANTES de normalizar e dava ≈ 60° (acos(1/(|a|·|b|))) para o 36 antes e depois do ajuste das raízes; corrigido em 2026-11-28 (3,7° → 11,4°; B2 11,3°)
+- regra: Se uma medida dá o mesmo número antes e depois de mudar a forma (ou para objetos diferentes), confira o medidor antes de concluir
+- checagem: nenhuma
 - estado: ativa
 - vezes: 1
+
+### L-2026-11-28-08 · Corte VL no eixo da raiz, não vertical
+- tipo: tecnica
+- skill: acervo
+- quando: 2026-11-28
+- tags: dente,cortes
+- evidência: 36, 2026-11-28: com a raiz distal inclinada 12,8°, o corte vl-distal vertical perdeu a linha 'no eixo' do geometria.py; ferramentas/secoes.mjs passou a usar o eixo do desenho (furca → ápice) e a checagem voltou (desvio 0 %)
+- regra: Cortes de conferência de uma raiz (VL) acompanham a inclinação MD dela; um plano vertical numa raiz inclinada corta o canal na diagonal e a checagem 'no eixo' some
+- checagem: acervo/ferramentas/conferir-dente.sh (VL pela raiz distal: canal D no eixo)
+- estado: promovida
+- vezes: 1
+- nota: 2026-11-28: → checagem: ferramentas/secoes.mjs corta o VL de cada raiz no eixo MD dela (conferir-dente.sh)

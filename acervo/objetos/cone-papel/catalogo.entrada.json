@@ -14,7 +14,8 @@
     "cone de papel pela ISO 7551: Tabela 1 (D, d3, d16), comprimento 28 mm, cor ISO só no colo (opcional na norma)",
     "papel enrolado: fibras alongadas e emenda helicoidal no shader (sem textura pintada)",
     "umidade(t): a frente úmida sobe da ponta (mais escura e menos fosca), animável",
-    "segue o canal pelo trilho, até o CT"
+    "segue o canal pelo trilho, até o CT",
+    "no canal preparado (cena obturacao): 25/.08 com a forma da lima 25/.08 (variante: '25/.08')"
   ],
   "poses": [
     "inteiro",

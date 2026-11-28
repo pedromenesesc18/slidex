@@ -1,106 +1,96 @@
 # grampo · grampos para isolamento absoluto
 
 **Nível:** piloto (contato com o 36 e o 46 e lado do arco conferidos por QA automático; falta a conferência do autor).
-**Arquivo:** `grampo.js` (script clássico; precisa de `../../nucleo/nucleo.js`; usa `../../materiais/isolamento.js` se carregado; com `../dente-36/dente-36.js` carregado e `opts.dente`, ajusta as garras de molar àquele dente). `arcada.mjs` (Node): um dente da arcada como hospedeiro, para a conferência auxiliar dos grampos de pré-molar e anterior.
-**Licença:** MIT (código do Slidex). Nenhuma malha de terceiros: a forma é procedural.
+**Arquivo:** `grampo.js` (script clássico; precisa de `../../nucleo/nucleo.js`; usa `../../materiais/isolamento.js` se carregado; com `../dente-36/dente-36.js` carregado e `opts.dente`, ajusta as lâminas de molar àquele dente). `silhuetas.py` (Python, só para regerar os dados): vetoriza a silhueta de cada foto Golgran e grava o bloco `SILHUETAS` dentro de `grampo.js`. `arcada.mjs` (Node): um dente da arcada como hospedeiro, para a conferência auxiliar dos grampos de pré-molar e anterior.
+**Licença:** MIT (código do Slidex). Nenhuma malha de terceiros: a forma é procedural; da foto de catálogo só entra o **contorno vetorizado** (polígono em mm, sem a imagem, sem marca nem gravação).
 
 ![prévia](previa.png)
 
-Prévias (ultra forçado no SwiftShader, sem GPU — a qualidade real só aparece numa GPU): `previas/parado.png`, `previas/aberto.png`, `previas/assentado.png` (no 36), `previas/molar-sem-asas.png`, `previas/pre-molar.png`. Uma por número: `previas/numero-<n>.png` (nº 200 … 212, 26, W8A, 00; qualidade **padrão**: hoje o ultra no SwiftShader estoura o brilho do aço — o bloom satura; vale para os tipos antigos também; numa GPU real, conferir).
+Prévias (qualidade **padrão**: o ultra no SwiftShader, sem GPU, estoura o brilho do aço — o bloom satura; numa GPU real, conferir): `previa.png`, `previas/parado.png`, `previas/aberto.png`, `previas/assentado.png` (no 36) e uma por número, `previas/numero-<n>.png` (nº 200 … 212, 26, W8A, 00).
 
-## Grampos numerados (decisão do autor, 2026-11-28: "Grampos 200 até 212, além do 26, W8A e 00")
+## Decisões do autor
 
-`numero: '205'` (ou `tipo: '205'`; aceita `205`, `'nº 205'`, `'w8a'`). Nome exibido "Grampo nº 205" (designação comercial comum a vários fabricantes; sem marca). Um preset por número em `NUMERADOS` (`grampo.js`), pela referência de catálogo (`referencias.md`: Golgran seguida; Hu-Friedy, KSK, YDM, Ivory, FORP-USP, Odonto Up). `SlidexAcervo.objetos.grampo.catalogo[n]` traz o que o catálogo diz.
+- **2026-11-28** — "Grampos 200 até 212, além do 26, W8A e 00": um preset por número.
+- **2026-11-28** — **"os meus são todos golgran"**: a forma de **todos** os números é a da Golgran (a silhueta da foto de produto de cada número); as outras marcas ficam como apoio (perfil, festão, indicação). Resolve as divergências entre fabricantes: o **26 sem asas**, o **202** de molares superiores mais volumosos, o **208** de pré-molares e o **festão do W8A** como na Golgran (festonadas: ela o põe com os de molares parcialmente erupcionados). Registrado no aprendizado (`aprender.mjs`, tipo autor).
 
-| Nº | Dente indicado (catálogo seguido) | Asas | Garras | Arcos | Encaixe | Variação entre fontes |
-|---|---|---|---|---|---|---|
-| 200 | molares inferiores | sim | planas | 1 | 36 e 46 conferidos | — |
-| 201 | molares superiores | sim | levemente festonadas | 1 | 36 e 46 conferidos | — |
-| 202 | molares volumosos | sim (largas) | planas | 1 | 36 e 46 conferidos | superiores (Golgran) × inferiores (KSK, YDM, Odonto Up) |
-| 203 | molares do lado **direito** (par do 204) | sim | planas, **assimétricas** | 1 | 36 e 46 conferidos (indicado: 46) | qual garra é a larga: nenhuma fonte diz (forma desenhada) |
-| 204 | molares do lado **esquerdo** (par do 203) | sim | planas, **assimétricas** | 1 | 36 e 46 conferidos (indicado: 36) | idem |
-| 205 | molares superiores volumosos | sim | levemente festonadas | 1 | 36 e 46 conferidos | — |
-| 26 | molares (pouca retenção) | **não** | levemente festonadas | 1 | 36 e 46 conferidos | **com asas** na Hu-Friedy, KSK e Ivory; sup. (KSK, YDM) × inf. pequenos (HF, Ivory) |
-| W8A | molares parcialmente erupcionados ou de forma irregular | não | festonadas (4 pontas) | 1 | 36 e 46 conferidos | festão leve (HF) × profundo (Ivory, KSK) |
-| 206 | pré-molares | sim | festonadas | 1 | **pendente: o acervo não tem o dente** (auxiliar na arcada: 35/45) | — |
-| 207 | pré-molares | sim | planas | 1 | pendente (auxiliar: 35/45) | — |
-| 208 | pré-molares volumosos | sim (aba maior) | planas | 1 | pendente (auxiliar: 35/45) | "molares volumosos e decíduos" (Odonto Up) |
-| 209 | pré-molares inferiores pequenos | sim | planas, pequenas; arco firme | 1 | pendente (auxiliar: 34/44) | — |
-| 210 | incisivos e caninos (às vezes pré-molares) | sim | planas | **2** | pendente (auxiliar: 21/11) | — |
-| 211 | anteriores e pré-molares | sim | planas, levemente desniveladas | **2** | pendente (auxiliar: 21/11) | — |
-| 212 | incisivos e caninos, cervical (retração) | não | planas, a vestibular mais apical | **2** | pendente (auxiliar: 21/11) | o 212 "com ajuste" (212SA / adaptado no alicate) não está no preset |
-| 00 | pré-molares pequenos; odontopediatria | sim | planas e estreitas; arco alto | 1 | pendente (auxiliar: 34/44) | caninos inferiores pequenos (HF), anteriores inferiores pequenos (Ivory) |
+## Grampos numerados
 
-- **De molar** (200–205, 26, W8A — confirmados pelas referências): ajustados ao campo do 36 ou do 46, como o genérico.
-- **De pré-molar e anterior** (206–212, 00): o acervo não tem o dente como objeto; usam o **colo da tabela de Wheeler** da classe (pré-molar: 2º pré-molar inferior 5,0 × 7,0; pré-molar pequeno — 209 e 00: 1º pré-molar inferior 5,0 × 6,5; anterior: incisivo central superior 7,0 × 6,0). Com o 36/46 em `opts.dente` eles **não** se ajustam ao molar (colo genérico; `info.denteIgnorado`). Conferência auxiliar: no colo do dente da classe na **arcada** do acervo (forma externa da tabela, sem estrutura interna).
-- **Par 203/204**: a garra larga fica na vestibular do lado indicado (203 no 46, 204 no 36); fora dele, o mesmo grampo — girado para o arco ir à distal — tem a larga na lingual (conferido). O 203 no 46 é o espelho do 204 no 36.
-- **Dois arcos** (210, 211, 212): um arco por mesial e outro por distal, simétricos; a abertura flexiona os dois.
+`numero: '205'` (ou `tipo: '205'`; aceita `205`, `'nº 205'`, `'w8a'`). Nome exibido "Grampo nº 205" (designação comercial; sem marca, sem gravação na malha — o número, se a aula quiser, é texto HTML numa âncora). A **silhueta** de cada número é a da foto Golgran (`SILHUETAS`); o que a foto não mostra está nos presets (`TIPOS` em `grampo.js`). `SlidexAcervo.objetos.grampo.catalogo[n]` traz o que o catálogo diz; `.silhuetas[n]`, o contorno.
 
-## Tipos genéricos (sem número; os de antes, a malha não mudou)
+| Nº | Dente indicado (Golgran) | Asas | Garras | Arcos | Encaixe |
+|---|---|---|---|---|---|
+| 200 | molares inferiores | sim | planas | 1 | 36 e 46 conferidos |
+| 201 | molares superiores | sim | levemente festonadas | 1 | 36 e 46 conferidos |
+| 202 | molares superiores mais volumosos | sim | planas | 1 | 36 e 46 conferidos |
+| 203 | molares do lado **direito** (par do 204) | sim | planas, **assimétricas** | 1 | 36 e 46 conferidos (indicado: 46) |
+| 204 | molares do lado **esquerdo** (par do 203) | sim | planas, **assimétricas** | 1 | 36 e 46 conferidos (indicado: 36) |
+| 205 | molares superiores mais volumosos | sim | levemente festonadas | 1 | 36 e 46 conferidos |
+| 26 | molares | **não** | levemente festonadas | 1 | 36 e 46 conferidos |
+| W8A | molares (e pequenos molares) parcialmente erupcionados ou de forma irregular; decíduos | não | festonadas (4 pontas) | 1 | 36 e 46 conferidos |
+| 206 | pré-molares superiores e inferiores | sim | festonadas | 1 | **pendente: o acervo não tem o dente** (auxiliar na arcada: 35/45) |
+| 207 | pré-molares superiores e inferiores | sim | planas | 1 | pendente (auxiliar: 35/45) |
+| 208 | pré-molares superiores e inferiores | sim | planas | 1 | pendente (auxiliar: 35/45) |
+| 209 | pequenos pré-molares inferiores | sim | planas, pequenas | 1 | pendente (auxiliar: 34/44) |
+| 210 | bateria labial: incisivos, caninos, às vezes pré-molares | sim | planas | **2** | pendente (auxiliar: 21/11) |
+| 211 | universal: anteriores e pré-molares | sim | planas, levemente desniveladas | **2** | pendente (auxiliar: 21/11) |
+| 212 | caninos e incisivos (cervical, retração) | não | planas, a vestibular mais apical | **2** | pendente (auxiliar: 21/11) |
+| 00 | pré-molares pequenos; odontopediatria | sim | planas e estreitas; arco alto | 1 | pendente (auxiliar: 34/44) |
 
-| `tipo` | Nome | Observação |
-|---|---|---|
-| `molar-asas` | Grampo para molar com asas | o padrão (o da cena isolamento); garras ajustadas ao 36/46 |
-| `molar-sem-asas` | Grampo para molar sem asas | garras mais largas; acabamento fosco |
-| `pre-molar` | Grampo para pré-molar | colo genérico de pré-molar; desde 2026-11-28 não se ajusta mais a um molar passado em `opts.dente` (antes se ajustava ao 36, por engano) |
-
-Regressão: com o mesmo dente, os dois tipos de molar saem **bit a bit** iguais aos de antes (posições, normais e índices em parado, aberto e assentado, no 36, no 46 e sem dente) — o código dos números só entra quando o preset usa os campos novos.
+- **De molar** (200–205, 26, W8A): as lâminas se ajustam ao campo do 36 ou do 46.
+- **De pré-molar e anterior** (206–212, 00): o acervo não tem o dente como objeto; usam o **colo da tabela de Wheeler** da classe (pré-molar: 2º pré-molar inferior 5,0 × 7,0; pré-molar pequeno — 209 e 00: 1º pré-molar inferior 5,0 × 6,5; anterior: incisivo central superior 7,0 × 6,0) — com um campo radial aproximado desse colo, para as pontas encostarem nele também. Com o 36/46 em `opts.dente` eles **não** se ajustam ao molar (`info.denteIgnorado`). Conferência auxiliar: no colo do dente da classe na **arcada** do acervo.
+- **Par 203/204**: a foto do 204 é o espelho da do 203; no referencial anatômico os dois são **o mesmo desenho** (o 203 no 46 é o espelho do 204 no 36), com a garra larga (a da foto do 203, área 81,5 × 69,6 mm²) na vestibular do lado indicado (forma desenhada: nenhuma fonte diz qual). Fora do lado indicado o mesmo grampo vai girado e a garra larga passa à lingual (conferido).
+- **Dois arcos** (210, 211, 212): um arco por mesial e outro por distal; a abertura flexiona os dois.
+- **Tipos antigos = apelidos** (2026-11-28, tarde): `molar-asas` → **200**, `molar-sem-asas` → **26**, `pre-molar` → **206**. A forma deles mudou (era o desenho genérico de saia + arco em tubo); quem pedia `tipo: 'molar-asas'` (a cena isolamento, por padrão) recebe o nº 200.
 
 ## Como é feito
 
-Campo de distância (SDF) em mm, malhado em tempo de carga (surface nets adaptativo do núcleo, como o 36):
+Campo de distância (SDF) em mm, malhado em tempo de carga (surface nets adaptativo do núcleo, como o 36). O grampo é **uma chapa de aço** (espessura t) — recortada pelo contorno da foto e dobrada:
 
-- **Garras:** lâmina de aço (espessura t) sobre uma "saia" em volta do eixo do dente: sobe íngreme junto do colo (62–64°) e dobra para uma **aba** quase horizontal (20–24°), onde fica o **furo** da pinça (perpendicular à aba). A borda interna segue o colo do dente; entre as duas **pontas** ela sobe (arqueada) e se afasta (folga): só as pontas tocam. A ponta é recortada só na borda (a lâmina não tem vinco).
-- **Asas:** a parte alta da aba continua para mesial e distal, abrindo para fora.
-- **Arco:** fita de aço (largura na vertical, espessura na horizontal) por distal, numa circunferência que passa pelas duas fixações e pelo ápice, inclinada para cima; unida às garras por união suave.
-- **Abertura:** flexão do arco na CPU (cada garra vai para fora; o ápice do arco fica; as pontas mesiais abrem um pouco mais), com as normais transformadas (J⁻ᵀ).
-- **Lado (2026-11-28):** o arco passa **sempre pela distal**. O grampo lê o lado do dente (`D.internos.LADO` depois de `definirLado`; ou `opts.lado`: '36' | '46' | −1 | +1) e constrói **toda** a geometria — garras, asas, furos, arco, âncoras, pontas de contato, abertura — num referencial anatômico u (distal +), levado ao modelo por x = sx·u com sx = −lado: no 36, sx = +1 (o grampo de antes, **vértice por vértice**: hashes de posições, normais e índices iguais antes/depois em todas as poses e tipos, e também o lençol e a pinça); no 46, sx = −1 e o campo do grampo é campoU(−x) (a malha nasce do campo espelhado; nada de inverter índices). `grampo.distal` = sx. Antes, no 46 o arco saía pela mesial (L-2026-11-27-01). Referências reais da orientação: `referencias.md`.
-- **Ajuste ao dente (36 ou 46):** o raio do colo é tirado do **campo do próprio dente** (bissecção) em cada direção; a altura do contato é JAC + 0,85 mm, limitada a 0,55 mm abaixo da maior convexidade daquela direção; cada ponta é calibrada para encostar (0,03 mm) e, no fim, cada garra abre até a menor distância ao dente ser 0,02 mm (contato sem penetrar).
-- **Aço:** acetinado (fosco no sem asas), escovado "em volta" do eixo e reflexo anisotrópico (tangentes na malha).
-- **Grampos numerados (2026-11-28):** os campos novos dos presets — garras por lado (`porLado.V/L`: fim da garra, asa, folga, festão, desnível), **grampo em par** (`ladoIndicado`: fora do lado indicado o mesmo grampo vai girado e a garra larga passa à lingual), **desnível** (a garra desce mais: a altura do contato baixa `desnivel` mm) e **dois arcos** (`arcos: 2`: o mesmo arco pela mesial, `fazerArco(−1)`; a abertura flexiona os dois, simétrica, sem a rotação das pontas mesiais) — e o colo genérico por classe (`pre-molar-pequeno`, `anterior`). `construcao.parteU(u, y, z)` diz a que peça pertence um ponto (garra V/L, arco, arco mesial): é com ela que a conferência mede a forma na malha.
+1. **Silhueta (planta)** — `silhuetas.py` (rodado uma vez, com as fotos no scratchpad; elas não vão ao repositório): máscara do fundo branco puro da foto Golgran (reflexos e a gravação do número/lote preenchidos; furo, fenda e o vão entre os arcos ficam furos), eixo de simetria e simetrização (menos o par 203/204), entalhes da gravação na borda do arco preenchidos, contornos simplificados em polígonos (≈ 1,5 px da foto). **Escala: o furo da pinça, Ø 1,9 mm** em todos os números (a mesma pinça serve em todos; forma desenhada declarada); o 212, sem furo, pela fita do arco do 211. **Centro (o eixo do dente)**: o meio do "C" que as duas lâminas de ancoragem desenham na foto (a meio caminho entre os cantos). Em `grampo.js`, o polígono vira uma grade de distância 2D (0,05 mm, regra par-ímpar) e corta a chapa na vertical.
+2. **Lâmina de ancoragem** — a borda de baixo da lâmina, em planta, **é o C da foto** (`S.lamina`); a foto mostra o grampo **em repouso**, mais fechado que o dente: cada garra é aberta Δ mm (na mesma deformação da abertura do arco) até os **cantos do C** (`S.cantos`: as **pontas**) chegarem ao colo, com o meio do C a ≥ 0,25 mm dele. A lâmina desce íngreme (64°) do colo, dobra (raio 1,2–1,4 mm) e vira a placa. Altura do contato: JAC + 0,85 mm, limitada a 0,55 mm abaixo da maior convexidade daquela direção; entre as pontas a borda sobe (o festão do catálogo) — e recua em planta o tanto que o festão sobe, para ficar sobre o C da foto. Junto dos cantos o C da foto vira quase radial: a variação do raio com o ângulo é limitada (borda a ≤ 31° da volta). Cada ponta é **calibrada** no campo do próprio grampo (o ponto da lâmina projetado na superfície) até encostar (0,03 mm); no fim cada garra abre até a menor distância ao dente ser 0,02 mm.
+3. **Placas e asas** — a chapa, quase plana (4° para fora), na altura do terço cervical, recortada pela foto: o desenho de cada número (asa medial com a fenda, "pé" mesial, abas laterais) vem do contorno.
+4. **Arco** — a fita da foto (largura 3,0–4,4 mm, forma do topo — reto no 201/202/205/209, redondo no 200/W8A/00), face larga para cima/fora; sobe `arcoSobe` mm de onde a garra vira arco (`xFix`: o canto distal do C, nunca antes da ponta distal + 1,5 mm) até a borda de dentro do topo. Dois arcos: o mesmo, simétrico, pela mesial.
+5. **Abertura** — flexão do arco na CPU: cada garra vai inteira para fora (±z); o topo do arco fica (peso w(u): 1 nas garras, 0 no topo); normais transformadas (J⁻ᵀ). A pose `parado` fecha cada garra os Δ mm da construção: a planta volta **exatamente** à da foto.
+6. **Lado** — o arco passa **sempre pela distal**: a geometria nasce num referencial anatômico u (distal +) e vai ao modelo por x = sx·u, sx = −lado (no 46 o campo é campoU(−x)). `grampo.distal` = sx.
+7. **Aço** — acetinado, escovado "em volta" do eixo e reflexo anisotrópico (tangentes na malha).
 
 ## Medidas (`medidas` no módulo)
+
+**Da foto Golgran (proporção da foto, em mm pela escala do furo Ø 1,9 mm)** — contorno, largura × altura, fita do arco, posição do arco, C (abertura em repouso), furo e fenda, cantos (pontas). **Do catálogo** (texto Golgran, apoio das outras marcas): dente indicado, asas, garras planas/festonadas, um/dois arcos, par 203/204, desnível. **Da tabela** (Wheeler): o colo genérico da classe. **Forma desenhada** (a foto de cima não mostra; para o autor conferir): o Ø do furo (a escala), a espessura da chapa, a dobra da lâmina (64°, L1 1,9–2,4 mm, raio 1,2–1,4), a inclinação das placas (4°), a altura do contato, o festão em mm, a subida do arco, o desnível (211: 0,5; 212: 1,5 mm), qual garra do 203/204 é a vestibular, e nos de dois arcos qual garra da foto é a vestibular (a de baixo).
+
+| Nº | Largura × altura (foto, mm) | Fita do arco: largura (foto) | Arco: borda de dentro / de fora a partir do eixo (foto) | Meia abertura do C em repouso (foto) | Furo / fenda (foto, mm) | Pontas (cantos do C, foto): u distal / mesial | Abertura até o colo Δ por garra (genérico; no 36 V/L) | Chapa t | Festão | Subida do arco |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 200 | 19,8 × 24,0 | 3,45 | 13,63 / 17,08 | 2,53 | Ø 1,71 · fenda 2,9 × 1,4 | 3,36 / 3,23 | 4,02 / 4,02; 4,13 / 3,76 | 1,00 | 0,70 | 5,0 |
+| 201 | 16,4 × 22,1 | 3,75 | 9,15 / 12,90 | 2,11 | Ø 1,71 · fenda 2,6 × 1,6 | 3,27 / 3,27 | 4,22 / 4,22; 4,33 / 3,96 | 1,00 | 1,15 | 4,2 |
+| 202 | 18,1 × 20,2 | 3,36 | 8,79 / 12,15 | 2,61 | Ø 1,84 · fenda 2,8 × 1,6 | 3,94 / 3,84 | 3,85 / 3,85; 3,96 / 3,54 | 1,00 | 0,75 | 4,4 |
+| 203 | 18,1 × 23,1 | 3,86 | 10,72 / 14,58 | 2,43 | Ø 1,96 | 3,61 / 3,49 | 4,27 / 4,06; 4,35 / 3,78 | 1,00 | 0,70 | 4,8 |
+| 204 | 18,1 × 23,1 | 3,86 | 10,72 / 14,58 | 2,43 | Ø 1,96 | 3,61 / 3,49 | 4,06 / 4,27; 4,18 / 4,03 | 1,00 | 0,70 | 4,8 |
+| 205 | 19,1 × 20,4 | 3,25 | 9,15 / 12,40 | 3,12 | Ø 1,79 · fenda 2,7 × 1,4 | 4,17 / 4,17 | 3,75 / 3,75; 3,58 / 3,31 | 1,00 | 1,00 | 4,2 |
+| 206 | 16,4 × 17,1 | 3,31 | 6,46 / 9,77 | 2,44 | Ø 1,70 | 2,10 / 2,06 | 2,32 / 2,32 | 0,90 | 1,50 | 3,6 |
+| 207 | 14,8 × 19,1 | 3,14 | 8,69 / 11,83 | 1,18 | Ø 1,81 | 1,90 / 1,90 | 3,28 / 3,28 | 0,90 | 0,55 | 3,6 |
+| 208 | 14,9 × 18,7 | 3,14 | 8,50 / 11,64 | 1,35 | Ø 1,80 | 1,89 / 1,79 | 3,23 / 3,23 | 0,90 | 0,55 | 3,6 |
+| 209 | 14,4 × 11,9 | 3,00 | 4,61 / 7,60 | 1,58 | Ø 1,78 | 1,35 / 1,35 | 2,60 / 2,60 | 1,00 | 0,50 | 3,2 |
+| 210 | 32,7 × 17,0 | 4,34 | 9,15 / 13,49 | 0,71 | Ø 1,67 | 2,83 / 2,94 | 2,97 / 3,06 | 0,90 | 0,55 | 5,0 |
+| 211 | 30,2 × 16,5 | 4,37 | 7,79 / 12,16 | 0,69 | Ø 1,33 | 1,73 / 1,81 | 2,99 / 3,04 | 0,90 | 0,55 | 5,4 |
+| 212 | 32,1 × 21,6 | 4,37 | 9,40 / 13,76 | 0,55 | — (sem furo) | 1,79 / 1,84 | 2,94 / 3,19 | 0,90 | 0,45 | 7,5 |
+| 26 | 17,5 × 19,8 | 3,77 | 11,54 / 15,32 | 1,85 | Ø 1,69 | 3,67 / 3,62 | 4,24 / 4,24; 4,34 / 3,99 | 1,00 | 1,10 | 4,0 |
+| W8A | 20,5 × 21,2 | 3,80 | 14,19 / 17,99 | 2,98 | Ø 1,77 | 3,19 / 3,19 | 5,01 / 5,01; 5,08 / 4,78 | 1,00 | 1,60 | 3,4 |
+| 00 | 14,2 × 16,9 | 3,21 | 8,75 / 11,96 | 1,09 | Ø 1,85 | 1,38 / 1,30 | 2,98 / 2,98 | 0,90 | 0,50 | 5,0 |
+
+Largura e altura: a planta em repouso (nos de dois arcos, largura de mesial a distal). Δ: quanto cada garra abre da forma da foto até as pontas no colo (genérico da classe; nos de molar também no 36, V/L, depois da calibração). Furo: o da silhueta simetrizada (a escala usa o furo de cada lado da foto antes da simetrização, Ø 1,9). Festão: quanto a borda sobe entre as pontas (planas ~0,5–0,75; levemente festonadas 1,0–1,15; festonadas 1,5–1,6 mm).
 
 | Medida | Valor | Origem |
 |---|---|---|
 | Colo do molar (genérico) | MD 9,0 · VL 9,0 mm | Wheeler: primeiro molar inferior (o mesmo do 36) |
-| Colo do pré-molar (genérico) | MD 5,0 · VL 7,0 mm | Wheeler: segundo pré-molar inferior |
-| Espessura da lâmina | 1,15 / 1,2 / 1,0 mm | forma desenhada (exemplar de aço de mola ~1 mm) |
-| Furo | Ø 1,9 / 2,0 / 1,7 mm | forma desenhada (cabe a ponta da pinça, Ø 1,3) |
-| Arco: largura × espessura | 3,0 × 1,35 / 3,5 × 1,4 / 2,6 × 1,2 mm | forma desenhada sobre fotos de catálogo |
-| Arco: afastamento distal / subida | 4,8 / 4,2 mm (molar com asas) | forma desenhada |
-| Pontas (ângulo a partir do meio da garra) | ±40° / ±42° / ±38° | forma desenhada (ângulos diedros do colo) |
+| Colo do pré-molar (genérico; 206–208) | MD 5,0 · VL 7,0 mm | Wheeler: segundo pré-molar inferior |
 | Colo do pré-molar pequeno (genérico; 209, 00) | MD 5,0 · VL 6,5 mm | Wheeler: primeiro pré-molar inferior (a tabela da arcada) |
 | Colo do anterior (genérico; 210–212) | MD 7,0 · VL 6,0 mm | Wheeler: incisivo central superior (a tabela da arcada) |
-
-### Grampos numerados: tudo forma desenhada
-
-Nenhum catálogo dá medidas em mm (ver `referencias.md`). Do catálogo vêm só as características (asas, garras planas/festonadas, um/dois arcos, assimetria, desnível, dente indicado), e é isso que a conferência mede na malha. Os números abaixo (mm e graus) são **forma desenhada** sobre as fotos Golgran (proporções) e o colo da classe; **para o autor conferir**.
-
-| Nº | Lâmina t | Aba L | Pontas ±φ | Fim da garra φ | Asa até φ | Festão (arcoBorda) | Folga da borda entre as pontas | Arco: largura × espessura | Arco: afastamento × subida | Furo Ø |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 200 | 1,15 | 6,2 | 40° | 53° | 70° | 0,7 | 0,8 | 3 × 1,35 | 4,6 × 5 | 1,9 |
-| 201 | 1,15 | 6,2 | 40° | 54° | 72° | 1,15 | 0,75 | 3 × 1,35 | 4,6 × 4,2 | 1,9 |
-| 202 | 1,15 | 6,8 | 40° | 56° | 76° | 0,75 | 0,85 | 3,3 × 1,35 | 5,2 × 4,4 | 1,9 |
-| 203 | 1,15 | 6,2 | 40° | 53° | 70° | 0,7 | 0,8 | 3 × 1,35 | 4,4 × 4,8 | 1,9  (V: fimPhi 60, asaPhi 80, asaV0 2,8; L: fimPhi 50, asaPhi 66, asaV0 3,6) |
-| 204 | 1,15 | 6,2 | 40° | 53° | 70° | 0,7 | 0,8 | 3 × 1,35 | 4,4 × 4,8 | 1,9  (V: fimPhi 60, asaPhi 80, asaV0 2,8; L: fimPhi 50, asaPhi 66, asaV0 3,6) |
-| 205 | 1,15 | 6,6 | 40° | 56° | 76° | 1 | 0,8 | 3,3 × 1,35 | 5 × 4,2 | 1,9 |
-| 206 | 1 | 5,2 | 38° | 50° | 72° | 1,4 | 0,55 | 2,6 × 1,2 | 4,4 × 3,6 | 1,7 |
-| 207 | 1 | 5,2 | 38° | 50° | 72° | 0,55 | 0,6 | 2,6 × 1,2 | 4 × 3,6 | 1,7 |
-| 208 | 1 | 5,8 | 38° | 50° | 76° | 0,55 | 0,6 | 2,6 × 1,2 | 4,2 × 3,6 | 1,7 |
-| 209 | 1 | 4,8 | 38° | 50° | 72° | 0,5 | 0,55 | 3 × 1,4 | 4,2 × 3,2 | 1,7 |
-| 210 | 1 | 5,2 | 34° | 46° | 68° | 0,55 | 0,5 | 2,8 × 1,1 | 6 × 5 (×2) | 1,7 |
-| 211 | 1 | 5,2 | 34° | 46° | 68° | 0,55 | 0,5 | 2,8 × 1,1 | 5,6 × 5,4 (×2) | 1,7  (V: desnivel 0,5) |
-| 212 | 1 | 5,2 | 36° | 52° | — | 0,45 | 0,5 | 3 × 1,2 | 4,5 × 7,5 (×2) | 1,7  (V: desnivel 1,5) |
-| 26 | 1,2 | 6,8 | 42° | 56° | — | 1,1 | 0,85 | 3 × 1,4 | 4,8 × 4 | 2 |
-| W8A | 1,2 | 6,8 | 44° | 58° | — | 1,6 | 0,9 | 3,2 × 1,4 | 5,6 × 3,4 | 2 |
-| 00 | 1 | 4,6 | 38° | 46° | 72° | 0,5 | 0,5 | 2,4 × 1,1 | 3,6 × 5 | 1,7 |
-
-Festão = quanto a borda interna sobe entre as duas pontas (planas ≤ 0,75; levemente festonadas 1,0–1,15; festonadas 1,4–1,6). V/L: valores da garra vestibular/lingual no lado indicado (203/204) ou o desnível da vestibular (211, 212).
+| Furo da pinça (a escala de todas as fotos) | Ø 1,9 mm | forma desenhada (cabe a ponta da pinça do acervo, Ø 1,3; o mesmo em todos os números) |
+| Chapa | 1,0 mm (molares, 209) · 0,9 mm (pré-molares, anteriores, 00) | forma desenhada (aço de mola ~1 mm) |
 
 ## Poses
 
-`parado` (em repouso: garras 0,7 mm mais fechadas que no dente — a pré-carga da mola; 12 mm acima) · `aberto` (2,4 mm por garra) · `assentado` (no colo; a coreografia abre antes, desce e só então fecha) · `sobre-o-dente` (aberto, na altura do colo).
+`parado` (em repouso, a forma da foto: cada garra fechada os Δ mm da construção; 12 mm acima) · `aberto` (lâminas 2,4 mm além do colo) · `assentado` (no colo; a coreografia abre antes, desce e só então fecha) · `sobre-o-dente` (aberto, na altura do colo). Estado: `abertura` (mm por garra, a partir das lâminas no colo), `assento` 0..1, **`repouso` 0..1** (fecha até a forma da foto), `descida`, `giro`/`velGiro`. Uma pose dada como objeto sem `repouso` vale `repouso: 0` (estado completo).
 
 ## Conferências feitas (automáticas)
 

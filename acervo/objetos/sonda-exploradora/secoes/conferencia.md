@@ -43,7 +43,7 @@ Gerado por `node acervo/objetos/sonda-exploradora/conferir.mjs` em 2026-11-28 (q
 
 ## Malha medida
 
-293616 triângulos · 123 ms · caixa no referencial do modelo 16,6 × 172,1 × 6,3 mm (eixo do cabo = y)
+293616 triângulos · 126 ms · caixa no referencial do modelo 16,6 × 172,1 × 6,3 mm (eixo do cabo = y)
 
 | Medida | Malha | Faixa | Origem | |
 |---|---|---|---|---|

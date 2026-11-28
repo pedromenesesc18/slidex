@@ -16,6 +16,7 @@ Prévias (ultra, SwiftShader): `previa.png` (MV do 36 cheio, no corte do acesso)
 - `preencher(t)`: o nível sobe do CT (t = 0) até o topo (t = 1), de apical para cervical, com velocidade quase constante.
 - **Corte**: acompanha o corte longitudinal do dente em que está pendurada (`corte: 'auto'`) ou `cortar(plano)`: o lado tirado é descartado no shader e a face cortada é uma **fita plana por camada**, feita das cordas exatas de cada seção no plano (núcleo de guta com a borda de cimento), um pouco à frente da tampa do dente.
 - `conteudo: 'irrigante'`: a mesma forma, uma camada de líquido (fantasma com listras que correm) — o irrigante enchendo o canal no deck.
+- **Canal PREPARADO** (desde 2026-11-28; decisão do autor: lima e cone 25/.08): `criar(THREE, { dente, campoCanal: dente.canalPreparado.espaco })` — a seção vem do espaço do canal preparado do gerador de dente (o canal natural ∪ o volume da lima 25/.08 no CT) em vez da polpa natural. A cena `obturacao` usa assim (obturação e líquido).
 
 ## Poses
 
@@ -45,6 +46,7 @@ Prévias (ultra, SwiftShader): `previa.png` (MV do 36 cheio, no corte do acesso)
 - **Nível**: a frente fica no s pedido e o fundo no CT (±0,06 mm); com o corte, nada passa do CT nem acima do nível.
 - **Vazios**: 100,00 % dos pontos da polpa (≥ 0,02 mm da parede; 138–343 mil por canal) cobertos; maior vazio 0,000 mm.
 - `conteudo: 'irrigante'`: 0 vértices fora da polpa.
+- **No canal PREPARADO** (`campoCanal` = espaço do canal preparado, 25/.08 no CT): as mesmas conferências (não sai do canal, nível, vazios, cortes) → seção "Canal PREPARADO" do `secoes/conferencia.md`, cortes `secoes/preparo-36-*`.
 - Cortes (meio, apical, longitudinal) com `geometria.py checar`: **0 % fora** do canal em todos (parede mínima 0,007–0,009 mm). O critério do snapshot é informativo aqui (uma obturação encosta na parede de propósito).
 
 ## Limitações e o que o autor deve conferir
@@ -52,7 +54,7 @@ Prévias (ultra, SwiftShader): `previa.png` (MV do 36 cheio, no corte do acesso)
 1. **Obturação ideal**: sem vazios nem cones individuais (a referência de micro-CT mostra vazios na condensação lateral). Opção futura, se a aula pedir.
 2. Espessura e cor do cimento; cor da guta.
 3. CT (canal − 1 mm) e topo (0,6 mm abaixo da entrada): escolhas de desenho.
-4. O corte 'auto' acha a metade cortada do dente pelo nome do grupo (`acesso-a`/`longitudinal-a`): se o gerador de dente mudar esses nomes, use `cortar(dente.cortes.longitudinal.plano)`.
+4. O corte 'auto' acha a metade cortada do dente pelo nome do grupo (`acesso-a`/`longitudinal-a` e, com o canal preparado, `preparo-a`): se o gerador de dente mudar esses nomes, use `cortar(dente.cortes.longitudinal.plano)`.
 
 ## API
 

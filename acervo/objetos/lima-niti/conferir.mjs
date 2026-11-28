@@ -264,7 +264,11 @@ for (const k of Object.keys(contornosC)) {
   const [id, nome] = k.split('-');
   const comps = Object.keys(contornosC[k]).filter((x) => /^canal\d+$/.test(x));
   // externo: a polpa inteira do corte (todos os anéis: canal, e no longitudinal também a câmara)
-  const g = geometriaChecar(`canal-${NUM}.json`, `${k}.${comps.length === 1 ? comps[0] : 'canal'}`, `${k}.lima`, { parede: 0, cwd: saida });
+  // externo: o anel do canal que CONTÉM a lima (o plano longitudinal de um canal curvo pode pegar outro
+  // trecho de polpa — câmara, o próprio canal de novo — como anel à parte; o caminho com todos os anéis
+  // vale como hole), como em cone-guta/conferir-comum.mjs
+  const tentativas = [...comps, 'canal'].map((x) => geometriaChecar(`canal-${NUM}.json`, `${k}.${x}`, `${k}.lima`, { parede: 0, cwd: saida }));
+  const g = tentativas.find((x) => x.dentro) || tentativas[tentativas.length - 1];
   const pm = g.paredeMinPx;
   log(`| ${id} | ${nome}${nome === 'longitudinal' ? ' (abaixo da entrada)' : ''} | ${g.dentro ? 'sim' : 'não'}${pm !== null ? `, folga ${(pm / PXc).toFixed(3)} mm` : ''} ${confere(g.dentro)} | ${g.nada ? 'nada a apontar' : '**achado**'} ${confere(g.nada)} |`);
 }
@@ -280,7 +284,7 @@ log('');
 if (D36.preparoPadrao) {
   const GP = D36.preparoPadrao(); const CFG = GP.parametros;
   const p36b = new Float64Array(D36.NCAMPOS);
-  const canalP = (x, y, z) => { D36.campoCanalPreparado(x, y, z, p36b); return p36b[3]; };
+  const canalP = (x, y, z) => D36.espacoCanalPreparado(x, y, z);
   const CAM_P = { livre: (x, y, z) => { D36.campoAcesso(x, y, z, o36); if (o36[0] > 0) return -Infinity; return canalP(x, y, z); }, canal: canalP };
   log(`## No canal PREPARADO do ${DENTE}: lima ${CFG.tamanho}/.0${Math.round(CFG.conicidade * 100)}`);
   log('');
@@ -328,7 +332,8 @@ if (D36.preparoPadrao) {
   for (const k of Object.keys(contP)) {
     const [id, nome] = k.split('-');
     const comps = Object.keys(contP[k]).filter((x) => /^canal\d+$/.test(x));
-    const g = geometriaChecar(`preparo-${NUM}.json`, `${k}.${comps.length === 1 ? comps[0] : 'canal'}`, `${k}.lima`, { parede: 0, cwd: saida });
+    const tentativas = [...comps, 'canal'].map((x) => geometriaChecar(`preparo-${NUM}.json`, `${k}.${x}`, `${k}.lima`, { parede: 0, cwd: saida }));
+    const g = tentativas.find((x) => x.dentro) || tentativas[tentativas.length - 1];
     const pm = g.paredeMinPx;
     log(`| ${id} | ${nome} | ${g.dentro ? 'sim' : 'não'}${pm !== null ? `, folga ${(pm / PXc).toFixed(3)} mm` : ''} ${confere(g.dentro)} | ${g.nada ? 'nada a apontar' : 'aponta "encosta na parede" (esperado: informativo)'} |`);
   }

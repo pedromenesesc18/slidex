@@ -26,11 +26,18 @@ As do 36 (tabela de Wheeler, Nelson & Ash, para o primeiro molar inferior; ver `
 
 **Decisão do autor (2026-11-27):** o 46 ser o espelho exato do 36 **serve** para a aula. Dentes homólogos dos dois lados não são idênticos na boca; o modelo trata os dois como a mesma forma média.
 
+## Decisões do autor
+
+- **2026-11-27** — o espelho exato do 36 serve (acima).
+- **2026-11-28 — raízes** ("Sim" ao ajuste da raiz distal, reta e vertical demais, e da curvatura mesial, tímida): feito na espécie 36 e, por ser o espelho, vale igual aqui — Schneider mesial 23,0°, distal 13,1°, as duas curvas para distal, ângulo da furca 23,6° (ficha e `referencias.md` do 36).
+- **2026-11-28 — lima e cone 25/.08** ("a lima e o cone devem ser iguais, então pegue uma lima 25.08 e um cone 25.08"): o 46 tem o mesmo canal PREPARADO do 36 (o volume da lima 25/.08 no CT; `preparar('preparo-corte')`, poses `acesso-preparado`/`acesso-corte-preparado`, `preparo(t, canal)`), conferido no §7 do `conferir.mjs` (paredes, perfuração, trajetória, cortes, morph).
+
 ## Conferências feitas (automáticas)
 
 - `bash acervo/ferramentas/conferir-dente.sh dente-46` → `secoes/conferencia.md`: os mesmos 12 cortes do 36 com `scripts/geometria.py` (eixo, checar). Resultados idênticos aos do 36, espelhados: os eixos dos contornos refletidos em torno do meio da imagem, as mesmas paredes mínimas em px, as mesmas 3 linhas ✗ do 36 (parede < 0,8 mm nos 3 mm apicais e no forame do D, que o critério do snapshot aceita; ver a ficha do 36).
 - `node acervo/objetos/dente-46/conferir.mjs` (= `node acervo/objetos/dente/conferir.mjs --dente dente-46`) → `secoes/acesso/conferencia.md`, **todas as conferências passaram**:
-  - linhas centrais MV / ML / D: 13,97 / 14,12 / 12,76 mm, a ≤ 0,04 mm do eixo desenhado (as mesmas do 36);
+  - linhas centrais MV / ML / D: 14,07 / 14,22 / 13,06 mm (desde o ajuste das raízes de 2026-11-28), a ≤ 0,04 mm do eixo desenhado (as mesmas do 36);
+  - §7, canal preparado (25/.08): paredes remanescentes, perfuração, trajetória, cortes e morph — os mesmos números do 36 (ficha do 36, "Canal PREPARADO"), nenhuma parede abaixo do critério;
   - 26 contornos de polpa nos cortes com acesso: "nada a apontar" no critério do snapshot;
   - paredes: lateral ≥ 2,26 mm até as faces axiais (36: 2,20), assoalho 2,35 mm até a furca (36: 2,38) — a malha do 46 não é vértice a vértice a do 36 (a grade não é simétrica em x), daí os centésimos;
   - entradas MV, ML e D visíveis de oclusal (13/13 raios cada); o resto do dente não muda com o acesso; abertura progressiva ok.
@@ -38,7 +45,7 @@ As do 36 (tabela de Wheeler, Nelson & Ash, para o primeiro molar inferior; ver `
 
 ## Malhas pré-geradas
 
-`nucleo/cache/dente-46.padrao.malha.js`, `.ultra.malha.js` e `dente-46.acesso.padrao.malha.js`, `.acesso.ultra.malha.js` (`node acervo/ferramentas/pregerar-malha.mjs dente-46 --saida acervo/nucleo/cache [--preparar acesso-corte --sufixo acesso]`). A chave é a impressão digital do campo do 46 (outra que a do 36).
+`nucleo/cache/dente-46.padrao.malha.js`, `.ultra.malha.js`, `dente-46.acesso.padrao.malha.js`, `.acesso.ultra.malha.js` e `dente-46.preparo.padrao.malha.js`, `.preparo.ultra.malha.js` (`node acervo/ferramentas/pregerar-malha.mjs dente-46 --saida acervo/nucleo/cache [--preparar acesso-corte --sufixo acesso | --antes acesso-corte --preparar preparo-corte --sufixo preparo]`). A chave é a impressão digital do campo do 46 (outra que a do 36).
 
 ## O que o autor deve conferir antes de "conferido"
 
@@ -54,7 +61,8 @@ A mesma do dente-36 (veja a ficha dele): `poses`, `pose`, `abrir(t)`, `canais` (
 const d46 = SlidexAcervo.objetos['dente-46'].criar(THREE, { qualidade: 'ultra' | 'padrao' });
 scene.add(d46.grupo);
 d46.pose('acesso-corte');
-const lima = SlidexAcervo.objetos['lima-niti'].criar(THREE, { tamanho: 15, conicidade: 0.04, cursor: false });
+const lima = SlidexAcervo.objetos['lima-niti'].criar(THREE, { tamanho: 15, conicidade: 0.04, cursor: false });   // canal natural
+// canal preparado: d46.preparar('preparo-corte'); d46.pose('acesso-corte-preparado'); lima com { variante: '25/.08' }
 d46.modelo.add(lima.grupo);                                  // coordenadas do modelo do 46
 lima.seguir(d46.canais.MV, { profundidade: 0, acima: 9 });
 lima.pose({ profundidade: 1, motor: 1 });

@@ -55,7 +55,7 @@ log('');
 for (const PREP of [false, true]) {
 const PFX = PREP ? 'preparo-36' : 'canal-36';
 const pP = new Float64Array(D36.NCAMPOS);
-const polpa = PREP ? (x, y, z) => { D36.campoCanalPreparado(x, y, z, pP); return pP[3]; } : polpaNatural;
+const polpa = PREP ? (x, y, z) => D36.espacoCanalPreparado(x, y, z) : polpaNatural;
 // ---------------------------------------------------------------- 2–4) nos canais
 const ob = A.objetos.obturacao.criar(THREE, { qualidade: 'ultra', dente: D36, ...(PREP ? { campoCanal: polpa } : {}) });
 const hosp = new THREE.Group(); hosp.add(ob.grupo);

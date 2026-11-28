@@ -4,7 +4,7 @@ Gerado por `node acervo/objetos/dente/conferir.mjs --dente dente-36` em 2026-11-
 
 ## 1. Linhas centrais dos canais (`dente.canais`)
 
-Extraídas da polpa do campo (centro das seções perpendiculares, grade de 0,03 mm, passo de 0,1 mm) em 379 ms.
+Extraídas da polpa do campo (centro das seções perpendiculares, grade de 0,03 mm, passo de 0,1 mm) em 347 ms.
 
 | Canal | Pontos | Comprimento (entrada → forame) | Entrada (x, y, z) | Forame (x, y, z) | Ø entrada / meio / 1 mm do forame (menor–maior) | Desvio do eixo desenhado |
 |---|---|---|---|---|---|---|
@@ -54,7 +54,7 @@ Eixo do contorno da polpa no corte longitudinal (`geometria.py eixo`) × linha c
 
 (O plano longitudinal passa pelos eixos MV e D com resíduo de ~0,16 mm: a projeção da linha central e o eixo 2D do contorno não coincidem exatamente; o limite é 0,25 mm.)
 
-Malhas: dente inteiro + acesso, qualidade padrao, 4915 ms (acesso: 257.728 triângulos).
+Malhas: dente inteiro + acesso, qualidade padrao, 4940 ms (acesso: 257.728 triângulos).
 
 ## 3. Paredes da cavidade: não perfuram
 
@@ -73,10 +73,10 @@ Malhas: dente inteiro + acesso, qualidade padrao, 4915 ms (acesso: 257.728 triâ
 
 ## 5. O resto do dente não muda
 
-- Campo: 183456/183456 pontos aleatórios a mais de 0,6 mm da cavidade e 0,1 mm da polpa com o mesmo sinal nos 6 campos (mesma forma) OK; 23136/23136 pontos a menos de 0,3 mm de uma superfície do dente inteiro (longe da cavidade e dos canais) com o valor idêntico OK. (Dentro da dentina o valor muda perto da cavidade e dos canais: a distância passa a contar a superfície nova; a forma não muda.)
+- Campo: 183344/183344 pontos aleatórios a mais de 0,6 mm da cavidade e 0,1 mm da polpa com o mesmo sinal nos 6 campos (mesma forma) OK; 23143/23143 pontos a menos de 0,3 mm de uma superfície do dente inteiro (longe da cavidade e dos canais) com o valor idêntico OK. (Dentro da dentina o valor muda perto da cavidade e dos canais: a distância passa a contar a superfície nova; a forma não muda.)
 - Malha "esmalte": 30513/30513 vértices do dente inteiro (a mais de 1,2 mm da cavidade e 0,5 mm dos canais) presentes, idênticos, na malha com acesso (100,00 %) OK
 - Malha "dentina": 51421/51421 vértices do dente inteiro (a mais de 1,2 mm da cavidade e 0,5 mm dos canais) presentes, idênticos, na malha com acesso (100,00 %) OK
-- Malha "polpa": 7452/7456 vértices do dente inteiro (a mais de 1,2 mm da cavidade) presentes, idênticos, na malha com acesso (99,95 %) OK
+- Malha "polpa": 7381/7381 vértices do dente inteiro (a mais de 1,2 mm da cavidade e 0,15 mm do forame) presentes, idênticos, na malha com acesso (100,00 %) OK
 
 ## 6. Contorno e extensão da cavidade (para o autor conferir)
 
@@ -115,7 +115,7 @@ Trajetória (sem desvio): em seções perpendiculares ao trilho a cada 0,5 mm (g
 
 Cortes do espaço do canal preparado (`secoes.mjs --variante preparo` → `secoes/preparo/`) com `scripts/geometria.py checar`: 28 de 28 contornos com "nada a apontar" no critério do snapshot OK.
 
-Malha do canal preparado (dentina, padrao): 150.072 triângulos, 3866 ms (com o corte); 22.936 vértices no morph.
+Malha do canal preparado (dentina, padrao): 150.072 triângulos, 2827 ms (com o corte); 22.936 vértices no morph.
 - preparo(t), sem regerar malha: com t ≈ 0, 5407/5407 vértices das paredes novas sobre a parede natural do canal (|corpo| < 0,03 mm) OK; com t = 1, a malha preparada exata OK; 4960/5026 vértices da polpa que a lima alcança atrás da parede (dentro da dentina) OK.
 
 Todas as conferências passaram.

@@ -267,7 +267,8 @@
         "ponta inativa de 75° com nariz arredondado; saída da retífica, haste, cabo de contra-ângulo com anel de cor ISO e anéis de conicidade, cursor de silicone",
         "NiTi natural, dourada ou azul (óxido de tratamento térmico: iridescência)",
         "canal simulado (bloco de resina) com curva de raio e ângulo por opção; fratura com fragmento",
-        "segue a linha central 3D de qualquer canal (seguir: a hélice gira em volta do eixo curvo), com entrada animada até o comprimento de trabalho; com o dente-36, nos canais MV, ML e D dele"
+        "segue a linha central 3D de qualquer canal (seguir: a hélice gira em volta do eixo curvo), com entrada animada até o comprimento de trabalho; com o dente-36, nos canais MV, ML e D dele",
+        "variante 25/.08 (decisão do autor, 2026-11-28: lima e cone 25/.08): conicidade .08 constante até Ø 1,2 mm; o canal PREPARADO do gerador de dente é o volume desta lima no CT"
       ],
       "poses": [
         "inteira",
@@ -286,7 +287,8 @@
         "fratura por flexão ou torção",
         "enquadramento(pose) sugerido",
         "âncoras para rótulos",
-        "qualidade ultra/padrão"
+        "qualidade ultra/padrão",
+        "variante: '25/.08' (variantes no módulo)"
       ],
       "fonte": "geometria procedural (varredura helicoidal de seção) com medidas da ISO 3630-1 e ISO 1797 — ver ficha.md",
       "licenca": "MIT (código do Slidex); sem malha de terceiros",
@@ -312,6 +314,11 @@
           "arquivo": "canal-36-D",
           "titulo": "no canal D do 36 (15/.04)",
           "ver": "canal=D&profundidade=1&tamanho=15&conicidade=0.04"
+        },
+        {
+          "arquivo": "canal-36-MV-preparado",
+          "titulo": "25/.08 no canal MV PREPARADO do 36",
+          "ver": "canal=MV&profundidade=1&variante=25/.08&dentePose=acesso-corte-preparado"
         }
       ]
     },
@@ -1037,7 +1044,8 @@
         "cone de guta-percha pela ISO 6877: tamanho = D × 100, conicidade .02 (Tabela 1: D, d3, d16) ou maior (.04, .06…), comprimento 28 mm; acessório M (ANSI/ADA 57)",
         "ponta arredondada (forma do fabricante: desenhada), topo arredondado com a faixa de cor ISO do tamanho",
         "gerador comum da família obturação: cone de papel, espaçador e agulha de irrigação são presets",
-        "segue a linha central 3D de qualquer canal (trilho do núcleo, o mesmo caminho da lima); com o dente-36, até o CT nos canais MV, ML e D"
+        "segue a linha central 3D de qualquer canal (trilho do núcleo, o mesmo caminho da lima); com o dente-36, até o CT nos canais MV, ML e D",
+        "cone 25/.08 IGUAL à lima 25/.08 do canal preparado (variante: '25/.08', o mesmo Ø máximo da lima; decisão do autor, 2026-11-28): diferença de diâmetro cone × lima conferida ≤ 0,05 mm"
       ],
       "poses": [
         "inteiro",
@@ -1050,7 +1058,8 @@
         "gerar(THREE, opts, preset): cone-guta, cone-papel, espacador, agulha-irrigacao",
         "enquadramento(pose)",
         "âncoras (ponta, d3, d16, topo)",
-        "qualidade ultra/padrão"
+        "qualidade ultra/padrão",
+        "variante: '25/.08' (o cone casado com a lima do canal preparado do gerador de dente)"
       ],
       "fonte": "geometria procedural (revolução) com medidas da ISO 6877:2021 (Tabela 1), ISO 7551:2023, ISO 3630-3:2015 e ISO 9626 — ver ficha.md",
       "licenca": "MIT (código do Slidex); sem malha de terceiros",
@@ -1070,6 +1079,11 @@
           "arquivo": "canal-36-MV",
           "titulo": "no canal MV do 36 (20/.02, até o CT)",
           "ver": "canal=MV&profundidade=1&tamanho=20&conicidade=0.02"
+        },
+        {
+          "arquivo": "canal-36-MV-preparado",
+          "titulo": "25/.08 no canal MV PREPARADO do 36 (igual à lima, até o CT)",
+          "ver": "canal=MV&profundidade=1&variante=25/.08&dentePose=acesso-corte-preparado"
         }
       ],
       "referencias": "objetos/cone-guta/referencias.md"
@@ -1090,7 +1104,8 @@
         "cone de papel pela ISO 7551: Tabela 1 (D, d3, d16), comprimento 28 mm, cor ISO só no colo (opcional na norma)",
         "papel enrolado: fibras alongadas e emenda helicoidal no shader (sem textura pintada)",
         "umidade(t): a frente úmida sobe da ponta (mais escura e menos fosca), animável",
-        "segue o canal pelo trilho, até o CT"
+        "segue o canal pelo trilho, até o CT",
+        "no canal preparado (cena obturacao): 25/.08 com a forma da lima 25/.08 (variante: '25/.08')"
       ],
       "poses": [
         "inteiro",
@@ -1243,7 +1258,8 @@
         "o material obturador com a forma do canal do PRÓPRIO dente (seções tiradas do campo da polpa ao longo do trilho), recuado 0,01 mm da parede",
         "duas camadas: cimento (fina, externa) e guta-percha (núcleo); ou o líquido irrigador (conteudo: 'irrigante')",
         "preencher(t): o nível sobe do CT até a entrada (apical → cervical), com tampa na frente",
-        "corte: acompanha o corte longitudinal do dente (face cortada com o núcleo e a borda de cimento)"
+        "corte: acompanha o corte longitudinal do dente (face cortada com o núcleo e a borda de cimento)",
+        "no canal PREPARADO: campoCanal = dente.canalPreparado.espaco (o canal natural ∪ o volume da lima 25/.08 no CT); o corte 'auto' acompanha também o corte 'preparo' do dente"
       ],
       "poses": [
         "inteiro",

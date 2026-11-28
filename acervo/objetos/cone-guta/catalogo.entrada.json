@@ -12,7 +12,8 @@
     "cone de guta-percha pela ISO 6877: tamanho = D × 100, conicidade .02 (Tabela 1: D, d3, d16) ou maior (.04, .06…), comprimento 28 mm; acessório M (ANSI/ADA 57)",
     "ponta arredondada (forma do fabricante: desenhada), topo arredondado com a faixa de cor ISO do tamanho",
     "gerador comum da família obturação: cone de papel, espaçador e agulha de irrigação são presets",
-    "segue a linha central 3D de qualquer canal (trilho do núcleo, o mesmo caminho da lima); com o dente-36, até o CT nos canais MV, ML e D"
+    "segue a linha central 3D de qualquer canal (trilho do núcleo, o mesmo caminho da lima); com o dente-36, até o CT nos canais MV, ML e D",
+    "cone 25/.08 IGUAL à lima 25/.08 do canal preparado (variante: '25/.08', o mesmo Ø máximo da lima; decisão do autor, 2026-11-28): diferença de diâmetro cone × lima conferida ≤ 0,05 mm"
   ],
   "poses": [
     "inteiro",
@@ -25,7 +26,8 @@
     "gerar(THREE, opts, preset): cone-guta, cone-papel, espacador, agulha-irrigacao",
     "enquadramento(pose)",
     "âncoras (ponta, d3, d16, topo)",
-    "qualidade ultra/padrão"
+    "qualidade ultra/padrão",
+    "variante: '25/.08' (o cone casado com a lima do canal preparado do gerador de dente)"
   ],
   "fonte": "geometria procedural (revolução) com medidas da ISO 6877:2021 (Tabela 1), ISO 7551:2023, ISO 3630-3:2015 e ISO 9626 — ver ficha.md",
   "licenca": "MIT (código do Slidex); sem malha de terceiros",
@@ -45,6 +47,11 @@
       "arquivo": "canal-36-MV",
       "titulo": "no canal MV do 36 (20/.02, até o CT)",
       "ver": "canal=MV&profundidade=1&tamanho=20&conicidade=0.02"
+    },
+    {
+      "arquivo": "canal-36-MV-preparado",
+      "titulo": "25/.08 no canal MV PREPARADO do 36 (igual à lima, até o CT)",
+      "ver": "canal=MV&profundidade=1&variante=25/.08&dentePose=acesso-corte-preparado"
     }
   ],
   "referencias": "objetos/cone-guta/referencias.md"

@@ -49,6 +49,9 @@ Edição: a ISO 6877:2021 foi consultada pela amostra pública (cláusulas 1–4
 `node acervo/objetos/cone-guta/conferir.mjs` → `secoes/conferencia.md` (todas passaram):
 
 - **Malha × Tabela 1**: d3 e d16 medidos nos anéis da malha batem com a tabela (±0,002 mm) em 15, 25, 40, 80/.02, 25/.04, 25/.06 e acessório M; D projetado (d3 − 3·conicidade) = D; comprimento 28,00 mm; ponta fecha em 0.
+
+> **Raízes do 36 ajustadas em 2026-11-28** (canais mais curvos): as folgas da tabela do canal NATURAL abaixo mudaram alguns centésimos; os números atuais estão em `secoes/conferencia.md` (a escolha não mudou: a mesma do canal natural, conferida de novo).
+
 - **Cabe / não cabe no canal NÃO preparado do 36** (folga mínima do envelope até a parede, ponta no CT = canal − 1 mm; negativo = entra na dentina):
 
 | Cone | MV | ML | D | Cabe | Sem encostar (≥ 0,05) |

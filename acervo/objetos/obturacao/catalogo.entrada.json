@@ -14,7 +14,8 @@
     "o material obturador com a forma do canal do PRÓPRIO dente (seções tiradas do campo da polpa ao longo do trilho), recuado 0,01 mm da parede",
     "duas camadas: cimento (fina, externa) e guta-percha (núcleo); ou o líquido irrigador (conteudo: 'irrigante')",
     "preencher(t): o nível sobe do CT até a entrada (apical → cervical), com tampa na frente",
-    "corte: acompanha o corte longitudinal do dente (face cortada com o núcleo e a borda de cimento)"
+    "corte: acompanha o corte longitudinal do dente (face cortada com o núcleo e a borda de cimento)",
+    "no canal PREPARADO: campoCanal = dente.canalPreparado.espaco (o canal natural ∪ o volume da lima 25/.08 no CT); o corte 'auto' acompanha também o corte 'preparo' do dente"
   ],
   "poses": [
     "inteiro",

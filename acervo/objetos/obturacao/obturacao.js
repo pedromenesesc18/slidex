@@ -306,13 +306,14 @@
       });
     }
     // corte 'auto': procura, no dente em que a obturação está pendurada, a metade cortada visível
-    // ('acesso-a' ou 'longitudinal-a' — as metades que o dente mostra no corte) e usa o plano dele
+    // ('acesso-a', 'longitudinal-a' ou 'preparo-a' — as metades que o dente mostra no corte; 'preparo' é o
+    // corte do acesso com canal preparado) e usa o plano dele
     function acharCorteAuto() {
       if (P.corte !== 'auto' || solto) return null;
       let raizDente = null; for (let p = grupo.parent; p; p = p.parent) if (/^dente-/.test(p.name || '')) { raizDente = p; break; }
       if (!raizDente) return null;
       let visivel = false;
-      raizDente.traverse((o) => { if ((o.name === 'acesso-a' || o.name === 'longitudinal-a') && o.visible) visivel = true; });
+      raizDente.traverse((o) => { if ((o.name === 'acesso-a' || o.name === 'longitudinal-a' || o.name === 'preparo-a') && o.visible) visivel = true; });
       if (!visivel) return null;
       const d = fonteDente();
       const pl = d && (d.cortes && d.cortes.longitudinal ? d.cortes.longitudinal.plano : d.planoLongitudinal ? d.planoLongitudinal() : null);

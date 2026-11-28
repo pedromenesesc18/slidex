@@ -35,7 +35,7 @@ export function camadasDoDente(D, { preparado = false } = {}) {
   const o = new Float64Array(D.NCAMPOS);
   // preparado: o espaço do canal é o do canal PREPARADO (natural ∪ volume da lima 25/.08 no CT,
   // campoCanalPreparado da espécie, configuração padrão do gerador — a das cenas)
-  const canal = preparado ? (x, y, z) => { D.campoCanalPreparado(x, y, z, o); return o[3]; } : (x, y, z) => { D.campo(x, y, z, o); return o[3]; };
+  const canal = preparado ? (x, y, z) => D.espacoCanalPreparado(x, y, z) : (x, y, z) => { D.campo(x, y, z, o); return o[3]; };
   return {
     dente: (x, y, z) => { D.campo(x, y, z, o, 0); return o[0]; },
     polpa: canal,   // sem `so`: todos os campos (com 0, só o[0]); no preparado, o espaço do canal

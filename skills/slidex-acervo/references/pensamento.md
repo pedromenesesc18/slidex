@@ -29,7 +29,7 @@ Liste os verbos que a aula vai pedir: **girar, cortar, abrir, explodir em partes
 
 ## 3. O caminho (do mais barato ao mais caro)
 
-1. **Preset de um gerador que já existe** — tamanhos, conicidades, tipos (lima-k da lima-niti; grampo nº 200–212, 26, W8A e 00 — um preset por número de catálogo — e os genéricos `molar-asas`/`molar-sem-asas`/`pre-molar`). Um arquivo fino.
+1. **Preset de um gerador que já existe** — tamanhos, conicidades, tipos (lima-k da lima-niti; grampo nº 200–212, 26, W8A e 00 — um preset por número, com a **silhueta vetorizada da foto** de catálogo de cada um). Um arquivo fino. Atenção: um preset só vale se o gerador **representa a variação real** — compare a silhueta de cada preset com a foto antes de declarar pronto.
 2. **Espécie de um gerador** — mais um dente: as tabelas da espécie; o 46 é `espelhar('36')`.
 3. **Gerador novo procedural**:
    - **por campo de distância** (`nucleo.sdf` + `nucleo.malhar`): formas orgânicas, camadas, cortes — dentes, osso, gengiva, material obturador;
@@ -57,6 +57,7 @@ O professor olha e reprova em segundos o que é implausível: canal fora do eixo
 
 ## 6. Lições que já custaram caro
 
+- **Preset não é forma**: os grampos numerados saíram como 16 presets de um gerador genérico (garra em saia, arco em tubo) e as prévias ficaram quase iguais; só a folha lado a lado com as fotos de catálogo mostrou que nenhuma silhueta batia. A forma veio da foto: contorno vetorizado em polígono, escala por uma medida comum (o furo da pinça), a chapa recortada e dobrada, e a conferência mede a planta da malha × o contorno da foto (IoU). Compare a silhueta com a referência **antes** de declarar pronto.
 - **Memória não é referência**: a sonda exploradora saiu com as duas pontas iguais, feitas "de cabeça"; a foto do instrumento real do autor mostrou pontas diferentes (cajado + angulada). Pesquise e olhe o produto real antes de modelar.
 
 - **Sinais e sentidos**: a reciprocação estava invertida (curso maior no sentido errado) até um teste medir o sinal de Δrotação. Todo "sentido" (corte, hélice, mesial/distal, vestibular/lingual) tem teste.

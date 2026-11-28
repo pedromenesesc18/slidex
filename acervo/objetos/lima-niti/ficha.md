@@ -40,14 +40,13 @@ Prévias (ultra, capturadas no SwiftShader, sem GPU — servem para conferir for
 
 | Lima (ISO 3630-1) | MV | ML | D | Cabe nos três |
 |---|---|---|---|---|
-| 15/.02 | 0,083 | 0,083 | 0,110 | sim |
-| **15/.04 (escolhida)** | **0,066** | **0,066** | **0,110** | **sim** |
-| 15/.06 | −0,084 | −0,072 | 0,095 | não |
-| 20/.02 | 0,057 | 0,057 | 0,086 | sim |
-| 20/.04 | 0,040 | 0,040 | 0,086 | sim, mas encosta (critério do snapshot) |
-| 25/.04 · 25/.06 (padrão do objeto) | −0,012 · −0,129 | 0,014 · −0,117 | 0,060 · 0,000 | não |
+| 15/.02 | 0,082 | 0,082 | 0,097 | sim |
+| **15/.04 (escolhida)** | **0,058** | **0,057** | **0,097** | **sim** |
+| 20/.02 | 0,056 | 0,056 | 0,070 | sim |
+| 20/.04 | −0,006 | 0,031 | 0,069 | não |
+| 25/.04 · 25/.06 (padrão do objeto) | −0,028 · −0,144 | −0,011 · −0,128 | 0,041 · −0,024 | não |
 
-Folga mínima em mm (negativa = entra na dentina). **Escolha: 15/.04**, a maior conicidade que cabe com folga nos três canais e não "encosta" no corte longitudinal (critério do snapshot: a 20/.04 fica a 0,04 mm da parede, abaixo do que o critério aceita como parede); a conicidade .04 acompanha a do canal do modelo. A 25/.06 padrão do objeto **não cabe** no canal do modelo sem preparo.
+Folga mínima em mm (negativa = entra na dentina), com as raízes do 36 ajustadas em 2026-11-28 (canais mais curvos: a 20/.04 deixou de caber). **Escolha: 15/.04**, a maior conicidade que cabe com folga nos três canais e não "encosta" no corte longitudinal (critério do snapshot: a 20/.04 fica a 0,04 mm da parede, abaixo do que o critério aceita como parede); a conicidade .04 acompanha a do canal do modelo. A 25/.06 padrão do objeto **não cabe** no canal do modelo sem preparo.
 
 ## Lima 25/.08 e o canal PREPARADO (decisão do autor, 2026-11-28)
 
@@ -99,7 +98,7 @@ A 25/.08 não cabe no canal **natural** do modelo (tabela acima); com ela o cana
 - **Dentro do canal**: na pose `curvada`, todos os vértices da parte ativa ficam dentro do canal simulado (folga mínima ~0,10 mm): a deformação segue o eixo do canal, sem atravessar a parede — o mesmo critério "nada sai pela parede" do 36.
 - Seções transversais para olhar: `secoes/secao-triangular.png`, `secoes/secao-S.png`, `secoes/secao-quadrada.png`.
 - `scripts/geometria.py` (QA de anatomia) não se aplica à lima sozinha: não é objeto anatômico.
-- **Seguindo os canais do 36** (15/.04, malha ultra): em MV, ML e D, profundidades 0 a 1 e dois giros, **nenhum vértice** da parte ativa, da haste ou do cabo em esmalte ou dentina (a lima passa pela cavidade de acesso e fica no espaço do canal); a ponta (1 mm) dentro da polpa em todo o trajeto; folga mínima no comprimento de trabalho 0,040 mm (MV), 0,065 (ML), 0,110 (D). Cortes perpendiculares (ponta e meio) e longitudinal (plano do canal) com `geometria.py checar`: lima dentro do canal, **critério do snapshot: nada a apontar** em todos (`secoes/canal-36-*.png`). Camadas, regras e cortes pelo módulo comum `../../ferramentas/encaixe.mjs`.
+- **Seguindo os canais do 36** (15/.04, malha ultra): em MV, ML e D, profundidades 0 a 1 e dois giros, **nenhum vértice** da parte ativa, da haste ou do cabo em esmalte ou dentina (a lima passa pela cavidade de acesso e fica no espaço do canal); a ponta (1 mm) dentro da polpa em todo o trajeto; folga mínima no comprimento de trabalho 0,035 mm (MV), 0,057 (ML), 0,096 (D) (raízes de 2026-11-28; no corte longitudinal de um canal curvo o plano pega outro trecho do canal como anel à parte: a conferência usa o anel que contém a lima). Cortes perpendiculares (ponta e meio) e longitudinal (plano do canal) com `geometria.py checar`: lima dentro do canal, **critério do snapshot: nada a apontar** em todos (`secoes/canal-36-*.png`). Camadas, regras e cortes pelo módulo comum `../../ferramentas/encaixe.mjs`.
 
 - **Sentido de giro (2026-11-28, L-2026-11-27-05)**: no fim do `conferir.mjs`, o sinal de Δθ medido na MALHA (cabo e parte ativa, visto do cabo; horário = negativo), quadro a quadro (1/240 s), contra o sentido de corte tirado da HÉLICE medida na parte ativa (à direita → horário; à esquerda → anti-horário). Rotação: todo quadro no sentido de corte. Reciprocação: curso maior no sentido de corte (148° medido, 150° no objeto), menor no contrário (28°/30°), líquido ~120° por ciclo no sentido de corte — livre e no canal MV, para a hélice à direita e à esquerda. `--simular-erro sentido` inverte o sinal: 12 falhas (código 1).
 

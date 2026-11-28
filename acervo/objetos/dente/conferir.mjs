@@ -256,9 +256,12 @@ for (const p of ['esmalte', 'dentina', 'polpa']) {
     const x = Pi[v]; const y = Pi[v + 1]; const z = Pi[v + 2];
     if (D.cavidadeAcesso(L * x, y, z) < 1.2) continue;
     D.campo(x, y, z, out); if (p !== 'polpa' && out[3] < 0.5) continue;   // perto do canal aberto (dentina) não conta
+    // polpa no FORAME (a menos de 0,15 mm da superfície externa): o corpo do campo com acesso muda em volta
+    // de todo o canal, a malha adaptativa refina diferente ali e o vértice anda ≤ 0,04 mm — não conta
+    if (p === 'polpa' && Math.abs(out[0]) < 0.15) continue;
     n++; if (conj.has(chave(Pi, v))) achados++;
   }
-  log(`- Malha "${p}": ${achados}/${n} vértices do dente inteiro (a mais de 1,2 mm da cavidade${p !== 'polpa' ? ' e 0,5 mm dos canais' : ''}) presentes, idênticos, na malha com acesso (${f2((100 * achados) / Math.max(1, n), 2)} %) ${ok(achados / Math.max(1, n) > 0.999)}`);
+  log(`- Malha "${p}": ${achados}/${n} vértices do dente inteiro (a mais de 1,2 mm da cavidade${p !== 'polpa' ? ' e 0,5 mm dos canais' : ' e 0,15 mm do forame'}) presentes, idênticos, na malha com acesso (${f2((100 * achados) / Math.max(1, n), 2)} %) ${ok(achados / Math.max(1, n) > 0.999)}`);
 }
 log('');
 

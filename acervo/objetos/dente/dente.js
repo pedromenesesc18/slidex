@@ -23,7 +23,8 @@
    poses 'acesso-preparado' e 'acesso-corte-preparado'; preparo(t, canal) anima de natural (0) a
    preparado (1) sem regerar malha (a ponta de uma lima "virtual" desce até o CT e o canal abre até o
    raio dela naquele instante; a polpa que ela alcança some atrás da parede; a tampa do corte faz o
-   mesmo no shader). Espécie: campoPreparo, campoCanalPreparado (espaço do canal), geometriaPreparo,
+   mesmo no shader). Espécie: campoPreparo, campoCanalPreparado (espaço do canal, cortado pela cavidade:
+   para os cortes), espacoCanalPreparado(x, y, z) (o mesmo sem cortar: para quem anda no canal), geometriaPreparo,
    preparoPadrao, envelopeLima. Conferência: objetos/dente/conferir.mjs §7 (paredes, perfuração,
    trajetória, cortes, morph).
 
@@ -710,10 +711,19 @@
         return out;
       };
     }
+    // o mesmo espaço do canal, SEM cortar pela cavidade (para quem anda no canal ou o preenche: a lima, os
+    // cones, a agulha, a obturação). Com o corte pela superfície do dente com acesso (campoCanalPreparado),
+    // o assoalho em volta da entrada vira "parede" falsa para quem passa por ela; aqui o canal continua
+    // pela polpa natural até a câmara (o "livre" das conferências trata a cavidade antes).
+    const OUT_ESP = new Float64Array(NCAMPOS);
+    function espacoCanalPreparadoDe(G) {
+      return function espacoCanalPreparado(x, y, z) { campo(x, y, z, OUT_ESP); return Math.min(OUT_ESP[3], G.sdf(x, y, z)); };
+    }
     let PREP_PAD = null;
     const preparoPadrao = () => PREP_PAD || (PREP_PAD = geometriaPreparo({}));
     const campoPreparo = (x, y, z, out) => { const G = preparoPadrao(); if (!G.campo) G.campo = campoPreparoDe(G); return G.campo(x, y, z, out); };
     const campoCanalPreparado = (x, y, z, out) => { const G = preparoPadrao(); if (!G.campoCanal) G.campoCanal = campoCanalPreparadoDe(G); return G.campoCanal(x, y, z, out); };
+    const espacoCanalPreparado = (x, y, z) => { const G = preparoPadrao(); if (!G.espaco) G.espaco = espacoCanalPreparadoDe(G); return G.espaco(x, y, z); };
 
     // =====================================================================================
     // ---------------------------------------------------------------- objeto 3D (THREE)
@@ -1418,7 +1428,7 @@
           get canais() { const G = PRE.G || preparoPadrao(); return G.canais; },
           get envelope() { const G = PRE.G || preparoPadrao(); return G.env; },
           campo(x, y, z, out) { const G = PRE.G || preparoPadrao(); if (!G.campo) G.campo = campoPreparoDe(G); return G.campo(x, y, z, out); },
-          espaco(x, y, z) { const G = PRE.G || preparoPadrao(); if (!G.campoCanal) G.campoCanal = campoCanalPreparadoDe(G); const o = espacoOut; G.campoCanal(x, y, z, o); return o[3]; },
+          espaco(x, y, z) { const G = PRE.G || preparoPadrao(); if (!G.espaco) G.espaco = espacoCanalPreparadoDe(G); return G.espaco(x, y, z); },
           get info() { return { ms: PRE.ms, cache: PRE.cache, triangulos: PRE.triangulos, vertMorph: PRE.morph.reduce((a, m) => a + m.idx.length, 0) }; },
         },
         acesso: { parametros: ACESSO, get partes() { return ACS.partes; }, get pronto() { return ACS.pronto; }, get info() { return { ms: ACS.ms, cache: ACS.cache, triangulos: ACS.triangulos, dMax: ACS.dMax }; } },
@@ -1437,7 +1447,7 @@
       NCAMPOS, CAIXA, CENTRO_Y, PLANO_TRANSVERSAL_Y,
       campo, campoAcesso, pontos, eixoCanal, planoLongitudinal,
       canais: linhasCentrais, cavidadeAcesso, acesso: ACESSO, orificios, alturasAcesso,
-      campoPreparo, campoCanalPreparado, geometriaPreparo, preparoPadrao, envelopeLima, normalizarPreparo,
+      campoPreparo, campoCanalPreparado, espacoCanalPreparado, geometriaPreparo, preparoPadrao, envelopeLima, normalizarPreparo,
       limparMemoria: () => { Object.keys(CANAIS_MEMO).forEach((k) => delete CANAIS_MEMO[k]); Object.keys(PREP_MEMO).forEach((k) => delete PREP_MEMO[k]); PREP_PAD = null; ORIF = null; },
       internos: { LADO, CUSPIDES, RAIZ, CANAIS, CAMARA, CORNOS, am, ad, bv, bl, jac, oclusal, canalEixo, camaraCampo, assoalhoY, contornoAcesso, secaoPolpa },
       criar,
@@ -1485,7 +1495,7 @@
   // dente-36: definirLado('46') faz campo, pontos, canais… responderem pelo espelho; criar com
   // { lado: '46' } cria o espelho). Ferramentas que já sabem a espécie não precisam dele.
   const CHAVES = ['medidas', 'NCAMPOS', 'CAIXA', 'CENTRO_Y', 'PLANO_TRANSVERSAL_Y', 'campo', 'campoAcesso', 'pontos', 'eixoCanal', 'planoLongitudinal', 'canais', 'cavidadeAcesso', 'acesso', 'orificios', 'alturasAcesso', 'internos',
-    'campoPreparo', 'campoCanalPreparado', 'geometriaPreparo', 'preparoPadrao', 'envelopeLima', 'normalizarPreparo'];
+    'campoPreparo', 'campoCanalPreparado', 'espacoCanalPreparado', 'geometriaPreparo', 'preparoPadrao', 'envelopeLima', 'normalizarPreparo'];
   GD.modulo = (id, extra = {}) => {
     id = String(id);
     const proprio = GD.especie(id);

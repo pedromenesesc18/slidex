@@ -11,7 +11,7 @@
 | 3 `no-colo` | o furo abraça o colo, por baixo das garras | ≈ 2,0 s |
 | 4 `arco` | arco em posição, lençol preso nos pinos | o arco desce, o lençol é preso (≈ 2,7 s) |
 
-Opções: `dente` ('dente-36' | 'dente-46' | instância já em cena), `qualidade`, `grampo` ('molar-asas' (padrão) | 'molar-sem-asas' | o **número** de um grampo de molar: '200' … '205', '26', 'W8A' — 2026-11-28; um de pré-molar ou anterior dá erro: o acervo não tem o dente), `cor` (lençol), `pinca` (false: o grampo desce sozinho), `yArco` (6 mm acima da JAC). Âncoras: `MV`, `DV`, `ML` (cúspides), `arcoDoGrampo`, `garra`, `asa`, `pontaMV`, `furoGrampo`, `lencol`, `furo`, `arco`, `pino`; `rotulos(i)` sugere as do passo. `enquadramento(i)`: de cima e de vestibular; o lençol pede mais raio.
+Opções: `dente` ('dente-36' | 'dente-46' | instância já em cena), `qualidade`, `grampo` (o **número** de um grampo de molar: '200' (padrão) … '205', '26', 'W8A' — 2026-11-28; os tipos antigos 'molar-asas' e 'molar-sem-asas' são apelidos do 200 e do 26 desde que o grampo passou a ter a silhueta da foto Golgran; um de pré-molar ou anterior dá erro: o acervo não tem o dente), `cor` (lençol), `pinca` (false: o grampo desce sozinho), `yArco` (6 mm acima da JAC). Âncoras: `MV`, `DV`, `ML` (cúspides), `arcoDoGrampo`, `garra`, `asa`, `pontaMV`, `furoGrampo`, `lencol`, `furo`, `arco`, `pino`; `rotulos(i)` sugere as do passo. `enquadramento(i)`: de cima e de vestibular; o lençol pede mais raio.
 
 **Objetos:** `dente-36`/`dente-46`, `grampo`, `lencol`, `arco-young`, `pinca-palmer` (todos piloto). As versões conferidas (sha256 de cada arquivo) estão no fim de `conferencia.md`.
 

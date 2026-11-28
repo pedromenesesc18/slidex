@@ -10,11 +10,11 @@ Objetos 3D de odontologia com acabamento de vitrine (luz de estúdio, materiais 
 | [`dente-46`](objetos/dente-46/ficha.md) | Primeiro molar inferior direito (46): o espelho exato do 36 (mesma anatomia conferida), com tudo o que o 36 tem | comum | gerador de dente + a espécie do `dente-36` (sem as malhas dele) | padrao, ultra (+ acesso, + preparo) | piloto |
 | [`arcada`](objetos/arcada/ficha.md) | Arcadas superior e inferior permanentes (FDI 11–48) | arcada e imagem | — | padrao | piloto |
 | [`tomografia`](objetos/tomografia/ficha.md) | Tomografia (CBCT) do 36 no osso: voxels e cortes axial, coronal e sagital | arcada e imagem | `dente-36`, `arcada` | padrao | piloto |
-| [`lima-niti`](objetos/lima-niti/ficha.md) | Lima endodôntica de NiTi (rotatória/reciprocante); segue qualquer linha central 3D (os canais do 36 ou do 46) | instrumentos | — (usa `dente-36`/`dente-46` se estiver no deck) | — | piloto |
+| [`lima-niti`](objetos/lima-niti/ficha.md) | Lima endodôntica de NiTi (rotatória/reciprocante); segue qualquer linha central 3D (os canais do 36 ou do 46); `variante: '25/.08'` = a lima do canal preparado | instrumentos | — (usa `dente-36`/`dente-46` se estiver no deck) | — | piloto |
 | [`lima-k`](objetos/lima-k/ficha.md) | Lima tipo K manual (aço inoxidável) | instrumentos | `lima-niti` | — | piloto |
 | [`seringa-carpule`](objetos/seringa-carpule/ficha.md) | Seringa carpule com aspiração, tubete 1,8 mL e agulha | instrumentos | — | — | piloto |
 | [`pinca-palmer`](objetos/pinca-palmer/ficha.md) | Pinça porta-grampo (estilo Palmer) | isolamento | — | — | piloto |
-| [`grampo`](objetos/grampo/ficha.md) | Grampos para isolamento absoluto: nº 200 a 212, 26, W8A e 00 (um preset por número, pelo catálogo) e os tipos genéricos | isolamento | `dente-36` | — | piloto |
+| [`grampo`](objetos/grampo/ficha.md) | Grampos para isolamento absoluto: nº 200 a 212, 26, W8A e 00, cada um com a silhueta da foto de catálogo Golgran (chapa recortada e dobrada: placas, furo, fenda, asas, arco em fita); os tipos antigos são apelidos | isolamento | `dente-36` | — | piloto |
 | [`lencol`](objetos/lencol/ficha.md) | Lençol de borracha (dique de látex) | isolamento | `dente-36` | — | piloto |
 | [`arco-young`](objetos/arco-young/ficha.md) | Arco de Young (porta-lençol em U) | isolamento | — | — | piloto |
 | [`arco-ostby`](objetos/arco-ostby/ficha.md) | Arco de Ostby (porta-lençol circular) | isolamento | — | — | piloto |
@@ -77,7 +77,7 @@ Combinações **conferidas** de objetos do acervo, já encaixadas e com **passos
 
 | Cena | Passos | Objetos | Conferida |
 |---|---|---|---|
-| [`isolamento`](cenas/isolamento/ficha.md) | dente → grampo (a pinça leva ao colo) → sobre-grampo → no-colo → arco | grampo (`grampo: '205'` etc., os de molar), lençol, arco de Young, pinça porta-grampo | 36 e 46, cada passo, animado e instantâneo; arco do grampo pela distal |
+| [`isolamento`](cenas/isolamento/ficha.md) | dente → grampo (a pinça leva ao colo) → sobre-grampo → no-colo → arco | grampo (padrão nº 200; `grampo: '205'` etc., os de molar), lençol, arco de Young, pinça porta-grampo | 36 e 46, cada passo, animado e instantâneo; arco do grampo pela distal |
 | [`acesso`](cenas/acesso/ficha.md) | fechado → abrindo → corte (com âncoras para rótulos) | o dente | 36 e 46; âncoras na camada que nomeiam |
 | [`instrumentacao`](cenas/instrumentacao/ficha.md) | canal → rotação (entra até o CT; o canal se alarga com a ponta) → reciprocação | lima-niti 25/.08, canal preparado | canais MV, ML e D, 36 e 46; ponta no CT; canal × ponta |
 | [`obturacao`](cenas/obturacao/ficha.md) | canal → irrigação → papel → guta → espaçador → obturação | no canal preparado: agulha 30 G, papel e guta 25/.08 (= a lima), espaçador 25, obturação | 36 e 46; cada instrumento pela receita de encaixe; cone = lima |

@@ -3,25 +3,29 @@
 // (geometria de verdade: o campo do próprio dente).
 //
 //   node acervo/objetos/grampo/conferir.mjs [--qualidade padrao|ultra] [--dente dente-36|dente-46]
-//        [--numeros 200,W8A]  (só esses números; padrão: todos)  [--rapido] (só os números, sem os tipos genéricos)
+//        [--numeros 200,W8A]  (só esses números; padrão: todos)  [--sem-arcada]
 //        [--simular-erro]   (prova da regra do lado: monta o grampo do 46 como antes da correção —
 //                            o campo do 46 sem ler o lado — e a conferência TEM de reprovar)
 //        [--simular-erro-forma]  (prova das regras de forma: troca o catálogo do 207 por "festonadas,
 //                            sem asas, dois arcos" — a conferência de forma TEM de reprovar)
 //
 // FORMA de cada grampo numerado (200–212, 26, W8A, 00), no colo genérico da tabela (o mesmo para
-// todos, sem dente: a forma do próprio grampo), medida NA MALHA (vértices separados por peça com
-// construcao.parteU) contra o catálogo (referencias.md, GR.catalogo):
-//   - asas: a aba (alto da garra) passa do fim da garra (junto do colo) em ≥ 12° (com asas) ou ≤ 10° (sem);
+// todos, sem dente do acervo: a forma do próprio grampo), medida NA MALHA contra a foto e o catálogo
+// (referencias.md, GR.catalogo; a forma é a da Golgran, decisão do autor):
+//   - silhueta: a planta da malha na pose "parado" (repouso) × o contorno vetorizado da foto
+//     Golgran (GR.silhuetas, de silhuetas.py), grade de 0,1 mm: IoU ≥ 0,93;
+//   - asas (nos de um arco): largura da garra − largura do arco, na planta da foto: ≥ −0,8 mm com
+//     asas; ≤ −1,0 mm sem (26, W8A: a garra fica dentro da largura do arco);
 //   - garras: queda da borda interna entre o meio da garra e as pontas (planas < 1,0 mm; levemente
-//     festonadas 1,0–1,45; festonadas ≥ 1,45);
+//     festonadas 1,0–1,45; festonadas ≥ 1,45), com as lâminas no colo;
 //   - arcos: 1 (só distal: nenhum vértice de arco na mesial) ou 2 (um de cada lado, simétricos);
-//   - par 203/204: a garra larga (≥ 6° a mais) na vestibular no lado indicado, na lingual no outro;
+//   - pontas no colo genérico: cada uma a ≤ 0,06 mm dele (campo radial aproximado; no 36/46, 0,05);
+//   - par 203/204: a garra larga (área ≥ 8% maior) na vestibular no lado indicado, na lingual no outro;
 //   - garras desniveladas (211, 212): a vestibular desce ≥ 80% do desnível;
-//   - abertura entre as pontas V e L (âncoras, sem a pré-carga) × VL do colo da tabela (Wheeler) da classe do dente (± 1,0 mm).
+//   - tipos antigos (apelidos): resolvem para o número.
 // ENCAIXE (só os de molar — o acervo só tem o 36 e o 46; os de pré-molar e anterior ficam como
 // "encaixe pendente: o acervo não tem o dente"): para cada dente (36 e 46; --dente escolhe um) e cada
-// grampo de molar (os tipos genéricos com asas e sem asas, e 200–205, 26, W8A), ASSENTADO:
+// grampo de molar (200–205, 26, W8A), ASSENTADO:
 //   - LADO: o arco passa pela DISTAL. "Distal" vem da anatomia do PRÓPRIO dente (x do ápice da raiz
 //     distal − x do ápice da mesial, e o mesmo pelas cúspides DV − MV), não do grampo: todos os
 //     vértices do arco (|z| < 2 mm, longe das garras) ficam do lado distal, além da face distal do
@@ -78,50 +82,100 @@ const CAT = JSON.parse(JSON.stringify(GR.catalogo));
 if (simularErroForma) Object.assign(CAT['207'], { garras: 'festonadas', asas: false, arcos: 2 });
 const TAB = AC.objetos.grampo.medidas.coloGenerico;
 // métricas na malha (referencial u = distal +; P nas coordenadas do modelo/grampo)
+//   construcao: pose com as lâminas no colo (repouso 0) — festão, pontas, área de cada garra;
+//   repouso ("parado", a forma da foto) — silhueta × foto, largura da garra × do arco
 function medirForma(g) {
   const G = g.construcao; const P = g.partes.grampo.geometry.attributes.position.array; const nv = P.length / 3;
-  const m = { V: { alto: 0, baixo: 0, y0: 99, yp: 99, ymin: 99 }, L: { alto: 0, baixo: 0, y0: 99, yp: 99, ymin: 99 }, arco: { n: 0, negativos: 0 }, arcoMesial: { n: 0, uMax: -Infinity } };
-  const ycDe = (k) => Math.min(...G.lados[k === 'V' ? 0 : 1].contato.map((c) => c.yc));
-  const yc = { V: ycDe('V'), L: ycDe('L') };
+  const m = { V: { y0: 99, yp: 99, ymin: 99 }, L: { y0: 99, yp: 99, ymin: 99 }, arco: { n: 0, negativos: 0 }, arcoMesial: { n: 0, uMax: -Infinity } };
+  const cantos = { V: G.lados[0], L: G.lados[1] };
   for (let i = 0; i < nv; i++) {
     const u = G.sx * P[3 * i]; const y = P[3 * i + 1]; const z = P[3 * i + 2];
     const k = G.parteU(u, y, z);
     if (k === 'arco') { m.arco.n++; if (u < 0) m.arco.negativos++; continue; }
     if (k === 'arcoMesial') { m.arcoMesial.n++; m.arcoMesial.uMax = Math.max(m.arcoMesial.uMax, u); continue; }
-    const M = m[k]; const phi = Math.abs(Math.atan2(u, Math.abs(z))) * GRAU;
-    if (y < yc[k] + 1.0) M.baixo = Math.max(M.baixo, phi);
-    if (y > yc[k] + 2.8) M.alto = Math.max(M.alto, phi);
-    if (phi < 5) M.y0 = Math.min(M.y0, y);
-    if (Math.abs(phi - G.T.pontaPhi) < 4) M.yp = Math.min(M.yp, y);
+    const M = m[k]; const phi = Math.atan2(u, Math.abs(z)) * GRAU; const Lc = cantos[k];
+    if (Math.abs(phi) < 5) M.y0 = Math.min(M.y0, y);
+    if (Math.abs(phi - Lc.PpD * GRAU) < 4 || Math.abs(phi + Lc.PpM * GRAU) < 4) M.yp = Math.min(M.yp, y);
     M.ymin = Math.min(M.ymin, y);
   }
-  const a = g.ancoras;
-  const abertura = (a.pontaMV.position.z - a.pontaML.position.z + a.pontaDV.position.z - a.pontaDL.position.z) / 2;
-  return { ...m, abertura, asaV: m.V.alto - m.V.baixo, asaL: m.L.alto - m.L.baixo, festao: ((m.V.y0 - m.V.yp) + (m.L.y0 - m.L.yp)) / 2 };
+  return { ...m, festao: ((m.V.y0 - m.V.yp) + (m.L.y0 - m.L.yp)) / 2 };
+}
+// planta da malha (projeção em u, z; grade de 0,1 mm), por triângulo
+function planta(g, h = 0.1) {
+  const G = g.construcao; const geo = g.partes.grampo.geometry; const P = geo.attributes.position.array; const I = geo.index.array;
+  const cel = new Set();
+  for (let t = 0; t < I.length; t += 3) {
+    const q = [0, 1, 2].map((j) => [G.sx * P[3 * I[t + j]], P[3 * I[t + j] + 2]]);
+    const u0 = Math.min(...q.map((p) => p[0])); const u1 = Math.max(...q.map((p) => p[0]));
+    const z0 = Math.min(...q.map((p) => p[1])); const z1 = Math.max(...q.map((p) => p[1]));
+    for (let iu = Math.ceil(u0 / h); iu * h <= u1; iu++) for (let iz = Math.ceil(z0 / h); iz * h <= z1; iz++) {
+      const x = iu * h; const y = iz * h;
+      const d = (a, b) => (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+      const d1 = d(q[0], q[1]); const d2 = d(q[1], q[2]); const d3 = d(q[2], q[0]);
+      if ((d1 >= 0 && d2 >= 0 && d3 >= 0) || (d1 <= 0 && d2 <= 0 && d3 <= 0)) cel.add(`${iu},${iz}`);
+    }
+  }
+  return cel;
+}
+// planta da foto: os anéis do contorno vetorizado (SILHUETAS), regra par-ímpar, na mesma grade
+function plantaFoto(S, espelhar, h = 0.1) {
+  const cel = new Set(); const ar = [];
+  for (const a of S.aneis) { const n = a.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n; ar.push([a[2 * i], (espelhar ? -1 : 1) * a[2 * i + 1], a[2 * j], (espelhar ? -1 : 1) * a[2 * j + 1]]); } }
+  const us = ar.flatMap((e) => [e[0], e[2]]); const zs = ar.flatMap((e) => [e[1], e[3]]);
+  for (let iu = Math.floor(Math.min(...us) / h); iu * h <= Math.max(...us); iu++) for (let iz = Math.floor(Math.min(...zs) / h); iz * h <= Math.max(...zs); iz++) {
+    const x = iu * h; const y = iz * h; let dentro = false;
+    for (const [au, az, bu, bz] of ar) if ((az > y) !== (bz > y) && x < au + ((y - az) * (bu - au)) / (bz - az)) dentro = !dentro;
+    if (dentro) cel.add(`${iu},${iz}`);
+  }
+  return cel;
+}
+// largura (|z| máximo) da garra (u < xFix) e do arco (u > xFix), na planta da foto (o repouso)
+function larguras(cel, xFix, dois, h = 0.1) {
+  let garra = 0; let arco = 0;
+  for (const k of cel) { const [iu, iz] = k.split(',').map(Number); const a = dois ? Math.abs(iu * h) : iu * h; const z = Math.abs(iz * h); if (a < xFix) garra = Math.max(garra, z); else arco = Math.max(arco, z); }
+  return { garra, arco };
 }
 const classeFestao = (d) => (d < 1.0 ? 'planas' : d < 1.45 ? 'levemente festonadas' : 'festonadas');
 log('');
-log('# Forma de cada número (colo genérico da tabela, pose parado)');
+log('# Forma de cada número (colo genérico da tabela)');
 log('');
-log('Medido na malha de cada grampo, sem dente (o colo genérico da classe: molar MD 9 × VL 9; pré-molar 5 × 7; pré-molar pequeno 5 × 6,5; anterior 7 × 6 — Wheeler), na pose "parado" (garras 0,7 mm mais fechadas: a pré-carga). O catálogo (coluna "esperado") vem de `referencias.md` (Golgran seguido; variações na ficha).');
+log('Medido na malha de cada grampo, sem dente do acervo (o colo genérico da classe: molar MD 9 × VL 9; pré-molar 5 × 7; pré-molar pequeno 5 × 6,5; anterior 7 × 6 — Wheeler). **Silhueta**: a planta da malha na pose "parado" (o grampo solto, a forma da foto) × o contorno vetorizado da foto Golgran (`silhuetas.py`), na mesma grade de 0,1 mm: IoU ≥ 0,93. **Asas** (Golgran: 26, W8A e 212 sem asas): nos de um arco, a placa da garra chega à largura do arco (largura da garra − do arco ≥ −0,8 mm) com asas, ou fica mais estreita que o arco (≤ −1,0 mm) sem asas; nos de dois arcos, pela silhueta. **Garras**: queda da borda interna entre o meio da garra e as pontas (planas < 1,0 mm; levemente festonadas 1,0–1,45; festonadas ≥ 1,45), com as lâminas no colo. **Pontas no colo**: as quatro pontas encostam no colo genérico (menor distância ≤ 0,06 mm; o campo desse colo é a distância radial, aproximada — no 36 e no 46 o critério é 0,05 mm). O catálogo (coluna "esperado") vem de `referencias.md` (Golgran, decisão do autor).');
 log('');
-log('| Nº | Dente (catálogo) | Asas: esperado · medido (aba além da garra, V/L) | Garras: esperado · medido (queda da borda) | Arcos: esperado · medido (vértices D/M) | Abertura entre pontas × VL do colo da tabela (mm) | Encaixe |');
-log('|---|---|---|---|---|---|---|');
+log('| Nº | Dente (catálogo) | Silhueta × foto (IoU) | Asas: esperado · medido (garra − arco, mm) | Garras: esperado · medido (queda da borda) | Arcos: esperado · medido (vértices D/M) | Pontas no colo genérico (mm) | Encaixe |');
+log('|---|---|---|---|---|---|---|---|');
 const FORMA = {};
 for (const n of NUMEROS) {
   const c = CAT[n];
   const g = GR.criar(THREE, { numero: n, qualidade });
-  g.pose('parado', { instantaneo: true });
+  const G = g.construcao;
+  g.pose({ abertura: 0, assento: 1, repouso: 0, descida: 0 }, { instantaneo: true });
   const M = medirForma(g); FORMA[n] = M;
-  const asasOk = c.asas ? Math.min(M.asaV, M.asaL) >= 12 : Math.max(M.asaV, M.asaL) <= 10;
+  // pontas no colo genérico (o campo aproximado do colo: distância radial)
+  const P = g.partes.grampo.geometry.attributes.position.array; let maxPonta = 0;
+  G.lados.forEach((L) => L.contato.forEach((ct) => {
+    let mn = Infinity;
+    for (let i = 0; i < P.length; i += 3) {
+      if (P[i + 2] * L.s <= 0 || P[i + 1] > ct.yc + 2.5) continue;
+      const fw = Math.atan2(P[i], P[i + 2]); const fwM = ct.fwModelo; if (Math.abs(Math.atan2(Math.sin(fw - fwM), Math.cos(fw - fwM))) > 9 / GRAU) continue;
+      mn = Math.min(mn, G.dente.campo(P[i], P[i + 1], P[i + 2]));
+    }
+    maxPonta = Math.max(maxPonta, mn);
+  }));
+  const pontasOk = maxPonta <= 0.06;   // (o campo do colo genérico é radial, aproximado: 0,01 mm a mais que no dente)
+  g.pose('parado', { instantaneo: true });
+  const pm = planta(g); const pf = plantaFoto(G.S, G.trocaVL);
+  let inter = 0; for (const k of pm) if (pf.has(k)) inter++;
+  const iou = inter / (pm.size + pf.size - inter);
+  const silOk = iou >= 0.93;
+  const dois = G.arcos === 2;
+  const lg = larguras(pf, G.xFix, dois); const dl = lg.garra - lg.arco;
+  const asasOk = dois ? true : (c.asas ? dl >= -0.8 : dl <= -1.0);
   const garOk = classeFestao(M.festao) === c.garras;
   const arcosMed = (M.arco.n > 200 ? 1 : 0) + (M.arcoMesial.n > 200 ? 1 : 0);
-  // (a união suave junto da garra pode dar ao arco alguns vértices em u < 0: tolera 1%)
   const arcosOk = arcosMed === c.arcos && M.arco.negativos <= 0.01 * M.arco.n && (c.arcos === 1 ? M.arcoMesial.n === 0 : M.arcoMesial.uMax < 0 && Math.abs(M.arco.n - M.arcoMesial.n) / M.arco.n < 0.1);
-  const vl = TAB[c.dente].vl;   // âncoras das pontas: a forma de fábrica (sem a pré-carga da pose)
-  const abOk = Math.abs(M.abertura - vl) <= 1.0;
   const encaixe = c.dente === 'molar' ? 'no 36 e no 46 (abaixo)' : 'pendente: o acervo não tem o dente';
-  log(`| ${n} | ${c.ref} | ${c.asas ? 'sim' : 'não'} · ${f2(M.asaV)}°/${f2(M.asaL)}° ${ok(asasOk)} | ${c.garras} · ${f2(M.festao)} mm (${classeFestao(M.festao)}) ${ok(garOk)} | ${c.arcos} · ${arcosMed} (${M.arco.n}/${M.arcoMesial.n}) ${ok(arcosOk)} | ${f2(M.abertura)} × ${f2(vl)} ${ok(abOk)} | ${encaixe} |`);
+  log(`| ${n} | ${c.ref} | ${f3(iou)} ${ok(silOk)} | ${c.asas ? 'sim' : 'não'} · ${dois ? 'pela silhueta (dois arcos)' : f2(dl)} ${ok(asasOk)} | ${c.garras} · ${f2(M.festao)} mm (${classeFestao(M.festao)}) ${ok(garOk)} | ${c.arcos} · ${arcosMed} (${M.arco.n}/${M.arcoMesial.n}) ${ok(arcosOk)} | ${f3(maxPonta)} ${ok(pontasOk)} | ${encaixe} |`);
+  g.dispose();
 }
 // grampos em par e garras desniveladas
 const extras = [];
@@ -133,6 +187,10 @@ for (const n of NUMEROS) {
   }
 }
 if (extras.length) { log(''); extras.forEach((l) => log(l)); }
+// apelidos (os tipos antigos): cada um resolve para um número
+log('');
+const apOk = Object.entries(GR.apelidos).every(([k, v]) => GR.normalizarTipo(k) === v && GR.criar(THREE, { tipo: k, qualidade: 'rascunho' }).numero === v);
+log(`- Tipos antigos (apelidos): ${Object.entries(GR.apelidos).map(([k, v]) => `"${k}" → nº ${v}`).join(', ')} ${ok(apOk)}`);
 
 const espelho = {};   // tipo → posições do grampo no 36 (para o 46 ser o espelho)
 const PAR = { 203: '204', 204: '203' };
@@ -146,7 +204,7 @@ for (const idDente of DENTES) {
   log(`# No ${idDente.replace('dente-', '')}`);
   log('');
   log(`Distal pela anatomia do próprio dente (ápice D − ápice M e cúspide DV − MV): **${L.distal > 0 ? '+x' : '−x'}**; face distal no colo em x = ${f2(L.xDistal)} mm.`);
-  const TIPOS = [...(args.includes('--rapido') ? [] : ['molar-asas', 'molar-sem-asas']), ...NUMEROS.filter((n) => CAT[n].dente === 'molar')];
+  const TIPOS = NUMEROS.filter((n) => CAT[n].dente === 'molar');   // (os apelidos antigos apontam para números: acima)
   for (const tipo of TIPOS) {
     const erro = simularErro && idDente === 'dente-46';
     // --simular-erro: o grampo como era antes da correção — mede o campo do 46, mas não lê o lado
@@ -222,11 +280,14 @@ for (const idDente of DENTES) {
     log(`- Regiões a menos de 0,1 mm do dente: ${grupos.length} (${grupos.map((gr) => `${f2(gr[0])}° a ${f2(gr[1])}°`).join('; ')}) ${ok(grupos.length === 4)} — só as pontas tocam`);
     if (Tg.ladoIndicado) {
       // par 203/204: a garra larga na vestibular no lado indicado; na lingual no outro (o mesmo grampo girado)
-      const M = medirForma(g); const ladoD = D.internos.LADO; const indicado = ladoD === Tg.ladoIndicado;
-      const larga = M.V.alto - M.L.alto >= 6 ? 'vestibular' : M.L.alto - M.V.alto >= 6 ? 'lingual' : 'nenhuma';
-      log(`- Garras assimétricas (par 203/204): aba vestibular até ${f2(M.V.alto)}°, lingual até ${f2(M.L.alto)}° → garra larga na **${larga}**; ${indicado ? 'lado indicado: tem de ser a vestibular' : 'fora do lado indicado (o mesmo grampo, girado para o arco ir à distal): tem de ser a lingual'} ${ok(larga === (indicado ? 'vestibular' : 'lingual'))}`);
+      const pm = planta(g); let aV = 0; let aL = 0;
+      for (const k of pm) { const [iu, iz] = k.split(',').map(Number); if (iu * 0.1 >= g.construcao.xFix) continue; if (iz > 0) aV++; else aL++; }
+      aV /= 100; aL /= 100;
+      const ladoD = D.internos.LADO; const indicado = ladoD === Tg.ladoIndicado;
+      const larga = aV > 1.08 * aL ? 'vestibular' : aL > 1.08 * aV ? 'lingual' : 'nenhuma';
+      log(`- Garras assimétricas (par 203/204): área da garra vestibular ${f2(aV)} mm², lingual ${f2(aL)} mm² (planta) → garra larga na **${larga}**; ${indicado ? 'lado indicado: tem de ser a vestibular' : 'fora do lado indicado (o mesmo grampo, girado para o arco ir à distal): tem de ser a lingual'} ${ok(larga === (indicado ? 'vestibular' : 'lingual'))}`);
     }
-    if (tipo !== 'molar-asas') continue;
+    if (tipo !== GR.apelidos['molar-asas']) continue;   // pinça e lençol: com o grampo padrão da cena
     // pinça segurando o grampo: os cabos para a mesial
     {
       const cena = new THREE.Group(); cena.add(g.grupo);

@@ -38,6 +38,9 @@ Prévias (ultra, SwiftShader): `previa.png` (topo com a faixa de cor), `previas/
 `node acervo/objetos/cone-papel/conferir.mjs` → `secoes/conferencia.md` (todas passaram):
 
 - Malha × Tabela 1 (15, 25, 60/.02; 25/.04): d3, d16, D projetado ±0,002 mm; 28 mm.
+
+> **Raízes do 36 ajustadas em 2026-11-28** (canais mais curvos): as folgas da tabela do canal NATURAL abaixo mudaram alguns centésimos; os números atuais estão em `secoes/conferencia.md` (a escolha não mudou: a mesma do canal natural, conferida de novo).
+
 - Cabe / não cabe no canal NÃO preparado do 36 (ponta no CT = canal − 1 mm):
 
 | Cone | MV | ML | D | Sem encostar |
@@ -52,11 +55,21 @@ Prévias (ultra, SwiftShader): `previa.png` (topo com a faixa de cor), `previas/
 - 20/.02 em MV, ML e D: 0 vértices em esmalte/dentina, ponta na polpa, **ponta no CT** (0,000 mm); cortes com `geometria.py`: nada a apontar.
 - `umidade(1)` no MV leva a frente ao trecho dentro do canal; `umidade(0)` seca; a faixa do colo usa os mesmos uniforms.
 
+## No canal PREPARADO (25/.08; decisão do autor, 2026-11-28)
+
+Na cena `obturacao` o canal é o **preparado** pela lima 25/.08 (gerador de dente) e o cone de papel é **25/.08 com a forma da lima** (`variante: '25/.08'`: .08 até o Ø máximo de 1,2 mm da lima). Escolha documentada: há cones de papel de conicidade .08 (linhas "greater taper", ex.: Kerr Autofit .08) e cones de papel "dedicados" aos sistemas 25/.08 (Dentsply, família Reciproc: "dedicated absorbent paper points"); a ISO 7551 só tabela os .02, então a forma maior é do fabricante — aqui, a mesma da lima (forma desenhada, para o autor conferir).
+
+- Conferido (`conferir.mjs`, seção "No canal PREPARADO"): forma do cone × lima, da ponta a 16 mm: diferença máxima de diâmetro **0,013 mm** (tolerância da ISO 7551: ±0,05 mm); em MV, ML e D do 36 preparado, profundidades 0,5 e 1: **0 vértices** em esmalte/dentina, ponta (1 mm) no canal, **ponta no CT** (0,000 mm).
+
 ## O que o autor deve conferir
 
 1. Faixa de cor (2 mm, só no topo) e ponta/topo; aspecto do papel (branco, emenda helicoidal).
 2. Cor do papel úmido (#7d6e5a: líquido incolor; com sangue seria outra) e a velocidade da absorção (desenho, não dado de aula).
-3. Tamanho (20/.02, o que cabe no canal NÃO preparado do modelo) e CT.
+3. Tamanho: 20/.02 no canal NATURAL do modelo; **25/.08** (a forma da lima) no canal PREPARADO das cenas; e o CT.
+
+## Decisões do autor
+
+- **2026-11-28 — lima e cone 25/.08** ("a lima e o cone devem ser iguais, então pegue uma lima 25.08 e um cone 25.08"): no canal preparado da cena `obturacao`, o papel segue a mesma forma (25/.08).
 
 ## API
 
