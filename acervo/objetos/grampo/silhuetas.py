@@ -29,7 +29,7 @@ Metodo:
     garras, por linha, tem um vale: canto distal -> meio do C -> canto mesial; o centro fica a meio caminho entre os dois cantos). Nos de dois arcos, o
     centro em u e o eixo de simetria e, em z, o meio do vao entre as duas garras no eixo.
  5. contornos (externo e furos), simplificados (approxPolyDP 6 px na foto ampliada 4x ≈ 1,5 px da
-    foto), em mm, com o centro na origem: u = distal (+), z = vestibular (+). Nos de um arco: u para
+    foto; furo e fenda, 2 px), em mm, com o centro na origem: u = distal (+), z = vestibular (+). Nos de um arco: u para
     cima na foto, z para a direita. Nos de dois arcos: u para a direita, z para baixo (a garra de
     baixo e a vestibular: forma desenhada, ficha).
 A foto e tratada como vista de cima (ortografica): a perspectiva da camera do catalogo nao e
@@ -278,7 +278,7 @@ for n in NUMS:
     for i, c in enumerate(cs):
         if cv2.contourArea(c) < 400:
             continue
-        ap = cv2.approxPolyDP(c, 6.0, True)[:, 0, :]
+        ap = cv2.approxPolyDP(c, 2.0 if hier[0][i][3] >= 0 and cv2.contourArea(c) < 30000 else 6.0, True)[:, 0, :]   # furos e fendas mais finos (redondos)
         pts = []
         for x, y in ap:
             u, z = uz(float(x), float(y))

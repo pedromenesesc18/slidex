@@ -174,3 +174,26 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - estado: promovida
 - vezes: 1
 - nota: 2026-11-28: → checagem: ferramentas/secoes.mjs corta o VL de cada raiz no eixo MD dela (conferir-dente.sh)
+
+### L-2026-11-28-09 · Grampos do autor são Golgran
+- tipo: autor
+- skill: acervo
+- quando: 2026-11-28
+- tags: grampo,referencia
+- palavras: os meus são todos golgran
+- evidência: resposta do autor em 2026-11-28 sobre divergências entre fabricantes
+- regra: Forma de todos os grampos numerados pela referência Golgran
+- checagem: nenhuma
+- estado: ativa
+- vezes: 1
+
+### L-2026-11-28-10 · Comparar a silhueta com a referência antes de declarar pronto
+- tipo: tecnica
+- skill: acervo
+- quando: 2026-11-28
+- tags: grampo,referencia,silhueta
+- evidência: grampo 2026-11-28: 16 presets numerados num gerador genérico (garra em saia, arco em tubo) saíram quase iguais; a folha lado a lado com as fotos Golgran mostrou que nenhuma silhueta batia; refeito pela foto (silhuetas.py), planta × foto com IoU 0,95–0,98
+- regra: Comparar a silhueta com a referência ANTES de declarar pronto; um gerador genérico com presets pode não representar a variação real — a forma vem da referência (contorno vetorizado da foto, escala por uma medida comum) e a conferência mede a silhueta
+- checagem: acervo/objetos/grampo/conferir.mjs: Silhueta × foto (IoU ≥ 0,93) por número
+- estado: ativa
+- vezes: 1

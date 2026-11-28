@@ -190,6 +190,9 @@
         const tmp = Float32Array.from(arr); const L = ia ? 4 : 6;
         for (let j = 0; j < NP; j++) { let s = 0; let w = 0; for (let d = -2 * L; d <= 2 * L; d++) { const ww = Math.exp(-(d * d) / (2 * L * L)); s += tmp[(j + d + NP) % NP] * ww; w += ww; } arr[j] = ia ? Math.max(s / w, tmp[j]) : s / w; }
       });
+      // grampo sem garra numa direção (o vão mesial de um grampo estreito, como o W8A pela silhueta
+      // real): o furo não passa por dentro da coroa — fica ≥ 0,6 mm além do raio do dente naquela altura
+      if (dente) for (let j = 0; j < NP; j++) cg.C[j] = Math.max(cg.C[j], dente.r(phiJ[j], Math.max(cg.Y[j], dente.jac(phiJ[j]) + 0.15)) + 0.6);
       lastKey = '';
     }
     // borda presa ao arco. quadro: (xb, zb) → [x, y, z] | null (a linha dos pinos; null = borda
