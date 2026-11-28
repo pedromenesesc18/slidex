@@ -25,7 +25,7 @@ Prévias (ultra, SwiftShader): `previa.png` (com a seringa), `previas/ponta.png`
 |---|---|---|
 | Ø externo | 0,309 mm (faixa 0,298–0,320; 27 G: 0,400–0,420 → 0,410) | **ISO 9626** (Amd.1:2001, Tabela 2) — conferir na ISO 9626:2016 |
 | Ø interno | 0,148 mm (mínimo 0,133 parede normal; 27 G: 0,184 → 0,199) | **ISO 9626**; +0,015 mm: forma desenhada |
-| Cor do canhão | 30 G amarelo, 27 G cinza | **ISO 6009** (tabela da família) — **conferir**: fabricantes usam outras (ex.: roxo num 30 G) |
+| Cor do canhão | 30 G amarelo, 27 G cinza | **ISO 6009** (tabela da família); 30 G amarelo **confirmado pelo autor em 2026-11-28** |
 | Comprimento exposto | 25 mm | forma desenhada (comerciais: 25 mm Vista Apex, 27 mm Dentsply) |
 | Janela | 0,6 mm × Ø do lúmen, a 1,15·raio da ponta | forma desenhada a partir de Merete et al. 2025 (Fig. 2) |
 | Canhão, seringa, jato | — | forma desenhada |
@@ -48,7 +48,7 @@ Prévias (ultra, SwiftShader): `previa.png` (com a seringa), `previas/ponta.png`
 
 ## O que o autor deve conferir
 
-1. ISO 9626:2016 (edição vigente) e a cor do canhão da marca que usa.
+1. ISO 9626:2016 (edição vigente). (Cor do canhão: amarelo no 30 G, decisão do autor em 2026-11-28.)
 2. Janela (posição, tamanho, uma ou duas), comprimento da cânula, canhão e seringa.
 3. X da aula (2,5 mm é o que cabe no canal NÃO preparado; num canal preparado a agulha vai mais fundo).
 

@@ -100,3 +100,39 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - checagem: acervo/cenas/<id>/conferir.mjs: Fim = estado instantâneo (≤ 0,01 mm) em cada passo
 - estado: ativa
 - vezes: 1
+
+### L-2026-11-28-03 · Lima e cone do mesmo tamanho: 25/.08
+- tipo: autor
+- skill: acervo
+- quando: 2026-11-28
+- tags: instrumentacao,obturacao
+- palavras: A lima e o cone devem ser iguais, entao pegue uma lima 25.08 e um cone 25.08
+- evidência: resposta do autor em 2026-11-28 à pergunta sobre 15/.04 e 20/.02 no canal não preparado
+- regra: Na sequência instrumentação → obturação, o cone tem o mesmo tamanho e conicidade da última lima (padrão 25/.08); o canal é preparado com a forma dessa lima antes de o cone entrar
+- checagem: nenhuma
+- estado: ativa
+- vezes: 1
+
+### L-2026-11-28-04 · Grampos numerados do autor
+- tipo: autor
+- skill: acervo
+- quando: 2026-11-28
+- tags: grampo,referencia
+- palavras: Grampos 200 até 212, alem do 26 w8a e 00
+- evidência: resposta do autor em 2026-11-28 à pergunta sobre o grampo que usa
+- regra: A família grampo cobre os números 200 a 212, 26, W8A e 00, cada um pela referência real de catálogo
+- checagem: nenhuma
+- estado: ativa
+- vezes: 1
+
+### L-2026-11-28-05 · Ajustar raízes do 36 pela comparação com dentes reais
+- tipo: autor
+- skill: acervo
+- quando: 2026-11-28
+- tags: dente,referencia
+- palavras: Sim
+- evidência: resposta do autor em 2026-11-28; acervo/externos/COMPARACAO-36.md
+- regra: A raiz distal do 36 deixa de ser reta e vertical e a curvatura mesial aumenta, dentro da faixa dos escaneamentos reais e de literatura citada
+- checagem: nenhuma
+- estado: ativa
+- vezes: 1

@@ -26,6 +26,6 @@ Prévias por passo (36 e 46): `previas/<dente>-<n>-<passo>.jpg` (`node acervo/fe
 
 ## O que o autor deve conferir
 
-1. A ordem dos passos (grampo → lençol por cima do grampo → colo → arco) é a técnica que ele ensina? A cena também serve a "lençol primeiro" se ele quiser (seria outra sequência de passos).
-2. O arco de Young centrado no dente (simplificação: na boca ele é centrado no rosto).
+1. ~~Ordem dos passos~~ — **conferido pelo autor em 2026-11-28:** grampo → lençol por cima do grampo → colo → arco é a técnica que ele ensina.
+2. ~~Arco de Young centrado no dente~~ — **aceito pelo autor em 2026-11-28** (simplificação: na boca ele é centrado no rosto).
 3. As ressalvas de forma do grampo (ficha do grampo: arco mais aberto na foto de referência; asas).
