@@ -4,7 +4,7 @@
 //
 //   node acervo/objetos/grampo/conferir.mjs [--qualidade padrao|ultra] [--dente dente-36|dente-46]
 //        [--simular-erro]   (prova da regra do lado: monta o grampo do 46 como antes da correção —
-//                            lado forçado do 36 — e a conferência TEM de reprovar)
+//                            o campo do 46 sem ler o lado — e a conferência TEM de reprovar)
 //
 // Para cada dente (36 e 46; --dente escolhe um) e cada grampo de molar (com asas e sem asas), ASSENTADO:
 //   - LADO: o arco passa pela DISTAL. "Distal" vem da anatomia do PRÓPRIO dente (x do ápice da raiz
@@ -48,7 +48,7 @@ const ok = (c) => { if (!c) falhas++; return c ? 'ok' : 'FALHA'; };
 
 log('# grampo, lençol e pinça · conferência sobre o 36 e o 46');
 log('');
-log(`Gerado por \`acervo/objetos/grampo/conferir.mjs\` em ${new Date().toISOString().slice(0, 10)} (qualidade ${qualidade}${simularErro ? '; **--simular-erro**: o grampo do 46 montado como antes da correção, com o lado do 36' : ''}). Coordenadas do modelo de cada dente (mm, JAC vestibular em y = 0, +z vestibular, x = m·lado: no 36 a distal fica em +x; no 46, em −x).`);
+log(`Gerado por \`acervo/objetos/grampo/conferir.mjs\` em ${new Date().toISOString().slice(0, 10)} (qualidade ${qualidade}${simularErro ? '; **--simular-erro**: o grampo do 46 montado como antes da correção, sem ler o lado do dente' : ''}). Coordenadas do modelo de cada dente (mm, JAC vestibular em y = 0, +z vestibular, x = m·lado: no 36 a distal fica em +x; no 46, em −x).`);
 
 const ref = conferirReferencias('grampo');
 log('');
@@ -67,8 +67,10 @@ for (const idDente of DENTES) {
   log(`Distal pela anatomia do próprio dente (ápice D − ápice M e cúspide DV − MV): **${L.distal > 0 ? '+x' : '−x'}**; face distal no colo em x = ${f2(L.xDistal)} mm.`);
   for (const tipo of ['molar-asas', 'molar-sem-asas']) {
     const erro = simularErro && idDente === 'dente-46';
-    // --simular-erro: o grampo como era antes (ajustado ao 36, arco em +x) sobre o 46
-    const g = AC.objetos.grampo.criar(THREE, { tipo, qualidade, dente: erro ? AC.objetos['dente-36'] : D, ...(erro ? { lado: '36' } : {}) });
+    // --simular-erro: o grampo como era antes da correção — mede o campo do 46, mas não lê o lado
+    // (um dente "sem lado": o mesmo campo, LADO −1 como no 36) → arco em +x, a mesial do 46
+    const semLado = erro && { id: 'dente-46-sem-lado', lado: '36', NCAMPOS: D.NCAMPOS, campo: (...a) => D.campo(...a), internos: { ...D.internos, LADO: -1 } };
+    const g = AC.objetos.grampo.criar(THREE, { tipo, qualidade, dente: erro ? semLado : D });
     D.definirLado(D.lado);
     g.pose('assentado', { instantaneo: true });
     const P = g.partes.grampo.geometry.attributes.position.array;
@@ -83,16 +85,27 @@ for (const idDente of DENTES) {
     log(`- **Arco pela distal**: ${R.n} vértices do arco (|z| < 2 mm), ${R.errados} do lado mesial; o mais perto do dente fica ${f2(R.minAlem)} mm além da face distal; x médio ${f2(R.xMedio)} mm ${ok(R.ok)}${R.nomesErrados.length ? ` — nomes do lado errado: ${R.nomesErrados.join(', ')}` : ' — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo'}`);
     // espelho do 36
     if (idDente === 'dente-36') espelho[tipo] = Float32Array.from(P);
-    else if (espelho[tipo] && espelho[tipo].length === P.length) {
-      // a grade da malha não é refletida (caixa espelhada): compara por vizinho mais próximo, amostrado
-      const Q = espelho[tipo]; const passo = Math.max(1, Math.floor(nv / 1500)); let mx = 0;
-      for (let i = 0; i < nv; i += passo) {
-        let best = Infinity;
-        for (let j = 0; j < Q.length; j += 3) { const d = (P[3 * i] + Q[j]) ** 2 + (P[3 * i + 1] - Q[j + 1]) ** 2 + (P[3 * i + 2] - Q[j + 2]) ** 2; if (d < best) best = d; }
-        mx = Math.max(mx, Math.sqrt(best));
-      }
-      log(`- Espelho do grampo do 36 (x → −x): maior distância de um vértice do 46 ao vértice refletido mais perto do 36 = ${f3(mx)} mm ${ok(mx < 0.06)} (a malha é refeita no campo espelhado: a grade muda, a forma não)`);
-    } else if (espelho[tipo]) log(`- Espelho do grampo do 36: número de vértices diferente (${espelho[tipo].length / 3} × ${nv}) — comparado pelas âncoras acima`);
+    else if (espelho[tipo]) {
+      // a grade da malha não é refletida (caixa espelhada): vizinho mais próximo (grade de 0,25 mm),
+      // nos dois sentidos (46 → 36 refletido e 36 refletido → 46)
+      const maiorDist = (A1, B1, sxA) => {
+        const h = 0.25; const cel = new Map(); const k = (x, y, z) => `${Math.floor(x / h)},${Math.floor(y / h)},${Math.floor(z / h)}`;
+        for (let j = 0; j < B1.length; j += 3) { const c = k(B1[j], B1[j + 1], B1[j + 2]); if (!cel.has(c)) cel.set(c, []); cel.get(c).push(j); }
+        let mx = 0;
+        for (let i = 0; i < A1.length; i += 3) {
+          const x = sxA * A1[i]; const y = A1[i + 1]; const z = A1[i + 2]; let best = Infinity;
+          const cx = Math.floor(x / h); const cy = Math.floor(y / h); const cz = Math.floor(z / h);
+          for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
+            const L1 = cel.get(`${cx + a},${cy + b},${cz + c}`); if (!L1) continue;
+            for (const j of L1) { const d = (x - B1[j]) ** 2 + (y - B1[j + 1]) ** 2 + (z - B1[j + 2]) ** 2; if (d < best) best = d; }
+          }
+          mx = Math.max(mx, Math.sqrt(best));
+        }
+        return mx;
+      };
+      const mx = Math.max(maiorDist(P, espelho[tipo], -1), maiorDist(espelho[tipo], P, -1));
+      log(`- Espelho do grampo do 36 (x → −x): maior distância entre um vértice e o vértice refletido mais perto do outro lado = ${f3(mx)} mm ${ok(mx < 0.1)} (${nv.toLocaleString('pt-BR')} × ${(espelho[tipo].length / 3).toLocaleString('pt-BR')} vértices: a malha é refeita no campo espelhado — a grade muda, a forma não)`);
+    }
     log('');
     const dist = new Float32Array(nv); let mnTotal = Infinity;
     for (let i = 0; i < nv; i++) { dist[i] = fDente(P[3 * i], P[3 * i + 1], P[3 * i + 2]); mnTotal = Math.min(mnTotal, dist[i]); }

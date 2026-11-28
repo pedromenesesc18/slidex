@@ -17,6 +17,10 @@
 // --dente dente-46: o mesmo, com a lima nos canais do 46 (o espelho do 36) → <saida>/conferencia-dente-46.md
 // e secoes/canal-46-*.png (qualquer dente do gerador de dente serve).
 // O encaixe no 36 (camadas, regras, cortes, geometria.py) usa o módulo comum ferramentas/encaixe.mjs.
+// SENTIDO DE GIRO (fim do relatório): sinal de Δθ medido na malha, visto do cabo, contra o sentido de
+// corte da hélice medida — rotação (todo quadro no sentido de corte) e reciprocação (curso maior no
+// sentido de corte, líquido por ciclo no sentido de corte), livre e dentro do canal MV.
+// --simular-erro sentido: inverte o sinal medido (o erro antigo da reciprocação) — tem de reprovar.
 import path from 'node:path';
 import { writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -267,5 +271,125 @@ for (const k of Object.keys(contornosC)) {
 log('');
 log(`Cortes para olhar: \`secoes/canal-${NUM}-<canal>-ponta.png\`, \`-meio.png\`, \`-longitudinal.png\` (lima em cinza, polpa em vermelho, dentina em creme); contornos em \`secoes/canal-${NUM}.json\`.`);
 log('');
+// ------------------------------------------------------------------ SENTIDO DE GIRO (corte, reciprocação)
+// L-2026-11-27-05: a reciprocação ficou invertida até um teste medir o sinal de Δrot. Aqui o sinal é
+// medido na MALHA (não em estado.rot): o ângulo de um ponto do cabo em volta do eixo da lima, visto
+// DO CABO (horário = negativo), quadro a quadro (dt = 1/240 s). O sentido de corte esperado vem da
+// HÉLICE medida na malha da parte ativa: hélice à direita → corte horário (a lima "rosqueia" para
+// dentro); à esquerda → anti-horário. Regras:
+//   rotação contínua: todo Δθ por quadro tem o sinal do corte;
+//   reciprocação: o curso maior no sentido do corte, o menor no contrário, e o deslocamento líquido
+//   por ciclo no sentido do corte (corte e alívio = os do objeto, 150° e 30° por padrão).
+// Livre (pose girando/reciprocando) e dentro do canal MV do dente (seguir: cabo e parte ativa).
+// --simular-erro sentido: inverte o sinal do giro DEPOIS de medir (o erro antigo) — tem de reprovar.
+{
+  const simular = opt('simular-erro') === 'sentido';
+  const DT = 1 / 240;
+  const GR = 180 / Math.PI;
+  const vec = (a, b) => [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const esc = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const mundo = (obj, p) => new THREE.Vector3(...p).applyMatrix4(obj.matrixWorld).toArray();
+  // hélice medida: ψ = atan2(x, z) de cada aresta (máximos do raio) entre anéis vizinhos da parte ativa
+  function maoDaHelice(o) {
+    o.pose('inteira', { instantaneo: true });
+    const P = o.partes.parteAtiva.geometry.attributes.position.array;
+    const y0 = o.medidas.ponta.comprimento + 2; const y1 = y0 + 6;
+    const aneis = new Map();
+    for (let v = 0; v < P.length; v += 3) { const y = P[v + 1]; if (y < y0 || y > y1) continue; const k = y.toFixed(4); if (!aneis.has(k)) aneis.set(k, []); aneis.get(k).push([Math.atan2(P[v], P[v + 2]), Math.hypot(P[v], P[v + 2])]); }
+    const ys = [...aneis.keys()].map(Number).sort((a, b) => a - b);
+    const arestas = (k) => { const L = aneis.get(k).sort((a, b) => a[0] - b[0]); const rmax = Math.max(...L.map((q) => q[1])); return L.filter((q, i) => q[1] > 0.985 * rmax && q[1] >= L[(i + L.length - 1) % L.length][1] && q[1] >= L[(i + 1) % L.length][1]).map((q) => q[0]); };
+    let soma = 0; let n = 0;
+    for (let i = 0; i + 1 < ys.length; i++) {
+      const A0 = arestas(ys[i].toFixed(4)); const A1 = arestas(ys[i + 1].toFixed(4));
+      A0.forEach((a) => { let best = null; A1.forEach((b) => { const d = Math.atan2(Math.sin(b - a), Math.cos(b - a)); if (best === null || Math.abs(d) < Math.abs(best)) best = d; }); if (best !== null && Math.abs(best) < 0.5) { soma += Math.sign(best); n++; } });
+    }
+    return { mao: soma > 0 ? 1 : -1, voto: n ? Math.abs(soma) / n : 0 };   // +1: ψ cresce para o cabo = hélice à direita
+  }
+  // ângulo do ponto do cabo em volta do eixo, visto do cabo; dentro do canal, também um ponto da parte ativa
+  function medirGiro(o, nQuadros, dentroDoCanal) {
+    const hosp = o.grupo.parent || new THREE.Group(); if (!o.grupo.parent) hosp.add(o.grupo);
+    const cabo = o.partes.cabo; const L0 = o.medidas.comprimento || 25;
+    const q = (L0 + 6); const giroCabo = []; const giroAtiva = [];
+    let vtx = -1; let sV = 0;
+    if (dentroDoCanal) {   // um vértice da parte ativa a ~3 mm da ponta (na peça reta), fora do eixo
+      const g = o.partes.parteAtiva.geometry; const R = g.userData.reta || g.attributes.position.array;
+      let best = 0; for (let v = 0; v < R.length; v += 3) if (Math.abs(R[v + 1] - 3) < 0.05) { const r = Math.hypot(R[v], R[v + 2]); if (r > best) { best = r; vtx = v; } }
+    }
+    let prev = null; let prevA = null;
+    for (let f = 0; f <= nQuadros; f++) {
+      if (f) o.atualizar(DT);
+      hosp.updateMatrixWorld(true);
+      const c0 = mundo(cabo, [0, q, 0]); const c1 = mundo(cabo, [0, q + 1, 0]); const c2 = mundo(cabo, [1, q, 0]);
+      const eixo = vec(c0, c1); const v = vec(c0, c2);   // eixo aponta para o cabo
+      if (prev) { const s = Math.sign(esc(cruz(prev, v), eixo)) * Math.acos(Math.max(-1, Math.min(1, esc(prev, v) / Math.hypot(...prev) / Math.hypot(...v)))); giroCabo.push(simular ? -s : s); }
+      prev = v;
+      if (vtx >= 0) {
+        const P = o.partes.parteAtiva.geometry.attributes.position.array; const p = [P[vtx], P[vtx + 1], P[vtx + 2]];
+        const tr = o.seguindo.trilho; if (!f) sV = tr.maisProximo(p).s;
+        const F = tr.em(sV); const w = vec(F.p, p);
+        const th = Math.atan2(-esc(w, F.n2), esc(w, F.n1));   // visto do cabo (olhando para a ponta, +T)
+        if (prevA !== null) { const d = Math.atan2(Math.sin(th - prevA), Math.cos(th - prevA)); giroAtiva.push(simular ? -d : d); }
+        prevA = th;
+      }
+    }
+    return { giroCabo, giroAtiva };
+  }
+  // cursos: somas de Δθ de mesmo sinal seguidas
+  function cursos(dts) {
+    const C = []; dts.forEach((d) => { if (Math.abs(d) < 1e-9) return; const u = C[C.length - 1]; if (u && Math.sign(u) === Math.sign(d)) C[C.length - 1] += d; else C.push(d); });
+    return C.slice(1, -1);   // o primeiro e o último podem estar cortados
+  }
+  function regras(nome, giros, corte, modo, R) {
+    if (!giros.length) return;
+    if (modo === 'rotacao') {
+      const certos = giros.filter((d) => Math.sign(d) === corte).length;
+      log(`| ${nome} | rotação | ${giros.length} quadros: ${certos} no sentido de corte; Δθ médio ${(giros.reduce((a, b) => a + b, 0) / giros.length * GR).toFixed(2)}°/quadro | ${confere(certos === giros.length)} |`);
+      return;
+    }
+    const C = cursos(giros);
+    const doCorte = C.filter((c) => Math.sign(c) === corte).map((c) => Math.abs(c) * GR);
+    const contra = C.filter((c) => Math.sign(c) !== corte).map((c) => Math.abs(c) * GR);
+    const med = (L) => (L.length ? L.reduce((a, b) => a + b, 0) / L.length : 0);
+    const ciclos = Math.min(doCorte.length, contra.length);
+    const liquido = med(doCorte) - med(contra);
+    const ok = ciclos >= 3 && med(doCorte) > med(contra) && liquido > 0
+      && Math.abs(med(doCorte) - R.corte) < 3 && Math.abs(med(contra) - R.alivio) < 3;
+    log(`| ${nome} | reciprocação | ${ciclos} ciclos: curso no sentido de corte ${med(doCorte).toFixed(1)}° (objeto: ${R.corte}°), no contrário ${med(contra).toFixed(1)}° (objeto: ${R.alivio}°); líquido por ciclo ${liquido.toFixed(1)}° no sentido de corte | ${confere(ok)} |`);
+  }
+  log('');
+  log(`## Sentido de giro (corte e reciprocação)${simular ? ' — **--simular-erro sentido** (sinal invertido de propósito: TEM de reprovar)' : ''}`);
+  log('');
+  log('Medido na malha, visto do cabo (horário = negativo), dt = 1/240 s. O sentido de corte esperado sai da hélice medida na parte ativa: à direita → horário; à esquerda → anti-horário.');
+  log('');
+  const variantes = [['lima-niti', {}, 'lima-niti (hélice à direita)'], ['lima-niti', { helice: 'esquerda' }, 'lima-niti com hélice à esquerda']];
+  for (const [id, op, nomeV] of variantes) {
+    const lm = A.objetos[id].criar(THREE, { qualidade: 'padrao', tamanho: ESCOLHA.tamanho, conicidade: ESCOLHA.conicidade, cursor: false, ...op });
+    const H = maoDaHelice(lm);
+    const corte = -H.mao;   // direita (+1) → horário (−1)
+    const R = { corte: (lm.medidas.reciprocacao && lm.medidas.reciprocacao.corte) || 150, alivio: (lm.medidas.reciprocacao && lm.medidas.reciprocacao.alivio) || 30 };
+    log(`**${nomeV}**: hélice medida ${H.mao > 0 ? 'à direita' : 'à esquerda'} (${Math.round(H.voto * 100)} % das arestas concordam) ${confere(H.voto > 0.8 && (H.mao > 0) === (op.helice !== 'esquerda'))} → sentido de corte ${corte < 0 ? 'horário' : 'anti-horário'} visto do cabo.`);
+    log('');
+    log('| Onde | Modo | Medido | |');
+    log('|---|---|---|---|');
+    for (const modo of ['rotacao', 'reciprocacao']) {
+      lm.pose(modo === 'rotacao' ? 'girando' : 'reciprocando', { instantaneo: true });
+      const g = medirGiro(lm, 240 * 3, false);
+      regras('livre (cabo)', g.giroCabo, corte, modo, R);
+    }
+    const D = A.objetos[DENTE]; D.definirLado(D.lado || '36');
+    const hosp = new THREE.Group(); hosp.add(lm.grupo);
+    lm.seguir(D.canais().MV, { profundidade: 1, acima: 9, recuo: 1 });
+    for (const modo of ['rotacao', 'reciprocacao']) {
+      lm.pose({ profundidade: 1, motor: 1, modo }, { instantaneo: true });
+      const g = medirGiro(lm, 240 * 3, true);
+      regras(`no canal MV do ${NUM} (cabo)`, g.giroCabo, corte, modo, R);
+      regras(`no canal MV do ${NUM} (parte ativa, 3 mm da ponta)`, g.giroAtiva, corte, modo, R);
+    }
+    lm.seguir(null);
+    log('');
+  }
+}
+
 log(rel.falhas ? `**${rel.falhas} falha(s).**` : 'Todas as conferências passaram.');
 rel.fim();
