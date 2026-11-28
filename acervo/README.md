@@ -6,8 +6,8 @@ Objetos 3D de odontologia com acabamento de vitrine (luz de estúdio, materiais 
 
 | Objeto | O que é | Materiais | Depende de | Malha pré-gerada | Nível |
 |---|---|---|---|---|---|
-| [`dente-36`](objetos/dente-36/ficha.md) | Primeiro molar inferior esquerdo (36) com canais; acesso coronário (com abertura progressiva) e linhas centrais dos canais | comum | gerador de dente (`objetos/dente/dente.js`) | padrao, ultra (+ acesso) | piloto |
-| [`dente-46`](objetos/dente-46/ficha.md) | Primeiro molar inferior direito (46): o espelho exato do 36 (mesma anatomia conferida), com tudo o que o 36 tem | comum | gerador de dente + a espécie do `dente-36` (sem as malhas dele) | padrao, ultra (+ acesso) | piloto |
+| [`dente-36`](objetos/dente-36/ficha.md) | Primeiro molar inferior esquerdo (36) com canais; acesso coronário (com abertura progressiva), linhas centrais dos canais e canal preparado (lima 25/.08, `preparo(t)`); raízes com a curvatura média da literatura | comum | gerador de dente (`objetos/dente/dente.js`) | padrao, ultra (+ acesso, + preparo) | piloto |
+| [`dente-46`](objetos/dente-46/ficha.md) | Primeiro molar inferior direito (46): o espelho exato do 36 (mesma anatomia conferida), com tudo o que o 36 tem | comum | gerador de dente + a espécie do `dente-36` (sem as malhas dele) | padrao, ultra (+ acesso, + preparo) | piloto |
 | [`arcada`](objetos/arcada/ficha.md) | Arcadas superior e inferior permanentes (FDI 11–48) | arcada e imagem | — | padrao | piloto |
 | [`tomografia`](objetos/tomografia/ficha.md) | Tomografia (CBCT) do 36 no osso: voxels e cortes axial, coronal e sagital | arcada e imagem | `dente-36`, `arcada` | padrao | piloto |
 | [`lima-niti`](objetos/lima-niti/ficha.md) | Lima endodôntica de NiTi (rotatória/reciprocante); segue qualquer linha central 3D (os canais do 36 ou do 46) | instrumentos | — (usa `dente-36`/`dente-46` se estiver no deck) | — | piloto |
@@ -69,7 +69,7 @@ Slidex.scene('aula', (api) => {
 
 Rótulos: `api.label(el, dente.ancoras.MV)` (HTML, nunca texto na textura).
 
-Lima no canal do 36 (ou do 46, igual): `dente.pose('acesso-corte')`, `dente.modelo.add(lima.grupo)`, `lima.seguir(dente.canais.MV, { profundidade: 0, acima: 9 })` e `lima.pose({ profundidade: 1, motor: 1 })` (as coordenadas dos canais são as do modelo do dente). A lima que cabe no canal do modelo é a 15/.04 (ficha da lima). No `ver.html`: `?obj=lima-niti&canal=MV&dente=dente-46`.
+Lima no canal do 36 (ou do 46, igual): `dente.pose('acesso-corte')`, `dente.modelo.add(lima.grupo)`, `lima.seguir(dente.canais.MV, { profundidade: 0, acima: 9 })` e `lima.pose({ profundidade: 1, motor: 1 })` (as coordenadas dos canais são as do modelo do dente). No canal NATURAL do modelo cabe a 15/.04 (ficha da lima). **Canal preparado** (desde 2026-11-28; decisão do autor: lima e cone 25/.08): `dente.preparar('preparo-corte')` e a pose `acesso-corte-preparado` dão o canal natural ∪ o volume da lima 25/.08 com a ponta no CT; `dente.preparo(t, 'MV')` anima do natural ao preparado sem regerar malha (a cena `instrumentacao` sincroniza com a ponta da lima); `lima-niti` e `cone-guta` com `variante: '25/.08'` têm a forma desse volume; quem preenche o canal (obturação, líquido) usa `campoCanal: dente.canalPreparado.espaco`. No `ver.html`: `?obj=lima-niti&canal=MV&dente=dente-46` (natural) ou `&variante=25/.08&dentePose=acesso-corte-preparado` (preparado).
 
 ## Cenas prontas
 
@@ -79,8 +79,8 @@ Combinações **conferidas** de objetos do acervo, já encaixadas e com **passos
 |---|---|---|---|
 | [`isolamento`](cenas/isolamento/ficha.md) | dente → grampo (a pinça leva ao colo) → sobre-grampo → no-colo → arco | grampo (`grampo: '205'` etc., os de molar), lençol, arco de Young, pinça porta-grampo | 36 e 46, cada passo, animado e instantâneo; arco do grampo pela distal |
 | [`acesso`](cenas/acesso/ficha.md) | fechado → abrindo → corte (com âncoras para rótulos) | o dente | 36 e 46; âncoras na camada que nomeiam |
-| [`instrumentacao`](cenas/instrumentacao/ficha.md) | canal → rotação (entra até o CT) → reciprocação | lima-niti 15/.04 | canais MV, ML e D, 36 e 46; ponta no CT |
-| [`obturacao`](cenas/obturacao/ficha.md) | canal → irrigação → papel → guta → espaçador → obturação | agulha, cone de papel, cone de guta, espaçador, obturação | 36 e 46; cada instrumento pela receita de encaixe |
+| [`instrumentacao`](cenas/instrumentacao/ficha.md) | canal → rotação (entra até o CT; o canal se alarga com a ponta) → reciprocação | lima-niti 25/.08, canal preparado | canais MV, ML e D, 36 e 46; ponta no CT; canal × ponta |
+| [`obturacao`](cenas/obturacao/ficha.md) | canal → irrigação → papel → guta → espaçador → obturação | no canal preparado: agulha 30 G, papel e guta 25/.08 (= a lima), espaçador 25, obturação | 36 e 46; cada instrumento pela receita de encaixe; cone = lima |
 
 ```bash
 node acervo/ferramentas/usar.mjs minha-aula cena:isolamento cena:acesso --dente dente-36,dente-46   # a cena + TODAS as dependências

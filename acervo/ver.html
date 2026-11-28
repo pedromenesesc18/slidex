@@ -202,6 +202,8 @@
         luz = AC.luz.estudio(api, { tema, sombras: render.preset.sombras, raio: ehDente ? 16 : Math.max(12, esfera.r) });
         luz.focar(obj.grupo, esfera.c.clone());
         ir(pose, true);
+        // canal preparado no meio do caminho: &pose=acesso-corte&preparo=0.5[&canalPreparo=MV] (depois da pose)
+        if (ehDente && q.has('preparo') && obj.preparo) obj.preparo(Number(q.get('preparo')), q.get('canalPreparo') || undefined);
         // dente do lado direito (46): o giro inicial também troca de sinal (a mesma vista do 36, espelhada)
         if (q.has('giro') && obj.estado) obj.estado.giro = Number(q.get('giro')) * (ehDente && obj.especie && obj.especie.lado > 0 ? -1 : 1);
         document.getElementById('nome').textContent = AC.objetos[id].nome || id;
