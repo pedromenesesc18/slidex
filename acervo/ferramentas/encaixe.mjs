@@ -56,6 +56,9 @@
 //   planoLongitudinal(em, sA, sB, { passo = 0.2, margem = 0.6, minimo = 1 }) → { o, U, V, meia, comprimento }
 //       plano que contém o eixo entre sA e sB (em(s) → { p }): U de em(sA) para em(sB), V = a
 //       curvatura principal (soma das projeções); para o corte longitudinal de um canal.
+//   ladoDoDente(D)                     → { distal: ±1, xDistal }  sinal de x da DISTAL tirado da anatomia
+//       do próprio dente (ápice D − ápice M e cúspide DV − MV, que têm de concordar) e o x da face
+//       distal no colo. Para conferir objetos que encostam num dente espelhado (grampo no 46).
 //   png(arquivo, w, h, rgb)            PNG RGB mínimo (sem dependências)
 //   ACERVO, RAIZ                       caminhos
 //
@@ -148,6 +151,19 @@ export async function carregarAcervo(lista = []) {
     carregados.add(abs);
   }
   return { THREE: THREE_CACHE, A: globalThis.SlidexAcervo };
+}
+
+// ------------------------------------------------------------------ lado do dente
+// Distal pela anatomia do dente: sinal de x de (ápice D − ápice M) e de (cúspide DV − MV); os dois
+// têm de concordar. Devolve { distal: ±1, xDistal: x da face distal no colo } (coordenadas do modelo).
+export function ladoDoDente(D) {
+  const P = D.pontos();
+  const sA = Math.sign(P.apiceD[0] - P.apiceM[0]); const sC = Math.sign(P.DV[0] - P.MV[0]);
+  if (sA !== sC || !sA) throw new Error(`lado do dente ambíguo: ápices ${sA}, cúspides ${sC}`);
+  const o = new Float64Array(D.NCAMPOS);
+  let a = 0; let b = 9.5;   // face distal no colo (y = 1): bissecção no campo
+  for (let k = 0; k < 30; k++) { const m = (a + b) / 2; D.campo(sA * m, 1, 0, o, 0); if (o[0] < 0) a = m; else b = m; }
+  return { distal: sA, xDistal: sA * a };
 }
 
 // ------------------------------------------------------------------ relatório

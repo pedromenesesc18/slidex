@@ -24,7 +24,8 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { carregarAcervo } from '../../ferramentas/encaixe.mjs';
+import { carregarAcervo, ladoDoDente } from '../../ferramentas/encaixe.mjs';
+import { conferirLadoDoArco } from './lado.mjs';
 import { conferirReferencias } from '../../ferramentas/referencias.mjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
@@ -44,39 +45,6 @@ const f2 = (v) => v.toFixed(2).replace('.', ',');
 const f3 = (v) => v.toFixed(3).replace('.', ',');
 let falhas = 0;
 const ok = (c) => { if (!c) falhas++; return c ? 'ok' : 'FALHA'; };
-
-// ------------------------------------------------------------------ lado (regra exportável)
-// Distal pela anatomia do dente: sinal de x de (ápice D − ápice M) e de (cúspide DV − MV); os dois
-// têm de concordar. Devolve { distal: ±1, xDistal: x da face distal no colo } (coordenadas do modelo).
-export function ladoDoDente(D) {
-  const P = D.pontos();
-  const sA = Math.sign(P.apiceD[0] - P.apiceM[0]); const sC = Math.sign(P.DV[0] - P.MV[0]);
-  if (sA !== sC || !sA) throw new Error(`lado do dente ambíguo: ápices ${sA}, cúspides ${sC}`);
-  const o = new Float64Array(D.NCAMPOS);
-  let a = 0; let b = 9.5;   // face distal no colo (y = 1): bissecção no campo
-  for (let k = 0; k < 30; k++) { const m = (a + b) / 2; D.campo(sA * m, 1, 0, o, 0); if (o[0] < 0) a = m; else b = m; }
-  return { distal: sA, xDistal: sA * a };
-}
-// Regra do lado do arco: todos os vértices do arco do lado distal, além da face distal; pontas e furos
-// nomeados do lado certo. g = grampo assentado, pendurado no modelo do dente (coordenadas do modelo).
-export function conferirLadoDoArco(g, L) {
-  const P = g.partes.grampo.geometry.attributes.position.array;
-  let n = 0; let errados = 0; let minAlem = Infinity; let soma = 0;
-  for (let i = 0; i < P.length; i += 3) {
-    if (Math.abs(P[i + 2]) > 2) continue;                    // o arco cruza z = 0 longe das garras
-    n++; const s = P[i] * L.distal; soma += P[i];
-    if (s <= 0) errados++;
-    minAlem = Math.min(minAlem, s - Math.abs(L.xDistal));
-  }
-  const pos = (k) => g.ancoras[k].position;
-  const nomes = {
-    pontaMV: [-1, 1], pontaDV: [1, 1], pontaML: [-1, -1], pontaDL: [1, -1],   // [mesial −1 / distal +1, V +1 / L −1]
-  };
-  const nomesErrados = Object.entries(nomes).filter(([k, [md, vl]]) => !(Math.sign(pos(k).x) === md * L.distal && Math.sign(pos(k).z) === vl)).map(([k]) => k);
-  if (!(pos('furoV').z > 0 && pos('furoL').z < 0)) nomesErrados.push('furoV/furoL');
-  if (Math.sign(pos('arco').x) !== L.distal) nomesErrados.push('arco (âncora)');
-  return { n, errados, minAlem, xMedio: n ? soma / n : 0, nomesErrados, ok: n > 50 && errados === 0 && minAlem > 0 && nomesErrados.length === 0 };
-}
 
 log('# grampo, lençol e pinça · conferência sobre o 36 e o 46');
 log('');
