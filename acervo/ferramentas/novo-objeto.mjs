@@ -19,8 +19,12 @@
 //   ficha.md                as seções das fichas do acervo: o que mostra, poses, medidas (de TABELA,
 //                           com fonte × forma DESENHADA), conferências, o que o autor deve conferir,
 //                           API, nível (rascunho até o QA; piloto depois; conferido com o autor).
-//   conferir.mjs            conferência com ferramentas/encaixe.mjs: API comum, poses, medidas com
-//                           origem (reprova enquanto houver TODO), tamanho da malha e, com --canal
+//   referencias.md          o modelo do §0 (skills/slidex-acervo/references/caminhos.md): tabela de
+//                           referências reais (≥ 3 com URL ou "foto do autor"), "O que a referência
+//                           mudou no modelo" e "Comparação lado a lado" — vazio de propósito.
+//   conferir.mjs            conferência com ferramentas/encaixe.mjs: REFERÊNCIAS REAIS
+//                           (ferramentas/referencias.mjs: reprova sem referencias.md válido), API
+//                           comum, poses, medidas com origem (reprova enquanto houver TODO), tamanho da malha e, com --canal
 //                           MV|ML|D (família instrumentos), o objeto seguindo o canal do dente-36
 //                           (nada na dentina, ponta na polpa). Sai com 1 enquanto faltar algo.
 //   catalogo.entrada.json   a entrada do catálogo (materiais da família, depende, conferir…). NÃO é
@@ -59,6 +63,7 @@ mkdirSync(path.join(pasta, 'previas'), { recursive: true });
 const dentroDoAcervo = raiz === ACERVO;
 // o conferir.mjs importa o módulo de encaixe: relativo dentro do acervo, absoluto fora (teste)
 const importEncaixe = dentroDoAcervo ? '../../ferramentas/encaixe.mjs' : pathToFileURL(path.join(ACERVO, 'ferramentas', 'encaixe.mjs')).href;
+const importReferencias = dentroDoAcervo ? '../../ferramentas/referencias.mjs' : pathToFileURL(path.join(ACERVO, 'ferramentas', 'referencias.mjs')).href;
 const subst = (s, extra = {}) => Object.entries({ BT: '`', ID: id, NOME: nome.replace(/'/g, '’'), FAMILIA: familia, BASE: base || '', PRESET: preset || '', MATERIAIS: materiaisFam || '', ...extra })
   .reduce((t, [k, v]) => t.split(`@@${k}@@`).join(v), s);
 
@@ -372,6 +377,7 @@ import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ACERVO, carregarAcervo, relatorio, coletarVertices, conferirEncaixe, tabelaRegras } from '@@ENCAIXE@@';
+import { conferirReferencias } from '@@REFERENCIAS@@';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -387,6 +393,13 @@ log('');
 log('Gerado por @@BT@@node acervo/objetos/@@ID@@/conferir.mjs@@BT@@ em ' + new Date().toISOString().slice(0, 10) + ' (qualidade ' + qualidade + ').');
 log('');
 const o = A.objetos['@@ID@@'].criar(THREE, { qualidade });
+
+// 0) referências reais (regra do autor: pesquisar antes de criar) — referencias.md no formato do §0
+const ref = conferirReferencias('@@ID@@', { raiz: path.resolve(AQUI, '..', '..') });
+log('## Referências reais');
+log('');
+log('- ' + (ref.arquivo || 'referencias.md') + ': ' + confere(ref.ok) + ' ' + ref.resumo + ' (node acervo/ferramentas/referencias.mjs @@ID@@)');
+log('');
 
 // 1) API comum do acervo
 log('## API comum');
@@ -476,7 +489,32 @@ if (canal) {
 log(rel.falhas ? '**' + rel.falhas + ' falha(s).**' : 'Todas as conferências passaram.');
 rel.fim();
 `;
-const conferir = subst(CONFERIR, { ENCAIXE: importEncaixe, CARREGAR: carregarLista.length ? `${carregarLista.join(', ')}, ` : '' });
+const conferir = subst(CONFERIR, { ENCAIXE: importEncaixe, REFERENCIAS: importReferencias, CARREGAR: carregarLista.length ? `${carregarLista.join(', ')}, ` : '' });
+
+// ------------------------------------------------------------------ referencias.md (modelo do §0)
+const REFERENCIAS = `# Referências reais · ${id}
+
+Pesquise ANTES de modelar (regra do autor): fotos do produto de fabricantes diferentes e ângulos diferentes
+(macro da parte ativa), catálogo técnico com medidas, a foto do instrumento do autor quando houver; para
+anatomia, cortes, radiografias e micro-CT publicados. As imagens ficam no scratchpad (\`referencias/${id}/\`),
+nunca no repositório; aqui ficam o link, o que mostra e as medidas. O conferir.mjs reprova até haver
+≥ 3 linhas com URL (ou "foto do autor"), a seção do que mudou preenchida e a comparação lado a lado
+(\`node acervo/ferramentas/referencias.mjs ${id}\`).
+
+| # | Fonte (URL) | O que mostra | Medidas que dá |
+|---|---|---|---|
+| 1 | … | vista lateral inteira, fabricante A | … |
+| 2 | … | macro da ponta ativa, fabricante B | … |
+| 3 | … | foto do instrumento do autor (só no scratchpad) | proporções, escala pelo Ø do cabo |
+
+## O que a referência mudou no modelo
+
+- …
+
+## Comparação lado a lado
+
+- …
+`;
 
 // ------------------------------------------------------------------ catalogo.entrada.json
 const entrada = {
@@ -500,7 +538,7 @@ const entrada = {
   opcional: familia === 'instrumentos' && !base ? ['dente-36'] : [],
 };
 
-const arquivos = { [`${id}.js`]: js, 'ficha.md': FICHA, 'conferir.mjs': conferir, 'catalogo.entrada.json': `${JSON.stringify(entrada, null, 2)}\n` };
+const arquivos = { [`${id}.js`]: js, 'ficha.md': FICHA, 'referencias.md': REFERENCIAS, 'conferir.mjs': conferir, 'catalogo.entrada.json': `${JSON.stringify(entrada, null, 2)}\n` };
 Object.entries(arquivos).forEach(([f, c]) => writeFileSync(path.join(pasta, f), c));
 console.log(`Esqueleto de "${id}" em ${pasta}:`);
 Object.keys(arquivos).forEach((f) => console.log(`  ${f}`));
@@ -508,6 +546,7 @@ if (avisoBase) console.log(`\nAtenção (--base): ${avisoBase}.`);
 console.log(`\nEntrada do catálogo (NÃO gravada no catalogo.json; está em ${path.join(pasta, 'catalogo.entrada.json')}):\n`);
 console.log(JSON.stringify(entrada, null, 2));
 console.log(`\nPróximos passos:
+  0. referências reais ANTES de modelar: ${path.relative(process.cwd(), path.join(pasta, 'referencias.md'))} (≥ 3 com URL; node acervo/ferramentas/referencias.mjs ${id});
   1. preencha os TODO de ${id}.js e ficha.md (medidas de tabela com fonte × forma desenhada);
   2. node ${path.relative(process.cwd(), path.join(pasta, 'conferir.mjs'))}   (reprova até as medidas e a forma estarem conferidas)
   3. mescle a entrada: node acervo/ferramentas/catalogo-mesclar.mjs ${id}   e depois   node acervo/ferramentas/indice.mjs

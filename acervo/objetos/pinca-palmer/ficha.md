@@ -42,6 +42,7 @@ Varredura (sweep) de uma seção superelíptica (meia-largura, meia-espessura e 
 
 ## Conferências feitas
 
+- **Lado (2026-11-28)**: segurando um grampo, os cabos saem para a mesial do dente (para fora da boca). No 46 (`grampo.distal = −1`) a pinça — objeto real, não espelhável — gira 180° em volta do eixo do dente (a ponta A vai ao furo lingual); no 36 nada mudou (mesma matriz, conferido bit a bit). Conferido em `objetos/grampo/conferir.mjs` (anel em x = −131,6 mm no 36 e +131,6 mm no 46).
 - Alinhamento com o grampo do acervo: as pontas param no centro dos furos (a 1,6 mm da extremidade), com o eixo da ponta no eixo do furo; o ângulo de abertura é calculado (bissecção) para o vão entre os furos em qualquer abertura do grampo (prévias `segurando` e `abrindo-grampo`).
 - Mola e anel: com o aperto máximo, o vão da mola não fecha e as pontas do anel não se cruzam.
 

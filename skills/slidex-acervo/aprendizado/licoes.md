@@ -13,8 +13,9 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - evidência: grampo.js monta o arco em +x; no 46, +x é a mesial (relatório do gerador de dente; ficha do grampo)
 - regra: Objeto que encosta num dente espelhado lê o lado (D.lado) para toda a geometria, inclusive o arco e as âncoras
 - checagem: nenhuma (a fazer: grampo/conferir.mjs com o arco do lado distal no 36 e no 46)
-- estado: ativa
+- estado: promovida
 - vezes: 1
+- nota: 2026-11-28: 2026-11-28: grampo.js lê o lado (referencial anatômico u, x = −lado·u; 36 bit a bit igual); checagem acervo/objetos/grampo/conferir.mjs + lado.mjs (arco pela distal no 36 e no 46, distal tirada do dente por encaixe.ladoDoDente; --simular-erro reprova); pinça gira no 46; cena cenas/isolamento confere em cada passo
 
 ### L-2026-11-27-02 · 46 como espelho exato do 36
 - tipo: autor
@@ -62,7 +63,7 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - checagem: a fazer: incorporar ao lima-niti/conferir.mjs
 - estado: promovida
 - vezes: 1
-- nota: 2026-11-27: → slidex-acervo/references/pensamento.md §6 (falta virar checagem)
+- nota: 2026-11-28: 2026-11-28: checagem em acervo/objetos/lima-niti/conferir.mjs, seção Sentido de giro (Δθ medido na malha, visto do cabo, contra a hélice medida; rotação e reciprocação, livre e no canal; --simular-erro sentido reprova com 12 falhas)
 
 ### L-2026-11-27-07 · Referências reais do produto antes de criar
 - tipo: autor
@@ -73,8 +74,9 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - evidência: sonda exploradora feita de memória com pontas iguais; a foto do instrumento do autor mostrou cajado + angulada (2026-11-27)
 - regra: Pesquisar fotos/catálogos reais (vários fabricantes e ângulos, macro da ponta, foto do autor; anatomia publicada) antes de modelar; referencias.md com ≥ 3 e comparação lado a lado no fim
 - checagem: a fazer: conferência que reprova sem referencias.md
-- estado: ativa
+- estado: promovida
 - vezes: 1
+- nota: 2026-11-28: 2026-11-28: checagem acervo/ferramentas/referencias.mjs (<id> | --todos [--estrito]); o conferir.mjs do esqueleto (novo-objeto.mjs) reprova sem referencias.md válido e traz o modelo; criterios.md §0 e caminhos.md §0
 
 ### L-2026-11-28-01 · Sonda exploradora nº 5 pela foto do autor
 - tipo: autor
@@ -85,5 +87,16 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - evidência: confirmação do autor em 2026-11-28; sonda-exploradora/ficha.md, Decisões do autor
 - regra: A sonda exploradora do acervo é a nº 5 dupla (cajado #23 + angulada #17) com a ponta angulada voltando para o cabo a 111°, como na foto do instrumento do autor
 - checagem: nenhuma
+- estado: ativa
+- vezes: 1
+
+### L-2026-11-28-02 · Estado parcial herda valores do passo anterior
+- tipo: tecnica
+- skill: acervo
+- quando: 2026-11-28
+- tags: cena,estado
+- evidência: cenas/isolamento/conferir.mjs: o lençol 'fora' (pose perfurado) herdava baixar=1 e terminava a coreografia sobre-grampo 4,27 mm longe do estado instantâneo (2026-11-28)
+- regra: Passo de cena (ou estado de coreografia) define todas as chaves de cada objeto; conferir que o fim animado = o estado instantâneo
+- checagem: acervo/cenas/<id>/conferir.mjs: Fim = estado instantâneo (≤ 0,01 mm) em cada passo
 - estado: ativa
 - vezes: 1

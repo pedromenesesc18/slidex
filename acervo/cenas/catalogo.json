@@ -1,0 +1,63 @@
+{
+  "versao": 1,
+  "descricao": "Cenas prontas do acervo: combinações CONFERIDAS de objetos (encaixe em cada passo, no 36 e no 46) com passos animáveis. Cada cena é um script clássico que registra SlidexAcervo.cenas[id] e usa a máquina comum cenas/cenas.js. Copiar para um deck: node acervo/ferramentas/usar.mjs <deck> cena:<id> [--dente dente-46].",
+  "base": "cenas/cenas.js",
+  "cenas": [
+    {
+      "id": "isolamento",
+      "nome": "Isolamento absoluto de um molar inferior (grampo, lençol, arco)",
+      "arquivo": "cenas/isolamento/isolamento.js",
+      "objetos": ["grampo", "lencol", "arco-young", "pinca-palmer"],
+      "materiais": ["materiais/isolamento.js"],
+      "dentes": ["dente-36", "dente-46"],
+      "passos": ["dente", "grampo", "sobre-grampo", "no-colo", "arco"],
+      "opcoes": { "dente": "dente-36 | dente-46 | instância", "qualidade": "ultra | padrao", "grampo": "molar-asas | molar-sem-asas", "cor": "cor do lençol (azul)", "pinca": "true | false", "yArco": "mm acima da JAC (6)" },
+      "ficha": "cenas/isolamento/ficha.md",
+      "conferir": "node acervo/cenas/isolamento/conferir.mjs",
+      "conferencia": "cenas/isolamento/conferencia.md",
+      "previas": "cenas/isolamento/previas/"
+    },
+    {
+      "id": "acesso",
+      "nome": "Acesso coronário: o dente abrindo a cavidade (fechado → abrindo → corte)",
+      "arquivo": "cenas/acesso/acesso.js",
+      "objetos": [],
+      "materiais": [],
+      "dentes": ["dente-36", "dente-46"],
+      "passos": ["fechado", "abrindo", "corte"],
+      "opcoes": { "dente": "dente-36 | dente-46 | instância", "qualidade": "ultra | padrao" },
+      "ficha": "cenas/acesso/ficha.md",
+      "conferir": "node acervo/cenas/acesso/conferir.mjs",
+      "conferencia": "cenas/acesso/conferencia.md",
+      "previas": "cenas/acesso/previas/"
+    },
+    {
+      "id": "instrumentacao",
+      "nome": "Instrumentação: a lima de NiTi entra no canal até o CT, rotação → reciprocação",
+      "arquivo": "cenas/instrumentacao/instrumentacao.js",
+      "objetos": ["lima-niti"],
+      "materiais": ["materiais/instrumentos.js"],
+      "dentes": ["dente-36", "dente-46"],
+      "passos": ["canal", "rotacao", "reciprocacao"],
+      "opcoes": { "dente": "dente-36 | dente-46 | instância", "qualidade": "ultra | padrao", "canal": "MV | ML | D", "tamanho": "15", "conicidade": "0.04", "recuo": "mm antes do fim do canal (1)", "acima": "mm acima da entrada no começo (9)", "rpmVisual": "20" },
+      "ficha": "cenas/instrumentacao/ficha.md",
+      "conferir": "node acervo/cenas/instrumentacao/conferir.mjs",
+      "conferencia": "cenas/instrumentacao/conferencia.md",
+      "previas": "cenas/instrumentacao/previas/"
+    },
+    {
+      "id": "obturacao",
+      "nome": "Obturação: irrigação → cone de papel → cone de guta-percha → espaçador → obturação subindo",
+      "arquivo": "cenas/obturacao/obturacao.js",
+      "objetos": ["agulha-irrigacao", "cone-papel", "cone-guta", "espacador", "obturacao"],
+      "materiais": ["materiais/instrumentos.js"],
+      "dentes": ["dente-36", "dente-46"],
+      "passos": ["canal", "irrigacao", "papel", "guta", "espacador", "obturacao"],
+      "opcoes": { "dente": "dente-36 | dente-46 | instância", "qualidade": "ultra | padrao", "canal": "MV | ML | D", "recuo": "mm antes do fim do canal (1)", "tamanhos": "{ papel: 20, guta: 20, espacador: 25 }" },
+      "ficha": "cenas/obturacao/ficha.md",
+      "conferir": "node acervo/cenas/obturacao/conferir.mjs",
+      "conferencia": "cenas/obturacao/conferencia.md",
+      "previas": "cenas/obturacao/previas/"
+    }
+  ]
+}

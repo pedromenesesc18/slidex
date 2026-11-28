@@ -36,7 +36,8 @@ O acervo fica em `../../acervo/` (relativo a esta skill): leia `acervo/README.md
 3. **Esqueleto**: `node acervo/ferramentas/novo-objeto.mjs <id> --familia … [--base <gerador> --preset <nome>]`.
 4. **Construir** (`caminhos.md`), olhando a cada passo: `node acervo/ferramentas/previa.mjs objeto <id>`.
 5. **Conferir**: `node acervo/objetos/<id>/conferir.mjs` verde; cortes olhados.
-6. **Catálogo e prévias**: `catalogo-mesclar.mjs <id>` → `indice.mjs` → prévias em `previas/`.
+6. **Catálogo e prévias**: `catalogo-mesclar.mjs <id>` → `indice.mjs` → prévias em `previas/`; `node acervo/ferramentas/referencias.mjs <id>` confere o `referencias.md` (o conferir do esqueleto reprova sem ele).
+   Combinação de objetos que a aula vai repetir (isolamento, acesso, instrumentação, obturação…) vira **cena pronta** em `acervo/cenas/` (`caminhos.md` §9), com conferência por passo no 36 e no 46.
 7. **Deck de teste** com os portões do plugin (`snapshot` 0/0, `clickthrough` sem rede, `bundle` + `clickthrough`) e quadros (`scripts/frames.mjs … --grid`) olhados.
 8. **Comparar com o real**: imagem lado a lado referência × prévia (mesma orientação e escala); corrija o que divergir.
 9. **Entregar**: o que foi feito, fontes, conferências (números), imagens (inclusive o lado a lado com o real), e a lista "para o autor conferir".

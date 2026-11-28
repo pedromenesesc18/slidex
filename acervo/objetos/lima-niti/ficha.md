@@ -85,6 +85,8 @@ Folga mínima em mm (negativa = entra na dentina). **Escolha: 15/.04**, a maior 
 - `scripts/geometria.py` (QA de anatomia) não se aplica à lima sozinha: não é objeto anatômico.
 - **Seguindo os canais do 36** (15/.04, malha ultra): em MV, ML e D, profundidades 0 a 1 e dois giros, **nenhum vértice** da parte ativa, da haste ou do cabo em esmalte ou dentina (a lima passa pela cavidade de acesso e fica no espaço do canal); a ponta (1 mm) dentro da polpa em todo o trajeto; folga mínima no comprimento de trabalho 0,040 mm (MV), 0,065 (ML), 0,110 (D). Cortes perpendiculares (ponta e meio) e longitudinal (plano do canal) com `geometria.py checar`: lima dentro do canal, **critério do snapshot: nada a apontar** em todos (`secoes/canal-36-*.png`). Camadas, regras e cortes pelo módulo comum `../../ferramentas/encaixe.mjs`.
 
+- **Sentido de giro (2026-11-28, L-2026-11-27-05)**: no fim do `conferir.mjs`, o sinal de Δθ medido na MALHA (cabo e parte ativa, visto do cabo; horário = negativo), quadro a quadro (1/240 s), contra o sentido de corte tirado da HÉLICE medida na parte ativa (à direita → horário; à esquerda → anti-horário). Rotação: todo quadro no sentido de corte. Reciprocação: curso maior no sentido de corte (148° medido, 150° no objeto), menor no contrário (28°/30°), líquido ~120° por ciclo no sentido de corte — livre e no canal MV, para a hélice à direita e à esquerda. `--simular-erro sentido` inverte o sinal: 12 falhas (código 1).
+
 ## O que o autor deve conferir antes de "conferido"
 
 1. Perfil da seção (triangular convexa, S) e profundidade dos canais da hélice.

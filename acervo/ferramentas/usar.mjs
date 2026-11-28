@@ -2,6 +2,12 @@
 // Copia objetos do acervo (e tudo o que eles precisam) para dentro de um deck, e imprime as tags <script>.
 //
 //   node acervo/ferramentas/usar.mjs <deck> <objeto> [<objeto>…] [--hdri studio_small_03[,monochrome_studio_02]] [--sem-malhas]
+//   node acervo/ferramentas/usar.mjs <deck> cena:<id> [cena:<id>…] [--dente dente-36,dente-46]
+//
+// CENA PRONTA (acervo/cenas/catalogo.json): `cena:<id>` copia a cena com TODAS as dependências — os
+// objetos dela (e os deles), o dente (dente-36 por padrão; --dente dente-46 ou dente-36,dente-46 para
+// montar nos dois), a máquina comum cenas/cenas.js e o arquivo da cena, nessa ordem. Mistura com
+// objetos avulsos: `usar.mjs <deck> cena:isolamento lima-niti`.
 //
 // O que vai junto, conforme a entrada do objeto em acervo/catalogo.json:
 //   - sempre: nucleo/nucleo.js, materiais/materiais.js (biblioteca comum), luz/estudio.js, render/render.js,
@@ -24,10 +30,10 @@ const ACERVO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RAIZ = path.resolve(ACERVO, '..');
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
-const comValor = new Set(['--hdri']);
+const comValor = new Set(['--hdri', '--dente']);
 const pos = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && comValor.has(args[i - 1])));
 const [deckArg, ...pedidos] = pos;
-if (!deckArg || !pedidos.length) { console.error('Uso: node acervo/ferramentas/usar.mjs <deck> <objeto> [<objeto>…] [--hdri id] [--sem-malhas]'); process.exit(1); }
+if (!deckArg || !pedidos.length) { console.error('Uso: node acervo/ferramentas/usar.mjs <deck> <objeto>|cena:<id> […] [--hdri id] [--sem-malhas] [--dente dente-36,dente-46]'); process.exit(1); }
 const deck = path.resolve(deckArg);
 if (!existsSync(path.join(deck, 'index.html'))) { console.error(`${deck}: não achei index.html (crie com scripts/new-deck.mjs)`); process.exit(1); }
 const catalogo = JSON.parse(readFileSync(path.join(ACERVO, 'catalogo.json'), 'utf8'));
@@ -51,7 +57,20 @@ const visitar = (id, quem, malhas) => {
   if (!ehArquivo(id)) { const o = item(id, quem); (o.depende || []).forEach((d) => visitar(d, id, malhas && !(o.semMalhasDe || []).includes(d))); }
   visto.set(id, 'feito'); ordem.push(id);
 };
-pedidos.forEach((id) => visitar(id, null, true));
+// cenas prontas: cena:<id> → os objetos da cena + o(s) dente(s); a cena entra depois de todos
+const catCenas = existsSync(path.join(ACERVO, 'cenas', 'catalogo.json')) ? JSON.parse(readFileSync(path.join(ACERVO, 'cenas', 'catalogo.json'), 'utf8')) : { cenas: [] };
+const cenasPedidas = [];
+const dentesCena = opt('dente', 'dente-36').split(',').filter(Boolean);
+const pedidosObj = pedidos.flatMap((p) => {
+  if (!p.startsWith('cena:')) return [p];
+  const c = catCenas.cenas.find((x) => x.id === p.slice(5));
+  if (!c) { console.error(`"${p}": cena não está em acervo/cenas/catalogo.json (${catCenas.cenas.map((x) => `cena:${x.id}`).join(', ')})`); process.exit(1); }
+  const fora = dentesCena.filter((d) => !(c.dentes || ['dente-36']).includes(d));
+  if (fora.length) { console.error(`cena:${c.id}: --dente ${fora.join(',')} não é um dente desta cena (${(c.dentes || []).join(', ')})`); process.exit(1); }
+  cenasPedidas.push(c);
+  return [...dentesCena, ...c.objetos];
+});
+pedidosObj.forEach((id) => visitar(id, null, true));
 const objetos = ordem.map((id) => (ehArquivo(id) ? { id, arquivo: id, soArquivo: true } : item(id)));
 
 const copiados = [];
@@ -86,7 +105,9 @@ objetos.forEach((o) => {
   if (!args.includes('--sem-malhas') && comMalhas.has(o.id)) Object.values(o.malhasPreGeradas || {}).forEach((m) => tags.push(`<script src="${copiar(m)}"></script>`));
   tags.push(`<script src="${copiar(o.arquivo)}"></script>`);
 });
-const extras = ordem.filter((id) => !pedidos.includes(id) && !ehArquivo(id));
-console.log(`Acervo copiado para ${path.join(deck, 'acervo')} (${copiados.length} arquivos${extras.length ? `; dependências: ${extras.join(', ')}` : ''}).`);
+// as cenas: a máquina comum e o arquivo de cada uma, depois dos objetos
+if (cenasPedidas.length) [catCenas.base || 'cenas/cenas.js', ...cenasPedidas.map((c) => c.arquivo)].forEach((f) => tags.push(`<script src="${copiar(f)}"></script>`));
+const extras = ordem.filter((id) => !pedidosObj.includes(id) && !ehArquivo(id));
+console.log(`Acervo copiado para ${path.join(deck, 'acervo')} (${copiados.length} arquivos${extras.length ? `; dependências: ${extras.join(', ')}` : ''}${cenasPedidas.length ? `; cenas: ${cenasPedidas.map((c) => `${c.id} (${c.passos.join(' → ')}; dente: ${dentesCena.join(', ')})`).join('; ')}` : ''}).`);
 console.log('Cole DEPOIS de <script src="slidex/slidex.js"> e ANTES da sua cena:\n');
 console.log(tags.join('\n'));

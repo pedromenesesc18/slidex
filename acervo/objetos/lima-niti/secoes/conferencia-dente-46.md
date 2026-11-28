@@ -1,6 +1,6 @@
 # Conferência automática · limas (lima-niti, lima-k)
 
-Gerado por `node acervo/objetos/lima-niti/conferir.mjs` em 2026-11-27. Mede a MALHA gerada (qualidade ultra), não os parâmetros.
+Gerado por `node acervo/objetos/lima-niti/conferir.mjs` em 2026-11-28. Mede a MALHA gerada (qualidade ultra), não os parâmetros.
 
 | Caso | D0 medido (norma) | D16 medido (esperado) | Conicidade medida | Ponta (75° ± 15°) | Arestas | Hélice D0 → D16 | Folga mín. no canal |
 |---|---|---|---|---|---|---|---|
@@ -95,5 +95,32 @@ Cortes da lima (envelope D/2) e do canal (polpa do campo) com `scripts/geometria
 | D | longitudinal (abaixo da entrada) | sim, folga 0.105 mm OK | nada a apontar OK |
 
 Cortes para olhar: `secoes/canal-46-<canal>-ponta.png`, `-meio.png`, `-longitudinal.png` (lima em cinza, polpa em vermelho, dentina em creme); contornos em `secoes/canal-46.json`.
+
+
+## Sentido de giro (corte e reciprocação)
+
+Medido na malha, visto do cabo (horário = negativo), dt = 1/240 s. O sentido de corte esperado sai da hélice medida na parte ativa: à direita → horário; à esquerda → anti-horário.
+
+**lima-niti (hélice à direita)**: hélice medida à direita (100 % das arestas concordam) OK → sentido de corte horário visto do cabo.
+
+| Onde | Modo | Medido | |
+|---|---|---|---|
+| livre (cabo) | rotação | 720 quadros: 720 no sentido de corte; Δθ médio -1.00°/quadro | OK |
+| livre (cabo) | reciprocação | 11 ciclos: curso no sentido de corte 148.3° (objeto: 150°), no contrário 28.4° (objeto: 30°); líquido por ciclo 119.9° no sentido de corte | OK |
+| no canal MV do 46 (cabo) | rotação | 720 quadros: 720 no sentido de corte; Δθ médio -1.00°/quadro | OK |
+| no canal MV do 46 (parte ativa, 3 mm da ponta) | rotação | 720 quadros: 720 no sentido de corte; Δθ médio -1.00°/quadro | OK |
+| no canal MV do 46 (cabo) | reciprocação | 12 ciclos: curso no sentido de corte 148.4° (objeto: 150°), no contrário 28.4° (objeto: 30°); líquido por ciclo 120.0° no sentido de corte | OK |
+| no canal MV do 46 (parte ativa, 3 mm da ponta) | reciprocação | 12 ciclos: curso no sentido de corte 148.4° (objeto: 150°), no contrário 28.4° (objeto: 30°); líquido por ciclo 120.0° no sentido de corte | OK |
+
+**lima-niti com hélice à esquerda**: hélice medida à esquerda (100 % das arestas concordam) OK → sentido de corte anti-horário visto do cabo.
+
+| Onde | Modo | Medido | |
+|---|---|---|---|
+| livre (cabo) | rotação | 720 quadros: 720 no sentido de corte; Δθ médio 1.00°/quadro | OK |
+| livre (cabo) | reciprocação | 11 ciclos: curso no sentido de corte 148.3° (objeto: 150°), no contrário 28.4° (objeto: 30°); líquido por ciclo 119.9° no sentido de corte | OK |
+| no canal MV do 46 (cabo) | rotação | 720 quadros: 720 no sentido de corte; Δθ médio 1.00°/quadro | OK |
+| no canal MV do 46 (parte ativa, 3 mm da ponta) | rotação | 720 quadros: 720 no sentido de corte; Δθ médio 1.00°/quadro | OK |
+| no canal MV do 46 (cabo) | reciprocação | 12 ciclos: curso no sentido de corte 148.4° (objeto: 150°), no contrário 28.4° (objeto: 30°); líquido por ciclo 120.0° no sentido de corte | OK |
+| no canal MV do 46 (parte ativa, 3 mm da ponta) | reciprocação | 12 ciclos: curso no sentido de corte 148.4° (objeto: 150°), no contrário 28.4° (objeto: 30°); líquido por ciclo 120.0° no sentido de corte | OK |
 
 Todas as conferências passaram.

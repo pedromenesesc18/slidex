@@ -45,6 +45,8 @@ Malha **polar** em volta do furo até a borda quadrada do lençol (os quatro can
 
 Nenhum vértice entra no dente nem no grampo.
 
+- **No 46 (2026-11-28)**: o lençol não depende do lado — o contorno do colo é medido no campo do dente nas coordenadas do modelo (x = m·lado) e o do grampo vem dos vértices do grampo, já do lado certo. Conferido em `objetos/grampo/conferir.mjs` (esticado, no arco e sobre o grampo, no 36 e no 46: nada dentro do dente nem do grampo) e na cena pronta `cenas/isolamento` (cada passo, animado e instantâneo).
+
 ## O que o autor deve conferir
 
 1. Espessura e tamanho padrão (médio, 127 mm) e o diâmetro do furo.

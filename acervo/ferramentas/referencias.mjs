@@ -49,6 +49,8 @@ function linhasDeReferencia(txt) {
     if (!l.startsWith('|')) continue;
     if (/^\|[\s|:-]+\|?$/.test(l)) continue;                                      // separador
     if (i + 1 < L.length && /^\|[\s|:-]+\|?$/.test(L[i + 1].trim())) continue;     // cabeçalho
+    const cel = l.split('|').slice(1, -1).map((c) => c.trim());
+    if (cel.length > 1 && /^(…|\.\.\.|TODO.*)?$/i.test(cel[1])) continue;               // linha do modelo, por preencher
     if (URL.test(l) || FOTO_AUTOR.test(l)) refs.push(l);
   }
   return refs;

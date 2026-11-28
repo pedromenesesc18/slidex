@@ -63,5 +63,6 @@ O professor olha e reprova em segundos o que é implausível: canal fora do eixo
 - **Espelhar não é inverter índices**: gere a malha do campo espelhado; normais e triângulos saem certos. E os objetos que encostam no dente espelhado (grampo, lençol) precisam saber o lado.
 - **Caixa envolvente engana**: `Box3.setFromObject` conta tudo o que está pendurado no grupo (a lima dentro do dente); use `esfera(pose)` medida só nas malhas do objeto.
 - **O que cabe**: o canal do modelo é o natural, não preparado. Teste a tabela de tamanhos (cabe/não cabe) e use nas prévias o que cabe; não alargue o canal sem dizer.
+- **Estado completo**: uma pose parcial (o lençol "perfurado" não zerava `baixar`) herda valores do passo anterior; a coreografia termina 4 mm longe do estado do salto/PDF. Passo de cena = todas as chaves; a conferência compara o fim animado com o instantâneo.
 - **Refatorar com prova**: separar dados e máquina (gerador de dente, trilho) só vale com regressão bit a bit e os conferir de todos os dependentes verdes.
 - **SwiftShader não é GPU**: as prévias daqui servem para forma e composição; o acabamento ultra só aparece numa GPU real.

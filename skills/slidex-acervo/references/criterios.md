@@ -8,13 +8,14 @@ Use como lista de verificação antes de declarar `piloto`, e ao revisar um obje
 - [ ] A seção "o que a referência mudou no modelo" diz o que foi ajustado por causa dela.
 - [ ] Há uma imagem lado a lado referência × prévia (mesma orientação e escala) e o que divergia foi corrigido ou listado para o autor.
 - [ ] Nenhuma foto de terceiro dentro do repositório (só no scratchpad); no repositório ficam links e medidas.
+- [ ] `node acervo/ferramentas/referencias.mjs <id>` sai com 0 (o `conferir.mjs` chama `conferirReferencias`).
 
 ## 1. Forma e anatomia
 
 - [ ] Cada medida está na ficha como **de tabela** (com fonte citável: norma ISO, livro, artigo, catálogo de fabricante) ou **forma desenhada** (declarada, com "para o autor conferir"). Nenhum número sem origem.
 - [ ] Anatomia: eixos de canal dentro da raiz (`geometria.py eixo`), paredes sem perfuração nem afinamento absurdo (`geometria.py checar` nos cortes), proporções coroa/raiz plausíveis, raízes com curvatura e diferenças entre si quando o dente tem.
 - [ ] Estrutura interna derivada da externa (camada = superfície encolhida; canal no eixo; cavidade a partir da câmara e entradas).
-- [ ] Lados e sentidos conferidos por teste: mesial/distal, vestibular/lingual, sentido da hélice e de corte, sentido de giro visto do cabo.
+- [ ] Lados e sentidos conferidos por teste: mesial/distal, vestibular/lingual, sentido da hélice e de corte, sentido de giro visto do cabo. Exemplos: `objetos/grampo/lado.mjs` (arco pela distal no 36 e no 46, distal tirada do dente por `encaixe.ladoDoDente`), seção "Sentido de giro" de `objetos/lima-niti/conferir.mjs`; cada uma com um `--simular-erro` que tem de reprovar.
 - [ ] Instrumentos: tamanhos e cores ISO da tabela compartilhada (a da `lima-niti`), não duplicada.
 - [ ] Modelo externo: é **um** indivíduo; a ficha diz isso, e o que foi alterado (limpeza, suavização, redução). Sem estrutura interna no dado → sem interior inventado.
 

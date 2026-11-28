@@ -21,6 +21,8 @@ Caminhos relativos à raiz do plugin. As APIs completas estão nos cabeçalhos d
 ```
 Medir numa foto: use uma medida conhecida da própria peça como régua (Ø do cabo, comprimento de norma) e registre na ficha como "medida da foto, escala por …".
 
+Conferir: `node acervo/ferramentas/referencias.mjs <id>` (código 1 se faltar: ≥ 3 linhas da tabela com URL ou "foto … do autor", a seção "O que a referência mudou no modelo" preenchida, a comparação lado a lado); `--todos` mostra o backlog dos objetos antigos (`--estrito` reprova). Item externo sem `referencias.md`: o `LICENCA.md` com a fonte do dado conta. Nos `conferir.mjs`: `import { conferirReferencias } from '../../ferramentas/referencias.mjs'` (o esqueleto do `novo-objeto.mjs` já traz, com o `referencias.md` modelo).
+
 
 ```bash
 node acervo/ferramentas/novo-objeto.mjs <id> --familia instrumentos|isolamento|arcada|nenhuma --nome "…"
@@ -112,7 +114,26 @@ Pasta `acervo/externos/` (separada do núcleo; `LICENCA.md` por item). Importado
 
 Objetos sem medida clínica (cadeira, bancada, frascos, bandeja). Podem vir de loja ou de IA, sempre em `externos/` com licença registrada, materiais do acervo no lugar das texturas com luz pintada, e nível `externo`. Nunca para dente, instrumento com norma ou o que a aula vai medir.
 
-## 9. Entrega
+## 9. Cena pronta (combinação conferida de objetos)
+
+Quando a aula precisa de **objetos encaixados uns nos outros** com uma sequência (grampo no colo, lima no canal até o CT, a obturação), use ou crie uma **cena pronta** em `acervo/cenas/` em vez de montar no deck. A cena guarda a técnica (o que encaixa onde, em que ordem), nunca o texto da aula.
+
+```bash
+node acervo/ferramentas/usar.mjs <deck> cena:obturacao --dente dente-36,dente-46   # cena + objetos + dentes + cenas.js
+node acervo/cenas/<id>/conferir.mjs                                             # encaixe em cada passo, 36 e 46
+node acervo/ferramentas/previa.mjs cena <id> [--dente dente-46] [--passo N] [--direcao 0,1,0.02 --cima 0,0,-1]
+```
+```js
+const c = SlidexAcervo.cenas.instrumentacao.montar(api, { dente: 'dente-46', canal: 'MV', qualidade });
+c.passos; c.passo(i, { instantaneo }) /* → s */; c.atualizar(dt); c.enquadramento(i); c.ancoras; c.rotulos(i); c.mostrar(v);
+SlidexAcervo.cenas.obturacao.montar(api, { dente: c.dente });   // a mesma instância: ponte sobre o mesmo dente
+```
+- Hoje: `isolamento` (dente → grampo → sobre-grampo → no-colo → arco), `acesso` (fechado → abrindo → corte), `instrumentacao` (canal → rotação → reciprocação), `obturacao` (canal → irrigação → papel → guta → espaçador → obturação). Catálogo: `acervo/cenas/catalogo.json`; fichas em `acervo/cenas/<id>/ficha.md`.
+- Cena nova: um script clássico que registra `SlidexAcervo.cenas[id]` usando a máquina `acervo/cenas/cenas.js` (`B.alvo`, `B.dente` — cria ou reutiliza —, `B.maquina({ nomes, aplicar(i, { instantaneo, depois }) })`, `B.esferaDe`, `B.mostrador`). Cada passo é um **estado completo** (todas as chaves de cada objeto: um estado parcial herda valores do passo anterior e a coreografia termina em outro lugar — foi o que a conferência do isolamento pegou no lençol). Adiante anima; qualquer outra mudança aplica já.
+- Conferência (`cenas/conferir-comum.mjs` + `ferramentas/encaixe.mjs`): em cada passo e nos dois dentes, as regras de encaixe de cada objeto (as receitas do §6) e as de lado; animado, nada atravessa o dente durante a coreografia e o fim = o estado instantâneo (vértices até 0,01 mm). Entrada no `cenas/catalogo.json` (o `usar.mjs` segue `objetos`, `materiais`, `dentes`).
+- Tela × ponte é da aula: a cena oferece passos, enquadramentos (`direcao`, `raio`, `cima`) e âncoras; o deck decide a transição e a câmera.
+
+## 10. Entrega
 
 - `ficha.md`: o que mostra, poses, medidas (tabela × desenho), conferências com números, o que o autor deve conferir, API, nível, decisões do autor (com data).
 - `previas/` (vários ângulos, corte, no contexto: no canal, no dente) e `previa.png`.
