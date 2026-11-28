@@ -75,3 +75,15 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - checagem: a fazer: conferência que reprova sem referencias.md
 - estado: ativa
 - vezes: 1
+
+### L-2026-11-28-01 · Sonda exploradora nº 5 pela foto do autor
+- tipo: autor
+- skill: acervo
+- quando: 2026-11-28
+- tags: referencia
+- palavras: 1 e 2, certos
+- evidência: confirmação do autor em 2026-11-28; sonda-exploradora/ficha.md, Decisões do autor
+- regra: A sonda exploradora do acervo é a nº 5 dupla (cajado #23 + angulada #17) com a ponta angulada voltando para o cabo a 111°, como na foto do instrumento do autor
+- checagem: nenhuma
+- estado: ativa
+- vezes: 1

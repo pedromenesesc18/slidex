@@ -62,8 +62,8 @@ Comparação lado a lado com a foto, mesma escala (mm/px) e orientação (gerada
 
 ## O que o autor deve conferir
 
-1. **Numeração**: a foto não mostra a numeração com segurança. Catálogos chamam o par cajado (#23) + angulada (#17) de "Double-End 5" — é a "nº 5" que você usa?
-2. A ponta final da angulada: na foto ela vira **para cima / para o cabo** (111°); confirme.
+1. ~~Numeração~~ — **conferido pelo autor em 2026-11-28:** é a sonda exploradora **nº 5** (dupla: cajado #23 + angulada #17).
+2. ~~Ponta final da angulada~~ — **conferido pelo autor em 2026-11-28:** vira para cima e de volta para o cabo (111°), como na foto.
 3. O afinamento da ponta e a profundidade das estrias do cabo (forma desenhada).
 
 ## API
@@ -76,3 +76,7 @@ s.ancoras.ponta (cajado) / pontaB (angulada) / curva / subida / curvaB / subidaB
 ```
 
 Coordenadas e o resto da API: [ficha do gerador](../instrumental-mao/ficha.md).
+
+## Decisões do autor
+
+- 2026-11-28: a forma segue a foto do instrumento do autor; numeração nº 5 e ponta angulada a 111° confirmadas ("1 e 2, certos").

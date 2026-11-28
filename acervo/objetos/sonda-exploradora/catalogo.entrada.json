@@ -1,6 +1,6 @@
 {
   "id": "sonda-exploradora",
-  "nome": "Sonda exploradora dupla (cajado + angulada)",
+  "nome": "Sonda exploradora nº 5 (dupla: cajado + angulada)",
   "categoria": "instrumento",
   "nivel": "piloto",
   "arquivo": "objetos/sonda-exploradora/sonda-exploradora.js",

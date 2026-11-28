@@ -1,4 +1,4 @@
-/* Slidex · acervo 3D · sonda-exploradora — Sonda exploradora dupla (cajado + angulada), conforme a referência do autor.
+/* Slidex · acervo 3D · sonda-exploradora — Sonda exploradora nº 5 (dupla: cajado + angulada), conforme a referência do autor.
 
    Preset "sonda-exploradora" do GERADOR instrumental-mao (cabo + haste + ponta ativa): ponta A = cajado,
    ponta B = angulada, cabo recartilhado no centro com faixas lisas e cones — tudo medido na foto do
@@ -19,7 +19,7 @@
   const OPCOES = {};
   A.objetos['sonda-exploradora'] = {
     id: 'sonda-exploradora',
-    nome: 'Sonda exploradora dupla (cajado + angulada)',
+    nome: 'Sonda exploradora nº 5 (dupla: cajado + angulada)',
     base: 'instrumental-mao', preset: 'sonda-exploradora', opcoes: OPCOES,
     criar(THREE, opts = {}) {
       const B = A.objetos['instrumental-mao'];
