@@ -10,8 +10,18 @@
      g.pose('assentado');                // parado | aberto | assentado  → segundos
      onFrame((t, now, dt) => g.atualizar(dt));
 
-   Tipos (sem marca nem número de catálogo no nome exibido):
-     'molar-asas'      grampo para molar com asas
+   Grampos NUMERADOS (decisão do autor, 2026-11-28; um preset por número pela referência de catálogo,
+   referencias.md): opts.numero (ou opts.tipo) = '200' … '212' | '26' | 'W8A' | '00' (aceita 205,
+   'nº 205', 'w8a'). Nome exibido "Grampo nº 205" (o número é designação comercial comum; sem marca).
+     de molar (ajustados ao 36/46): 200, 201, 202, 203 (direito, par do 204), 204 (esquerdo), 205, 26, W8A
+     de pré-molar (colo da tabela): 206, 207, 208, 209, 00 · anteriores (dois arcos): 210, 211, 212
+     const g = SlidexAcervo.objetos.grampo.criar(THREE, { numero: '205', dente: SlidexAcervo.objetos['dente-46'] });
+     SlidexAcervo.objetos.grampo.catalogo['205'] → { nome, ref, asas, garras, arcos, dente, ladoIndicado }
+   Um grampo de pré-molar/anterior NÃO se ajusta a um molar: com o 36/46 em opts.dente, usa o colo
+   genérico da classe (info.denteIgnorado). Hospedeiro de outra classe: um objeto-dente com tipoGrampo
+   ('pre-molar' | 'pre-molar-pequeno' | 'anterior'), como o de objetos/grampo/arcada.mjs (conferência).
+   Tipos genéricos de antes (sem número; a malha deles não mudou, vértice por vértice):
+     'molar-asas'      grampo para molar com asas (o padrão; o da cena isolamento)
      'molar-sem-asas'  grampo para molar sem asas (garras largas)
      'pre-molar'       grampo para pré-molar (com asas)
 
@@ -68,6 +78,78 @@
     },
   };
 
+  // ---------------------------------------------------------------- grampos numerados
+  // Decisão do autor (2026-11-28): "Grampos 200 até 212, além do 26, W8A e 00." Um preset por
+  // número, pelas referências reais de catálogo (objetos/grampo/referencias.md): o que é de catálogo
+  // é qualitativo (dente indicado, com/sem asas, garras planas/festonadas, arco simples/duplo,
+  // garras assimétricas); os catálogos NÃO dão medidas em mm — os números abaixo são forma desenhada
+  // sobre as fotos (Golgran, a referência seguida; Hu-Friedy, KSK, YDM e Ivory nas variações).
+  // Campos novos (os tipos antigos não usam: a malha deles não muda):
+  //   numero, ref (texto curto da indicação de catálogo), asas (bool), garras ('planas' |
+  //   'levemente festonadas' | 'festonadas'), arcos (1 | 2: 2 = um arco por mesial e outro por
+  //   distal, "borboleta"), dente ('molar' | 'pre-molar' | 'pre-molar-pequeno' | 'anterior': o colo
+  //   genérico quando não há dente do acervo), ladoIndicado (+1 direito / −1 esquerdo: grampos em par),
+  //   porLado: { V: {…}, L: {…} } (garra vestibular × lingual: fimPhi, asaPhi, asaV0, folga,
+  //   arcoBorda, desnivel), desnivel (mm: a garra desce mais que a outra — "garras desniveladas").
+  // Festão (garras inclinadas): arcoBorda = quanto a borda interna sobe entre as duas pontas
+  // (planas ~0,6 · levemente festonadas ~1,0 · festonadas ~1,5 mm).
+  const MOLAR = TIPOS['molar-asas'];
+  const PRE = TIPOS['pre-molar'];
+  const N_ = (numero, base, o) => ({ ...base, nome: `Grampo nº ${numero}`, numero, ...o });
+  const NUMERADOS = {
+    // ---- molares (encaixe conferido no 36 e no 46)
+    200: N_('200', MOLAR, { ref: 'molares inferiores; garras planas', asas: true, garras: 'planas', arcos: 1, dente: 'molar',
+      arcoBorda: 0.7, folga: 0.8, asaPhi: 70, arcoFolga: 4.6, arcoSobe: 5.0 }),
+    201: N_('201', MOLAR, { ref: 'molares superiores; garras levemente festonadas', asas: true, garras: 'levemente festonadas', arcos: 1, dente: 'molar',
+      arcoBorda: 1.15, folga: 0.75, asaPhi: 72, fimPhi: 54, arcoFolga: 4.6, arcoSobe: 4.2 }),
+    202: N_('202', MOLAR, { ref: 'molares volumosos; garras planas', asas: true, garras: 'planas', arcos: 1, dente: 'molar',
+      arcoBorda: 0.75, folga: 0.85, asaPhi: 76, fimPhi: 56, L: 6.8, furoV: 5.2, arcoW: 3.3, arcoFolga: 5.2, arcoSobe: 4.4 }),
+    203: N_('203', MOLAR, { ref: 'molares do lado direito (par do 204); garras planas, assimétricas', asas: true, garras: 'planas', arcos: 1, dente: 'molar',
+      ladoIndicado: 1, arcoBorda: 0.7, folga: 0.8, arcoFolga: 4.4, arcoSobe: 4.8,
+      porLado: { V: { fimPhi: 60, asaPhi: 80, asaV0: 2.8 }, L: { fimPhi: 50, asaPhi: 66, asaV0: 3.6 } } }),
+    204: N_('204', MOLAR, { ref: 'molares do lado esquerdo (par do 203); garras planas, assimétricas', asas: true, garras: 'planas', arcos: 1, dente: 'molar',
+      ladoIndicado: -1, arcoBorda: 0.7, folga: 0.8, arcoFolga: 4.4, arcoSobe: 4.8,
+      porLado: { V: { fimPhi: 60, asaPhi: 80, asaV0: 2.8 }, L: { fimPhi: 50, asaPhi: 66, asaV0: 3.6 } } }),
+    205: N_('205', MOLAR, { ref: 'molares superiores volumosos; garras levemente festonadas', asas: true, garras: 'levemente festonadas', arcos: 1, dente: 'molar',
+      arcoBorda: 1.0, folga: 0.8, asaPhi: 76, fimPhi: 56, L: 6.6, furoV: 5.0, arcoW: 3.3, arcoFolga: 5.0, arcoSobe: 4.2 }),
+    26: N_('26', TIPOS['molar-sem-asas'], { ref: 'molares (pouca retenção); sem asas; garras levemente festonadas', asas: false, garras: 'levemente festonadas', arcos: 1, dente: 'molar',
+      arcoBorda: 1.1, fimPhi: 56, folga: 0.85, arcoW: 3.0, arcoFolga: 4.8, arcoSobe: 4.0 }),
+    W8A: N_('W8A', TIPOS['molar-sem-asas'], { ref: 'molares parcialmente erupcionados ou de forma irregular; sem asas; quatro pontas', asas: false, garras: 'festonadas', arcos: 1, dente: 'molar',
+      arcoBorda: 1.6, pontaPhi: 44, fimPhi: 58, folga: 0.9, arcoW: 3.2, arcoFolga: 5.6, arcoSobe: 3.4 }),
+    // ---- pré-molares (o acervo não tem o dente: colo genérico da tabela de Wheeler)
+    206: N_('206', PRE, { ref: 'pré-molares superiores e inferiores; garras festonadas', asas: true, garras: 'festonadas', arcos: 1, dente: 'pre-molar',
+      arcoBorda: 1.4, arcoFolga: 4.4, arcoSobe: 3.6 }),
+    207: N_('207', PRE, { ref: 'pré-molares superiores e inferiores; garras planas', asas: true, garras: 'planas', arcos: 1, dente: 'pre-molar',
+      arcoBorda: 0.55, folga: 0.6, arcoFolga: 4.0, arcoSobe: 3.6 }),
+    208: N_('208', PRE, { ref: 'pré-molares volumosos; garras planas (como o 207, aba maior)', asas: true, garras: 'planas', arcos: 1, dente: 'pre-molar',
+      arcoBorda: 0.55, folga: 0.6, asaPhi: 76, L: 5.8, furoV: 4.4, arcoFolga: 4.2, arcoSobe: 3.6 }),
+    209: N_('209', PRE, { ref: 'pré-molares inferiores pequenos; garras planas e pequenas; arco firme', asas: true, garras: 'planas', arcos: 1, dente: 'pre-molar-pequeno',
+      arcoBorda: 0.5, folga: 0.55, L: 4.8, furoV: 3.7, arcoT: 1.4, arcoW: 3.0, arcoFolga: 4.2, arcoSobe: 3.2 }),
+    // ---- anteriores (o acervo não tem o dente: colo genérico da tabela de Wheeler)
+    210: N_('210', PRE, { ref: 'incisivos e caninos (às vezes pré-molares); dois arcos', asas: true, garras: 'planas', arcos: 2, dente: 'anterior',
+      arcoBorda: 0.55, folga: 0.5, pontaPhi: 34, fimPhi: 46, asaPhi: 68, asaV0: 3.0, arcoT: 1.1, arcoW: 2.8, arcoFolga: 6.0, arcoSobe: 5.0, arcoPhi: 30 }),
+    211: N_('211', PRE, { ref: 'anteriores e pré-molares; dois arcos; garras levemente desniveladas', asas: true, garras: 'planas', arcos: 2, dente: 'anterior',
+      arcoBorda: 0.55, folga: 0.5, pontaPhi: 34, fimPhi: 46, asaPhi: 68, asaV0: 3.0, arcoT: 1.1, arcoW: 2.8, arcoFolga: 5.6, arcoSobe: 5.4, arcoPhi: 30,
+      porLado: { V: { desnivel: 0.5 } } }),
+    212: N_('212', PRE, { ref: 'incisivos e caninos, região cervical (retração); dois arcos; sem asas; garras planas desniveladas', asas: false, garras: 'planas', arcos: 2, dente: 'anterior',
+      asaPhi: 0, asaV0: 0, arcoBorda: 0.45, folga: 0.5, pontaPhi: 36, fimPhi: 52, arcoT: 1.2, arcoW: 3.0, arcoFolga: 4.5, arcoSobe: 7.5, arcoPhi: 34,
+      porLado: { V: { desnivel: 1.5 } } }),
+    // ---- pré-molar pequeno / anterior pequeno
+    '00': N_('00', PRE, { ref: 'pré-molares pequenos (e odontopediatria); garras planas e estreitas; arco alto', asas: true, garras: 'planas', arcos: 1, dente: 'pre-molar-pequeno',
+      arcoBorda: 0.5, folga: 0.5, fimPhi: 46, L: 4.6, furoV: 3.6, arcoT: 1.1, arcoW: 2.4, arcoFolga: 3.6, arcoSobe: 5.0 }),
+  };
+  Object.assign(TIPOS, NUMERADOS);
+  const NUMEROS = ['200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '26', 'W8A', '00'];
+  // '205', 205, 'nº 205', 'n205', 'w8a' → '205' / 'W8A'; os tipos antigos passam como estão
+  function normalizarTipo(t) {
+    if (t === undefined || t === null || t === '') return 'molar-asas';
+    const s = String(t).trim();
+    if (TIPOS[s]) return s;
+    const n = s.replace(/^(n[º°o.]?\s*|grampo\s*(n[º°o.]?)?\s*)/i, '').toUpperCase();
+    if (TIPOS[n]) return n;
+    throw new Error(`[acervo] grampo: tipo/número "${t}" não existe (${NUMEROS.join(', ')}; ou ${Object.keys(TIPOS).filter((k) => !NUMEROS.includes(k)).join(', ')})`);
+  }
+
   const MEDIDAS = {
     unidade: 'mm',
     fonte: 'forma desenhada sobre fotos de grampos de catálogo (vista oclusal) e o colo do dente-36 do acervo (Wheeler); ver ficha.md',
@@ -77,7 +159,10 @@
     coloGenerico: {
       molar: { md: 9.0, vl: 9.0, origem: 'Wheeler: primeiro molar inferior, colo MD 9,0 e VL 9,0' },
       'pre-molar': { md: 5.0, vl: 7.0, origem: 'Wheeler: segundo pré-molar inferior, colo MD 5,0 e VL 7,0' },
+      'pre-molar-pequeno': { md: 5.0, vl: 6.5, origem: 'Wheeler: primeiro pré-molar inferior, colo MD 5,0 e VL 6,5 (a mesma tabela da arcada do acervo)' },
+      anterior: { md: 7.0, vl: 6.0, origem: 'Wheeler: incisivo central superior, colo MD 7,0 e VL 6,0 (a mesma tabela da arcada do acervo)' },
     },
+    numerados: 'garras, asas, furos e arcos dos grampos numerados: forma desenhada sobre as fotos de catálogo (referencias.md); os catálogos não dão medidas em mm',
   };
 
   // ---------------------------------------------------------------- colo do dente
@@ -96,6 +181,12 @@
   }
   function raioDoDente(opts, tipoDente) {
     const D = typeof opts.dente === 'string' ? (A.objetos || {})[opts.dente] : opts.dente;
+    // o grampo só se ajusta a um dente da mesma classe (os dentes do acervo são molares: D.tipoGrampo
+    // ausente = 'molar'); grampo de pré-molar/anterior com um molar → colo genérico (não força)
+    if (D && D.campo && (D.tipoGrampo || 'molar') !== (tipoDente || 'molar')) {
+      const lado = ladoDe(opts, D);
+      return { ...raioDoDente({ ...opts, dente: null, lado }, tipoDente), denteIgnorado: String(D.id || D.lado || 'dente') };
+    }
     if (D && D.campo) {
       const ladoD = String(typeof opts.lado === 'number' ? (opts.lado > 0 ? '46' : '36') : opts.lado || D.lado || '36');   // o dente-46 (módulo próprio) já é o 46
       if (D.definirLado) D.definirLado(ladoD);
@@ -117,7 +208,13 @@
       return { r, jac, campo: f, real: true, lado, sx: SX };
     }
     const lado = ladoDe(opts, null);
-    const g = tipoDente === 'pre-molar' ? { a: 2.5, b: 3.5, ga: 0.95, gb: 0.5 } : { a: 4.5, b: 4.5, ga: 0.9, gb: 0.85 };
+    // colo genérico: meias-larguras do colo (MD, VL) da tabela + crescimento até a maior convexidade
+    // (ga, gb: forma desenhada). Pré-molar e molar: os de antes (a malha dos tipos antigos não muda).
+    const COLOS = {
+      molar: { a: 4.5, b: 4.5, ga: 0.9, gb: 0.85 }, 'pre-molar': { a: 2.5, b: 3.5, ga: 0.95, gb: 0.5 },
+      'pre-molar-pequeno': { a: 2.5, b: 3.25, ga: 0.95, gb: 0.5 }, anterior: { a: 3.5, b: 3.0, ga: 0.6, gb: 0.45 },
+    };
+    const g = COLOS[tipoDente] || COLOS.molar;
     const r = (fw, y) => {
       const s = smoothstep(-0.5, 2.0, y) - 0.6 * smoothstep(3.0, 6.5, y);
       const a = g.a + g.ga * s; const b = g.b + g.gb * s;
@@ -132,8 +229,13 @@
   const CACHE = new Map();
 
   function construir(opts = {}) {
-    const T = { ...TIPOS[opts.tipo] || TIPOS['molar-asas'], ...(opts.ajuste || {}) };
+    const T = { ...TIPOS[normalizarTipo(opts.numero ?? opts.tipo)], ...(opts.ajuste || {}) };
     const dente = raioDoDente(opts, T.dente);
+    // garras por lado (V = vestibular, s = +1; L = lingual, s = −1). Grampo em par (203/204): a garra
+    // descrita como V fica na vestibular no lado indicado; no outro lado o MESMO grampo (de bico
+    // para a distal) fica girado 180°: a garra larga vai para a lingual.
+    const trocaVL = T.ladoIndicado && dente.lado !== T.ladoIndicado;
+    const TL = (s) => { const k = (s > 0) !== Boolean(trocaVL) ? 'V' : 'L'; return { ...T, ...((T.porLado && T.porLado[k]) || {}) }; };
     const aB = T.alfaBaixo * GRAU; const aA = T.alfaAlto * GRAU;
     // perfil da saia (ρ para fora, η para cima) a partir da borda interna: reta íngreme L1, dobra
     // (arco de raio raioDobra) e aba quase horizontal até o comprimento L
@@ -179,8 +281,10 @@
     // borda interna de cada garra: (raio r_b, altura y_b) por φ. Nas pontas (±pontaPhi) a face
     // interna encosta no dente abaixo da maior convexidade; entre elas, a borda sobe (arqueada) e
     // se afasta (folga); para fora das pontas, sobe e abre (asas).
-    const Pp = T.pontaPhi * GRAU; const Pf = T.fimPhi * GRAU; const Pw = Math.max(T.asaPhi * GRAU, Pf + 2 * GRAU);
+    const Pp = T.pontaPhi * GRAU;
     const lados = [1, -1].map((s) => {
+      const Ts = TL(s);
+      const Pf = Ts.fimPhi * GRAU; const Pw = Math.max(Ts.asaPhi * GRAU, Pf + 2 * GRAU);
       const fwDe = (phi) => (s > 0 ? phi : Math.PI - phi);
       // altura do contato e maior convexidade na direção de cada ponta
       const contato = [-Pp, Pp].map((phi) => {
@@ -188,7 +292,7 @@
         let yH = 0; let rH = 0;
         for (let y = -0.5; y <= 6; y += 0.1) { const r = dente.r(fw, y); if (r > rH) { rH = r; yH = y; } }
         const j = dente.jac ? dente.jac(fw) : 0;
-        const yc = Math.min(j + 0.85, yH - 0.55);
+        const yc = Math.min(j + 0.85, yH - 0.55) - (Ts.desnivel || 0);
         return { phi, fw, yc, rc: dente.r(fw, yc), yHoc: yH, rHoc: rH, jac: j };
       });
       const tab = [];
@@ -203,16 +307,16 @@
         // superfície lisa (sem vinco): folga e altura com mínimo suave na ponta; a PONTA em si é
         // recortada só na borda (vBorda), não na lâmina inteira
         const q = a / Pp; const q2 = (q * q - 1) * (q * q - 1);
-        const folga = T.folga * q2 * (q > 1 ? 0.95 : 1);
-        const arco = 0.35 * T.arcoBorda * q2 * (q > 1 ? 0.5 : 1);
+        const folga = Ts.folga * q2 * (q > 1 ? 0.95 : 1);
+        const arco = 0.35 * Ts.arcoBorda * q2 * (q > 1 ? 0.5 : 1);
         let vB;
-        if (q <= 1) vB = T.arcoBorda * (1 - q * q * q);
-        else vB = Math.min(T.L, 1.7 * T.arcoBorda * Math.pow((a - Pp) / (Pf - Pp), 1.1));
+        if (q <= 1) vB = Ts.arcoBorda * (1 - q * q * q);
+        else vB = Math.min(T.L, 1.7 * Ts.arcoBorda * Math.pow((a - Pp) / (Pf - Pp), 1.1));
         const yb = yc + arco;
         const rb = dente.r(fwDe(phi), yc) + folga + t2;
         tab.push([phi, rb, yb, vB]);
       }
-      const L = { s, fwDe, contato, ajuste };
+      const L = { s, fwDe, contato, ajuste, Pf, Pw, asaPhi: Ts.asaPhi, asaV0: Ts.asaV0, garra: (s > 0) !== Boolean(trocaVL) ? 'V' : 'L' };
       const montar = () => {
         L.rb = perfil(tab.map((p) => [p[0], p[1] + ajuste[0] * bump(p[0], 0) + ajuste[1] * bump(p[0], 1)]), 0.002);
         L.yb = perfil(tab.map((p) => [p[0], p[2]]), 0.002);
@@ -239,26 +343,35 @@
     });
 
     // arco (fita de aço): circunferência pelas duas pontas de fixação (alto da garra, lado distal) e
-    // pelo ápice distal, num plano inclinado para cima
-    const fix = lados.map((L) => {
-      const phi = T.arcoPhi * GRAU; const [rho, eta] = pontoPerfil(T.L - 0.9);
-      const r = L.rb(phi) + rho; const y = L.yb(phi) + eta;
-      return [Math.sin(phi) * r, y, L.s * Math.cos(phi) * r];
-    });
-    const rDistal = dente.r(Math.PI / 2, 3.0);
-    const apice = [rDistal + T.arcoFolga, Math.max(fix[0][1], fix[1][1]) + T.arcoSobe, 0];
-    const Mx = (fix[0][0] + fix[1][0]) / 2; const My = (fix[0][1] + fix[1][1]) / 2; const zb = (fix[0][2] - fix[1][2]) / 2;
-    const e1 = [apice[0] - Mx, apice[1] - My, 0]; const dA = Math.hypot(e1[0], e1[1]); e1[0] /= dA; e1[1] /= dA;
-    const cArco = (dA * dA - zb * zb) / (2 * dA); const Rarco = dA - cArco;
-    const Carco = [Mx + e1[0] * cArco, My + e1[1] * cArco, (fix[0][2] + fix[1][2]) / 2];
-    const nArco = [e1[1], -e1[0], 0];   // e1 × z
-    const psiFim = Math.atan2(zb, -cArco);
+    // pelo ápice distal, num plano inclinado para cima. Grampo de dois arcos (T.arcos = 2: 210, 211,
+    // 212): o mesmo pela mesial (sig = −1), simétrico.
+    function fazerArco(sig) {
+      const fix = lados.map((L) => {
+        const phi = sig * T.arcoPhi * GRAU; const [rho, eta] = pontoPerfil(T.L - 0.9);
+        const r = L.rb(phi) + rho; const y = L.yb(phi) + eta;
+        return [Math.sin(phi) * r, y, L.s * Math.cos(phi) * r];
+      });
+      const rFace = dente.r(sig * Math.PI / 2, 3.0);
+      const apice = [sig * (rFace + T.arcoFolga), Math.max(fix[0][1], fix[1][1]) + T.arcoSobe, 0];
+      const Mx = (fix[0][0] + fix[1][0]) / 2; const My = (fix[0][1] + fix[1][1]) / 2; const zb = (fix[0][2] - fix[1][2]) / 2;
+      const e1 = [apice[0] - Mx, apice[1] - My, 0]; const dA = Math.hypot(e1[0], e1[1]); e1[0] /= dA; e1[1] /= dA;
+      const cArco = (dA * dA - zb * zb) / (2 * dA); const Rarco = dA - cArco;
+      const Carco = [Mx + e1[0] * cArco, My + e1[1] * cArco, (fix[0][2] + fix[1][2]) / 2];
+      const nArco = [e1[1], -e1[0], 0];   // e1 × z
+      const psiFim = Math.atan2(zb, -cArco);
+      return { fix, apice, e1, Rarco, Carco, nArco, psiFim };
+    }
+    const ARCOS = [fazerArco(1)];
+    if (T.arcos === 2) ARCOS.push(fazerArco(-1));
+    const { fix, apice } = ARCOS[0];
+    const apiceM = ARCOS[1] ? ARCOS[1].apice : null;
 
     // ------------------------------------------------ campo
     const sdBox = (px, py, bx, by, r) => { const qx = Math.abs(px) - bx + r; const qy = Math.abs(py) - by + r; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; };
     const furoPhi = T.furoPhi * GRAU;
     function garra(L, x, y, z) {
       const phi = Math.atan2(x, L.s * z);
+      const Pf = L.Pf; const Pw = L.Pw;
       if (Math.abs(phi) > Pw + 3 * GRAU) return 9;
       const r = Math.hypot(x, z);
       const rb = L.rb(phi); const yb = L.yb(phi);
@@ -273,8 +386,8 @@
       // contorno na superfície: garra (v de 0 a L, φ até fimPhi) ∪ asas (parte alta, até asaPhi)
       const vb = L.vBorda(phi); const dvb = L.vBorda.d(phi) / 9.0;
       let dOut = smax(smax(Math.abs(u) - Pf * 9.0, v - T.L, 0.8), (vb - v) / Math.sqrt(1 + dvb * dvb), 0.22);
-      if (T.asaPhi > 0) {
-        const vw = (T.asaV0 + T.L) / 2; const hw = (T.L - T.asaV0) / 2 - 0.15;
+      if (L.asaPhi > 0) {
+        const vw = (L.asaV0 + T.L) / 2; const hw = (T.L - L.asaV0) / 2 - 0.15;
         dOut = smin(dOut, sdBox(u, v - vw, Pw * 9.0, hw, hw * 0.98), 1.0);
       }
       let d = smax(dSheet, dOut, 0.32);
@@ -283,7 +396,8 @@
       d = smax(d, -dh, 0.18);
       return d;
     }
-    function arco(x, y, z) {
+    function arcoDe(AR, x, y, z) {
+      const { Carco, nArco, e1, Rarco, psiFim } = AR;
       const px = x - Carco[0]; const py = y - Carco[1]; const pz = z - Carco[2];
       const h = px * nArco[0] + py * nArco[1];
       const qx = px - h * nArco[0]; const qy = py - h * nArco[1];
@@ -299,15 +413,16 @@
     const SX = dente.sx;
     function campoU(u, y, z, out) {
       let d = Math.min(garra(lados[0], u, y, z), garra(lados[1], u, y, z));
-      d = smin(d, arco(u, y, z), 0.9);
+      d = smin(d, arcoDe(ARCOS[0], u, y, z), 0.9);
+      if (ARCOS[1]) d = smin(d, arcoDe(ARCOS[1], u, y, z), 0.9);
       out[0] = d;
       return out;
     }
     const campo = SX > 0 ? campoU : (x, y, z, out) => campoU(-x, y, z, out);
-    const uMin = -12.5; const uMax = Math.max(apice[0] + 2.5, 10);
+    const uMin = apiceM ? Math.min(apiceM[0] - 2.5, -12.5) : -12.5; const uMax = Math.max(apice[0] + 2.5, 10);
     const caixa = {
       min: [SX > 0 ? uMin : -uMax, Math.min(lados[0].contato[0].yc, lados[1].contato[0].yc) - 1.6, -13],
-      max: [SX > 0 ? uMax : -uMin, apice[1] + 2.2, 13],
+      max: [SX > 0 ? uMax : -uMin, Math.max(apice[1], apiceM ? apiceM[1] : -Infinity) + 2.2, 13],
     };
     const paraModelo = (p) => [SX * p[0], p[1], p[2]];
 
@@ -328,15 +443,25 @@
     pontas.forEach((par) => par.forEach((p) => { p.posU = p.pos; p.pos = paraModelo(p.pos); }));
     lados.forEach((L) => L.contato.forEach((c) => { c.fwModelo = Math.atan2(SX * Math.sin(c.fw), Math.cos(c.fw)); }));
     // tudo o que sai em "pontos" está no referencial anatômico (u); paraModelo leva ao modelo
-    return { T, dente, lados, campo, campoU, caixa, furos, pontas, apice, fix, PERFIL, pontoSuperficie, sx: SX, lado: dente.lado, paraModelo };
+    // a que peça pertence um ponto do referencial u (para a conferência medir na malha): a garra
+    // vestibular (+z), a lingual, o arco distal ou o mesial — a de menor distância
+    const parteU = (u, y, z) => {
+      const d = [garra(lados[0], u, y, z), garra(lados[1], u, y, z), arcoDe(ARCOS[0], u, y, z), ARCOS[1] ? arcoDe(ARCOS[1], u, y, z) : Infinity];
+      let k = 0; for (let i = 1; i < 4; i++) if (d[i] < d[k]) k = i;
+      return ['V', 'L', 'arco', 'arcoMesial'][k];
+    };
+    return { T, dente, lados, campo, campoU, parteU, caixa, furos, pontas, apice, apiceM, fix, fixM: ARCOS[1] ? ARCOS[1].fix : null, arcos: ARCOS.length, PERFIL, pontoSuperficie, sx: SX, lado: dente.lado, paraModelo, trocaVL: Boolean(trocaVL) };
   }
 
   // deformação da abertura: cada garra vai para fora (±z) δ mm; o arco flexiona (a parte junto da
   // garra acompanha, o ápice fica). Rotação leve: as pontas mesiais abrem um pouco mais.
-  function campoAbertura(xFix, xApice) {
-    const w = (x) => 1 - smoothstep(xFix - 0.5, xApice, x);
+  // Dois arcos (duplo): os dois flexionam igual (w pela distância |u|), sem a rotação das pontas.
+  function campoAbertura(xFix, xApice, duplo = false) {
+    const w = duplo ? (x) => 1 - smoothstep(xFix - 0.5, xApice, Math.abs(x)) : (x) => 1 - smoothstep(xFix - 0.5, xApice, x);
     const dw = (x) => { const e = 0.01; return (w(x + e) - w(x - e)) / (2 * e); };
-    return { w, dw, rot: (x) => (x < xFix ? (xFix - x) * 0.035 : 0) };
+    const rot = duplo ? () => 0 : (x) => (x < xFix ? (xFix - x) * 0.035 : 0);
+    const drot = duplo ? () => 0 : (x) => (x < xFix ? -0.035 : 0);
+    return { w, dw, rot, drot, junto: duplo ? (x) => Math.abs(x) < xFix - 0.5 : (x) => x < xFix - 0.5 };
   }
 
   function criar(THREE, opts = {}) {
@@ -344,10 +469,11 @@
     const passo = opts.passo || q.passo;
     const t0 = performance.now();
     // mesma forma (tipo, passo, dente) → mesma malha (cada grampo tem o próprio buffer: abre sozinho)
-    const chave = `${opts.tipo || 'molar-asas'}|${passo}|${opts.dente ? String(opts.dente.id || opts.dente) : 'generico'}|${opts.lado || ''}|${JSON.stringify(opts.ajuste || {})}`;
+    const tipo = normalizarTipo(opts.numero ?? opts.tipo);
+    const chave = `${tipo}|${passo}|${opts.dente ? String(opts.dente.id || opts.dente) : 'generico'}|${opts.lado || ''}|${JSON.stringify(opts.ajuste || {})}`;
     let cache = CACHE.get(chave);
     if (!cache) {
-      const G0 = construir(opts);
+      const G0 = construir({ ...opts, tipo });
       const r0 = N.malhar(G0.campo, 1, G0.caixa, passo, { campos: [0], projetar: true, margem: 2.0 });
       cache = { G: G0, res: r0 }; CACHE.set(chave, cache);
     }
@@ -377,11 +503,11 @@
     geo.setAttribute('tangent', new THREE.BufferAttribute(tan, 4));
 
     const material = Mt && Mt.acoCirurgico
-      ? Mt.acoCirurgico(THREE, { acabamento: opts.acabamento || (opts.tipo === 'molar-sem-asas' ? 'fosco' : 'acetinado'), escovado: 'giro' })
+      ? Mt.acoCirurgico(THREE, { acabamento: opts.acabamento || (tipo === 'molar-sem-asas' ? 'fosco' : 'acetinado'), escovado: 'giro' })
       : new THREE.MeshStandardMaterial({ color: '#d9dde2', metalness: 1, roughness: 0.2 });
     const materiais = { aco: material };
 
-    const grupo = new THREE.Group(); grupo.name = `grampo-${opts.tipo || 'molar-asas'}`;
+    const grupo = new THREE.Group(); grupo.name = `grampo-${tipo}`;
     const desce = new THREE.Group(); grupo.add(desce);          // descida até o colo
     const pivo = new THREE.Group(); desce.add(pivo);            // giro em volta do eixo do dente
     const malha = new THREE.Mesh(geo, material); malha.name = 'grampo'; malha.castShadow = true; malha.receiveShadow = true;
@@ -391,8 +517,9 @@
     // ------------------------------------------------ abertura (flexão do arco)
     // (no referencial anatômico: u = SX·x, distal +; xFix e o ápice do arco estão em u)
     const SX = G.sx;
-    const xFix = Math.max(G.fix[0][0], G.fix[1][0]);
-    const AB = campoAbertura(xFix, G.apice[0]);
+    const duplo = G.arcos === 2;
+    const xFix = duplo ? Math.min(Math.max(G.fix[0][0], G.fix[1][0]), -Math.min(G.fixM[0][0], G.fixM[1][0])) : Math.max(G.fix[0][0], G.fix[1][0]);
+    const AB = campoAbertura(xFix, duplo ? Math.min(G.apice[0], -G.apiceM[0]) : G.apice[0], duplo);
     let abertoAplicado = [NaN, NaN];
     function deslocar(p, dB, dL, out) {   // p no modelo
       const s = p[2] >= 0 ? 1 : -1;
@@ -412,7 +539,7 @@
         const w = AB.w(u); const r = AB.rot(u);
         P[3 * i] = x; P[3 * i + 1] = base[3 * i + 1]; P[3 * i + 2] = z + s * d * (w + r);
         // normal: n' = J^{-T} n, com ∂z'/∂x = a (= SX·∂z'/∂u)
-        const a = s * d * (AB.dw(u) + (u < xFix ? -0.035 : 0)) * SX;
+        const a = s * d * (AB.dw(u) + AB.drot(u)) * SX;
         let nx = baseN[3 * i] - a * baseN[3 * i + 2]; const ny = baseN[3 * i + 1]; const nz = baseN[3 * i + 2];
         const l = Math.hypot(nx, ny, nz) || 1;
         Nn[3 * i] = nx / l; Nn[3 * i + 1] = ny / l; Nn[3 * i + 2] = nz / l;
@@ -433,7 +560,7 @@
         const s = k === 0 ? 1 : -1;
         const idx = [];
         const yLim = Math.max(...G.lados[k].contato.map((c) => c.yc)) + 2.6;
-        for (let i = 0; i < nv; i++) if (base[3 * i + 2] * s > 0 && SX * base[3 * i] < xFix - 0.5 && base[3 * i + 1] < yLim) idx.push(i);
+        for (let i = 0; i < nv; i++) if (base[3 * i + 2] * s > 0 && AB.junto(SX * base[3 * i]) && base[3 * i + 1] < yLim) idx.push(i);
         const minDist = (d) => {
           let mn = Infinity; let im = -1;
           for (const i of idx) {
@@ -460,9 +587,10 @@
     const M = G.paraModelo;
     ancora('furoV', M(G.furos[0].centro)); ancora('furoL', M(G.furos[1].centro));
     ancora('arco', M([G.apice[0] + 0.6, G.apice[1], 0]));
+    if (G.apiceM) ancora('arcoMesial', M([G.apiceM[0] - 0.6, G.apiceM[1], 0]));
     const nomesP = [['pontaMV', 'pontaDV'], ['pontaML', 'pontaDL']];
     G.pontas.forEach((par, k) => par.forEach((p, j) => ancora(nomesP[k][j], p.pos)));
-    if (G.T.asaPhi > 0) G.lados.forEach((L, k) => ancora(k ? 'asaL' : 'asaV', M(G.pontoSuperficie(L, -(G.T.asaPhi - 6) * GRAU, (G.T.asaV0 + G.T.L) / 2))));
+    G.lados.forEach((L, k) => { if (L.asaPhi > 0) ancora(k ? 'asaL' : 'asaV', M(G.pontoSuperficie(L, -(L.asaPhi - 6) * GRAU, (L.asaV0 + G.T.L) / 2))); });
     ancora('garraV', M(G.pontoSuperficie(G.lados[0], 0, G.T.L * 0.55))); ancora('garraL', M(G.pontoSuperficie(G.lados[1], 0, G.T.L * 0.55)));
 
     // ------------------------------------------------ estado e poses
@@ -547,10 +675,11 @@
     }
 
     function dispose() { geo.dispose(); material.dispose(); }
-    const info = { triangulos: m.indices.length / 3, vertices: nv, ms: Math.round(performance.now() - t0), msMalha: Math.round(tMalha), passo, avaliacoes: res.avaliacoes, ajustadoAoDente: G.dente.real, assento: assento.slice(), arcoPara: SX > 0 ? '+x (distal)' : '−x (distal)' };
+    const info = { triangulos: m.indices.length / 3, vertices: nv, ms: Math.round(performance.now() - t0), msMalha: Math.round(tMalha), passo, avaliacoes: res.avaliacoes, ajustadoAoDente: G.dente.real, denteIgnorado: G.dente.denteIgnorado || null, assento: assento.slice(), arcoPara: SX > 0 ? '+x (distal)' : '−x (distal)' };
     return {
       grupo, desce, pivo, partes, materiais, ancoras, poses: POSES, estado, pose, atualizar, aplicar, dispose, info,
-      medidas: MEDIDAS, tipo: opts.tipo || 'molar-asas', nome: G.T.nome, furos, envoltoria, campo: G.campo, construcao: G,
+      medidas: MEDIDAS, tipo, numero: G.T.numero || null, nome: G.T.nome,
+      ficha: { ref: G.T.ref || null, asas: G.T.asas ?? (G.T.asaPhi > 0), garras: G.T.garras || null, arcos: G.arcos, dente: G.T.dente, ladoIndicado: G.T.ladoIndicado || null, garraLarga: G.T.porLado && G.T.porLado.V && G.T.porLado.V.fimPhi ? (G.trocaVL ? 'lingual' : 'vestibular') : null }, furos, envoltoria, campo: G.campo, construcao: G,
       distal: SX, lado: G.lado,   // distal: sinal de x da distal no modelo (+1 no 36, −1 no 46); lado do dente (−1 | +1)
       conferencia, aberturaLado, assento,
       ocupado: () => Math.max(0, ...tweens.map((w) => w.dur - w.t)),
@@ -559,9 +688,13 @@
 
   A.objetos.grampo = {
     id: 'grampo',
-    nome: 'Grampos para isolamento absoluto (molar com asas, molar sem asas, pré-molar)',
+    nome: 'Grampos para isolamento absoluto (nº 200 a 212, 26, W8A e 00; e os tipos genéricos)',
     tipos: Object.fromEntries(Object.entries(TIPOS).map(([k, v]) => [k, v.nome])),
+    numeros: NUMEROS.slice(),
+    // ficha de catálogo por número (o que a referência diz; ver referencias.md)
+    catalogo: Object.fromEntries(NUMEROS.map((n) => { const T = TIPOS[n]; return [n, { nome: T.nome, ref: T.ref, asas: T.asas, garras: T.garras, arcos: T.arcos, dente: T.dente, ladoIndicado: T.ladoIndicado || null }]; })),
+    normalizarTipo,
     medidas: MEDIDAS,
-    construir, criar,
+    construir: (o = {}) => construir({ ...o, tipo: normalizarTipo(o.numero ?? o.tipo) }), criar,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

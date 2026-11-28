@@ -15,7 +15,9 @@
      2 sobre-grampo   o lençol perfurado desce e estica por fora do grampo (as asas seguram o látex)
      3 no-colo        o furo abraça o colo do dente (o látex passa por baixo das garras)
      4 arco           o arco desce e o lençol é preso nos pinos
-   Opções: dente, qualidade, pai, grampo ('molar-asas' | 'molar-sem-asas'), cor ('azul'…, a do lençol),
+   Opções: dente, qualidade, pai, grampo (padrão 'molar-asas'; ou 'molar-sem-asas'; ou o NÚMERO de um grampo
+   de molar: '200'…'205', '26', 'W8A' — os de pré-molar e anterior não servem num molar e dão erro),
+   cor ('azul'…, a do lençol),
    pinca (true: a pinça leva o grampo; false: o grampo desce sozinho), yArco (6 mm acima da JAC).
    O grampo LÊ O LADO DO DENTE: o arco passa pela distal no 36 e no 46 (grampo.distal), e a pinça
    (objeto real, não espelhável) gira para os cabos saírem pela mesial. Conferido por
@@ -54,7 +56,11 @@
     if (DD.proprio) grupo.add(dente.grupo);
     const yArco = opts.yArco ?? 6;
     // as peças, ajustadas ao campo do próprio dente (o grampo e o lençol leem o lado)
-    const grampo = B.objeto('grampo', ID).criar(THREE, { tipo: opts.grampo || 'molar-asas', qualidade: Q, dente: Dmod });
+    const GR = B.objeto('grampo', ID);
+    const tipoGrampo = GR.normalizarTipo ? GR.normalizarTipo(opts.grampo || 'molar-asas') : (opts.grampo || 'molar-asas');
+    const cat = GR.catalogo && GR.catalogo[tipoGrampo];
+    if (cat && cat.dente !== 'molar') throw new Error(`[acervo] cena isolamento: o grampo nº ${tipoGrampo} é de ${cat.dente} (o acervo não tem o dente); use um de molar: ${GR.numeros.filter((n) => GR.catalogo[n].dente === 'molar').join(', ')}`);
+    const grampo = GR.criar(THREE, { tipo: tipoGrampo, qualidade: Q, dente: Dmod });
     dente.modelo.add(grampo.grupo);
     const lencol = B.objeto('lencol', ID).criar(THREE, { qualidade: Q, dente: Dmod, cor: opts.cor || 'azul' });
     dente.modelo.add(lencol.grupo);
@@ -141,7 +147,7 @@
       enquadramento,
       mostrar: B.mostrador({ grupo, raizes: () => [grampo.grupo, lencol.grupo, arco.grupo, pinca && pinca.grupo], M, proprio: DD.proprio, dente }),
       esfera(i) { const e = enquadramento(i); return new THREE.Sphere(new THREE.Vector3(...e.centro), e.raio); },
-      lado: grampo.lado, distal: grampo.distal,
+      lado: grampo.lado, distal: grampo.distal, grampoTipo: tipoGrampo,
       dispose() {
         [grampo, lencol, arco].forEach((o) => { dente.modelo.remove(o.grupo); o.dispose && o.dispose(); });
         if (pinca) { if (pinca.largar) pinca.largar(); grupo.remove(pinca.grupo); }

@@ -2,6 +2,7 @@
 // Conferência da cena pronta "isolamento" — em CADA PASSO, no 36 e no 46 (ferramentas/encaixe.mjs).
 //
 //   node acervo/cenas/isolamento/conferir.mjs [--qualidade padrao|ultra] [--dente dente-36|dente-46]
+//        [--grampo molar-asas,205,W8A]   (grampos a conferir; padrão: o da cena, 'molar-asas')
 //
 // Por passo, no estado instantâneo (o que o PDF e um salto mostram):
 //   - grampo (quando em cena): nada entra no dente (folga −0,01 mm), as 4 pontas tocam o colo
@@ -25,8 +26,9 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const qualidade = opt('qualidade', 'padrao');
 const DENTES = opt('dente') ? [opt('dente')] : ['dente-36', 'dente-46'];
+const GRAMPOS = opt('grampo') ? opt('grampo').split(',') : [null];
 const { THREE, A, cena } = await carregarCena('isolamento');
-const rel = relatorio(AQUI);
+const rel = relatorio(AQUI, opt('grampo') ? { arquivo: 'conferencia-grampos.md' } : {});   // --grampo: relatório à parte (o da cena fica com o grampo padrão)
 const { log, confere } = rel;
 const f3 = (v) => (Number.isFinite(v) ? v.toFixed(3).replace('.', ',') : '—');
 
@@ -34,10 +36,10 @@ log('# Cena pronta · isolamento · conferência');
 log('');
 log(`Gerado por \`node acervo/cenas/isolamento/conferir.mjs\` em ${new Date().toISOString().slice(0, 10)} (qualidade ${qualidade}). Coordenadas do modelo de cada dente (mm). Encaixe pelo módulo comum \`ferramentas/encaixe.mjs\`.`);
 
-for (const idDente of DENTES) {
+for (const tipoGrampo of GRAMPOS) for (const idDente of DENTES) {
   const D = A.objetos[idDente];
   const raiz = new THREE.Group();
-  const c = cena.montar(THREE, { pai: raiz, dente: idDente, qualidade });
+  const c = cena.montar(THREE, { pai: raiz, dente: idDente, qualidade, ...(tipoGrampo ? { grampo: tipoGrampo } : {}) });
   D.definirLado(D.lado);
   const L = ladoDoDente(D);
   const cam = camadasDoDente(D);
@@ -46,7 +48,7 @@ for (const idDente of DENTES) {
   const camadas = { dente: cam.dente, grampo: (x, y, z) => grampo.campo(x, y, z, oG)[0] };
   const perto = (nome, r = 1.2) => { const a = grampo.ancoras[nome].getWorldPosition(new THREE.Vector3()).applyMatrix4(new THREE.Matrix4().copy(c.dente.modelo.matrixWorld).invert()); return (q) => (q.x - a.x) ** 2 + (q.y - a.y) ** 2 + (q.z - a.z) ** 2 < r * r; };
   log('');
-  log(`## No ${idDente.replace('dente-', '')} (distal em ${L.distal > 0 ? '+x' : '−x'}; grampo.distal = ${c.distal > 0 ? '+1' : '−1'})`);
+  log(`## No ${idDente.replace('dente-', '')}, ${c.objetos.grampo.nome} (distal em ${L.distal > 0 ? '+x' : '−x'}; grampo.distal = ${c.distal > 0 ? '+1' : '−1'})`);
   const retratos = [];
   c.passos.forEach((nome, i) => {
     c.passo(i, { instantaneo: true });

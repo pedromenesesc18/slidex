@@ -1,0 +1,47 @@
+{
+  "id": "grampo",
+  "nome": "Grampos para isolamento absoluto (nº 200 a 212, 26, W8A e 00; e os tipos genéricos)",
+  "categoria": "instrumento",
+  "nivel": "piloto",
+  "arquivo": "objetos/grampo/grampo.js",
+  "materiais": "materiais/isolamento.js",
+  "depende": [
+    "dente-36"
+  ],
+  "ficha": "objetos/grampo/ficha.md",
+  "previa": "objetos/grampo/previa.png",
+  "mostra": [
+    "um preset por número (200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 26, W8A, 00) pela referência de catálogo: asas sim/não, garras planas ou festonadas, um ou dois arcos, garras em par (203/204) e desniveladas (211, 212)",
+    "garras em lâmina de aço: saia íngreme junto do colo dobrando para uma aba com o furo da pinça",
+    "borda interna arqueada entre as pontas: só as quatro pontas tocam o dente",
+    "arco (fita de aço) por distal, inclinado para cima (210, 211, 212: um arco de cada lado); abrir o grampo flexiona o(s) arco(s)",
+    "grampos de molar (200–205, 26, W8A e os genéricos) no dente-36 ou no dente-46 (arco sempre para distal): garras ajustadas ao campo do próprio dente, contato calculado (sem penetrar); os de pré-molar e anterior usam o colo da tabela de Wheeler (o acervo não tem o dente)"
+  ],
+  "poses": [
+    "parado",
+    "aberto",
+    "assentado",
+    "sobre-o-dente"
+  ],
+  "recursos": [
+    "numero: '200'…'212' | '26' | 'W8A' | '00' (ou tipo: o número, ou molar-asas | molar-sem-asas | pre-molar)",
+    "abertura por lado (flexão do arco na CPU)",
+    "furos(): posição e eixo dos furos (para a pinça)",
+    "envoltoria(): contorno em planta (para o lençol)",
+    "giro (turntable)",
+    "âncoras (pontas MV, DV, ML, DL, furos, arco, arcoMesial nos de dois arcos, asas)",
+    "ficha de catálogo por número (SlidexAcervo.objetos.grampo.catalogo)",
+    "qualidade ultra/padrão"
+  ],
+  "fonte": "campo de distância procedural (malhado em tempo de carga) sobre fotos e descrições de catálogo (Golgran, Hu-Friedy, KSK, YDM, Ivory) e o colo do dente-36 / da tabela de Wheeler — ver referencias.md e ficha.md",
+  "conferencias": "objetos/grampo/conferencia/conferencia.md",
+  "conferir": "node acervo/objetos/grampo/conferir.mjs",
+  "opcional": [],
+  "licenca": "MIT (código do Slidex); sem malha de terceiros",
+  "credito": "Slidex",
+  "addons": [
+    "postprocessing/EffectComposer"
+  ],
+  "familia": "isolamento",
+  "importar": "node acervo/ferramentas/usar.mjs <deck> grampo"
+}
