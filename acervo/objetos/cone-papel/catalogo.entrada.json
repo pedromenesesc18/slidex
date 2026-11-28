@@ -47,5 +47,6 @@
       "titulo": "no canal MV do 36 (20/.02), úmido",
       "ver": "canal=MV&profundidade=1&tamanho=20&conicidade=0.02"
     }
-  ]
+  ],
+  "referencias": "objetos/cone-papel/referencias.md"
 }

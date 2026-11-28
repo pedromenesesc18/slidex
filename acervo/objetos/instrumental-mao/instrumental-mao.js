@@ -12,7 +12,7 @@
 
    PRESETS (cada um é também um objeto fino do acervo, como a lima-k da lima-niti):
      espelho-clinico    cabo + haste rosqueada M2,5 + cabeça (caixa de aço, vidro, superfície refletora)
-     sonda-exploradora  dupla, pontas em foice (curva) espelhadas
+     sonda-exploradora  dupla, cajado + angulada (medidas da foto do instrumento do autor)
      sonda-endodontica  dupla, pontas retas longas a 45° e a 70° (tipo DG16): localizar as entradas
      calcador           calcador vertical (plugger) duplo, ponta PLANA; pares de diâmetro (opts.par)
      escavador          escavador endodôntico de haste longa, colher nas duas pontas (opts.diametro)
@@ -102,26 +102,39 @@
       raios: RAIOS_FOTO,
     };
   }
-  function pontaDG(angulo, espelhar) {
+  // As três pontas abaixo seguem os DESENHOS DE CATÁLOGO de fabricante (referencias.md de cada objeto):
+  // linha central traçada no desenho e segmentos ajustados (erro 0,4–1,3 px); escala comum das páginas
+  // 0,262 mm/px (a ponta de 16 mm da DG16; os cones dos cabos têm o mesmo tamanho em todas as páginas).
+  // DG16: a ponta de 45° tem um "cotovelo" antes (a haste sobe 21,9° por 9,4 mm e a ponta desce); a de
+  // 70° sai de uma haste reta de 23 mm. As duas dobram para lados opostos.
+  function pontaDG(angulo) {
+    const comCotovelo = angulo < 60;
     return {
       nome: `reta ${angulo}°`, fim: 'aguda', angulo, comprimentoPonta: 16,
-      caminho: [...(espelhar ? [{ girar: Math.PI }] : []), { reto: DENTRO + 12, marco: 'haste' }, { curva: angulo * GRAU, raio: 3, marco: 'cotovelo' }, { reto: 16 }],
-      raios: [[0, 0.03], [0.5, 0.1], [4, 0.27], [16, 0.48], [17.5, 0.62], [24, 0.95], [60, 1.1]],
+      caminho: comCotovelo
+        ? [{ reto: DENTRO + 13.3, marco: 'haste' }, { curva: 21.9 * GRAU, raio: 0.85 }, { reto: 9.4, marco: 'subida' }, { curva: -(angulo + 21.9) * GRAU, raio: 1.2, marco: 'cotovelo' }, { reto: 16 }]
+        : [{ reto: DENTRO + 23.2, marco: 'haste' }, { curva: angulo * GRAU, raio: 1.2, marco: 'cotovelo' }, { reto: 16 }],
+      raios: [[0, 0.03], [0.5, 0.1], [4, 0.27], [16, 0.48], [17.5, 0.6], [27, 0.75], [34, 0.95], [60, 1.1]],
     };
   }
+  // Calcador (desenho do par 5/7 do catálogo): sai do cone, desvia 22,1° por 13,8 mm e a parte ativa
+  // (21 mm, catálogo) volta 73,5°: fica a 51,4° do eixo do cabo. As duas pontas dobram para lados opostos.
   function pontaCalcador(d, espelhar) {
     const r = d / 2;
     return {
       nome: `calcador Ø ${d.toFixed(2).replace('.', ',')}`, fim: 'plana', rb: Math.min(0.045, r * 0.12), diametro: d, comprimentoPonta: 21,
-      caminho: [...(espelhar ? [{ girar: Math.PI }] : []), { reto: DENTRO + 7, marco: 'haste' }, { curva: 25 * GRAU, raio: 7, marco: 'cotovelo' }, { reto: 24 }],
-      raios: [[0, r], [21, r + 0.21], [24, Math.max(r + 0.3, 0.8)], [30, 1.05], [60, 1.15]],
+      caminho: [...(espelhar ? [{ girar: Math.PI }] : []), { reto: DENTRO + 2.1 }, { curva: -22.1 * GRAU, raio: 0.8 }, { reto: 13.8, marco: 'haste' }, { curva: 73.5 * GRAU, raio: 1.5, marco: 'cotovelo' }, { reto: 21 }],
+      raios: [[0, r], [21, r + 0.21], [23, Math.max(r + 0.3, 0.75)], [30, 0.95], [60, 1.1]],
     };
   }
+  // Escavador endodôntico (desenho do 32L do catálogo): reto 10,9 mm, desvio de 21,4°, 7,6 mm, curva
+  // larga de 75,2° (raio 4,1) e a haste TERMINAL longa (12,7 mm, a 53,8° do eixo; o texto de outro
+  // distribuidor diz 15 mm a 50°) com a colher na ponta.
   function pontaColher(d, espelhar) {
     return {
       nome: `colher Ø ${d.toFixed(1).replace('.', ',')}`, fim: 'colher', diametro: d,
-      caminho: [...(espelhar ? [{ girar: Math.PI }] : []), { reto: DENTRO + 8 }, { curva: 30 * GRAU, raio: 6 }, { reto: 16, marco: 'haste' }, { curva: -75 * GRAU, raio: 1.6, marco: 'cotovelo' }, { reto: 0.6 }],
-      raios: [[0, 0.3], [3, 0.36], [17, 0.55], [22, 0.9], [30, 1.1], [60, 1.15]],
+      caminho: [...(espelhar ? [{ girar: Math.PI }] : []), { reto: DENTRO + 10.9 }, { curva: -21.4 * GRAU, raio: 0.6 }, { reto: 7.6, marco: 'haste' }, { curva: 75.2 * GRAU, raio: 4.1, marco: 'cotovelo' }, { reto: 12.7 }],
+      raios: [[0, 0.3], [4, 0.38], [12.7, 0.55], [19, 0.85], [26, 1.05], [60, 1.1]],
     };
   }
   const PARES_CALCADOR = { fino: [0.40, 0.45], medio: [0.50, 0.75], grosso: [1.00, 1.15] };   // catálogo (FONTE.catEndo)
@@ -131,10 +144,10 @@
   const CABO_PADRAO = { diametro: 6.35, comprimento: 100, duplo: true };
   const PRESETS = {
     'espelho-clinico': { nome: 'Espelho clínico (cabo e cabeça plana nº 4)', tipo: 'espelho', cabo: { diametro: 6.35, comprimento: 118, duplo: false, soquete: true }, espelho: { d1: 22 }, detalhe: 17 },
-    // cabo da foto do autor: cilindro de 92,9 mm recartilhado no centro, faixas lisas de 3,5 mm e cones
-    // de 6,2 mm nas pontas (Ø 2,0 na boca do cone); total 105,3 mm
-    'sonda-exploradora': { nome: 'Sonda exploradora dupla (cajado + angulada)', tipo: 'mao', cabo: { diametro: 6.35, comprimento: 105.3, duplo: true, estilo: 'reto', cone: 6.2, liso: 3.5, rPonteira: 1.0 }, pontas: [pontaCajado(), pontaAngulada()], detalhe: 12 },
-    'sonda-endodontica': { nome: 'Sonda endodôntica (dupla, tipo DG16: 45° e 70°)', tipo: 'mao', cabo: CABO_PADRAO, pontas: [pontaDG(45, false), pontaDG(70, true)], detalhe: 11 },
+    // cabo da foto do autor: cilindro de 92,9 mm com estrias anelares (passo 1,07 mm, espectro da foto)
+    // no centro, faixas lisas de 3,5 mm e cones de 6,2 mm nas pontas (Ø 2,0 na boca do cone); total 105,3 mm
+    'sonda-exploradora': { nome: 'Sonda exploradora dupla (cajado + angulada)', tipo: 'mao', cabo: { diametro: 6.35, comprimento: 105.3, duplo: true, estilo: 'reto', cone: 6.2, liso: 3.5, rPonteira: 1.0, estrias: 'anelar', passoEstrias: 1.07, profEstrias: 0.14 }, pontas: [pontaCajado(), pontaAngulada()], detalhe: 12 },
+    'sonda-endodontica': { nome: 'Sonda endodôntica (dupla, tipo DG16: 45° e 70°)', tipo: 'mao', cabo: CABO_PADRAO, pontas: [pontaDG(45), pontaDG(70)], detalhe: 11 },
     calcador: { nome: 'Calcador vertical (plugger) duplo de ponta plana', tipo: 'mao', cabo: CABO_PADRAO, par: 'medio', detalhe: 7 },
     escavador: { nome: 'Escavador endodôntico de haste longa (colher)', tipo: 'mao', cabo: CABO_PADRAO, diametro: 1.5, detalhe: 5 },
     'pinca-clinica': { nome: 'Pinça clínica (tipo College, angulada)', tipo: 'pinca', detalhe: 13 },
@@ -147,7 +160,9 @@
     if (P.tipo !== 'pinca') {
       m.caboDiametro = { valor: cabo.diametro, origem: cabo.diametro === 6.35 ? `tabela: ${FONTE.cabo}` : (cabo.diametro === 10 ? `tabela: ${FONTE.cabo}` : DESENHO) };
       m.caboComprimento = { valor: cabo.comprimento, origem: DESENHO };
-      m.recartilhado = { valor: { passo: 0.9, profundidade: 0.18 }, origem: preset === 'sonda-exploradora' ? `${DESENHO} (a foto mostra o recartilhado contínuo no centro do cabo; o passo está abaixo da resolução)` : DESENHO };
+      m.recartilhado = preset === 'sonda-exploradora'
+        ? { valor: { tipo: 'estrias anelares', passo: 1.07, profundidade: 0.14 }, origem: 'tipo e passo: medida da foto do autor (período de 3,2 px no espectro da faixa do cabo, escala pelo Ø do cabo); profundidade: forma desenhada' }
+        : { valor: { passo: 0.9, profundidade: 0.18 }, origem: DESENHO };
     }
     if (P.tipo === 'espelho') {
       const d1 = P.espelho.d1;
@@ -157,7 +172,8 @@
       m.rosca = { valor: 'M2,5 × 0,45', origem: `tabela: ${FONTE.iso724}` };
       m.comprimentoMaximo = { valor: 178, origem: `tabela: ${FONTE.iso9873}, 4.1.1 (cabeça + cabo ≤ 178 mm)` };
       m.tipoSuperficie = { valor: 'plana, refletora frontal', origem: `tabela: ${FONTE.iso9873}, 3.6 e 3.7 (tipos previstos: plana/de aumento; refletora de face anterior/posterior); a escolha é do autor` };
-      m.angulosHaste = { valor: { dobra: 22, espessuraCaixa: 2.15 }, origem: DESENHO };
+      m.haste = { valor: { forma: 'reta, coplanar com a cabeça', visivel: 25.1 }, origem: 'proporção das fotos de produto (haste ≈ 1,14 × Ø da cabeça, do colar à caixa; referencias.md)' };
+      m.espessuraCaixa = { valor: 2.15, origem: DESENHO };
     }
     if (preset === 'sonda-exploradora') {
       const FOTO = 'medida da foto do autor (instrumento dele), escala pelo Ø do cabo (6,35 mm = 19 px; ±1 px ≈ ±5 %)';
@@ -194,8 +210,8 @@
       m.comprimentoLamina = { valor: 10, tolerancia: 1, origem: `tabela: ${FONTE.iso15098} (b3)` };
       m.alturaLamina = { valor: 8, tolerancia: 1, origem: `tabela: ${FONTE.iso15098} (h1)` };
       m.anguloLamina = { valor: 40, tolerancia: 5, origem: `tabela: ${FONTE.iso15098} (α, tipo 1 angulada)` };
-      m.pinoGuia = { valor: 'presente', origem: `tabela: ${FONTE.iso15098}, 4.5 (obrigatório); posição e diâmetro: forma desenhada` };
-      m.serrilhas = { valor: 'cabo e pontas serrilhados', origem: `tabela: ${FONTE.iso15098}, 4.3–4.4; passo e profundidade: forma desenhada` };
+      m.pinoGuia = { valor: { presente: true, distanciaDaPonta: 47 }, origem: `tabela: ${FONTE.iso15098}, 4.5 (obrigatório); posição pela foto de produto (referencias.md); diâmetro: forma desenhada` };
+      m.serrilhas = { valor: { cabo: [52, 87], pontas: [0.4, 5] }, origem: `tabela: ${FONTE.iso15098}, 4.3–4.4 (exigência); zona do cabo pela foto de produto (referencias.md); passo e profundidade: forma desenhada` };
       m.larguraCabo = { valor: 6.4, origem: DESENHO };
       m.abertura = { valor: 8, origem: DESENHO };
     }
@@ -264,7 +280,7 @@
     const pos = new Float32Array(nA * W * 3); const uv = new Float32Array(nA * W * 2); const ctr = new Float32Array(nA * 3);
     aneis.forEach((an, r) => {
       const i = an.i; const q = sec[i]; const T = cam.T[i]; const N = cam.N[i]; const Bi = B[i];
-      const c = add(add(cam.P[i], mul(T, an.off)), mul(N, q.da || 0));
+      const c = add(add(add(cam.P[i], mul(T, an.off)), mul(N, q.da || 0)), mul(Bi, q.db || 0));
       ctr.set(c, r * 3);
       const e = q.e || 2; const s = cam.S[i] + an.off;
       for (let j = 0; j <= M; j++) {
@@ -544,11 +560,16 @@
         let w = 0;
         for (const [y0, y1] of pc.zonas) w = Math.max(w, smoothstep(y0, y0 + 0.5, y) * (1 - smoothstep(y1 - 0.5, y1, y)));
         if (w <= 0) return r;
+        if (C.estrias === 'anelar') {
+          // sulcos em volta do cabo (estrias anelares), passo C.passoEstrias (o cabo da foto do autor)
+          const h = tri(y / C.passoEstrias);
+          return r - C.profEstrias * w * (1 - smoothstep(0.12, 0.6, h));
+        }
         const u = (th * kRec) / (2 * Math.PI);
         const h = Math.min(tri(u + y / pAx), tri(u - y / pAx));
         return r - dep * w * (1 - smoothstep(0.05, 0.55, h));
       };
-      malha(G.revolucao(THREE, perf, { n: Q.volta, mod: recart }), materiais.cabo, 'cabo');
+      malha(G.revolucao(THREE, perf, { n: C.estrias === 'anelar' ? Math.round(Q.volta * 0.6) : Q.volta, mod: recart }), materiais.cabo, 'cabo');   // estrias anelares: simétricas em volta, menos voltas bastam
       ext.L = L;
       ancora('cabo', [0, L / 2, R]);
       ancora('serrilha', [R, C.estilo === 'reto' ? L / 2 : 17.3 + C.recartilhado / 2, 0]);
@@ -599,9 +620,10 @@
         malha(G.revolucao(THREE, roscaP, { n: 96, densificar: 0.03, mod: rosca }), materiais.rosca, 'rosca', gCabeca);
         const colarP = G.arredondar([[0, 0.02], [1.75, 0.02, 0.1], [1.75, -1.4, 0.35], [1.2, -2.2, 0.4], [0, -2.2]], 6);
         malha(G.revolucao(THREE, colarP, { n: 96 }), materiais.colar, 'colar', gCabeca);
-        const camH = caminho([{ reto: 2.0 }, { reto: 12, marco: 'haste' }, { curva: 22 * GRAU, raio: 6 }, { reto: 2.6, marco: 'cabeca' }], Q.h, { p: [0, 0, 0], t: [0, -1, 0], n: [1, 0, 0] });
+        // haste RETA e coplanar com a cabeça (fotos de espelhos de haste simples: ~1,14 × o Ø da cabeça do colar à caixa)
+        const camH = caminho([{ reto: 2.2 }, { reto: 0.57 * d1, marco: 'haste' }, { reto: 0.57 * d1 + 0.45, marco: 'cabeca' }], Q.h, { p: [0, 0, 0], t: [0, -1, 0], n: [1, 0, 0] });
         const LH = camH.comprimento;
-        const rH = N.sdf.perfil([[0, 0.95], [3, 1.0], [12, 1.2], [LH, 1.2]], 0.01);
+        const rH = N.sdf.perfil([[0, 1.05], [4, 1.1], [12, 1.2], [LH, 1.2]], 0.01);
         malha(varrer(THREE, camH, { secao: (s) => { const r = rH(LH - s); return { ht: r, hw: r, e: 2 }; }, voltas: Q.voltas, fim: { tipo: 'esfera' } }), materiais.haste, 'haste', gCabeca);
         // caixa (eixo local +y = normal da face), vidro, disco refletor
         const iF = camH.P.length - 1; const Tf = camH.T[iF]; const Nf = camH.N[iF]; const Bf = norm(cross(Tf, Nf));
@@ -652,8 +674,8 @@
     const raioInteiro = caixa.getSize(new THREE.Vector3()).length() / 2;
     const detalhe = P.detalhe || 5;
     // inteiro: o eixo do cabo na horizontal (ponta A para +x), o plano das curvas de frente; a pinça
-    // gira 35° em volta do próprio eixo (as pernas largas aparecem em 3/4)
-    const qInteiro = new THREE.Quaternion().setFromEuler(new THREE.Euler(P.tipo === 'pinca' ? -0.6 : 0, 0, Math.PI / 2, 'XYZ'));
+    // gira 17° em volta do próprio eixo (a face larga e a espessura das pernas aparecem)
+    const qInteiro = new THREE.Quaternion().setFromEuler(new THREE.Euler(P.tipo === 'pinca' ? -0.3 : P.tipo === 'espelho' ? 1.15 : 0, 0, Math.PI / 2, 'XYZ'));
     // uso: a ponta A para baixo, o cabo para cima e para +x, o plano das curvas de frente (+z)
     const quatPara = (tip, dir, cabo, rolar = 0) => {
       const tv = new THREE.Vector3(...tip.t); const d = new THREE.Vector3(...dir).normalize();
@@ -775,9 +797,11 @@
   // perto de y = 0 e fim (solda) em y = l; as lâminas dobram para −x (as duas, empilhadas em x).
   function pinca(THREE, N, Q, materiais, malha, ancora, modelo) {
     const ALFA = 40 * GRAU; const B2 = 1.1; const B1 = 1.3; const LB3 = 10; const RB = 2.0; const L = 150;
-    const Lb = LB3 - RB * Math.tan(ALFA / 2);       // reto da lâmina (b3 = reto + RB·tan(α/2) até o vértice)
+    const Lb = LB3 - RB * Math.tan((ALFA - 4 * GRAU) / 2) - 0.45;   // reto da lâmina: b3 (da ponta ao vértice com a haste convergente) medido na malha = 10
     const avanco = RB * Math.sin(ALFA) + Lb * Math.cos(ALFA);
-    // espessura (ht, em x) e largura (hw, em z) por distância à ponta d
+    // A dobra das lâminas fica no plano da FACE LARGA (x–y); as pernas se empilham e fecham na direção
+    // da espessura (B = −z), como nas fotos de produto (a face larga serrilhada à vista, a dobra no
+    // mesmo plano, o pino-guia visto de topo). espessura (htD) e largura (hwD) por distância à ponta d
     const htD = N.sdf.perfil([[0, B2 / 2], [12, B2 / 2], [22, 0.72], [140, 0.75], [150, 0.75]], 0.02);
     const hwD = N.sdf.perfil([[0, B1 / 2 * 0.86], [3, B1 / 2], [9, 0.85], [20, 1.9], [36, 3.2], [128, 3.2], [146, 2.6], [150, 2.3]], 0.02);
     // folga entre as pernas fechadas (0 nas lâminas e na solda)
@@ -786,18 +810,24 @@
     let Ls = L - avanco - 0.5;
     let geos = null;
     const construir = () => {
-      const cam = caminho([{ reto: Ls - 6, marco: 'haste' }, { reto: 6, h: Q.h * 0.5 }, { curva: ALFA, raio: RB, marco: 'cotovelo', h: Q.h * 0.5 }, { reto: Lb, h: Q.h * 0.4 }], Q.h, { p: [0, L, 0], t: [0, -1, 0], n: [-1, 0, 0] });
+      // a haste converge 4° para o lado da dobra nos últimos ~22 mm antes da lâmina (fotos de produto);
+      // com b3 = 10 e α = 40° a lâmina sozinha dá h1 ≈ 6,4 mm: o resto do h1 = 8 vem daqui
+      const BETA = 4 * GRAU;
+      const cam = caminho([{ reto: Ls - 22 - 1.05 - 6, marco: 'haste' }, { curva: BETA, raio: 20 }, { reto: 22 - 6 }, { reto: 6, h: Q.h * 0.5 }, { curva: ALFA - BETA, raio: RB, marco: 'cotovelo', h: Q.h * 0.5 }, { reto: Lb, h: Q.h * 0.4 }], Q.h, { p: [0, L, 0], t: [0, -1, 0], n: [-1, 0, 0] });
       const Lt = cam.comprimento;
       const perna = (sinal) => varrer(THREE, cam, {
         voltas: Q.voltas + 8, capK: 6,
-        secao: (s) => { const d = Lt - s; const ht = htD(d); return { ht, hw: hwD(d), e: 4, da: sinal * (ht + folga(d)) }; },
-        // sinal −1 = perna de cima (+x, lado oposto à dobra); +1 = de baixo. Face de fora: a < 0 na de cima
+        // ht = meia-largura (no plano da dobra, N), hw = meia-espessura (B); db empilha as pernas em B
+        secao: (s) => { const d = Lt - s; const e2 = htD(d); return { ht: hwD(d), hw: e2, e: 4, db: sinal * (e2 + folga(d)) }; },
+        // sinal −1 = perna de cima (+z); +1 = de baixo (−z). Face de fora: b·sinal > 0 (serrilha do cabo);
+        // face de dentro: b·sinal < 0 (dentes das pontas)
         mod: (s, ct, st, a, b) => {
-          const d = Lt - s; const fora = -sinal; let k = 1;
-          const ladoFora = Math.max(0, ct * fora); const ladoDentro = Math.max(0, -ct * fora);
-          if (d > 30 && d < 72) k += 0.24 * Math.pow(ladoFora, 4) * smoothstep(30, 31, d) * (1 - smoothstep(71, 72, d)) * (smoothstep(0.25, 0.5, tri(d / 1.1)) - 0.5);
+          const d = Lt - s; let k = 1;
+          const ladoFora = Math.max(0, st * sinal); const ladoDentro = Math.max(0, -st * sinal);
+          // serrilha do cabo entre 52 e 87 mm da ponta (foto de produto de pinça College de 15 cm; referencias.md)
+          if (d > 52 && d < 87) k += 0.24 * Math.pow(ladoFora, 4) * smoothstep(52, 53, d) * (1 - smoothstep(86, 87, d)) * (smoothstep(0.25, 0.5, tri(d / 1.1)) - 0.5);
           if (d > 0.4 && d < 5) k += 0.16 * Math.pow(ladoDentro, 6) * (1 - smoothstep(4.5, 5, d)) * (tri(d / 0.38) - 0.5);
-          return [a * k, b];
+          return [a, b * k];
         },
         fim: { tipo: 'esfera' }, inicio: { tipo: 'esfera' },
       });
@@ -819,7 +849,7 @@
     malha(geos.inf, materiais.pincaB, 'pernaInf', gi);
     // pino-guia: na perna de cima, atravessando a folga até dentro da de baixo
     const cam = geos.cam; const Lt = geos.Lt;
-    const iPino = cam.S.findIndex((s) => Lt - s < 58);
+    const iPino = cam.S.findIndex((s) => Lt - s < 47);   // pino-guia a ~47 mm da ponta (foto de produto)
     const pP = cam.P[iPino];
     const pinoG = G2pino(THREE, 0.6, 2 * (0.9 + 0.75) + 2 * 2.6 + 0.5);   // atravessa a perna de baixo mesmo aberta
     const pino = malha(pinoG, materiais.pino, 'pino', gs);
@@ -830,24 +860,24 @@
     const tipC = add(cam.P[i1], mul(T1, B2 / 2));
     ancora('pontas', tipC);
     ancora('ponta', tipC);
-    ancora('serrilha', [0.9 + 1.5 + 0.1, cam.P[cam.S.findIndex((s) => Lt - s < 50)][1], 0], gs);
-    ancora('pino', [pP[0] + 1.2, pP[1], 0.6], gs);
+    ancora('serrilha', [cam.P[cam.S.findIndex((s) => Lt - s < 70)][0], cam.P[cam.S.findIndex((s) => Lt - s < 70)][1], 2.5], gs);
+    ancora('pino', [pP[0], pP[1], 2.6], gs);
     ancora('cotovelo', cam.marcos.cotovelo.p);
     ancora('solda', [0, L, 0]);
     pontas.A = { p: tipC, t: T1, n: cam.N[i1], caminho: cam, comprimento: Lt, raio: () => B2 / 2 };
     // abertura: cada perna gira em volta da solda; abrir = 1 → ~8 mm entre as pontas
     const PHI = Math.atan2(4, L);
-    const abrir = (u) => { grupos.pernaSup.rotation.z = -PHI * u; grupos.pernaInf.rotation.z = PHI * u; };
+    const abrir = (u) => { grupos.pernaSup.rotation.x = -PHI * u; grupos.pernaInf.rotation.x = PHI * u; };
     abrir(1);
     return { pontas, grupos, abrir, comprimento: L, Ls, Lb, alfa: ALFA };
   }
-  // pino-guia: cilindro de torno com cabeças arredondadas, eixo x
+  // pino-guia: cilindro de torno com cabeças arredondadas, eixo z (a direção em que as pernas fecham)
   function G2pino(THREE, r, comp) {
     const F = A.familias.instrumentos;
     const p = F.geo.arredondar([[0, 0], [r, 0, 0.25], [r, comp, 0.3], [0, comp]], 5);
     const g = F.geo.revolucao(THREE, p, { n: 32 });
-    g.rotateZ(-Math.PI / 2);   // eixo +y → +x
-    g.translate(1.65 - comp, 0, 0);   // do meio da perna de cima (x = +1,65) para −x, atravessando a de baixo
+    g.rotateX(Math.PI / 2);   // eixo +y → +z
+    g.translate(0, 0, 1.65 - comp);   // do meio da perna de cima (z = +1,65) para −z, atravessando a de baixo
     return g;
   }
 

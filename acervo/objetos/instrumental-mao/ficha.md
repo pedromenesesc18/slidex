@@ -8,11 +8,13 @@
 
 Prévias (ultra no SwiftShader, sem GPU — forma e composição; a nitidez real só numa GPU): `previa.png` (a sonda endodôntica, preset padrão), `previas/bandeja.png` (os seis numa bandeja) e `previas/comparacao.png` (sonda endodôntica e espelho ao lado da `seringa-carpule` e da `pinca-palmer`, sob a mesma luz de estúdio: mesmo aço, mesma luz de recorte — parecem do mesmo acervo; o vidro da seringa brilha mais). As duas últimas saem de um deck de teste (`previa.mjs deck`); cada preset tem as dele na própria pasta.
 
+**Referências reais**: cada objeto tem `referencias.md` (fotos de produto, desenhos de catálogo, a foto do autor para a sonda exploradora; o que se mediu em cada uma e o que mudou no modelo). As formas das hastes da sonda endodôntica, do calcador e do escavador vêm de desenhos de catálogo de fabricante (linha central traçada e segmentos ajustados; escala comum 0,262 mm/px); a sonda exploradora, da foto do instrumento do autor; o espelho (haste reta) e a pinça (plano da dobra, serrilha, pino), de fotos de produto.
+
 Um gerador, seis objetos finos (como a `lima-k` é preset da `lima-niti`): [`espelho-clinico`](../espelho-clinico/ficha.md), [`sonda-exploradora`](../sonda-exploradora/ficha.md), [`sonda-endodontica`](../sonda-endodontica/ficha.md), [`calcador`](../calcador/ficha.md), [`escavador`](../escavador/ficha.md), [`pinca-clinica`](../pinca-clinica/ficha.md). Sozinho (`criar`), o gerador devolve a sonda endodôntica.
 
 ## Como é feito
 
-- **Cabo** (peça de torno): perfil `(r, y)` com bisel em todo canto (`geo.arredondar` → `geo.revolucao`): ponteira em trombeta (côncava), colar, anel, **recartilhado em losango** (relevo de 0,18 mm na própria malha, função `mod` da revolução, densificado só nas zonas de pega), anel, trecho liso com sulco central; nos duplos, o espelho disso na outra ponta; no espelho clínico, soquete rosqueado numa ponta e cúpula na outra.
+- **Cabo** (peça de torno; estilo padrão, ou `estilo: 'reto'` = o da foto do autor: cones retos, faixas lisas, recartilhado central contínuo): perfil `(r, y)` com bisel em todo canto (`geo.arredondar` → `geo.revolucao`): ponteira em trombeta (côncava), colar, anel, **recartilhado em losango** (relevo de 0,18 mm na própria malha, função `mod` da revolução, densificado só nas zonas de pega), anel, trecho liso com sulco central; nos duplos, o espelho disso na outra ponta; no espelho clínico, soquete rosqueado numa ponta e cúpula na outra.
 - **Haste e ponta ativa**: linha central por segmentos (`reto`, `curva` de raio dado, `girar` do plano das curvas) com referencial analítico sem torção; **varredura** de seção (círculo, ou retângulo arredondado na pinça) com raio lido da ponta para trás (`raios: [[d, r], …]`), normais pela grade (sem costura) e tampa **aguda** (calota) ou **plana com bisel** (calcador). uv: v = comprimento (o escovado vira anéis, aço torneado).
 - **Colher** do escavador: campo de distância (casca de elipsoide cortada ao meio, borda cortante, pescoço por união suave) malhado pelo núcleo (`N.malhar`, com cache).
 - **Espelho**: caixa e vidro por revolução, camada refletora frontal num disco; haste com dobra e **rosca M2,5 × 0,45** de verdade (filete triangular na malha).
@@ -28,8 +30,8 @@ Um gerador, seis objetos finos (como a `lima-k` é preset da `lima-niti`): [`esp
 | Preset | Poses | Âncoras |
 |---|---|---|
 | espelho-clinico | inteiro, ponta (a face de frente), uso, desmontado | ponta (centro da face), espelho, aro, rosca, haste, cabo, serrilha |
-| sonda-exploradora | inteiro, ponta, pontaB, uso | ponta, pontaB, haste(B), curva(B), cabo, serrilha |
-| sonda-endodontica | inteiro, ponta, pontaB, uso | ponta, pontaB, haste(B), cotovelo(B), cabo, serrilha |
+| sonda-exploradora | inteiro, ponta, pontaB, uso | ponta (cajado), pontaB (angulada), haste(B), curva(B), subida(B), cotoveloB, cabo, serrilha |
+| sonda-endodontica | inteiro, ponta, pontaB, uso | ponta, pontaB, haste(B), subida, cotovelo(B), cabo, serrilha |
 | calcador | inteiro, ponta, pontaB, uso | ponta, pontaB, haste(B), cotovelo(B), cabo, serrilha |
 | escavador | inteiro, ponta, pontaB, uso | ponta (borda da colher), pontaB, haste(B), cotovelo(B), cabo, serrilha |
 | pinca-clinica | inteiro (aberta), fechada, ponta, uso | pontas/ponta, serrilha, pino, cotovelo, solda |
@@ -50,7 +52,7 @@ Fontes (texto público conferido): ISO 9873:1998 (prévia pública: 4.1, 4.3.1, 
 
 ## Conferências feitas (automáticas)
 
-`node acervo/objetos/instrumental-mao/conferir.mjs` → `secoes/conferencia.md` (resumo) e `objetos/<preset>/secoes/conferencia.md` (detalhe): API comum, todas as poses (instantâneas e animadas) e enquadramentos, cada medida com origem, e a **malha medida** (Ø do cabo 6,350; espelho d1 21,99, d2 20,00, borda 0,115 mm abaixo da superfície de visão, rosca Ø 2,500 e passo 0,449, conjunto 156,6 mm; DG16 45,0°/70,0° e 16,0 mm retos; calcador Ø 0,502/0,752 na face plana; colher 1,497; pinça l 150,0, h1 7,40, α 40,0°, b1 1,27, b2 1,13, b3 10,54) e o **encaixe da sonda endodôntica no 36** com acesso (ver a ficha dela). `scripts/geometria.py` (QA de anatomia) não se aplica: não é objeto anatômico (usado só no corte do encaixe).
+`node acervo/objetos/instrumental-mao/conferir.mjs` → `secoes/conferencia.md` (resumo) e `objetos/<preset>/secoes/conferencia.md` (detalhe): API comum, todas as poses (instantâneas e animadas) e enquadramentos, cada medida com origem, e a **malha medida** (Ø do cabo 6,350; espelho d1 21,99, d2 20,00, borda 0,115 mm abaixo da superfície de visão, rosca Ø 2,500 e passo 0,449, conjunto 167,3 mm; DG16 45,0°/70,0° e 16,0 mm retos; calcador Ø 0,502/0,752 na face plana e parte ativa a 51,4°; colher 1,497; pinça l 150,0, h1 8,32, α 40,0°, b1 1,27, b2 1,14, b3 10,11) e o **encaixe da sonda endodôntica no 36** com acesso (ver a ficha dela). `scripts/geometria.py` (QA de anatomia) não se aplica: não é objeto anatômico (usado só no corte do encaixe).
 
 Desempenho (CPU, Node): padrão 141–207 mil triângulos, 45–260 ms; ultra 244–447 mil, 80–460 ms (o recartilhado e a colher são o que pesa).
 

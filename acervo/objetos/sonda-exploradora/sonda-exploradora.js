@@ -1,6 +1,8 @@
-/* Slidex · acervo 3D · sonda-exploradora — Sonda exploradora dupla, pontas em foice espelhadas (forma desenhada; nº 5 de catálogo a conferir).
+/* Slidex · acervo 3D · sonda-exploradora — Sonda exploradora dupla (cajado + angulada), conforme a referência do autor.
 
-   Preset "sonda-exploradora" do GERADOR instrumental-mao (cabo + haste + ponta ativa): cabo de torno recartilhado, haste cônica e ponta aguda. Poses: inteiro, ponta, pontaB, uso.
+   Preset "sonda-exploradora" do GERADOR instrumental-mao (cabo + haste + ponta ativa): ponta A = cajado,
+   ponta B = angulada, cabo recartilhado no centro com faixas lisas e cones — tudo medido na foto do
+   instrumento do autor (escala pelo Ø do cabo; ficha.md). Poses: inteiro, ponta, pontaB, uso.
 
    Script clássico. Carregue, nesta ordem: acervo/nucleo/nucleo.js → acervo/materiais/instrumentos.js →
    acervo/objetos/instrumental-mao/instrumental-mao.js → este arquivo (usar.mjs segue o "depende").
@@ -17,7 +19,7 @@
   const OPCOES = {};
   A.objetos['sonda-exploradora'] = {
     id: 'sonda-exploradora',
-    nome: 'Sonda exploradora (dupla, pontas em foice)',
+    nome: 'Sonda exploradora dupla (cajado + angulada)',
     base: 'instrumental-mao', preset: 'sonda-exploradora', opcoes: OPCOES,
     criar(THREE, opts = {}) {
       const B = A.objetos['instrumental-mao'];

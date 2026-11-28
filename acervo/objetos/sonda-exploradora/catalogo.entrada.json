@@ -1,6 +1,6 @@
 {
   "id": "sonda-exploradora",
-  "nome": "Sonda exploradora (dupla, pontas em foice)",
+  "nome": "Sonda exploradora dupla (cajado + angulada)",
   "categoria": "instrumento",
   "nivel": "piloto",
   "arquivo": "objetos/sonda-exploradora/sonda-exploradora.js",
@@ -11,8 +11,8 @@
   "ficha": "objetos/sonda-exploradora/ficha.md",
   "previa": "objetos/sonda-exploradora/previa.png",
   "mostra": [
-    "sonda dupla, pontas em foice (curva de 115°) espelhadas, ponta aguda",
-    "cabo de torno Ø 6,35 mm recartilhado"
+    "sonda dupla de pontas diferentes, medidas na foto do instrumento do autor: A = cajado (sobe, passa por cima e desce com a ponta para baixo), B = angulada (desce, sobe reta e a ponta vira para cima)",
+    "cabo com estrias anelares no centro, faixas lisas com anel e cones retos nas pontas (sem gravação)"
   ],
   "poses": [
     "inteiro",
@@ -28,7 +28,7 @@
     "âncoras para rótulos",
     "qualidade ultra/padrão"
   ],
-  "fonte": "forma desenhada (o nº 5 de catálogo brasileiro não tem geometria publicada); cabo de Ø 6,35 mm de patente/estudo de ergonomia — ver ficha.md",
+  "fonte": "geometria procedural com medidas da foto do instrumento do autor (escala pelo Ø do cabo 6,35 mm); afinamento da ponta desenhado — ver ficha.md e referencias.md",
   "licenca": "MIT (código do Slidex); sem malha de terceiros; sem marca",
   "credito": "Slidex",
   "conferencias": "objetos/sonda-exploradora/secoes/conferencia.md",

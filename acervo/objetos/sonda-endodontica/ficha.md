@@ -2,7 +2,7 @@
 
 **Nível:** piloto (QA automático sobre a malha passou em 2026-11-27; falta a conferência do autor — registre aqui quem e quando).
 **Arquivo:** `sonda-endodontica.js` (script clássico, preset "sonda-endodontica" do gerador [`instrumental-mao`](../instrumental-mao/ficha.md); carregue `../../nucleo/nucleo.js`, `../../materiais/instrumentos.js` e `../instrumental-mao/instrumental-mao.js` antes).
-**Licença:** MIT (código do Slidex). Procedural, sem malha de terceiros, sem marca nem logotipo.
+**Licença:** MIT (código do Slidex). Procedural, sem malha de terceiros, sem marca nem logotipo. Referências reais do produto (fotos e desenhos de catálogo, o que mediram e o que mudaram no modelo): [`referencias.md`](referencias.md).
 
 ![prévia](previa.png)
 
@@ -11,6 +11,7 @@ Prévias (ultra no SwiftShader, sem GPU — servem para conferir forma e composi
 ## O que mostra
 
 - Sonda **dupla** de pontas **retas e longas (16 mm)**, a **45°** (A) e a **70°** (B) do eixo do cabo, afinando até ponta aguda: a sonda que procura as **entradas dos canais** no assoalho da câmara.
+- Forma das hastes pelo desenho do catálogo: a ponta de 45° tem um **cotovelo** (a haste sobe 21,9° por 9,4 mm e a ponta desce); a de 70° sai de uma haste reta de 23,2 mm. As pontas ficam para lados opostos.
 - No **36 com acesso**: a ponta A na entrada de MV, ML e D, sem tocar esmalte/dentina (conferido; prévia no assoalho abaixo).
 
 ## Poses
@@ -29,7 +30,8 @@ Prévias (ultra no SwiftShader, sem GPU — servem para conferir forma e composi
 | Comprimento das pontas retas | 16 mm | **catálogos de distribuidores** (descrição do modelo DG16: "both tips are 16 mm in length") |
 | Ângulos | 45° (A) e 70° (B) | **idem** ("set at different angles of 45° and 70°"); **lido como o desvio entre a ponta reta e o eixo do cabo** — conferir |
 | Ø a 0,5 / 4 / 16 mm da ponta | 0,20 / 0,54 / 0,96 mm | forma desenhada |
-| Dobra (raio 3 mm), haste de 12 mm | — | forma desenhada |
+| Haste até a dobra: 13,3 mm (45°, com cotovelo de 21,9° por 9,4 mm) e 23,2 mm (70°) | — | **desenho de catálogo de fabricante** (p. A929; escala 0,262 mm/px pela ponta de 16 mm; ver referencias.md) |
+| Raios das dobras (0,85–1,2 mm) | — | desenho de catálogo (no limite da resolução) |
 | Cabo | Ø 6,35 mm, recartilhado em losango (passo 0,9, 0,18 mm) | Ø: **patente US 6.257.887** (≈ ¼"); recartilhado e comprimento: forma desenhada |
 
 "Forma desenhada" = valor escolhido para parecer certo, **não** número de aula: são os pontos que o autor deve conferir.

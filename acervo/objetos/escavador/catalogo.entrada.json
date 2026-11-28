@@ -12,7 +12,7 @@
   "previa": "objetos/escavador/previa.png",
   "mostra": [
     "colher oval de Ø 1 / 1,5 / 2 mm (opts.diametro) nas duas pontas, borda cortante, por campo de distância",
-    "haste longa com contra-ângulo de 75°",
+    "haste longa em S do desenho de catálogo, com a haste terminal de 12,7 mm a 53,8° do eixo",
     "comprimento ≤ 178 mm (ISO 13397-4)"
   ],
   "poses": [

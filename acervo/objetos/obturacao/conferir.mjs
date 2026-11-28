@@ -42,7 +42,7 @@ const ob0 = A.objetos.obturacao.criar(THREE, { qualidade: 'ultra' });
 log('## API comum, poses e medidas');
 log('');
 log(`- Campos: ${['grupo', 'partes', 'poses', 'pose', 'atualizar', 'materiais', 'ancoras', 'medidas', 'info', 'dispose', 'enquadramento', 'seguir', 'preencher', 'cortar'].map((k) => `\`${k}\` ${confere(ob0[k] !== undefined)}`).join(' · ')}`);
-log(`- Poses: ${Object.keys(ob0.poses).map((p) => { let ok = true; try { ob0.pose(p, { instantaneo: true }); const d = ob0.pose(p); for (let t = 0; t < d + 0.2; t += 0.1) ob0.atualizar(0.1); ok = Math.abs(ob0.estado.preenchimento - ob0.poses[p].preenchimento) < 1e-6; } catch (e) { ok = false; } return `\`${p}\` ${confere(ok)}`; }).join(' · ')}`);
+log(`- Poses: ${Object.keys(ob0.poses).map((p) => { let ok = true; try { ob0.pose(p, { instantaneo: true }); const d = ob0.pose(p); for (let t = 0; t < d + 0.2; t += 0.1) ob0.atualizar(0.1); ok = ob0.poses[p].preenchimento === undefined || Math.abs(ob0.estado.preenchimento - ob0.poses[p].preenchimento) < 1e-6; } catch (e) { ok = false; } return `\`${p}\` ${confere(ok)}`; }).join(' · ')}`);
 log(`- Malha ultra no canal MV (sem seguir: nasce solta, no MV): ${Math.round(ob0.info.triangulos).toLocaleString('pt-BR')} triângulos, ${ob0.info.secoes} seções × ${ob0.info.volta} raios, ${ob0.info.ms} ms; padrão: ${(() => { const p = A.objetos.obturacao.criar(THREE, { qualidade: 'padrao' }); p.aplicar(); return `${Math.round(p.info.triangulos).toLocaleString('pt-BR')} triângulos, ${p.info.ms} ms`; })()}.`);
 log('');
 log('| Medida | Valor | Origem | |');

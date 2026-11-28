@@ -44,8 +44,9 @@
   "previasExtras": [
     {
       "arquivo": "canal-36-MV",
-      "titulo": "no canal MV do 36 (30 G, saída lateral)",
+      "titulo": "no canal MV do 36 (30 G, saída lateral, a 2,5 mm do CT)",
       "ver": "canal=MV&profundidade=1"
     }
-  ]
+  ],
+  "referencias": "objetos/agulha-irrigacao/referencias.md"
 }

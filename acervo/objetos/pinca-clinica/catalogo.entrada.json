@@ -12,7 +12,8 @@
   "previa": "objetos/pinca-clinica/previa.png",
   "mostra": [
     "pinça de algodão tipo College angulada (ISO 15098-3 tipo 1): l 150, lâmina 10 mm a 40°, h1 8, b1 1,3, b2 1,1",
-    "cabo e pontas serrilhados (geometria), pino-guia, pernas unidas no fim",
+    "lâminas dobradas no plano da face larga, pernas que fecham na direção da espessura (como nas fotos de produto)",
+    "cabo serrilhado (52–87 mm da ponta) e pontas serrilhadas, pino-guia a 47 mm da ponta, pernas unidas no fim",
     "abre e fecha (estado.abrir)"
   ],
   "poses": [

@@ -10,7 +10,7 @@
   "previa": "objetos/instrumental-mao/previa.png",
   "mostra": [
     "GERADOR comum: cabo de torno (Ø 6,35 mm, recartilhado, anéis, ponteiras em trombeta) + haste/pescoço varrido com curvas + ponta ativa intercambiável",
-    "presets: espelho-clinico, sonda-exploradora, sonda-endodontica, calcador, escavador, pinca-clinica (cada um também é objeto do acervo)",
+    "presets: espelho-clinico, sonda-exploradora, sonda-endodontica, calcador, escavador, pinca-clinica (cada um também é objeto do acervo), com a forma conferida em referências reais (referencias.md de cada um)",
     "sozinho: a sonda endodôntica (preset padrão)"
   ],
   "poses": [

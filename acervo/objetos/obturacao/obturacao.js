@@ -332,7 +332,7 @@
       if (solto) pivo.rotation.set(0, estado.giro, 0); else pivo.rotation.set(0, 0, 0);
     }
     const POSES = {
-      inteiro: { preenchimento: 1, velGiro: 0.3 },
+      inteiro: { velGiro: 0.3 },   // não mexe no nível (o ver.html chama "inteiro" depois de seguir com a profundidade)
       vazio: { preenchimento: 0, velGiro: 0 },
       metade: { preenchimento: 0.5, velGiro: 0 },
       cheio: { preenchimento: 1, velGiro: 0 },

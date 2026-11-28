@@ -6,7 +6,7 @@ Gerado por `node acervo/objetos/espacador/conferir.mjs` em 2026-11-27 (preset "e
 
 - Campos: `grupo` OK · `partes` OK · `poses` OK · `pose` OK · `atualizar` OK · `materiais` OK · `ancoras` OK · `medidas` OK · `info` OK · `dispose` OK · `enquadramento` OK · `seguir` OK
 - Poses (instantânea, animada e enquadramento): `inteiro` OK · `ponta` OK
-- Malha ultra: 170.464 triângulos (87 ms); padrão: 59.696.
+- Malha ultra: 159.040 triângulos (142 ms); padrão: 53.984.
 
 ## Medidas e origem
 
@@ -21,7 +21,7 @@ Gerado por `node acervo/objetos/espacador/conferir.mjs` em 2026-11-27 (preset "e
 | corIso | #d22b2b | tabela: ISO 3630-1 (familias.instrumentos.coresIsoLima) = coluna de cor da ISO 3630-3 Tabela 2 | OK |
 | parteTrabalho | 16.000 | tabela: ISO 3630-3:2015 (Dentistry — Endodontic instruments — Part 3: Compactors: pluggers and spreaders), 3.3, 6.2 e Tabela 2 (tipo 1: mínimo 16 mm) | OK |
 | comprimento | 25.000 | forma desenhada (ponta → cabo; a norma deixa o comprimento ao fabricante) | OK |
-| cabo | 11 mm, plástico na cor ISO | forma desenhada | OK |
+| cabo | 9 mm, plástico na cor ISO | forma desenhada | OK |
 | material | aço inoxidável | forma desenhada (a norma deixa o material ao fabricante; ISO 3630-1) | OK |
 | aquem | 1.000 | escolha de desenho (o autor define) | OK |
 

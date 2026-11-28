@@ -4,11 +4,11 @@ Gerado por `node acervo/objetos/instrumental-mao/conferir.mjs` em 2026-11-27 (qu
 
 | Preset | Triângulos | Tempo | Resultado |
 |---|---|---|---|
-| [espelho-clinico](../../espelho-clinico/secoes/conferencia.md) | 244336 | 141 ms | OK |
-| [sonda-exploradora](../../sonda-exploradora/secoes/conferencia.md) | 309856 | 127 ms | OK |
-| [sonda-endodontica](../../sonda-endodontica/secoes/conferencia.md) | 306832 | 227 ms | OK |
-| [calcador](../../calcador/secoes/conferencia.md) | 312992 | 194 ms | OK |
-| [escavador](../../escavador/secoes/conferencia.md) | 422628 | 349 ms | OK |
-| [pinca-clinica](../../pinca-clinica/secoes/conferencia.md) | 447296 | 388 ms | OK |
+| [espelho-clinico](../../espelho-clinico/secoes/conferencia.md) | 253184 | 129 ms | OK |
+| [sonda-exploradora](../../sonda-exploradora/secoes/conferencia.md) | 415216 | 120 ms | OK |
+| [sonda-endodontica](../../sonda-endodontica/secoes/conferencia.md) | 326880 | 123 ms | OK |
+| [calcador](../../calcador/secoes/conferencia.md) | 323744 | 182 ms | OK |
+| [escavador](../../escavador/secoes/conferencia.md) | 438756 | 381 ms | OK |
+| [pinca-clinica](../../pinca-clinica/secoes/conferencia.md) | 447552 | 304 ms | OK |
 
 Todos os presets passaram.

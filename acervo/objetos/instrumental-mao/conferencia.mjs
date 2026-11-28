@@ -147,7 +147,7 @@ export async function conferir(preset, { saida, qualidade = 'ultra', dente = nul
       linhas.push(`| ponta ${lado}: face plana | ${n} vértices no plano, Ø plano ${f2(2 * rFace)} mm | — | forma desenhada (bisel ${f2(Math.min(0.045, D * 0.06))} mm) | ${confere(n > 8)} |`);
       const d21 = fatia(E.P, pt.p, E.t, 21, 0.05, 1.5).d;
       linhas.push(`| ponta ${lado}: Ø a 21 mm (fim da parte ativa) | ${f2(d21)} mm | — | forma desenhada (conicidade .02) | — |`);
-      const dir = E.dir; medir(`ponta ${lado}: desvio da parte ativa em relação ao cabo`, ang(dir, [0, 1, 0]), [24, 26], 'forma desenhada', '°');
+      const dir = E.dir; medir(`ponta ${lado}: desvio da parte ativa em relação ao cabo`, ang(dir, [0, 1, 0]), [50.4, 52.4], 'desenho de catálogo (51,4°)', '°');
     }
     medir('comprimento total', comp, [130, 178], 'limite de 178 mm (porte de instrumento de mão)');
   }
@@ -196,7 +196,7 @@ export async function conferir(preset, { saida, qualidade = 'ultra', dente = nul
     const dirL = sub(fa.c, fb.c);
     const alfa = ang(dirL, [0, 1, 0]);
     medir('α: ângulo da lâmina', alfa, [35, 45], 'tabela: ISO 15098-3', '°');
-    // b1 (largura, em z) e b2 (espessura de UMA lâmina, na normal da lâmina) a 3 mm da ponta
+    // b1 (largura, no plano da dobra, na normal da lâmina) e b2 (espessura de UMA lâmina, em z) a 3 mm da ponta
     let zMin = Infinity; let zMax = -Infinity; let nMin = Infinity; let nMax = -Infinity;
     const nrm = [t[1], -t[0], 0];   // t × z: normal da lâmina no plano x–y
     for (let k = 0; k < S1.n; k++) {
@@ -207,10 +207,12 @@ export async function conferir(preset, { saida, qualidade = 'ultra', dente = nul
       if (Math.abs(nn) > 3) continue;
       zMin = Math.min(zMin, w[2]); zMax = Math.max(zMax, w[2]); nMin = Math.min(nMin, nn); nMax = Math.max(nMax, nn);
     }
-    medir('b1: largura da lâmina a 3 mm da ponta', zMax - zMin, [1.1, 1.5], 'tabela: ISO 15098-3');
-    medir('b2: espessura da lâmina a 3 mm da ponta', nMax - nMin, [0.9, 1.3], 'tabela: ISO 15098-3');
+    medir('b1: largura da lâmina a 3 mm da ponta', nMax - nMin, [1.1, 1.5], 'tabela: ISO 15098-3');
+    medir('b2: espessura da lâmina a 3 mm da ponta', zMax - zMin, [0.9, 1.3], 'tabela: ISO 15098-3');
     // b3: da extremidade da lâmina ao vértice do ângulo (interseção das linhas de centro da lâmina e do cabo)
-    const fc = fatia(P, [0, 40, 0], [0, 1, 0], 0, 0.1, 6); const fd = fatia(P, [0, 30, 0], [0, 1, 0], 0, 0.1, 6);
+    // linha da haste logo acima da dobra (interface lâmina/haste, tabela 2 da norma): fatias a 3 e 8 mm acima do cotovelo
+    const yc = o.ancoras.cotovelo.position.y;
+    const fc = fatia(P, [0, yc + 8, 0], [0, 1, 0], 0, 0.1, 6); const fd = fatia(P, [0, yc + 3, 0], [0, 1, 0], 0, 0.1, 6);
     const p1 = fb.c; const u1 = dirL.map((x) => x / Math.hypot(...dirL)); const p2 = fd.c; const u2 = norm3(sub(fc.c, fd.c));
     const w0 = sub(p1, p2); const a = 1; const bq = dot3(u1, u2); const c = 1; const d = dot3(u1, w0); const e = dot3(u2, w0);
     const sc = (bq * e - c * d) / (a * c - bq * bq);
@@ -221,7 +223,7 @@ export async function conferir(preset, { saida, qualidade = 'ultra', dente = nul
     linhas.push(`| pino-guia | ${temPino ? 'presente' : 'ausente'} | — | tabela: ISO 15098-3, 4.5 | ${confere(temPino)} |`);
     o.pose('inteiro', { instantaneo: true }); o.grupo.updateMatrixWorld(true);
     const sup = o.grupos.pernas.pernaSup;
-    linhas.push(`| abertura (inteiro: aberta) | ${f2(2 * 150 * Math.sin(Math.abs(sup.rotation.z)), 1)} mm entre as pontas | — | forma desenhada | — |`);
+    linhas.push(`| abertura (inteiro: aberta) | ${f2(2 * 150 * Math.sin(Math.abs(sup.rotation.x)), 1)} mm entre as pontas | — | forma desenhada | — |`);
   }
   log('| Medida | Malha | Faixa | Origem | |');
   log('|---|---|---|---|---|');

@@ -1,48 +1,69 @@
-# cone-papel · Cone de papel absorvente
+# cone-papel · cone de papel absorvente
 
-**Nível:** rascunho (esqueleto de 2026-11-27; vira **piloto** quando o QA automático passar e **conferido** quando o autor conferir — registre quem e quando aqui).
-**Arquivo:** `cone-papel.js` (script clássico; precisa de `../../nucleo/nucleo.js`; usa `../../materiais/instrumentos.js` (família instrumentos); preset "cone-papel" do gerador `../cone-guta/cone-guta.js`, carregado antes).
-**Licença:** MIT (código do Slidex). TODO: malha de terceiros? Só CC0/CC-BY/MIT, com crédito no catálogo e em THIRD_PARTY_NOTICES.md.
+**Nível:** piloto (QA automático passou; falta a conferência do autor).
+**Arquivo:** `cone-papel.js` (arquivo fino: preset `cone-papel` do gerador `../cone-guta/cone-guta.js`; precisa de `../../materiais/instrumentos.js` — material `papelAbsorvente`).
+**Licença:** MIT (código do Slidex). Procedural, sem marca. **Referências:** [`referencias.md`](referencias.md).
 
 ![prévia](previa.png)
 
-Prévias (`node acervo/ferramentas/previa.mjs objeto cone-papel --pose <pose> --saida acervo/objetos/cone-papel/previas/<pose>.png`): TODO.
+Prévias (ultra, SwiftShader): `previa.png` (topo com a faixa de cor), `previas/ponta.png`, `previas/umido.png` (pose `umido`), `previas/canal-36-MV.png` (20/.02 no MV do 36; o `ver.html` não liga a umidade no canal — no deck de teste ela anima).
 
 ## O que mostra
 
-- TODO: a forma (o que é), em uma linha por parte. **Só objeto e técnica**: nada do que se diz sobre ele numa aula (indicação, protocolo, número clínico).
+- Cone pela **ISO 7551**: D, d3, d16 da Tabela 1 (o mesmo da guta), comprimento 28 mm, ponta **cônica fina**, **topo reto** (corte do rolo) com **2 mm tingidos** na cor ISO.
+- **Papel enrolado**: branco, muito fosco, sheen de fibra; fibras alongadas no eixo e **emenda helicoidal** do enrolamento como variação de albedo/rugosidade no shader (sem textura com luz pintada), na coordenada da peça reta (acompanha a curva).
+- **Absorção**: `umidade(t)` — uma frente úmida (mais escura, menos fosca, borda irregular) sobe da ponta; padrão: até o trecho que está dentro do canal. A faixa colorida molha junto (uniforms compartilhados).
 
 ## Poses
 
-| Pose | O que faz |
-|---|---|
-| `inteiro` | TODO |
-| `deitado` | TODO |
+`inteiro` (girando), `ponta`, `topo`, `umido` (umidade 1). No canal: `p.pose({ profundidade: 1, umidade: 1 }, { duracaoEntrada: 2.2, duracaoUmidade: 3 })`.
 
-## Medidas e fontes (`medidas` no módulo)
+## Medidas e fontes
 
 | Medida | Valor | Origem |
 |---|---|---|
-| TODO (ex.: diâmetro na ponta) | TODO | **medida de TABELA** — fonte (norma, livro, página) |
-| TODO (ex.: comprimento do cabo) | TODO | forma desenhada |
+| D, d3, d16 | Tabela 1 (25: 0,25 / 0,31 / 0,57 mm) | **ISO 7551:2023**, Tabela 1 |
+| Conicidade | .02 (padrão); .04 por opção (uniforme nos 16 mm) | **ISO 7551:2023**, 3.4/3.5, 4.6 |
+| Tolerância | ±0,05 (008–060), ±0,07 (070–140) em D, d3, d16 — do produto | **ISO 7551:2023**, 4.4 |
+| Comprimento | 28 mm | **ISO 7551:2023**, 4.2 (≥ 28 mm); fabricantes: 28 mm (R&S, Becht), 28 ± 1 (DiaDent) |
+| Cor | pelo tamanho; opcional no cone, pode ficar só no colo | **ISO 7551:2023**, 4.5 e Tabela 1 (= `coresIsoLima`) |
+| Absorção | no ensaio sobe ≥ 10 mm acima do líquido | **ISO 7551:2023**, 4.7 — critério de ensaio; **não** é a velocidade da animação |
+| Faixa de cor | 2,0 mm | forma desenhada (fotos JMU/R&S) |
+| Ponta / topo | ogiva (comprimento 3,5·R0) / reto | forma desenhada (a norma aceita ponta arredondada, cônica ou romba) |
+| Papel (cor, fibra, passo da emenda 3,5 mm, cor úmida) | — | forma desenhada (fotos) |
+| Velocidade e alcance da umidade | — | forma desenhada (animação) |
 
-"Medida de tabela" = número com fonte. "Forma desenhada" = valor escolhido para parecer certo, **não** número de aula: são esses os pontos que o autor deve conferir. O que o original não dá não se inventa: vira pergunta abaixo.
+## Conferências (automáticas)
 
-## Conferências feitas (automáticas)
+`node acervo/objetos/cone-papel/conferir.mjs` → `secoes/conferencia.md` (todas passaram):
 
-`node acervo/objetos/cone-papel/conferir.mjs` → `secoes/conferencia.md` (API comum, poses, medidas com origem, tamanho da malha; com `--canal MV|ML|D`, o objeto seguindo o canal do dente-36 pelo módulo de encaixe). TODO: o que a conferência mede e os números que deu.
+- Malha × Tabela 1 (15, 25, 60/.02; 25/.04): d3, d16, D projetado ±0,002 mm; 28 mm.
+- Cabe / não cabe no canal NÃO preparado do 36 (ponta no CT = canal − 1 mm):
+
+| Cone | MV | ML | D | Sem encostar |
+|---|---|---|---|---|
+| 15/.02 | 0,084 | 0,084 | 0,113 | sim |
+| 15/.04 | 0,064 | 0,063 | 0,111 | sim |
+| **20/.02 (escolhido)** | **0,057** | **0,057** | **0,091** | **sim** |
+| 20/.04 | 0,037 | 0,037 | 0,087 | não |
+| 25/.02 | 0,031 | 0,031 | 0,068 | não |
+| 25/.04 em diante | negativas no MV/ML | | | não |
+
+- 20/.02 em MV, ML e D: 0 vértices em esmalte/dentina, ponta na polpa, **ponta no CT** (0,000 mm); cortes com `geometria.py`: nada a apontar.
+- `umidade(1)` no MV leva a frente ao trecho dentro do canal; `umidade(0)` seca; a faixa do colo usa os mesmos uniforms.
 
 ## O que o autor deve conferir
 
-1. TODO: cada "forma desenhada" da tabela de medidas.
-2. TODO: perguntas em aberto (o que o original não traz).
+1. Faixa de cor (2 mm, só no topo) e ponta/topo; aspecto do papel (branco, emenda helicoidal).
+2. Cor do papel úmido (#7d6e5a: líquido incolor; com sangue seria outra) e a velocidade da absorção (desenho, não dado de aula).
+3. Tamanho (20/.02, o que cabe no canal NÃO preparado do modelo) e CT.
 
 ## API
 
 ```js
-const o = SlidexAcervo.objetos['cone-papel'].criar(THREE, { qualidade: 'ultra' | 'padrao' });
-scene.add(o.grupo);
-o.pose('inteiro' | 'deitado', { instantaneo, duracao });   // → segundos
-onFrame((t, now, dt) => o.atualizar(dt));
-o.ancoras.ponta, o.ancoras.meio · o.medidas · o.info · o.enquadramento(pose) · o.dispose()
+const p = SlidexAcervo.objetos['cone-papel'].criar(THREE, { qualidade: 'ultra', tamanho: 20, conicidade: 0.02, corUmida: '#7d6e5a' });
+p.pose('umido'); p.umidade(0.5, { duracao: 2, ate: 12 });   // frente úmida até 12 mm da ponta
+dente.modelo.add(p.grupo); p.seguir(dente.canais.MV, { profundidade: 0, acima: 9 });
+p.pose({ profundidade: 1, umidade: 1 }, { duracaoEntrada: 2.2, duracaoUmidade: 3 });
+// o resto: a API do gerador (../cone-guta/ficha.md)
 ```

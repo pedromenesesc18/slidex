@@ -6,7 +6,7 @@ Gerado por `node acervo/objetos/agulha-irrigacao/conferir.mjs` em 2026-11-27 (pr
 
 - Campos: `grupo` OK · `partes` OK · `poses` OK · `pose` OK · `atualizar` OK · `materiais` OK · `ancoras` OK · `medidas` OK · `info` OK · `dispose` OK · `enquadramento` OK · `seguir` OK
 - Poses (instantânea, animada e enquadramento): `inteiro` OK · `ponta` OK · `irrigando` OK
-- Malha ultra: 406.912 triângulos (239 ms); padrão: 175.308.
+- Malha ultra: 433.428 triângulos (268 ms); padrão: 182.184.
 
 ## Medidas e origem
 
@@ -17,7 +17,7 @@ Gerado por `node acervo/objetos/agulha-irrigacao/conferir.mjs` em 2026-11-27 (pr
 | diametroInterno | 0.148 | tabela: ISO 9626:1991/Amd.1:2001, Tabela 2 (tubo de aço inox para agulhas) — conferir na edição vigente (ISO 9626:2016) (mínimo 0.133, parede normal); +0,015 mm: forma desenhada | OK |
 | corCanhao | #f0c419 | tabela: ISO 6009 (cor do canhão pelo calibre; familias.instrumentos.coresIsoAgulha) — conferir | OK |
 | comprimento | 25.000 | forma desenhada (comprimento exposto da cânula) | OK |
-| ponta | fechada, com janela lateral de 1 mm × 0.188 mm | forma desenhada | OK |
+| ponta | fechada (calota), uma janela lateral em fenda de pontas redondas, 0.6 mm × 0.148 mm, logo acima da calota | forma desenhada a partir das referências (referencias.md): fenda perto da ponta fechada, largura ~ Ø do lúmen | OK |
 | canhao | Luer, 4 aletas, rosca de trava | forma desenhada | OK |
 | seringa | desenhada (cilindro Ø 12,6 × 38 mm, sem graduação) | forma desenhada | OK |
 | aquem | 2.500 | escolha de desenho: o valor que cabe no canal NÃO preparado do modelo (conferir.mjs); o X da aula é do autor | OK |
@@ -26,9 +26,9 @@ Gerado por `node acervo/objetos/agulha-irrigacao/conferir.mjs` em 2026-11-27 (pr
 
 | Caso | Ø externo medido (ISO 9626) | Ø interno medido (mínimo ISO 9626) | Ponta | |
 |---|---|---|---|---|
-| 30 G, saída lateral (padrão) | 0.309 (0.298–0.320) OK | 0.148 (≥ 0.133) OK | fechada (calota até y = 0.000), lúmen cego a 0.27 mm, janela aberta (0 triângulos na fenda): fechada, com janela lateral de 1 mm × 0.188 mm | OK |
+| 30 G, saída lateral (padrão) | 0.309 (0.298–0.320) OK | 0.148 (≥ 0.133) OK | fechada (calota até y = 0.000), lúmen cego a 0.12 mm, janela aberta (0 triângulos na fenda): fechada (calota), uma janela lateral em fenda de pontas redondas, 0.6 mm × 0.148 mm, logo acima da calota | OK |
 | 30 G, ponta aberta | 0.309 (0.298–0.320) OK | 0.148 (≥ 0.133) OK | aberta (lúmen até y = 0.000, boca anelar) | OK |
-| 27 G, saída lateral | 0.410 (0.400–0.420) OK | 0.199 (≥ 0.184) OK | fechada (calota até y = 0.000), lúmen cego a 0.32 mm, janela aberta (0 triângulos na fenda): fechada, com janela lateral de 1 mm × 0.252 mm | OK |
+| 27 G, saída lateral | 0.410 (0.400–0.420) OK | 0.199 (≥ 0.184) OK | fechada (calota até y = 0.000), lúmen cego a 0.18 mm, janela aberta (0 triângulos na fenda): fechada (calota), uma janela lateral em fenda de pontas redondas, 0.6 mm × 0.199 mm, logo acima da calota | OK |
 | 27 G, ponta aberta, sem seringa | 0.410 (0.400–0.420) OK | 0.199 (≥ 0.184) OK | aberta (lúmen até y = 0.000, boca anelar) | OK |
 
 - Fonte: ISO 9626:1991/Amd.1:2001, Tabela 2 (tubo de aço inox para agulhas) — conferir na edição vigente (ISO 9626:2016). Cor do canhão: ISO 6009 (tabela da família; conferir).
@@ -50,30 +50,30 @@ Malha da escolha (ultra): todos os vértices visíveis abaixo de y = 9 mm (acima
 
 | Canal | CT / alvo da ponta | Profundidade × giro | Fora do espaço livre | Folga mínima na polpa | Ponta (1 mm) na polpa | Ponta → alvo |
 |---|---|---|---|---|---|---|
-| MV | 12.96 / 10.46 mm | 0 × 0 | 0/8154 OK | — (fora do dente) | — (acima da entrada) | — |
-| MV | 12.96 / 10.46 mm | 0 × 2.1 | 0/8141 OK | — (fora do dente) | — (acima da entrada) | — |
-| MV | 12.96 / 10.46 mm | 0.5 × 0 | 0/32504 OK | 0.190 mm | — (acima da entrada) | — |
-| MV | 12.96 / 10.46 mm | 0.5 × 2.1 | 0/32506 OK | 0.190 mm | — (acima da entrada) | — |
-| MV | 12.96 / 10.46 mm | 0.75 × 0 | 0/41670 OK | 0.161 mm | 7974/7974 OK | — |
-| MV | 12.96 / 10.46 mm | 0.75 × 2.1 | 0/41671 OK | 0.161 mm | 7974/7974 OK | — |
-| MV | 12.96 / 10.46 mm | 1 × 0 | 0/50826 OK | 0.061 mm | 7974/7974 OK | +0.000 mm OK |
-| MV | 12.96 / 10.46 mm | 1 × 2.1 | 0/50829 OK | 0.061 mm | 7974/7974 OK | +0.000 mm OK |
-| ML | 13.10 / 10.60 mm | 0 × 0 | 0/7027 OK | — (fora do dente) | — (acima da entrada) | — |
-| ML | 13.10 / 10.60 mm | 0 × 2.1 | 0/7003 OK | — (fora do dente) | — (acima da entrada) | — |
-| ML | 13.10 / 10.60 mm | 0.5 × 0 | 0/32390 OK | 0.200 mm | — (acima da entrada) | — |
-| ML | 13.10 / 10.60 mm | 0.5 × 2.1 | 0/32391 OK | 0.200 mm | — (acima da entrada) | — |
-| ML | 13.10 / 10.60 mm | 0.75 × 0 | 0/41600 OK | 0.162 mm | 7974/7974 OK | — |
-| ML | 13.10 / 10.60 mm | 0.75 × 2.1 | 0/41601 OK | 0.162 mm | 7974/7974 OK | — |
-| ML | 13.10 / 10.60 mm | 1 × 0 | 0/50826 OK | 0.061 mm | 7974/7974 OK | -0.000 mm OK |
-| ML | 13.10 / 10.60 mm | 1 × 2.1 | 0/50825 OK | 0.061 mm | 7974/7974 OK | -0.000 mm OK |
-| D | 11.75 / 9.25 mm | 0 × 0 | 0/7349 OK | — (fora do dente) | — (acima da entrada) | — |
-| D | 11.75 / 9.25 mm | 0 × 2.1 | 0/7363 OK | — (fora do dente) | — (acima da entrada) | — |
-| D | 11.75 / 9.25 mm | 0.5 × 0 | 0/31178 OK | 0.279 mm | — (acima da entrada) | — |
-| D | 11.75 / 9.25 mm | 0.5 × 2.1 | 0/31178 OK | 0.279 mm | — (acima da entrada) | — |
-| D | 11.75 / 9.25 mm | 0.75 × 0 | 0/39772 OK | 0.261 mm | 7974/7974 OK | — |
-| D | 11.75 / 9.25 mm | 0.75 × 2.1 | 0/39768 OK | 0.261 mm | 7974/7974 OK | — |
-| D | 11.75 / 9.25 mm | 1 × 0 | 0/48361 OK | 0.124 mm | 7974/7974 OK | +0.000 mm OK |
-| D | 11.75 / 9.25 mm | 1 × 2.1 | 0/48360 OK | 0.124 mm | 7974/7974 OK | +0.000 mm OK |
+| MV | 12.96 / 10.46 mm | 0 × 0 | 0/23492 OK | — (fora do dente) | — (acima da entrada) | — |
+| MV | 12.96 / 10.46 mm | 0 × 2.1 | 0/23495 OK | — (fora do dente) | — (acima da entrada) | — |
+| MV | 12.96 / 10.46 mm | 0.5 × 0 | 0/47319 OK | 0.190 mm | — (acima da entrada) | — |
+| MV | 12.96 / 10.46 mm | 0.5 × 2.1 | 0/47321 OK | 0.190 mm | — (acima da entrada) | — |
+| MV | 12.96 / 10.46 mm | 0.75 × 0 | 0/56483 OK | 0.161 mm | 23265/23265 OK | — |
+| MV | 12.96 / 10.46 mm | 0.75 × 2.1 | 0/56484 OK | 0.161 mm | 23265/23265 OK | — |
+| MV | 12.96 / 10.46 mm | 1 × 0 | 0/65641 OK | 0.061 mm | 23265/23265 OK | +0.000 mm OK |
+| MV | 12.96 / 10.46 mm | 1 × 2.1 | 0/65643 OK | 0.061 mm | 23265/23265 OK | +0.000 mm OK |
+| ML | 13.10 / 10.60 mm | 0 × 0 | 0/22425 OK | — (fora do dente) | — (acima da entrada) | — |
+| ML | 13.10 / 10.60 mm | 0 × 2.1 | 0/22422 OK | — (fora do dente) | — (acima da entrada) | — |
+| ML | 13.10 / 10.60 mm | 0.5 × 0 | 0/47194 OK | 0.200 mm | — (acima da entrada) | — |
+| ML | 13.10 / 10.60 mm | 0.5 × 2.1 | 0/47194 OK | 0.200 mm | — (acima da entrada) | — |
+| ML | 13.10 / 10.60 mm | 0.75 × 0 | 0/56419 OK | 0.162 mm | 23265/23265 OK | — |
+| ML | 13.10 / 10.60 mm | 0.75 × 2.1 | 0/56419 OK | 0.162 mm | 23265/23265 OK | — |
+| ML | 13.10 / 10.60 mm | 1 × 0 | 0/65641 OK | 0.061 mm | 23265/23265 OK | -0.000 mm OK |
+| ML | 13.10 / 10.60 mm | 1 × 2.1 | 0/65639 OK | 0.061 mm | 23265/23265 OK | -0.000 mm OK |
+| D | 11.75 / 9.25 mm | 0 × 0 | 0/22728 OK | — (fora do dente) | — (acima da entrada) | — |
+| D | 11.75 / 9.25 mm | 0 × 2.1 | 0/22727 OK | — (fora do dente) | — (acima da entrada) | — |
+| D | 11.75 / 9.25 mm | 0.5 × 0 | 0/45997 OK | 0.279 mm | — (acima da entrada) | — |
+| D | 11.75 / 9.25 mm | 0.5 × 2.1 | 0/45994 OK | 0.279 mm | — (acima da entrada) | — |
+| D | 11.75 / 9.25 mm | 0.75 × 0 | 0/54587 OK | 0.261 mm | 23265/23265 OK | — |
+| D | 11.75 / 9.25 mm | 0.75 × 2.1 | 0/54586 OK | 0.261 mm | 23265/23265 OK | — |
+| D | 11.75 / 9.25 mm | 1 × 0 | 0/63179 OK | 0.124 mm | 23265/23265 OK | +0.000 mm OK |
+| D | 11.75 / 9.25 mm | 1 × 2.1 | 0/63176 OK | 0.124 mm | 23265/23265 OK | +0.000 mm OK |
 
 - **Fora do espaço livre**: vértice em esmalte ou dentina ou a menos de 0,05 mm da parede (a agulha prenderia). Tem de ser 0. A ponta começa 9 mm acima da entrada (acima da face oclusal) e desce até o alvo.
 - **Ponta → alvo**: s da âncora "ponta" no trilho − alvo (CT − 2.5 mm; tolerância ±0,1).

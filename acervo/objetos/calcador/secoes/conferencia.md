@@ -40,19 +40,19 @@ Gerado por `node acervo/objetos/calcador/conferir.mjs` em 2026-11-27 (qualidade 
 
 ## Malha medida
 
-312992 triângulos · 194 ms · caixa no referencial do modelo 22,2 × 163,7 × 6,3 mm (eixo do cabo = y)
+323744 triângulos · 182 ms · caixa no referencial do modelo 23,6 × 160,6 × 6,3 mm (eixo do cabo = y)
 
 | Medida | Malha | Faixa | Origem | |
 |---|---|---|---|---|
 | Ø do cabo (máximo, sobre o recartilhado) | 6,350 mm | 6,33 – 6,37 | tabela | OK |
 | ponta A: Ø da ponta (0,12 mm atrás da face) | 0,502 mm | 0,49 – 0,51 | tabela (catálogo) | OK |
 | ponta A: face plana | 57 vértices no plano, Ø plano 0,500 mm | — | forma desenhada (bisel 0,030 mm) | OK |
-| ponta A: Ø a 21 mm (fim da parte ativa) | 0,920 mm | — | forma desenhada (conicidade .02) | — |
-| ponta A: desvio da parte ativa em relação ao cabo | 24,992 ° | 24,00 – 26,00 | forma desenhada | OK |
+| ponta A: Ø a 21 mm (fim da parte ativa) | 0,927 mm | — | forma desenhada (conicidade .02) | — |
+| ponta A: desvio da parte ativa em relação ao cabo | 51,392 ° | 50,40 – 52,40 | desenho de catálogo (51,4°) | OK |
 | ponta B: Ø da ponta (0,12 mm atrás da face) | 0,752 mm | 0,74 – 0,76 | tabela (catálogo) | OK |
 | ponta B: face plana | 57 vértices no plano, Ø plano 0,750 mm | — | forma desenhada (bisel 0,045 mm) | OK |
-| ponta B: Ø a 21 mm (fim da parte ativa) | 1,170 mm | — | forma desenhada (conicidade .02) | — |
-| ponta B: desvio da parte ativa em relação ao cabo | 24,991 ° | 24,00 – 26,00 | forma desenhada | OK |
-| comprimento total | 163,727 mm | 130,00 – 178,00 | limite de 178 mm (porte de instrumento de mão) | OK |
+| ponta B: Ø a 21 mm (fim da parte ativa) | 1,175 mm | — | forma desenhada (conicidade .02) | — |
+| ponta B: desvio da parte ativa em relação ao cabo | 51,391 ° | 50,40 – 52,40 | desenho de catálogo (51,4°) | OK |
+| comprimento total | 160,555 mm | 130,00 – 178,00 | limite de 178 mm (porte de instrumento de mão) | OK |
 
 Todas as conferências passaram.

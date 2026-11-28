@@ -605,7 +605,7 @@
       "previa": "objetos/instrumental-mao/previa.png",
       "mostra": [
         "GERADOR comum: cabo de torno (Ø 6,35 mm, recartilhado, anéis, ponteiras em trombeta) + haste/pescoço varrido com curvas + ponta ativa intercambiável",
-        "presets: espelho-clinico, sonda-exploradora, sonda-endodontica, calcador, escavador, pinca-clinica (cada um também é objeto do acervo)",
+        "presets: espelho-clinico, sonda-exploradora, sonda-endodontica, calcador, escavador, pinca-clinica (cada um também é objeto do acervo), com a forma conferida em referências reais (referencias.md de cada um)",
         "sozinho: a sonda endodôntica (preset padrão)"
       ],
       "poses": [
@@ -652,7 +652,7 @@
       "previa": "objetos/espelho-clinico/previa.png",
       "mostra": [
         "cabeça plana Ø 22 mm (nº 4, ISO 9873): caixa de aço com borda formada abaixo da superfície de visão (Ø 20), vidro e camada refletora frontal",
-        "haste com dobra, colar e rosca M2,5 × 0,45 (ISO 724) que entra no soquete do cabo",
+        "haste reta e coplanar com a cabeça (fotos de produto), colar e rosca M2,5 × 0,45 (ISO 724) que entra no soquete do cabo",
         "cabo de torno recartilhado com cúpula na ponta; conjunto ≤ 178 mm (ISO 9873)",
         "reflexo REAL da cena (ultra) ou do estúdio (padrão)"
       ],
@@ -685,7 +685,7 @@
     },
     {
       "id": "sonda-exploradora",
-      "nome": "Sonda exploradora (dupla, pontas em foice)",
+      "nome": "Sonda exploradora dupla (cajado + angulada)",
       "categoria": "instrumento",
       "nivel": "piloto",
       "arquivo": "objetos/sonda-exploradora/sonda-exploradora.js",
@@ -696,8 +696,8 @@
       "ficha": "objetos/sonda-exploradora/ficha.md",
       "previa": "objetos/sonda-exploradora/previa.png",
       "mostra": [
-        "sonda dupla, pontas em foice (curva de 115°) espelhadas, ponta aguda",
-        "cabo de torno Ø 6,35 mm recartilhado"
+        "sonda dupla de pontas diferentes, medidas na foto do instrumento do autor: A = cajado (sobe, passa por cima e desce com a ponta para baixo), B = angulada (desce, sobe reta e a ponta vira para cima)",
+        "cabo recartilhado no centro, faixas lisas com anel e cones retos nas pontas (sem gravação)"
       ],
       "poses": [
         "inteiro",
@@ -713,7 +713,7 @@
         "âncoras para rótulos",
         "qualidade ultra/padrão"
       ],
-      "fonte": "forma desenhada (o nº 5 de catálogo brasileiro não tem geometria publicada); cabo de Ø 6,35 mm de patente/estudo de ergonomia — ver ficha.md",
+      "fonte": "geometria procedural com medidas da foto do instrumento do autor (escala pelo Ø do cabo 6,35 mm); afinamento da ponta desenhado — ver ficha.md e referencias.md",
       "licenca": "MIT (código do Slidex); sem malha de terceiros; sem marca",
       "credito": "Slidex",
       "conferencias": "objetos/sonda-exploradora/secoes/conferencia.md",
@@ -737,7 +737,7 @@
       "ficha": "objetos/sonda-endodontica/ficha.md",
       "previa": "objetos/sonda-endodontica/previa.png",
       "mostra": [
-        "sonda dupla de pontas RETAS de 16 mm, a 45° e a 70° do eixo do cabo (tipo DG16), ponta aguda",
+        "sonda dupla de pontas RETAS de 16 mm, a 45° e a 70° do eixo do cabo (tipo DG16), ponta aguda; a de 45° com cotovelo e a de 70° numa haste reta de 23 mm (desenho de catálogo)",
         "no 36 com acesso: a ponta na entrada dos canais MV, ML e D, sem tocar esmalte/dentina (conferido pelo módulo de encaixe)"
       ],
       "poses": [
@@ -784,7 +784,7 @@
       "mostra": [
         "calcador duplo de ponta PLANA (bisel de 0,03–0,045 mm), parte ativa de 21 mm com conicidade .02",
         "pares de diâmetro de catálogo: 0,40/0,45 · 0,50/0,75 · 1,00/1,15 mm (opts.par)",
-        "haste com desvio de 25°"
+        "haste em baioneta do desenho de catálogo: a parte ativa a 51,4° do eixo, pontas para lados opostos"
       ],
       "poses": [
         "inteiro",
@@ -826,7 +826,7 @@
       "previa": "objetos/escavador/previa.png",
       "mostra": [
         "colher oval de Ø 1 / 1,5 / 2 mm (opts.diametro) nas duas pontas, borda cortante, por campo de distância",
-        "haste longa com contra-ângulo de 75°",
+        "haste longa em S do desenho de catálogo, com a haste terminal de 12,7 mm a 53,8° do eixo",
         "comprimento ≤ 178 mm (ISO 13397-4)"
       ],
       "poses": [
@@ -869,7 +869,8 @@
       "previa": "objetos/pinca-clinica/previa.png",
       "mostra": [
         "pinça de algodão tipo College angulada (ISO 15098-3 tipo 1): l 150, lâmina 10 mm a 40°, h1 8, b1 1,3, b2 1,1",
-        "cabo e pontas serrilhados (geometria), pino-guia, pernas unidas no fim",
+        "lâminas dobradas no plano da face larga, pernas que fecham na direção da espessura (como nas fotos de produto)",
+        "cabo serrilhado (52–87 mm da ponta) e pontas serrilhadas, pino-guia a 47 mm da ponta, pernas unidas no fim",
         "abre e fecha (estado.abrir)"
       ],
       "poses": [
@@ -1008,6 +1009,265 @@
       "addons": [
         "postprocessing/EffectComposer"
       ]
+    },
+    {
+      "id": "cone-guta",
+      "nome": "Cone de guta-percha (padronizado ISO, conicidade maior e acessório)",
+      "categoria": "instrumento",
+      "nivel": "piloto",
+      "arquivo": "objetos/cone-guta/cone-guta.js",
+      "materiais": "materiais/instrumentos.js",
+      "depende": [],
+      "ficha": "objetos/cone-guta/ficha.md",
+      "previa": "objetos/cone-guta/previa.png",
+      "mostra": [
+        "cone de guta-percha pela ISO 6877: tamanho = D × 100, conicidade .02 (Tabela 1: D, d3, d16) ou maior (.04, .06…), comprimento 28 mm; acessório M (ANSI/ADA 57)",
+        "ponta arredondada (forma do fabricante: desenhada), topo arredondado com a faixa de cor ISO do tamanho",
+        "gerador comum da família obturação: cone de papel, espaçador e agulha de irrigação são presets",
+        "segue a linha central 3D de qualquer canal (trilho do núcleo, o mesmo caminho da lima); com o dente-36, até o CT nos canais MV, ML e D"
+      ],
+      "poses": [
+        "inteiro",
+        "ponta",
+        "topo"
+      ],
+      "recursos": [
+        "seguir(curva, { profundidade, ct, recuo, acima, aquem }): qualquer linha central 3D (ex.: dente.canais.MV)",
+        "tamanhos 008–140 e conicidade por opção; acessorio: 'M'",
+        "gerar(THREE, opts, preset): cone-guta, cone-papel, espacador, agulha-irrigacao",
+        "enquadramento(pose)",
+        "âncoras (ponta, d3, d16, topo)",
+        "qualidade ultra/padrão"
+      ],
+      "fonte": "geometria procedural (revolução) com medidas da ISO 6877:2021 (Tabela 1), ISO 7551:2023, ISO 3630-3:2015 e ISO 9626 — ver ficha.md",
+      "licenca": "MIT (código do Slidex); sem malha de terceiros",
+      "credito": "Slidex",
+      "conferencias": "objetos/cone-guta/secoes/conferencia.md",
+      "conferir": "node acervo/objetos/cone-guta/conferir.mjs",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ],
+      "familia": "instrumentos",
+      "importar": "node acervo/ferramentas/usar.mjs <deck> cone-guta",
+      "opcional": [
+        "dente-36"
+      ],
+      "previasExtras": [
+        {
+          "arquivo": "canal-36-MV",
+          "titulo": "no canal MV do 36 (20/.02, até o CT)",
+          "ver": "canal=MV&profundidade=1&tamanho=20&conicidade=0.02"
+        }
+      ],
+      "referencias": "objetos/cone-guta/referencias.md"
+    },
+    {
+      "id": "cone-papel",
+      "nome": "Cone de papel absorvente",
+      "categoria": "instrumento",
+      "nivel": "piloto",
+      "arquivo": "objetos/cone-papel/cone-papel.js",
+      "materiais": "materiais/instrumentos.js",
+      "depende": [
+        "cone-guta"
+      ],
+      "ficha": "objetos/cone-papel/ficha.md",
+      "previa": "objetos/cone-papel/previa.png",
+      "mostra": [
+        "cone de papel pela ISO 7551: Tabela 1 (D, d3, d16), comprimento 28 mm, cor ISO só no colo (opcional na norma)",
+        "papel enrolado: fibras alongadas e emenda helicoidal no shader (sem textura pintada)",
+        "umidade(t): a frente úmida sobe da ponta (mais escura e menos fosca), animável",
+        "segue o canal pelo trilho, até o CT"
+      ],
+      "poses": [
+        "inteiro",
+        "ponta",
+        "topo",
+        "umido"
+      ],
+      "recursos": [
+        "preset do gerador cone-guta",
+        "umidade(t, { ate, duracao }) / pose({ umidade: 1 })",
+        "seguir(curva, { profundidade })",
+        "qualidade ultra/padrão"
+      ],
+      "fonte": "geometria procedural com medidas da ISO 7551:2023 (Tabela 1) — ver ficha.md",
+      "licenca": "MIT (código do Slidex); sem malha de terceiros",
+      "credito": "Slidex",
+      "conferencias": "objetos/cone-papel/secoes/conferencia.md",
+      "conferir": "node acervo/objetos/cone-papel/conferir.mjs",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ],
+      "familia": "instrumentos",
+      "importar": "node acervo/ferramentas/usar.mjs <deck> cone-papel",
+      "opcional": [
+        "dente-36"
+      ],
+      "previasExtras": [
+        {
+          "arquivo": "canal-36-MV",
+          "titulo": "no canal MV do 36 (20/.02), úmido",
+          "ver": "canal=MV&profundidade=1&tamanho=20&conicidade=0.02"
+        }
+      ],
+      "referencias": "objetos/cone-papel/referencias.md"
+    },
+    {
+      "id": "espacador",
+      "nome": "Espaçador digital (condensação lateral)",
+      "categoria": "instrumento",
+      "nivel": "piloto",
+      "arquivo": "objetos/espacador/espacador.js",
+      "materiais": "materiais/instrumentos.js",
+      "depende": [
+        "cone-guta"
+      ],
+      "ficha": "objetos/espacador/ficha.md",
+      "previa": "objetos/espacador/previa.png",
+      "mostra": [
+        "espaçador digital pela ISO 3630-3 (Tabela 2: 010–045, d2 a 3 mm e d3 a 16 mm, ±0,02), ponta aguda, parte de trabalho de 16 mm",
+        "aço inox polido (ou NiTi), colo cônico, cabo plástico na cor ISO do tamanho",
+        "segue o canal pelo trilho até `aquem` mm do CT (escolha de desenho)"
+      ],
+      "poses": [
+        "inteiro",
+        "ponta"
+      ],
+      "recursos": [
+        "preset do gerador cone-guta",
+        "material: 'aco' | 'niti'",
+        "seguir(curva, { profundidade, aquem })",
+        "qualidade ultra/padrão"
+      ],
+      "fonte": "geometria procedural com medidas da ISO 3630-3:2015 (Tabela 2) — ver ficha.md",
+      "licenca": "MIT (código do Slidex); sem malha de terceiros",
+      "credito": "Slidex",
+      "conferencias": "objetos/espacador/secoes/conferencia.md",
+      "conferir": "node acervo/objetos/espacador/conferir.mjs",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ],
+      "familia": "instrumentos",
+      "importar": "node acervo/ferramentas/usar.mjs <deck> espacador",
+      "opcional": [
+        "dente-36"
+      ],
+      "previasExtras": [
+        {
+          "arquivo": "canal-36-MV",
+          "titulo": "no canal MV do 36 (25/.02, a 1 mm do CT)",
+          "ver": "canal=MV&profundidade=1&tamanho=25"
+        }
+      ],
+      "referencias": "objetos/espacador/referencias.md"
+    },
+    {
+      "id": "agulha-irrigacao",
+      "nome": "Agulha de irrigação endodôntica (ponta aberta ou com saída lateral)",
+      "categoria": "instrumento",
+      "nivel": "piloto",
+      "arquivo": "objetos/agulha-irrigacao/agulha-irrigacao.js",
+      "materiais": "materiais/instrumentos.js",
+      "depende": [
+        "cone-guta"
+      ],
+      "ficha": "objetos/agulha-irrigacao/ficha.md",
+      "previa": "objetos/agulha-irrigacao/previa.png",
+      "mostra": [
+        "cânula de aço pela ISO 9626 (30 G: Ø 0,298–0,320; 27 G: Ø 0,400–0,420; lúmen ≥ mínimo da norma), oca",
+        "ponta fechada com janela lateral (fenda) ou ponta aberta (corte reto)",
+        "canhão Luer na cor ISO 6009 do calibre; seringa transparente com líquido e êmbolo (desenhada)",
+        "jato de irrigante animado (fluxo): para o lado na saída lateral, para a frente na ponta aberta",
+        "segue o canal pelo trilho até X mm do CT (o X que cabe no canal não preparado do modelo: conferir.mjs)"
+      ],
+      "poses": [
+        "inteiro",
+        "ponta",
+        "irrigando"
+      ],
+      "recursos": [
+        "preset do gerador cone-guta",
+        "calibre: 27 | 30; ponta: 'lateral' | 'aberta'; seringa: true | false",
+        "seguir(curva, { profundidade, aquem })",
+        "qualidade ultra/padrão"
+      ],
+      "fonte": "geometria procedural com medidas da ISO 9626 e cor da ISO 6009 — ver ficha.md",
+      "licenca": "MIT (código do Slidex); sem malha de terceiros",
+      "credito": "Slidex",
+      "conferencias": "objetos/agulha-irrigacao/secoes/conferencia.md",
+      "conferir": "node acervo/objetos/agulha-irrigacao/conferir.mjs",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ],
+      "familia": "instrumentos",
+      "importar": "node acervo/ferramentas/usar.mjs <deck> agulha-irrigacao",
+      "opcional": [
+        "dente-36"
+      ],
+      "previasExtras": [
+        {
+          "arquivo": "canal-36-MV",
+          "titulo": "no canal MV do 36 (30 G, saída lateral, a 2,5 mm do CT)",
+          "ver": "canal=MV&profundidade=1"
+        }
+      ],
+      "referencias": "objetos/agulha-irrigacao/referencias.md"
+    },
+    {
+      "id": "obturacao",
+      "nome": "Obturação do canal (guta-percha e cimento) preenchendo o canal",
+      "categoria": "material",
+      "nivel": "piloto",
+      "arquivo": "objetos/obturacao/obturacao.js",
+      "materiais": "materiais/instrumentos.js",
+      "depende": [
+        "dente-36"
+      ],
+      "ficha": "objetos/obturacao/ficha.md",
+      "previa": "objetos/obturacao/previa.png",
+      "mostra": [
+        "o material obturador com a forma do canal do PRÓPRIO dente (seções tiradas do campo da polpa ao longo do trilho), recuado 0,01 mm da parede",
+        "duas camadas: cimento (fina, externa) e guta-percha (núcleo); ou o líquido irrigador (conteudo: 'irrigante')",
+        "preencher(t): o nível sobe do CT até a entrada (apical → cervical), com tampa na frente",
+        "corte: acompanha o corte longitudinal do dente (face cortada com o núcleo e a borda de cimento)"
+      ],
+      "poses": [
+        "inteiro",
+        "vazio",
+        "metade",
+        "cheio"
+      ],
+      "recursos": [
+        "seguir(canal, { ct, recuo, topo })",
+        "preencher(t) / pose({ preenchimento })",
+        "cortar(plano) e corte 'auto'",
+        "conteudo: 'guta' | 'irrigante'",
+        "qualidade ultra/padrão"
+      ],
+      "fonte": "geometria do canal do dente-36 (campo da polpa) — ver ficha.md",
+      "licenca": "MIT (código do Slidex); sem malha de terceiros",
+      "credito": "Slidex",
+      "conferencias": "objetos/obturacao/secoes/conferencia.md",
+      "conferir": "node acervo/objetos/obturacao/conferir.mjs",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ],
+      "familia": "instrumentos",
+      "importar": "node acervo/ferramentas/usar.mjs <deck> obturacao",
+      "previasExtras": [
+        {
+          "arquivo": "canal-36-MV",
+          "titulo": "no canal MV do 36, cheio, no corte",
+          "ver": "canal=MV&profundidade=1"
+        },
+        {
+          "arquivo": "canal-36-MV-metade",
+          "titulo": "no canal MV do 36, até a metade",
+          "ver": "canal=MV&profundidade=0.5&distancia=48&alvoY=-5"
+        }
+      ],
+      "referencias": "objetos/obturacao/referencias.md"
     }
   ],
   "materiais": "materiais/materiais.js",

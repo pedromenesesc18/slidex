@@ -48,7 +48,8 @@
     {
       "arquivo": "canal-36-MV-metade",
       "titulo": "no canal MV do 36, até a metade",
-      "ver": "canal=MV&profundidade=0.5"
+      "ver": "canal=MV&profundidade=0.5&distancia=48&alvoY=-5"
     }
-  ]
+  ],
+  "referencias": "objetos/obturacao/referencias.md"
 }

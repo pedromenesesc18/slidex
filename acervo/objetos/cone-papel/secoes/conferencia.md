@@ -6,7 +6,7 @@ Gerado por `node acervo/objetos/cone-papel/conferir.mjs` em 2026-11-27 (preset "
 
 - Campos: `grupo` OK · `partes` OK · `poses` OK · `pose` OK · `atualizar` OK · `materiais` OK · `ancoras` OK · `medidas` OK · `info` OK · `dispose` OK · `enquadramento` OK · `seguir` OK · `umidade` OK
 - Poses (instantânea, animada e enquadramento): `inteiro` OK · `ponta` OK · `topo` OK · `umido` OK
-- Malha ultra: 176.064 triângulos (90 ms); padrão: 45.360.
+- Malha ultra: 173.152 triângulos (76 ms); padrão: 44.688.
 
 ## Medidas e origem
 
@@ -21,7 +21,7 @@ Gerado por `node acervo/objetos/cone-papel/conferir.mjs` em 2026-11-27 (preset "
 | corIso | #d22b2b | tabela: ISO 3630-1 (familias.instrumentos.coresIsoLima) = coluna de cor da ISO 7551 Tabela 1 | OK |
 | comprimento | 28.000 | tabela: ISO 7551:2023 (Dentistry — Endodontic absorbent points), 3.1–3.7, 4.2, 4.4, 4.5, 4.6 e Tabela 1 (≥ 28 mm, salvo indicação do fabricante) | OK |
 | depoisDos16 | conicidade continua até o topo | forma desenhada | OK |
-| marca | faixa de 3.5 mm no topo | cor opcional no cone, pode ficar só no colo (ISO 7551, 4.5); comprimento da faixa: forma desenhada | OK |
+| marca | faixa de 2 mm no topo | cor opcional no cone, pode ficar só no colo (ISO 7551, 4.5); comprimento da faixa: forma desenhada | OK |
 | aquem | 0.000 | ponta no CT | OK |
 
 ## A malha contra a tabela da norma

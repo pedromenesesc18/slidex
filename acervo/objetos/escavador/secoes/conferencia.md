@@ -40,7 +40,7 @@ Gerado por `node acervo/objetos/escavador/conferir.mjs` em 2026-11-27 (qualidade
 
 ## Malha medida
 
-422628 triângulos · 349 ms · caixa no referencial do modelo 18,7 × 156,7 × 6,3 mm (eixo do cabo = y)
+438756 triângulos · 381 ms · caixa no referencial do modelo 20,3 × 163,3 × 6,3 mm (eixo do cabo = y)
 
 | Medida | Malha | Faixa | Origem | |
 |---|---|---|---|---|
@@ -49,6 +49,6 @@ Gerado por `node acervo/objetos/escavador/conferir.mjs` em 2026-11-27 (qualidade
 | colher A: comprimento (da emenda à borda) | 1,620 mm | — | forma desenhada (oval 1,12 : 1) | — |
 | colher B: largura (Ø nominal) | 1,497 mm | 1,45 – 1,55 | tabela (catálogo) | OK |
 | colher B: comprimento (da emenda à borda) | 1,620 mm | — | forma desenhada (oval 1,12 : 1) | — |
-| comprimento total | 156,692 mm | 130,00 – 178,00 | tabela: ISO 13397-4 (máx. 178 mm) | OK |
+| comprimento total | 163,276 mm | 130,00 – 178,00 | tabela: ISO 13397-4 (máx. 178 mm) | OK |
 
 Todas as conferências passaram.

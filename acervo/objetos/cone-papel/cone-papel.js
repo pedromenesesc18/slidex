@@ -1,19 +1,22 @@
 /* Slidex · acervo 3D · cone-papel — Cone de papel absorvente.
 
-   ESQUELETO gerado por acervo/ferramentas/novo-objeto.mjs (preset de um gerador): troque os TODO.
+   Script clássico. Usa o gerador de cone-guta: carregue, nesta ordem, acervo/nucleo/nucleo.js →
+   acervo/materiais/materiais.js → acervo/materiais/instrumentos.js → acervo/objetos/cone-guta/cone-guta.js
+   → este arquivo (usar.mjs segue o "depende"). API: a de cone-guta (objetos/cone-guta/ficha.md).
 
-   Script clássico. Usa o gerador de cone-guta: carregue, nesta ordem, acervo/nucleo/nucleo.js → acervo/materiais/instrumentos.js →
-   acervo/objetos/cone-guta/cone-guta.js (e as dependências dele) → este arquivo (usar.mjs segue o "depende").
+   Preset "cone-papel" do gerador cone-guta: cone pela ISO 7551:2023 (Tabela 1: D, d3, d16; 28 mm),
+   papel enrolado branco (fibras e emenda helicoidal no shader), topo reto com a faixa de cor ISO
+   (2 mm), ponta cônica fina. umidade(t, { ate, duracao }) — a frente úmida sobe da ponta (padrão:
+   o trecho dentro do canal); pose 'umido'. Números de norma × forma desenhada: ficha.md.
 
-     const o = SlidexAcervo.objetos['cone-papel'].criar(THREE, { qualidade: 'ultra' });
-
-   Preset "cone-papel" do gerador + OPCOES abaixo (o que muda em relação a ele). Números de tabela e
-   forma desenhada: ficha.md. API: a mesma de cone-guta (ver objetos/cone-guta/ficha.md). */
+     const p = SlidexAcervo.objetos['cone-papel'].criar(THREE, { qualidade: 'ultra', tamanho: 20 });
+     dente.modelo.add(p.grupo); p.seguir(dente.canais.MV, { profundidade: 0, acima: 9 });
+     p.pose({ profundidade: 1, umidade: 1 }, { duracaoEntrada: 2.2, duracaoUmidade: 3 }); */
 (function (raiz) {
   'use strict';
   const A = (raiz.SlidexAcervo = raiz.SlidexAcervo || {});
   A.objetos = A.objetos || {};
-  // TODO: só o que difere do preset (cada número com origem na ficha)
+  // o que difere do preset (nada: o preset do gerador já é este objeto)
   const OPCOES = {};
   A.objetos['cone-papel'] = {
     id: 'cone-papel',

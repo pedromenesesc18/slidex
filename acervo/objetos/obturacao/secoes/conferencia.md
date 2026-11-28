@@ -6,7 +6,7 @@ Gerado por `node acervo/objetos/obturacao/conferir.mjs` em 2026-11-27 (malha ult
 
 - Campos: `grupo` OK · `partes` OK · `poses` OK · `pose` OK · `atualizar` OK · `materiais` OK · `ancoras` OK · `medidas` OK · `info` OK · `dispose` OK · `enquadramento` OK · `seguir` OK · `preencher` OK · `cortar` OK
 - Poses: `inteiro` OK · `vazio` OK · `metade` OK · `cheio` OK
-- Malha ultra no canal MV (sem seguir: nasce solta, no MV): 164.928 triângulos, 430 seções × 96 raios, 692 ms; padrão: 48.272 triângulos, 182 ms.
+- Malha ultra no canal MV (sem seguir: nasce solta, no MV): 164.928 triângulos, 430 seções × 96 raios, 638 ms; padrão: 48.272 triângulos, 188 ms.
 
 | Medida | Valor | Origem | |
 |---|---|---|---|

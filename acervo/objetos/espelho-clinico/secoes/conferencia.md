@@ -39,11 +39,12 @@ Gerado por `node acervo/objetos/espelho-clinico/conferir.mjs` em 2026-11-27 (qua
 | rosca | "M2,5 × 0,45" | tabela: ISO 724 (rosca métrica M2,5 de passo normal: 0,45 mm), exigida na haste pela ISO 9873:1998, 4.1.2 | OK |
 | comprimentoMaximo | 178 | tabela: ISO 9873:1998 (espelhos bucais e cabos), 4.1.1, 4.1.2, 4.3.1 e tabela 1 — texto da prévia pública; a edição vigente (ISO 9873:2019) não foi conferida, 4.1.1 (cabeça + cabo ≤ 178 mm) | OK |
 | tipoSuperficie | "plana, refletora frontal" | tabela: ISO 9873:1998 (espelhos bucais e cabos), 4.1.1, 4.1.2, 4.3.1 e tabela 1 — texto da prévia pública; a edição vigente (ISO 9873:2019) não foi conferida, 3.6 e 3.7 (tipos previstos: plana/de aumento; refletora de face anterior/posterior); a escolha é do autor | OK |
-| angulosHaste | {"dobra":22,"espessuraCaixa":2.15} | forma desenhada | OK |
+| haste | {"forma":"reta, coplanar com a cabeça","visivel":25.1} | proporção das fotos de produto (haste ≈ 1,14 × Ø da cabeça, do colar à caixa; referencias.md) | OK |
+| espessuraCaixa | 2.15 | forma desenhada | OK |
 
 ## Malha medida
 
-244336 triângulos · 141 ms · caixa no referencial do modelo 13,5 × 156,6 × 22,0 mm (eixo do cabo = y)
+253184 triângulos · 129 ms · caixa no referencial do modelo 6,3 × 167,3 × 22,0 mm (eixo do cabo = y)
 
 | Medida | Malha | Faixa | Origem | |
 |---|---|---|---|---|
@@ -53,7 +54,7 @@ Gerado por `node acervo/objetos/espelho-clinico/conferir.mjs` em 2026-11-27 (qua
 | borda formada abaixo da superfície de visão (degrau) | 0,115 mm | 0,01 – 0,50 | tabela: ISO 9873, 4.3.1 | OK |
 | passo da rosca da haste | 0,449 mm | 0,44 – 0,46 | tabela: ISO 724 (M2,5) | OK |
 | Ø maior da rosca | 2,500 mm | 2,45 – 2,50 | tabela: ISO 724 (M2,5) | OK |
-| comprimento total (cabeça + cabo, montado) | 156,585 mm | 100,00 – 178,00 | tabela: ISO 9873, 4.1.1 (≤ 178) | OK |
+| comprimento total (cabeça + cabo, montado) | 167,275 mm | 100,00 – 178,00 | tabela: ISO 9873, 4.1.1 (≤ 178) | OK |
 | reflexo | real | — | render espelhado num alvo (1 render a mais por quadro) | — |
 
 Todas as conferências passaram.

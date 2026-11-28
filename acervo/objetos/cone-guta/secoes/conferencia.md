@@ -6,7 +6,7 @@ Gerado por `node acervo/objetos/cone-guta/conferir.mjs` em 2026-11-27 (preset "c
 
 - Campos: `grupo` OK · `partes` OK · `poses` OK · `pose` OK · `atualizar` OK · `materiais` OK · `ancoras` OK · `medidas` OK · `info` OK · `dispose` OK · `enquadramento` OK · `seguir` OK
 - Poses (instantânea, animada e enquadramento): `inteiro` OK · `ponta` OK · `topo` OK
-- Malha ultra: 122.304 triângulos (66 ms); padrão: 32.032.
+- Malha ultra: 122.304 triângulos (110 ms); padrão: 32.032.
 
 ## Medidas e origem
 

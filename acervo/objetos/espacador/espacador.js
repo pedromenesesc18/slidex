@@ -1,19 +1,21 @@
 /* Slidex · acervo 3D · espacador — Espaçador digital (condensação lateral).
 
-   ESQUELETO gerado por acervo/ferramentas/novo-objeto.mjs (preset de um gerador): troque os TODO.
+   Script clássico. Usa o gerador de cone-guta: carregue, nesta ordem, acervo/nucleo/nucleo.js →
+   acervo/materiais/materiais.js → acervo/materiais/instrumentos.js → acervo/objetos/cone-guta/cone-guta.js
+   → este arquivo (usar.mjs segue o "depende"). API: a de cone-guta (objetos/cone-guta/ficha.md).
 
-   Script clássico. Usa o gerador de cone-guta: carregue, nesta ordem, acervo/nucleo/nucleo.js → acervo/materiais/instrumentos.js →
-   acervo/objetos/cone-guta/cone-guta.js (e as dependências dele) → este arquivo (usar.mjs segue o "depende").
+   Preset "espacador" do gerador cone-guta: ISO 3630-3:2015 (Tabela 2: 010–045, d2 a 3 mm, d3 a
+   16 mm, .02; parte de trabalho ≥ 16 mm), ponta aguda, aço inox polido (material: 'niti' opcional),
+   cabo em barril com sulcos em anel na cor ISO. seguir(curva, { profundidade, aquem = 1 }).
+   Números de norma × forma desenhada: ficha.md.
 
-     const o = SlidexAcervo.objetos['espacador'].criar(THREE, { qualidade: 'ultra' });
-
-   Preset "espacador" do gerador + OPCOES abaixo (o que muda em relação a ele). Números de tabela e
-   forma desenhada: ficha.md. API: a mesma de cone-guta (ver objetos/cone-guta/ficha.md). */
+     const e = SlidexAcervo.objetos['espacador'].criar(THREE, { qualidade: 'ultra', tamanho: 25 });
+     dente.modelo.add(e.grupo); e.seguir(dente.canais.MV, { profundidade: 0, acima: 9 }); e.pose({ profundidade: 1 }); */
 (function (raiz) {
   'use strict';
   const A = (raiz.SlidexAcervo = raiz.SlidexAcervo || {});
   A.objetos = A.objetos || {};
-  // TODO: só o que difere do preset (cada número com origem na ficha)
+  // o que difere do preset (nada: o preset do gerador já é este objeto)
   const OPCOES = {};
   A.objetos['espacador'] = {
     id: 'espacador',
