@@ -15,8 +15,15 @@
      'molar-sem-asas'  grampo para molar sem asas (garras largas)
      'pre-molar'       grampo para pré-molar (com asas)
 
-   Coordenadas: mm; y oclusal (+); o eixo do dente é o eixo y; z vestibular (+); x distal (+): o arco
-   passa pela distal. Para um 36 isso é o mesmo sistema do modelo do dente-36 (dente.modelo).
+   Coordenadas: as do MODELO do dente (dente.modelo): mm; y oclusal (+); o eixo do dente é o eixo y;
+   z vestibular (+); x = m·lado (m = mesial +, como no gerador de dente). O arco passa SEMPRE pela
+   DISTAL: no 36 (lado −1) a distal fica em +x; no 46 (lado +1), em −x. O lado vem do dente passado em
+   opts.dente (D.internos.LADO, depois de D.definirLado) ou de opts.lado ('36' | '46' | −1 | +1); sem
+   nada, o 36. Toda a geometria (garras, asas, furos, arco, âncoras, pontas de contato, abertura) é
+   construída num referencial anatômico u = distal (+) e levada ao modelo por x = sx·u, com
+   sx = −lado (+1 no 36, −1 no 46): o campo do grampo no 46 é campo(x) = campoU(−x), e a malha nasce
+   dele (triângulos e normais já orientados; nada de inverter índices). No 36, sx = +1: o mesmo
+   grampo de antes, vértice por vértice. grampo.distal = sx (o sinal de x da distal).
 
    Forma (campo de distância, malhado em tempo de carga, como o dente):
      - garras: lâmina de aço (espessura t) sobre uma "saia" em volta do dente: sobe íngreme junto do
@@ -74,18 +81,29 @@
   };
 
   // ---------------------------------------------------------------- colo do dente
-  // Raio do dente (distância ao eixo y) na direção φw (0 = vestibular, +90° = distal) e altura y.
+  // Raio do dente (distância ao eixo y) na direção φw (0 = vestibular, +90° = distal: no referencial
+  // anatômico u; o ponto do modelo é x = sx·sin φw·r) e altura y.
   // Com o dente-36: bissecção no campo do próprio dente (o MESMO que ele malha). Sem ele: colo
   // genérico (superelipse de expoente 3, maior convexidade a ~2 mm do colo).
+  // Lado do dente: −1 (36, mesial em −x) ou +1 (46, mesial em +x). sx = −lado = sinal de x da distal.
+  function ladoDe(opts, D) {
+    const l = opts.lado;
+    if (l === 1 || l === -1) return l;
+    if (D && D.internos && (D.internos.LADO === 1 || D.internos.LADO === -1)) return D.internos.LADO;
+    if (D && D.especie && typeof D.especie === 'object' && (D.especie.lado === 1 || D.especie.lado === -1)) return D.especie.lado;
+    const id = String(l || (D && D.lado) || '36');
+    return id === '46' ? 1 : -1;
+  }
   function raioDoDente(opts, tipoDente) {
     const D = typeof opts.dente === 'string' ? (A.objetos || {})[opts.dente] : opts.dente;
     if (D && D.campo) {
-      const ladoD = String(opts.lado || D.lado || '36');   // o dente-46 (módulo próprio) já é o 46
+      const ladoD = String(typeof opts.lado === 'number' ? (opts.lado > 0 ? '46' : '36') : opts.lado || D.lado || '36');   // o dente-46 (módulo próprio) já é o 46
       if (D.definirLado) D.definirLado(ladoD);
+      const lado = ladoDe(opts, D); const SX = -lado;
       const nc = D.NCAMPOS || 6; const out = new Float64Array(nc);
       const f = (x, y, z) => { D.campo(x, y, z, out, 0); return out[0]; };
       const r = (fw, y) => {
-        const sx = Math.sin(fw); const sz = Math.cos(fw);
+        const sx = SX * Math.sin(fw); const sz = Math.cos(fw);
         let a = 1.0; let b = 9.5;
         if (f(sx * a, y, sz * a) > 0) return 0;
         if (f(sx * b, y, sz * b) < 0) return b;
@@ -94,9 +112,11 @@
       };
       let jac = null;
       const I = D.internos;
-      if (I && I.jac) { const lado = I.LADO !== undefined ? I.LADO : ladoD === '46' ? 1 : -1; jac = (fw) => I.jac(lado * Math.sin(fw) * 4, Math.cos(fw) * 4); }
-      return { r, jac, campo: f, real: true };
+      // m (mesial +) = lado·x = lado·sx·sin φw·4 = −sin φw·4 (u = distal +, em qualquer lado)
+      if (I && I.jac) jac = (fw) => I.jac(lado * SX * Math.sin(fw) * 4, Math.cos(fw) * 4);
+      return { r, jac, campo: f, real: true, lado, sx: SX };
     }
+    const lado = ladoDe(opts, null);
     const g = tipoDente === 'pre-molar' ? { a: 2.5, b: 3.5, ga: 0.95, gb: 0.5 } : { a: 4.5, b: 4.5, ga: 0.9, gb: 0.85 };
     const r = (fw, y) => {
       const s = smoothstep(-0.5, 2.0, y) - 0.6 * smoothstep(3.0, 6.5, y);
@@ -104,7 +124,7 @@
       const u = Math.abs(Math.sin(fw)) / a; const v = Math.abs(Math.cos(fw)) / b;
       return 1 / Math.cbrt(u * u * u + v * v * v);
     };
-    return { r, jac: () => 0, campo: null, real: false };
+    return { r, jac: () => 0, campo: null, real: false, lado, sx: -lado };
   }
 
   // ---------------------------------------------------------------- objeto
@@ -207,7 +227,7 @@
             for (let dphi = -7; dphi <= 7; dphi += 1) for (let v = 0.2; v <= 2.4; v += 0.2) {
               if (v < L.vBorda(c.phi + dphi * GRAU) + 0.15) continue;
               const p = pontoSup(L, c.phi + dphi * GRAU, v, T.t / 2);
-              mn = Math.min(mn, dente.campo(p[0], p[1], p[2]));
+              mn = Math.min(mn, dente.campo(dente.sx * p[0], p[1], p[2]));   // p em u → modelo
             }
             ajuste[k] -= (mn - 0.03) * 1.05;
             c.folgaAntes = mn;
@@ -275,16 +295,21 @@
       if (fora > 0) d = Math.max(d, fora * rho - 0.2);
       return d;
     }
-    function campo(x, y, z, out) {
-      let d = Math.min(garra(lados[0], x, y, z), garra(lados[1], x, y, z));
-      d = smin(d, arco(x, y, z), 0.9);
+    // campo no referencial anatômico (u = distal +) e no do modelo (x = sx·u)
+    const SX = dente.sx;
+    function campoU(u, y, z, out) {
+      let d = Math.min(garra(lados[0], u, y, z), garra(lados[1], u, y, z));
+      d = smin(d, arco(u, y, z), 0.9);
       out[0] = d;
       return out;
     }
+    const campo = SX > 0 ? campoU : (x, y, z, out) => campoU(-x, y, z, out);
+    const uMin = -12.5; const uMax = Math.max(apice[0] + 2.5, 10);
     const caixa = {
-      min: [-12.5, Math.min(lados[0].contato[0].yc, lados[1].contato[0].yc) - 1.6, -13],
-      max: [Math.max(apice[0] + 2.5, 10), apice[1] + 2.2, 13],
+      min: [SX > 0 ? uMin : -uMax, Math.min(lados[0].contato[0].yc, lados[1].contato[0].yc) - 1.6, -13],
+      max: [SX > 0 ? uMax : -uMin, apice[1] + 2.2, 13],
     };
+    const paraModelo = (p) => [SX * p[0], p[1], p[2]];
 
     // pontos de referência (sem deformação)
     const pontoSuperficie = pontoSup;   // lado > 0: face interna (normal do perfil para dentro/cima)
@@ -299,7 +324,11 @@
       const p = pontoSuperficie(L, c.phi, 0.05, T.t / 2);
       return { pos: p, ...c };
     }));
-    return { T, dente, lados, campo, caixa, furos, pontas, apice, fix, PERFIL, pontoSuperficie };
+    // pontas: posição no modelo e direção φw no modelo (fwModelo: atan2(x, z) do ponto do modelo)
+    pontas.forEach((par) => par.forEach((p) => { p.posU = p.pos; p.pos = paraModelo(p.pos); }));
+    lados.forEach((L) => L.contato.forEach((c) => { c.fwModelo = Math.atan2(SX * Math.sin(c.fw), Math.cos(c.fw)); }));
+    // tudo o que sai em "pontos" está no referencial anatômico (u); paraModelo leva ao modelo
+    return { T, dente, lados, campo, campoU, caixa, furos, pontas, apice, fix, PERFIL, pontoSuperficie, sx: SX, lado: dente.lado, paraModelo };
   }
 
   // deformação da abertura: cada garra vai para fora (±z) δ mm; o arco flexiona (a parte junto da
@@ -315,7 +344,7 @@
     const passo = opts.passo || q.passo;
     const t0 = performance.now();
     // mesma forma (tipo, passo, dente) → mesma malha (cada grampo tem o próprio buffer: abre sozinho)
-    const chave = `${opts.tipo || 'molar-asas'}|${passo}|${opts.dente ? String(opts.dente.id || opts.dente) : 'generico'}|${opts.lado || '36'}|${JSON.stringify(opts.ajuste || {})}`;
+    const chave = `${opts.tipo || 'molar-asas'}|${passo}|${opts.dente ? String(opts.dente.id || opts.dente) : 'generico'}|${opts.lado || ''}|${JSON.stringify(opts.ajuste || {})}`;
     let cache = CACHE.get(chave);
     if (!cache) {
       const G0 = construir(opts);
@@ -360,14 +389,17 @@
     const partes = { grampo: malha };
 
     // ------------------------------------------------ abertura (flexão do arco)
+    // (no referencial anatômico: u = SX·x, distal +; xFix e o ápice do arco estão em u)
+    const SX = G.sx;
     const xFix = Math.max(G.fix[0][0], G.fix[1][0]);
     const AB = campoAbertura(xFix, G.apice[0]);
     let abertoAplicado = [NaN, NaN];
-    function deslocar(p, dB, dL, out) {
+    function deslocar(p, dB, dL, out) {   // p no modelo
       const s = p[2] >= 0 ? 1 : -1;
       const d = s > 0 ? dB : dL;
-      const w = AB.w(p[0]);
-      out[0] = p[0]; out[1] = p[1]; out[2] = p[2] + s * d * (w + AB.rot(p[0]));
+      const u = SX * p[0];
+      const w = AB.w(u);
+      out[0] = p[0]; out[1] = p[1]; out[2] = p[2] + s * d * (w + AB.rot(u));
       return out;
     }
     function aplicarAbertura(dB, dL) {
@@ -375,12 +407,12 @@
       abertoAplicado = [dB, dL];
       const P = geo.attributes.position.array; const Nn = geo.attributes.normal.array;
       for (let i = 0; i < nv; i++) {
-        const x = base[3 * i]; const z = base[3 * i + 2];
+        const x = base[3 * i]; const z = base[3 * i + 2]; const u = SX * x;
         const s = z >= 0 ? 1 : -1; const d = s > 0 ? dB : dL;
-        const w = AB.w(x); const r = AB.rot(x);
+        const w = AB.w(u); const r = AB.rot(u);
         P[3 * i] = x; P[3 * i + 1] = base[3 * i + 1]; P[3 * i + 2] = z + s * d * (w + r);
-        // normal: n' = J^{-T} n, com ∂z'/∂x = a
-        const a = s * d * (AB.dw(x) + (x < xFix ? -0.035 : 0));
+        // normal: n' = J^{-T} n, com ∂z'/∂x = a (= SX·∂z'/∂u)
+        const a = s * d * (AB.dw(u) + (u < xFix ? -0.035 : 0)) * SX;
         let nx = baseN[3 * i] - a * baseN[3 * i + 2]; const ny = baseN[3 * i + 1]; const nz = baseN[3 * i + 2];
         const l = Math.hypot(nx, ny, nz) || 1;
         Nn[3 * i] = nx / l; Nn[3 * i + 1] = ny / l; Nn[3 * i + 2] = nz / l;
@@ -401,7 +433,7 @@
         const s = k === 0 ? 1 : -1;
         const idx = [];
         const yLim = Math.max(...G.lados[k].contato.map((c) => c.yc)) + 2.6;
-        for (let i = 0; i < nv; i++) if (base[3 * i + 2] * s > 0 && base[3 * i] < xFix - 0.5 && base[3 * i + 1] < yLim) idx.push(i);
+        for (let i = 0; i < nv; i++) if (base[3 * i + 2] * s > 0 && SX * base[3 * i] < xFix - 0.5 && base[3 * i + 1] < yLim) idx.push(i);
         const minDist = (d) => {
           let mn = Infinity; let im = -1;
           for (const i of idx) {
@@ -424,12 +456,14 @@
     // ------------------------------------------------ âncoras
     const ancoras = {};
     const ancora = (nome, p) => { const o = new THREE.Object3D(); o.name = `ancora-${nome}`; o.position.set(...p); pivo.add(o); ancoras[nome] = o; return o; };
-    ancora('furoV', G.furos[0].centro); ancora('furoL', G.furos[1].centro);
-    ancora('arco', [G.apice[0] + 0.6, G.apice[1], 0]);
+    // (G.* em u; G.paraModelo leva ao modelo: no 46 a distal fica em −x)
+    const M = G.paraModelo;
+    ancora('furoV', M(G.furos[0].centro)); ancora('furoL', M(G.furos[1].centro));
+    ancora('arco', M([G.apice[0] + 0.6, G.apice[1], 0]));
     const nomesP = [['pontaMV', 'pontaDV'], ['pontaML', 'pontaDL']];
     G.pontas.forEach((par, k) => par.forEach((p, j) => ancora(nomesP[k][j], p.pos)));
-    if (G.T.asaPhi > 0) G.lados.forEach((L, k) => ancora(k ? 'asaL' : 'asaV', G.pontoSuperficie(L, -(G.T.asaPhi - 6) * GRAU, (G.T.asaV0 + G.T.L) / 2)));
-    ancora('garraV', G.pontoSuperficie(G.lados[0], 0, G.T.L * 0.55)); ancora('garraL', G.pontoSuperficie(G.lados[1], 0, G.T.L * 0.55));
+    if (G.T.asaPhi > 0) G.lados.forEach((L, k) => ancora(k ? 'asaL' : 'asaV', M(G.pontoSuperficie(L, -(G.T.asaPhi - 6) * GRAU, (G.T.asaV0 + G.T.L) / 2))));
+    ancora('garraV', M(G.pontoSuperficie(G.lados[0], 0, G.T.L * 0.55))); ancora('garraL', M(G.pontoSuperficie(G.lados[1], 0, G.T.L * 0.55)));
 
     // ------------------------------------------------ estado e poses
     // abertura: mm por garra (+ abre); assento 0..1 soma a abertura calibrada de cada lado;
@@ -490,8 +524,8 @@
     const v3 = new THREE.Vector3();
     function furos(alvo) {
       return G.furos.map((F, k) => {
-        const p = deslocar(F.centro, aberturaLado(0), aberturaLado(1), [0, 0, 0]);
-        const pos = new THREE.Vector3(...p); const eixo = new THREE.Vector3(...F.eixo);
+        const p = deslocar(M(F.centro), aberturaLado(0), aberturaLado(1), [0, 0, 0]);
+        const pos = new THREE.Vector3(...p); const eixo = new THREE.Vector3(...M(F.eixo));
         if (alvo) { pivo.updateWorldMatrix(true, false); pos.applyMatrix4(pivo.matrixWorld); eixo.transformDirection(pivo.matrixWorld); }
         return { pos, eixo, lado: k ? 'lingual' : 'vestibular' };
       });
@@ -513,10 +547,11 @@
     }
 
     function dispose() { geo.dispose(); material.dispose(); }
-    const info = { triangulos: m.indices.length / 3, vertices: nv, ms: Math.round(performance.now() - t0), msMalha: Math.round(tMalha), passo, avaliacoes: res.avaliacoes, ajustadoAoDente: G.dente.real, assento: assento.slice() };
+    const info = { triangulos: m.indices.length / 3, vertices: nv, ms: Math.round(performance.now() - t0), msMalha: Math.round(tMalha), passo, avaliacoes: res.avaliacoes, ajustadoAoDente: G.dente.real, assento: assento.slice(), arcoPara: SX > 0 ? '+x (distal)' : '−x (distal)' };
     return {
       grupo, desce, pivo, partes, materiais, ancoras, poses: POSES, estado, pose, atualizar, aplicar, dispose, info,
       medidas: MEDIDAS, tipo: opts.tipo || 'molar-asas', nome: G.T.nome, furos, envoltoria, campo: G.campo, construcao: G,
+      distal: SX, lado: G.lado,   // distal: sinal de x da distal no modelo (+1 no 36, −1 no 46); lado do dente (−1 | +1)
       conferencia, aberturaLado, assento,
       ocupado: () => Math.max(0, ...tweens.map((w) => w.dur - w.t)),
     };

@@ -41,7 +41,10 @@
   // nRad − 1 múltiplo de 4 e nPer múltiplo de 16 (o solver da altura usa uma grade 4× mais grossa)
   const QUALIDADES = { ultra: { nPer: 448, nRad: 233, voltas: 10 }, padrao: { nPer: 256, nRad: 149, voltas: 10 }, rascunho: { nPer: 160, nRad: 89, voltas: 8 } };
 
-  // raio do colo do dente na direção φ (0 = vestibular, +90° = distal), logo acima da JAC
+  // raio do colo do dente na direção φ (0 = vestibular, +90° = +x do modelo), logo acima da JAC.
+  // Tudo aqui está nas coordenadas do MODELO do dente (x = m·lado): o mesmo código serve ao 36 e ao
+  // 46 (o contorno do grampo vem dos vértices dele, já do lado certo). Conferido nos dois lados em
+  // objetos/grampo/conferir.mjs.
   function contornoDoDente(D, lado) {
     if (!D || !D.campo) return null;
     const ladoD = String(lado || D.lado || '36');   // o dente-46 (módulo próprio) já é o 46

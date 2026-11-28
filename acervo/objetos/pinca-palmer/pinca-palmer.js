@@ -14,6 +14,7 @@
      scene.add(p.grupo);
      p.pose('abrindo');                 // fechada | abrindo | segurando | abrindo-grampo
      p.segurar(grampo);                 // as pontas entram nos furos do grampo e o acompanham
+                                        // (cabos para a mesial: lê grampo.distal; no 46 gira 180°)
      onFrame((t, now, dt) => p.atualizar(dt));
 
    Coordenadas (pinça solta): mm; articulação (parafuso) na origem; +z para os cabos, −z para as
@@ -354,8 +355,12 @@
         const bHold = betaPara(vao);
         const s = N.ease(clamp(estado.soltar * 1.6, 0, 1));
         beta = bHold + (estado.aperto * BETA_MAX - bHold) * N.ease(clamp((estado.soltar - 0.35) / 0.65, 0, 1));
-        // referencial do grampo (mundo): x = furo V − furo L, "baixo" = −(média dos eixos dos furos)
+        // referencial do grampo (mundo): x = furo V − furo L, "baixo" = −(média dos eixos dos furos).
+        // Os cabos saem para a MESIAL (para fora da boca). No dente espelhado (46: grampo.distal = −1)
+        // a mesial é o outro lado de x: a pinça (objeto real, não espelhável) gira 180° em volta do
+        // eixo do dente — x = furo L − furo V (a ponta A vai ao furo lingual). No 36 nada muda.
         X.subVectors(f[0].pos, f[1].pos).normalize();
+        if (grampo.distal < 0) X.negate();
         Y.copy(f[0].eixo).add(f[1].eixo).normalize().negate();
         Y.addScaledVector(X, -Y.dot(X)).normalize();
         Z.crossVectors(X, Y);
