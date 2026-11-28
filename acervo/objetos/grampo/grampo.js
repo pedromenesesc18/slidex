@@ -337,7 +337,7 @@
       const kf = (s > 0) !== trocaVL ? 'V' : 'L';       // a garra da foto que fica deste lado
       const Cn = S.lamina[kf]; const Cu = []; for (let i = 0; i < Cn.length; i += 2) Cu.push([Cn[i], Cn[i + 1]]);
       const C = linear(Cu);
-      const [uD, uM] = S.cantos[kf];
+      let [uD, uM] = S.cantos[kf];
       // Δ: a abertura em que os cantos do C chegam ao colo (folga 0 nas pontas, ≥ 0,25 mm no meio)
       const folgaEm = (u, D, minimo) => {
         const z = C(u) + D; const phi = Math.atan2(u, z); const fw = fwDe(phi);
@@ -347,7 +347,12 @@
       // (os dois cantos raramente encostam juntos: Δ é a média dos dois; a calibração das pontas,
       // abaixo, aproxima ou afasta cada uma o resto — metade do desvio para cada lado)
       const DeltaEm = (u, m) => { let a = -2; let b = 12; for (let it = 0; it < 30; it++) { const md = (a + b) / 2; if (folgaEm(u, md, m) < 0) a = md; else b = md; } return b; };
-      let Dl = (DeltaEm(uD, 0) + DeltaEm(uM, 0)) / 2;
+      // a ponta de cada lado é o ponto do C que chega primeiro ao colo (o canto, ou a curva junto dele)
+      const pior = (lista) => lista.reduce((m, p) => { const d = DeltaEm(p[0], 0); return d > m[1] ? [p[0], d] : m; }, [lista[0][0], -Infinity]);
+      const [uDc, dD] = pior(Cu.filter((p) => p[0] >= Math.max(0.3, uD - 2.5)));
+      const [uMc, dM] = pior(Cu.filter((p) => p[0] <= Math.min(-0.3, uM + 2.5)));
+      uD = uDc; uM = uMc;
+      let Dl = (dD + dM) / 2;
       for (const [u] of Cu.filter((p, i) => i % 3 === 1 && p[0] < uD - 0.6 && p[0] > uM + 0.6)) Dl = Math.max(Dl, DeltaEm(u, 0.25));
       const PpD = Math.atan2(uD, C(uD) + Dl); const PpM = -Math.atan2(uM, C(uM) + Dl);
       const contato = [-PpM, PpD].map((phi) => ({ phi, ...contatoEm(fwDe(phi), Ts) }));
