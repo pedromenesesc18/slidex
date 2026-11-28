@@ -1,6 +1,6 @@
 # Conferência automática · escavador
 
-Gerado por `node acervo/objetos/escavador/conferir.mjs` em 2026-11-27 (qualidade ultra; preset "escavador" do gerador `instrumental-mao`). Mede a MALHA gerada.
+Gerado por `node acervo/objetos/escavador/conferir.mjs` em 2026-11-28 (qualidade ultra; preset "escavador" do gerador `instrumental-mao`). Mede a MALHA gerada.
 
 ## API comum
 
@@ -40,7 +40,7 @@ Gerado por `node acervo/objetos/escavador/conferir.mjs` em 2026-11-27 (qualidade
 
 ## Malha medida
 
-438756 triângulos · 381 ms · caixa no referencial do modelo 20,3 × 163,3 × 6,3 mm (eixo do cabo = y)
+438756 triângulos · 285 ms · caixa no referencial do modelo 20,3 × 163,3 × 6,3 mm (eixo do cabo = y)
 
 | Medida | Malha | Faixa | Origem | |
 |---|---|---|---|---|

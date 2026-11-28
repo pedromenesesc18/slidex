@@ -1,6 +1,6 @@
 # Conferência automática · espelho-clinico
 
-Gerado por `node acervo/objetos/espelho-clinico/conferir.mjs` em 2026-11-27 (qualidade ultra; preset "espelho-clinico" do gerador `instrumental-mao`). Mede a MALHA gerada.
+Gerado por `node acervo/objetos/espelho-clinico/conferir.mjs` em 2026-11-28 (qualidade ultra; preset "espelho-clinico" do gerador `instrumental-mao`). Mede a MALHA gerada.
 
 ## API comum
 
@@ -44,7 +44,7 @@ Gerado por `node acervo/objetos/espelho-clinico/conferir.mjs` em 2026-11-27 (qua
 
 ## Malha medida
 
-253184 triângulos · 129 ms · caixa no referencial do modelo 6,3 × 167,3 × 22,0 mm (eixo do cabo = y)
+253184 triângulos · 150 ms · caixa no referencial do modelo 6,3 × 167,3 × 22,0 mm (eixo do cabo = y)
 
 | Medida | Malha | Faixa | Origem | |
 |---|---|---|---|---|

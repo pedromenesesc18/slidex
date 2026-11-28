@@ -1,6 +1,6 @@
 # Conferência automática · pinca-clinica
 
-Gerado por `node acervo/objetos/pinca-clinica/conferir.mjs` em 2026-11-27 (qualidade ultra; preset "pinca-clinica" do gerador `instrumental-mao`). Mede a MALHA gerada.
+Gerado por `node acervo/objetos/pinca-clinica/conferir.mjs` em 2026-11-28 (qualidade ultra; preset "pinca-clinica" do gerador `instrumental-mao`). Mede a MALHA gerada.
 
 ## API comum
 
@@ -43,7 +43,7 @@ Gerado por `node acervo/objetos/pinca-clinica/conferir.mjs` em 2026-11-27 (quali
 
 ## Malha medida
 
-447552 triângulos · 304 ms · caixa no referencial do modelo 11,7 × 150,0 × 9,9 mm (eixo do cabo = y)
+447552 triângulos · 295 ms · caixa no referencial do modelo 11,7 × 150,0 × 9,9 mm (eixo do cabo = y)
 
 | Medida | Malha | Faixa | Origem | |
 |---|---|---|---|---|

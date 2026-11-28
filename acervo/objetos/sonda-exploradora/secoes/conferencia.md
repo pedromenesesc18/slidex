@@ -1,6 +1,6 @@
 # Conferência automática · sonda-exploradora
 
-Gerado por `node acervo/objetos/sonda-exploradora/conferir.mjs` em 2026-11-27 (qualidade ultra; preset "sonda-exploradora" do gerador `instrumental-mao`). Mede a MALHA gerada.
+Gerado por `node acervo/objetos/sonda-exploradora/conferir.mjs` em 2026-11-28 (qualidade ultra; preset "sonda-exploradora" do gerador `instrumental-mao`). Mede a MALHA gerada.
 
 ## API comum
 
@@ -43,7 +43,7 @@ Gerado por `node acervo/objetos/sonda-exploradora/conferir.mjs` em 2026-11-27 (q
 
 ## Malha medida
 
-415216 triângulos · 294 ms · caixa no referencial do modelo 16,6 × 172,1 × 6,3 mm (eixo do cabo = y)
+293616 triângulos · 123 ms · caixa no referencial do modelo 16,6 × 172,1 × 6,3 mm (eixo do cabo = y)
 
 | Medida | Malha | Faixa | Origem | |
 |---|---|---|---|---|

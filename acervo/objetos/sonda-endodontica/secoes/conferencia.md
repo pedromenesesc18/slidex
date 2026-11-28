@@ -1,6 +1,6 @@
 # Conferência automática · sonda-endodontica
 
-Gerado por `node acervo/objetos/sonda-endodontica/conferir.mjs` em 2026-11-27 (qualidade ultra; preset "sonda-endodontica" do gerador `instrumental-mao`). Mede a MALHA gerada.
+Gerado por `node acervo/objetos/sonda-endodontica/conferir.mjs` em 2026-11-28 (qualidade ultra; preset "sonda-endodontica" do gerador `instrumental-mao`). Mede a MALHA gerada.
 
 ## API comum
 
@@ -39,7 +39,7 @@ Gerado por `node acervo/objetos/sonda-endodontica/conferir.mjs` em 2026-11-27 (q
 
 ## Malha medida
 
-326880 triângulos · 123 ms · caixa no referencial do modelo 23,9 × 164,8 × 6,3 mm (eixo do cabo = y)
+326880 triângulos · 130 ms · caixa no referencial do modelo 23,9 × 164,8 × 6,3 mm (eixo do cabo = y)
 
 | Medida | Malha | Faixa | Origem | |
 |---|---|---|---|---|

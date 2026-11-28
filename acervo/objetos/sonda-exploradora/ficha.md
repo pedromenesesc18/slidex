@@ -32,7 +32,7 @@ Prévias (ultra no SwiftShader, sem GPU — forma e composição; a nitidez real
 | Comprimento total (ponta a ponta) | 173,1 mm (malha: 172,1) | medida da foto do autor |
 | Cabo: cilindro / cones / total | 92,9 / 6,0 e 6,35 (modelo: 6,2) / 105,3 mm | medida da foto do autor |
 | Cabo: boca do cone | Ø 2,0 mm | medida da foto do autor |
-| Cabo: faixa lisa (com anel) entre o cone e o recartilhado | 3,5 mm | medida da foto do autor |
+| Cabo: faixa lisa (com anel) entre o cone e as estrias | 3,5 mm | medida da foto do autor |
 | Haste na saída do cone | Ø ~1,25 mm | medida da foto do autor (3–4 px: no limite da resolução) |
 | **A (cajado)**: reto do cone | 10,0 mm | medida da foto do autor |
 | A: 1ª dobra (sobe) | 37,5°, raio 3,25 mm | medida da foto do autor |
