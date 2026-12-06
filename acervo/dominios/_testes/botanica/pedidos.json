@@ -50,7 +50,8 @@
         "licenca": "Dryad: CC0"
       },
       "prioridade": "media",
-      "alternativa2d": "SVG das espirais acesas + histograma dos dados"
+      "alternativa2d": "SVG das espirais acesas + histograma dos dados",
+      "visual": "crescimento"
     },
     {
       "id": "s3-angulos",

@@ -184,7 +184,8 @@ function lerCatalogos() {
     ...cen.cenas.map((c) => ({ ...c, _tipo: 'cena', categoria: 'cena', _usar: `node acervo/ferramentas/usar.mjs <deck> cena:${c.id}` })),
   ];
 }
-const tokens = (s) => semAcento(s).split(/[^a-z0-9.]+/).filter((t) => t.length >= 2);
+const PARADAS = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'a', 'o', 'as', 'os', 'em', 'no', 'na', 'nos', 'nas', 'com', 'por', 'para', 'um', 'uma', 'ao', 'the', 'of', 'and']);
+const tokens = (s) => semAcento(s).split(/[^a-z0-9.]+/).filter((t) => t.length >= 3 && !PARADAS.has(t));
 const temDossie = (d) => d && existsSync(path.join(DOMINIOS, d, 'dossie.md'));
 // estado declarado no topo do dossiê ("Estado: **pesquisado**"): esqueleto | pesquisado | em uso | conferido
 const estadoDossie = (d) => { if (!temDossie(d)) return null; const m = readFileSync(path.join(DOMINIOS, d, 'dossie.md'), 'utf8').match(/Estado:\s*\*\*([^*]+)\*\*/); return m ? m[1].trim() : 'sem estado'; };
@@ -213,7 +214,8 @@ function cruzar(p, itens, dominioAula) {
 
 function primitivaPara(p, nats, verbos) {
   if (p.visual) { const x = PRIMITIVAS.find((g) => g.id === p.visual); if (x) return { g: x, por: 'pedido (visual)' }; }
-  const ranking = PRIMITIVAS.filter((g) => g.id !== 'svg').map((g) => ({
+  // cena (combinação de objetos) e importador (forma de terceiros) não são natureza visual: só com `visual`
+  const ranking = PRIMITIVAS.filter((g) => !['svg', 'cena', 'importador'].includes(g.id)).map((g) => ({
     g, s: g.naturezas.filter((n) => nats.includes(n)).length * 2 + verbos.filter((v) => g.verbos.some((gv) => casaVerbo(v, gv))).length,
   })).sort((a, b) => b.s - a.s || (a.g.falta ? 1 : 0) - (b.g.falta ? 1 : 0));
   return ranking[0] && ranking[0].s > 0 ? { g: ranking[0].g, por: 'natureza + verbos', alternativas: ranking.slice(1, 3).filter((r) => r.s > 0).map((r) => r.g.id) } : null;
