@@ -26,8 +26,9 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - evidência: pergunta 'o espelho exato serve como 46?' respondida pelo autor; registrado em dente-46/ficha.md (commit 08b6832)
 - regra: O 46 é o espelho exato do 36; não criar anatomia própria do 46 sem o autor pedir
 - checagem: nenhuma
-- estado: ativa
+- estado: promovida
 - vezes: 1
+- nota: 2026-12-06: → dente-46/ficha.md, Decisões do autor
 
 ### L-2026-11-27-03 · Acervo de uso pessoal: licenças restritas permitidas em externos
 - tipo: autor
@@ -38,8 +39,9 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - evidência: conversa de 2026-11-27; repositório privado
 - regra: Modelos pagos, CC BY-SA, CC BY-NC ou de IA podem entrar, só em acervo/externos/ com LICENCA.md; avisar quando o HTML único for para terceiros
 - checagem: nenhuma
-- estado: ativa
+- estado: promovida
 - vezes: 1
+- nota: 2026-12-06: → acervo/README.md (Contribuir) + criterios.md §5 + externos/README.md
 
 ### L-2026-11-27-04 · Externos no padrão ultra do acervo
 - tipo: autor
@@ -50,8 +52,9 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - evidência: conversa de 2026-11-27; criterios.md §2 e caminhos.md §7
 - regra: Modelo externo nunca entra cru: limpeza, malha → campo → nucleo.malhar, materiais e luz do acervo, dois níveis, prévia de paridade ao lado do 36
 - checagem: nenhuma
-- estado: ativa
+- estado: promovida
 - vezes: 1
+- nota: 2026-12-06: → criterios.md §2 + caminhos.md (externos)
 
 ### L-2026-11-27-05 · Sentido da reciprocação invertido
 - tipo: tecnica
@@ -87,8 +90,9 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - evidência: confirmação do autor em 2026-11-28; sonda-exploradora/ficha.md, Decisões do autor
 - regra: A sonda exploradora do acervo é a nº 5 dupla (cajado #23 + angulada #17) com a ponta angulada voltando para o cabo a 111°, como na foto do instrumento do autor
 - checagem: nenhuma
-- estado: ativa
+- estado: promovida
 - vezes: 1
+- nota: 2026-12-06: → sonda-exploradora/ficha.md, Decisões do autor
 
 ### L-2026-11-28-02 · Estado parcial herda valores do passo anterior
 - tipo: tecnica
@@ -98,8 +102,9 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - evidência: cenas/isolamento/conferir.mjs: o lençol 'fora' (pose perfurado) herdava baixar=1 e terminava a coreografia sobre-grampo 4,27 mm longe do estado instantâneo (2026-11-28)
 - regra: Passo de cena (ou estado de coreografia) define todas as chaves de cada objeto; conferir que o fim animado = o estado instantâneo
 - checagem: acervo/cenas/<id>/conferir.mjs: Fim = estado instantâneo (≤ 0,01 mm) em cada passo
-- estado: ativa
+- estado: promovida
 - vezes: 1
+- nota: 2026-12-06: → criterios.md §4 + checagem nas cenas
 
 ### L-2026-11-28-03 · Lima e cone do mesmo tamanho: 25/.08
 - tipo: autor
@@ -160,8 +165,9 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - evidência: externos/comparar-36.mjs, divergência M×D: o cosseno era limitado a [−1, 1] ANTES de normalizar e dava ≈ 60° (acos(1/(|a|·|b|))) para o 36 antes e depois do ajuste das raízes; corrigido em 2026-11-28 (3,7° → 11,4°; B2 11,3°)
 - regra: Se uma medida dá o mesmo número antes e depois de mudar a forma (ou para objetos diferentes), confira o medidor antes de concluir
 - checagem: nenhuma
-- estado: ativa
+- estado: promovida
 - vezes: 1
+- nota: 2026-12-06: → criterios.md §4 (medidor suspeito)
 
 ### L-2026-11-28-08 · Corte VL no eixo da raiz, não vertical
 - tipo: tecnica
@@ -184,8 +190,9 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - evidência: resposta do autor em 2026-11-28 sobre divergências entre fabricantes
 - regra: Forma de todos os grampos numerados pela referência Golgran
 - checagem: nenhuma
-- estado: ativa
+- estado: promovida
 - vezes: 1
+- nota: 2026-12-06: → grampo/ficha.md e referencias.md, Decisões do autor
 
 ### L-2026-11-28-10 · Comparar a silhueta com a referência antes de declarar pronto
 - tipo: tecnica
@@ -195,8 +202,9 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - evidência: grampo 2026-11-28: 16 presets numerados num gerador genérico (garra em saia, arco em tubo) saíram quase iguais; a folha lado a lado com as fotos Golgran mostrou que nenhuma silhueta batia; refeito pela foto (silhuetas.py), planta × foto com IoU 0,95–0,98
 - regra: Comparar a silhueta com a referência ANTES de declarar pronto; um gerador genérico com presets pode não representar a variação real — a forma vem da referência (contorno vetorizado da foto, escala por uma medida comum) e a conferência mede a silhueta
 - checagem: acervo/objetos/grampo/conferir.mjs: Silhueta × foto (IoU ≥ 0,93) por número
-- estado: ativa
+- estado: promovida
 - vezes: 1
+- nota: 2026-12-06: → checagem de silhueta (grampo/conferir.mjs) + pensamento.md 'Preset não é forma'
 
 ### L-2026-12-06-01 · Homônimo de outro domínio casa como o mesmo objeto
 - tipo: tecnica
@@ -206,8 +214,9 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - evidência: 1ª rodada dos 8 testes (2026-12-06): o canal iônico (neurofisiologia) virou 'variação de gerador' do dente-36, 'angulo' (botânica) e 'voltagem' (radical volta) casaram com a lima-niti, 'de' (palavra vazia) com o dente-36
 - regra: Na esteira, um termo de OUTRO domínio só torna um item do catálogo candidato com dois termos ou com base explícita; no mesmo domínio basta um
 - checagem: acervo/dominios/_testes/rodar.sh (planos versionados; git diff mostra regressão)
-- estado: ativa
+- estado: promovida
 - vezes: 1
+- nota: 2026-12-06: → slidex-esteira/references/plano.md (Homônimos) + regressão _testes
 
 ### L-2026-12-06-02 · Licença negada lida como licença
 - tipo: tecnica
@@ -217,8 +226,9 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - evidência: plano de automobilismo (2026-12-06): a pintura de patrocinador com 'marca e pintura de terceiros: sem permissão' saiu como externo; corrigido em esteira.mjs (\bsem\b reprova) e o pedido passou a recusar
 - regra: Ao ler licença em texto livre, procure a negação antes da palavra-chave (sem, a confirmar, não verificada): 'sem permissão' contém 'permiss'
 - checagem: acervo/dominios/_testes/automobilismo/plano.md: s2-mp44-pintura = recusar
-- estado: ativa
+- estado: promovida
 - vezes: 1
+- nota: 2026-12-06: → slidex-esteira/references/portoes.md §4 + regressão _testes/automobilismo
 
 ### L-2026-12-06-03 · Dado do mundo se confere lendo a malha de volta
 - tipo: tecnica
@@ -228,8 +238,9 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - evidência: co2-mauna-loa/conferir.mjs: +0,5 ppm em jun/1988 reprovou em 3 checagens independentes (célula do arquivo, malha linha/espiral 0,5000 ppm, média anual 0,042 ppm); sem o erro, máx 3,9e-6 ppm
 - regra: Objeto de natureza dado: o conferir.mjs lê CADA ponto da malha de volta pelo inverso do mapa e compara com o arquivo original (sha256 e versão), mais uma conferência independente com outro arquivo da mesma fonte; --simular-erro tem de reprovar
 - checagem: node acervo/objetos/co2-mauna-loa/conferir.mjs [--simular-erro]
-- estado: ativa
+- estado: promovida
 - vezes: 1
+- nota: 2026-12-06: → slidex-esteira/references/portoes.md §2 (dado do mundo) + co2-mauna-loa/conferir.mjs
 
 ### L-2026-12-06-04 · Tubo com um anel por ponto vira polígono na espiral
 - tipo: tecnica
@@ -239,8 +250,9 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - evidência: prévia da espiral do co2-mauna-loa (2026-12-06): 12 meses por volta = dodecágono facetado; com 5 anéis por intervalo pelo mapa ficou liso e a leitura de volta continuou ≤ 4e-6 ppm
 - regra: Primitiva que muda de forma (linha → espiral) subdivide cada intervalo passando os pontos do meio pelo MESMO mapa; os anéis dos pontos do dado continuam exatos para a conferência
 - checagem: co2-mauna-loa/conferir.mjs §3 lê só os anéis i·passo
-- estado: ativa
+- estado: promovida
 - vezes: 1
+- nota: 2026-12-06: → slidex-esteira/references/geradores.md (Regras)
 
 ### L-2026-12-06-05 · Prévia frontal de objeto que não deve girar
 - tipo: tecnica
@@ -250,5 +262,6 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - evidência: previa linha do co2-mauna-loa saiu em perspectiva (linhas de grade convergindo) até passar --giro 0; o lado a lado com o gráfico da NOAA só bateu depois
 - regra: Prévia de gráfico/diagrama/objeto que se lê de frente: previa.mjs --giro 0 --extra "azimute=0&elevacao=0" (o padrão do previa.mjs é giro 0.6 rad)
 - checagem: nenhuma
-- estado: ativa
+- estado: promovida
 - vezes: 1
+- nota: 2026-12-06: → slidex-acervo/references/caminhos.md §0 (previa frontal)

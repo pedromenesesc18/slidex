@@ -21,3 +21,5 @@ Estados: `esqueleto` (TODOs) → `pesquisado` (fontes conferidas, sem especialis
 ## `_testes/`
 
 A prova de generalidade da esteira (2026-12-06): 8 nichos escolhidos para serem radicalmente diferentes entre si e da odontologia (sem os exemplos do autor: machine learning, astronomia, culinária). Para cada um: `roteiro.md` (mini-roteiro **fictício**, 3–4 slides, só para o teste), `pedidos.json` e `plano.md` (saída de `esteira.mjs plano`). Os dossiês desses nichos ficam na pasta do nicho (as fontes são reais e reaproveitáveis); só o material fictício fica em `_testes/`. Ficam versionados porque são o teste de regressão da esteira: depois de mudar `esteira.mjs`, rode `bash acervo/dominios/_testes/rodar.sh` e compare os planos com `git diff`.
+
+**Decisão do autor (2026-12-06):** os dossiês dos 8 testes em `_testes/` ficam no repositório como teste de regressão da esteira ("ficam").

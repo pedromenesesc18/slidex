@@ -42,6 +42,8 @@ Use como lista de verificação antes de declarar `piloto`, e ao revisar um obje
 
 - [ ] `node acervo/objetos/<id>/conferir.mjs` sai com 0 e grava `secoes/conferencia.md` com números (folgas mínimas e onde, paredes, eixos).
 - [ ] Cortes PNG gerados e **olhados**.
+- [ ] Medida que dá o mesmo número antes e depois de mudar a forma (ou para objetos diferentes) é suspeita: confira o medidor antes de concluir (a divergência M×D do `comparar-36.mjs` dava ~60° para qualquer forma).
+- [ ] Cena ou coreografia: cada passo define todas as chaves de cada objeto, e o fim animado é igual ao estado instantâneo (checagem em `acervo/cenas/<id>/conferir.mjs`).
 - [ ] Refatoração de algo existente: prova de regressão (vértices/índices iguais, conferir dos dependentes verdes).
 - [ ] Deck de teste: `snapshot` 0 erros/0 avisos, `clickthrough` sem rede (normal e reduzido), `bundle` + `clickthrough` do HTML único; quadros com `frames.mjs` olhados.
 

@@ -41,10 +41,14 @@ Lado a lado com o gráfico oficial da NOAA (referência 3), mesma orientação: 
 
 ## Para o autor (do nicho) conferir
 
-- A espiral (uma volta por ano) é uma escolha de encenação: ela ajuda o público a ver a sazonalidade ou confunde? A linha é a forma que o público reconhece.
+- ~~A espiral (uma volta por ano)~~ — **aprovada pelo autor em 2026-12-06** ("espiral sim").
 - Marcar Maunakea e meses interpolados em cinza é suficiente, ou a aula prefere não marcar (`opts.marcar = false`)?
 - Atualizar o dado antes da aula (`dados.mjs --baixar`): os últimos meses mudam com a recalibração.
 
 ## Licença e crédito
 
 Código: MIT (Slidex). Dados: "These data are made freely available to the public and the scientific community…" (cabeçalho da NOAA); citar "Dr. Xin Lan, NOAA/GML (gml.noaa.gov/ccgg/trends/) and Dr. Ralph Keeling, Scripps Institution of Oceanography (scrippsco2.ucsd.edu/)". O gráfico oficial e os logotipos da NOAA/Scripps **não** entram no repositório nem no deck (só no scratchpad, para a comparação).
+
+## Decisões do autor
+
+- 2026-12-06: a espiral de uma volta por ano fica ("espiral sim").

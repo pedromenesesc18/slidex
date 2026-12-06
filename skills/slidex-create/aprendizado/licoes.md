@@ -13,5 +13,6 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - evidência: deck de teste da esteira: a linha 'Cole DEPOIS de <script src="slidex/slidex.js">…' colada no body abriu um <script> que engoliu registro.js → TypeError SlidexAddons.usar em luz/estudio.js
 - regra: Cole só as linhas <script> do usar.mjs; desde 2026-12-06 as instruções vão para o stderr (usar.mjs … > tags.html é seguro)
 - checagem: acervo/ferramentas/usar.mjs: stdout só com tags
-- estado: ativa
+- estado: promovida
 - vezes: 1
+- nota: 2026-12-06: → checagem em usar.mjs (stdout só com tags)

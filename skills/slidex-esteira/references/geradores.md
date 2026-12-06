@@ -44,3 +44,4 @@ Cada uma nasce **genérica** em `acervo/geradores/<id>.js` (sem nada do nicho), 
 - **Determinística** (`atualizar(dt)`, sem relógio dentro), **estado completo por pose**, **dois níveis** (ultra/padrão), **âncoras** para rótulos HTML, **enquadramento**: a API comum do acervo (`acervo/README.md`).
 - **Antes de criar uma primitiva**, confira se uma existente cobre a natureza visual com outro preset (o `torno` faz frasco, coluna e peça de xadrez). Uma primitiva nova custa ~100–220 min de agente (gerador + objeto + conferência); o objeto seguinte sobre ela custa o de uma variação.
 - Ao criar uma, mova a linha dela de "faltam" para "existem" aqui **e** em `PRIMITIVAS` (`acervo/ferramentas/esteira.mjs`).
+- Primitiva que muda de forma (linha → espiral, plano → esfera) subdivide cada intervalo passando os pontos do meio pelo MESMO mapa; os pontos do dado continuam exatos para a conferência (modelo: `acervo/geradores/serie-temporal.js`).

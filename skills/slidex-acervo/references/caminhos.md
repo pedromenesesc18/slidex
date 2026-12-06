@@ -28,7 +28,7 @@ Conferir: `node acervo/ferramentas/referencias.mjs <id>` (código 1 se faltar: �
 node acervo/ferramentas/novo-objeto.mjs <id> --familia instrumentos|isolamento|arcada|nenhuma --nome "…"
 #   → objetos/<id>/: <id>.js (API comum + TODOs; família instrumentos já traz seguir()), ficha.md,
 #     conferir.mjs (reprova enquanto houver TODO), catalogo.entrada.json
-node acervo/ferramentas/previa.mjs objeto <id>                 # olhar a cada passo
+node acervo/ferramentas/previa.mjs objeto <id>                 # olhar a cada passo (gráfico/diagrama que se lê de frente: --giro 0 --extra "azimute=0&elevacao=0")
 node acervo/objetos/<id>/conferir.mjs                          # 0 = verde
 node acervo/ferramentas/catalogo-mesclar.mjs <id>              # entrada → catalogo.json (--seco antes)
 node acervo/ferramentas/indice.mjs                             # index.html + catalogo.js

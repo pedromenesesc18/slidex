@@ -28,6 +28,8 @@ Um objeto só entra no catálogo como `piloto` depois dos cinco portões. Eles v
 
 Exemplo completo (natureza `dado`): `acervo/objetos/co2-mauna-loa/conferir.mjs` — sha256 e versão, 824 × 8 células, malha → ppm em cada anel (linha e espiral), média dos 12 meses × arquivo anual da NOAA, meses marcados, estado completo por pose; `--simular-erro` (+0,5 ppm num mês) reprova em três checagens independentes.
 
+- **Dado do mundo:** o `conferir.mjs` lê CADA ponto da malha de volta pelo inverso do mapa e compara com o arquivo original (versão e sha256 registrados), mais uma conferência independente com outro arquivo da mesma fonte; `--simular-erro` tem de reprovar (modelo: `acervo/objetos/co2-mauna-loa/conferir.mjs`).
+
 ## 3. Paridade visual
 
 - Lado a lado **referência × prévia**, mesma orientação e escala (o gráfico oficial × a pose `linha`; a foto do catálogo × a planta da malha). A imagem de terceiros fica no scratchpad; no repositório, o caminho e o que diverge.
@@ -40,6 +42,8 @@ Exemplo completo (natureza `dado`): `acervo/objetos/co2-mauna-loa/conferir.mjs` 
 - Dados: a citação que a fonte pede, literal.
 - Pessoa, marca, obra: sem autorização/licença, **recusar** (a esteira já classifica assim).
 - O HTML único leva tudo dentro: o que não pode ser redistribuído não vai para terceiros (avise o autor).
+
+- Licença em texto livre: procure a **negação antes da palavra-chave** ("sem permissão", "a confirmar", "não verificada" contêm a palavra e NÃO são licença). Regressão: o plano de `_testes/automobilismo` tem de recusar a pintura do patrocinador.
 
 ## 5. Nível honesto
 

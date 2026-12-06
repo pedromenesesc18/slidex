@@ -20,6 +20,8 @@ Mais **20–40 min por dossiê novo** (pesquisa das fontes e critérios do nicho
 
 **De onde vêm os números.** Os objetos novos do acervo custaram de 40 a 100 min de agente cada (famílias instrumentos, isolamento e obturação, nov/2026, conforme os relatórios das sessões; nos commits, a família obturação — 5 objetos — e o instrumental de mão — gerador + 6 objetos — saíram em menos de uma tarde cada). O caro foi refazer: o grampo, cuja silhueta não foi comparada com a foto antes de declarar pronto, atravessou 15 commits entre 27/11 15h e 28/11 06h. A primitiva `serie-temporal` + o objeto `co2-mauna-loa` (o piloto da esteira) cabem na faixa "objeto novo + primitiva". Em dinheiro, a referência é o overdrive (US$ 10–13 por 40–55 min de agente, ~US$ 0,25/min): o plano mostra a ordem de grandeza, não um orçamento.
 
+**Homônimos:** um termo de OUTRO domínio só torna um item do catálogo candidato com dois termos em comum ou com base explícita ("canal" iônico ≠ canal radicular); no mesmo domínio basta um. Regressão: `bash acervo/dominios/_testes/rodar.sh` + `git diff`.
+
 ## O que o plano mostra
 
 1. **Resumo**: nº de pedidos por classe; dossiê existe/novo; tempo total (min–máx) e custo aproximado.
