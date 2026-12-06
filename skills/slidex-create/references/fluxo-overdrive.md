@@ -76,7 +76,7 @@ Pergunte: **qual objeto ou sistema atravessa a aula?** (o dente; o kit; o produt
 - **Sem objeto físico → um caso concreto:** em pesquisa, método ou processo, siga **um exemplo** do começo ao fim (um exame, um paciente, um documento): cada abordagem vira um caminho do mesmo caso, lado a lado (`pensamento-cinematico.md` §4). Ilustrativo, sem resultado inventado.
 - **Uma cor por alternativa comparada**, apresentada cedo e mantida em todos os slides.
 - **Pedidos do autor valem sobre o original:** quando o autor muda o próprio texto ("tira o 'dos dois', é redundante"), registre em `DIRECAO.md` numa seção "Decisões do autor" e **nunca reverta** numa versão seguinte, nem em nome da fidelidade ao PDF. Antes de mexer num deck que já passou por rodadas, leia essa seção.
-- **Acervo 3D:** antes de modelar um objeto (dente, instrumento, arcada, tomografia), procure em `acervo/` (`acervo/index.html`, `acervo/README.md`): os objetos de lá já têm anatomia conferida e qualidade ultra. Use `node acervo/ferramentas/usar.mjs <objeto> <deck>`. Objeto novo bom volta para o acervo.
+- **Acervo 3D:** antes de modelar um objeto (dente, instrumento, arcada, tomografia), procure em `acervo/` (`acervo/index.html`, `acervo/README.md`): os objetos de lá já têm anatomia conferida e qualidade ultra. Use `node acervo/ferramentas/usar.mjs <deck> <objeto>`. O que faltar não se modela no deck: vai para a esteira (§4, "Depois do roteiro"), e o objeto novo volta para o acervo.
 - **Versões anteriores do mesmo autor e assunto:** se existir um deck anterior (outra versão da apresentação, aula irmã), abra-o antes de inventar: reaproveite o que funcionou (o caso que atravessa, a linguagem visual, o código de cor) para o público reconhecer, e registre o que mudou.
 - **Sem fio nenhum**: soluções locais por seção. Não force um mundo.
 
@@ -163,6 +163,15 @@ O contorno é o `d` do caminho, um polígono, `index.html::.classe[n]` ou `geo.j
 3. **Perfil que já nasceu no JS:** replique-o em Python, gere a seção e cheque. Foi a réplica que achou um degrau no canal, com parede de 0,3 px entre o cone e o canal. Depois passe a fonte para o script, para a réplica não ficar desatualizada.
 4. **Confira os cortes no 3D.** Capture com `frames` a tomada com a face do corte de frente (fatia ou `clippingPlanes` + tampa) e compare com o PNG do `checar`: o que está dentro fica dentro, no eixo, sem degrau, nas mesmas proporções.
 O deck passa a ser fonte → build → HTML: o desenho só muda no script (o SVG entra no HTML por um build com marcadores, ou é lido de `window.GEO`), nunca no HTML gerado.
+
+### Depois do roteiro: a esteira do acervo (pedidos → plano → aprovação → objetos)
+
+Com a solução de cada slide escrita (verbo, meio, primitivas), o que precisa de objeto, dado, simulação ou visual que o deck não faz sozinho passa pela esteira (`skills/slidex-esteira/SKILL.md`). Vale para **qualquer** assunto: a decisão é pela natureza do que é visto, não pelo nicho.
+1. **Pedidos:** para cada coisa a ser vista, escreva em `<deck>/_qa/esteira/pedidos.json` o que o público precisa VER, os verbos, a natureza, a fonte de verdade (do original, do autor ou pública — sem fonte, vira pergunta) e a **alternativa 2D** (`slidex-esteira/references/pedido.md`).
+2. **Plano:** `node acervo/ferramentas/esteira.mjs plano <deck>/_qa/esteira/pedidos.json --saida <deck>/_qa/esteira/plano.md` (já existe / variação / espécie nova / objeto novo / externo / cenário / 2D / recusar, com tempo, custo e o que falta do autor). Domínio sem dossiê: `esteira.mjs dossie <nicho>` e a pesquisa das fontes **antes** do primeiro objeto.
+3. **Aprovação:** o resumo do plano entra nas perguntas ao autor (§8, grupo 3, "Desenho e realismo"). Sem o autor, só `já existe`, `variação` e `2D`; o resto espera.
+4. **Construção** pelo caminho de cada pedido (`slidex-acervo` para objetos; primitiva nova genérica em `acervo/geradores/`), com os portões da esteira (`slidex-esteira/references/portoes.md`).
+5. **O deck não espera:** cada slide usa a alternativa 2D até o objeto passar nos portões (nível `piloto`) e o autor aprovar a troca. Recusados (pessoa, marca, obra sem licença) ficam na alternativa e na lista de perguntas (§8, grupo 6).
 
 ## 5. Construir (do maior risco para o menor)
 

@@ -281,8 +281,8 @@ function classificar(p, itens, dominioAula) {
   if (!temDossie(dominio)) pend.push(`domínio "${dominio}" sem dossiê: node acervo/ferramentas/esteira.mjs dossie ${dominio} (fontes de verdade e critérios ANTES do objeto)`);
   else if (estadoDossie(dominio) === 'esqueleto' && !['recusar', '2D'].includes(classe)) pend.push(`dossiê de "${dominio}" ainda é esqueleto: pesquisar fontes e critérios ANTES do objeto`);
   const [a, b] = CLASSES[classe].min;
-  const portoes = ['referência/fonte antes', ...nats.filter((n) => NATUREZAS[n]).map((n) => `${n}: ${NATUREZAS[n].conferencia}`), 'paridade visual com a referência', 'licença registrada', 'nível piloto até o autor conferir'];
-  if (temDossie(dominio)) portoes.push(`checagens do dossiê de ${dominio}`);
+  const portoes = classe === 'recusar' ? ['nenhum objeto: licença/autorização registrada ANTES de qualquer coisa; a alternativa 2D entra no deck'] : ['referência/fonte antes', ...nats.filter((n) => NATUREZAS[n]).map((n) => `${n}: ${NATUREZAS[n].conferencia}`), 'paridade visual com a referência', 'licença registrada', 'nível piloto até o autor conferir'];
+  if (temDossie(dominio) && classe !== 'recusar') portoes.push(`checagens do dossiê de ${dominio}`);
   return { p, dominio, classe, caminho, candidato, primitiva, faltam, pend, notas, min: [a, b], novoDossie, portoes, outros: candidatos.filter((c) => c.relevante && c !== candidato).slice(0, 3) };
 }
 

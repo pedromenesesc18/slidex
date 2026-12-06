@@ -1,0 +1,58 @@
+[
+  {
+    "id": "s1-obra",
+    "slide": 1,
+    "classe": "externo",
+    "caminho": "imagem/modelo com licença registrada (domínio público (Rafael †1520) + reprodução PD-Art (Commons:Reuse of PD-Art photographs)) em externos/<id>/LICENCA.md; crédito visível",
+    "candidato": null,
+    "primitiva": null,
+    "faltam": [],
+    "min": [
+      40,
+      80
+    ],
+    "pendencias": []
+  },
+  {
+    "id": "s2-fuga",
+    "slide": 2,
+    "classe": "objeto novo + primitiva",
+    "caminho": "primitiva que falta: superfície e curva matemática (z = f(x, y), paramétrica, campo vetorial, atrator) → acervo/geradores/superficie.js; depois o objeto fino com a fonte",
+    "candidato": null,
+    "primitiva": "superficie",
+    "faltam": [],
+    "min": [
+      100,
+      220
+    ],
+    "pendencias": []
+  },
+  {
+    "id": "s3-sala",
+    "slide": 3,
+    "classe": "objeto novo",
+    "caminho": "campo de distância orgânico (camadas, cortes com tampa) (nucleo/nucleo.js (sdf, malhar) — objetos/dente/dente.js, arcada, obturacao)",
+    "candidato": null,
+    "primitiva": "campo",
+    "faltam": [],
+    "min": [
+      40,
+      100
+    ],
+    "pendencias": []
+  },
+  {
+    "id": "s4-rostos",
+    "slide": 4,
+    "classe": "2D",
+    "caminho": "no próprio deck: SVG por estado / tipografia / gráfico (skills/slidex-design) (a natureza pede diagrama, não objeto)",
+    "candidato": null,
+    "primitiva": null,
+    "faltam": [],
+    "min": [
+      10,
+      30
+    ],
+    "pendencias": []
+  }
+]

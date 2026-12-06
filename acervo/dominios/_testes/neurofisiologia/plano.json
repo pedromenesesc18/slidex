@@ -1,0 +1,58 @@
+[
+  {
+    "id": "s1-neuronio",
+    "slide": 1,
+    "classe": "objeto novo",
+    "caminho": "trilho / curva 3D (peça que segue um caminho) (nucleo/nucleo.js (trilho) — lima-niti.seguir, cone-guta)",
+    "candidato": null,
+    "primitiva": "trilho",
+    "faltam": [],
+    "min": [
+      40,
+      100
+    ],
+    "pendencias": []
+  },
+  {
+    "id": "s2-propagacao",
+    "slide": 2,
+    "classe": "objeto novo + primitiva",
+    "caminho": "primitiva que falta: partículas e fluido (instâncias + integrador) → acervo/geradores/particulas.js; depois o objeto fino com a fonte",
+    "candidato": null,
+    "primitiva": "particulas",
+    "faltam": [],
+    "min": [
+      100,
+      220
+    ],
+    "pendencias": []
+  },
+  {
+    "id": "s3-canais",
+    "slide": 3,
+    "classe": "objeto novo + primitiva",
+    "caminho": "primitiva que falta: partículas e fluido (instâncias + integrador) → acervo/geradores/particulas.js; depois o objeto fino com a fonte",
+    "candidato": null,
+    "primitiva": "particulas",
+    "faltam": [],
+    "min": [
+      100,
+      220
+    ],
+    "pendencias": []
+  },
+  {
+    "id": "s4-curva",
+    "slide": 4,
+    "classe": "objeto novo",
+    "caminho": "série temporal (fita linha ↔ espiral, tendência, destaque) (geradores/serie-temporal.js (piloto: co2-mauna-loa))",
+    "candidato": null,
+    "primitiva": "serie-temporal",
+    "faltam": [],
+    "min": [
+      40,
+      100
+    ],
+    "pendencias": []
+  }
+]

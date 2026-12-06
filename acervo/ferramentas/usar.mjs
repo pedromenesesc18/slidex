@@ -108,6 +108,8 @@ objetos.forEach((o) => {
 // as cenas: a máquina comum e o arquivo de cada uma, depois dos objetos
 if (cenasPedidas.length) [catCenas.base || 'cenas/cenas.js', ...cenasPedidas.map((c) => c.arquivo)].forEach((f) => tags.push(`<script src="${copiar(f)}"></script>`));
 const extras = ordem.filter((id) => !pedidosObj.includes(id) && !ehArquivo(id));
-console.log(`Acervo copiado para ${path.join(deck, 'acervo')} (${copiados.length} arquivos${extras.length ? `; dependências: ${extras.join(', ')}` : ''}${cenasPedidas.length ? `; cenas: ${cenasPedidas.map((c) => `${c.id} (${c.passos.join(' → ')}; dente: ${dentesCena.join(', ')})`).join('; ')}` : ''}).`);
-console.log('Cole DEPOIS de <script src="slidex/slidex.js"> e ANTES da sua cena:\n');
+// instruções no stderr: o stdout leva SÓ as tags (`usar.mjs … > tags.html` não cola texto no deck —
+// a frase com "<script src=…>" colada no HTML abria uma tag e engolia a seguinte)
+console.error(`Acervo copiado para ${path.join(deck, 'acervo')} (${copiados.length} arquivos${extras.length ? `; dependências: ${extras.join(', ')}` : ''}${cenasPedidas.length ? `; cenas: ${cenasPedidas.map((c) => `${c.id} (${c.passos.join(' → ')}; dente: ${dentesCena.join(', ')})`).join('; ')}` : ''}).`);
+console.error('Cole DEPOIS de <script src="slidex/slidex.js"> e ANTES da sua cena:\n');
 console.log(tags.join('\n'));

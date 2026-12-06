@@ -1,0 +1,62 @@
+[
+  {
+    "id": "s1-senna",
+    "slide": 1,
+    "classe": "recusar",
+    "caminho": "pessoa (rosto, corpo, voz identificáveis) sem licença/autorização registrada",
+    "candidato": null,
+    "primitiva": null,
+    "faltam": [],
+    "min": [
+      0,
+      0
+    ],
+    "pendencias": [
+      "autorização de uso de imagem da pessoa (ou foto que o autor tem direito de usar); sem ela: silhueta genérica, texto ou a pergunta fica com o autor"
+    ]
+  },
+  {
+    "id": "s2-mp44-pintura",
+    "slide": 2,
+    "classe": "recusar",
+    "caminho": "marca, logotipo, produto comercial, pintura de patrocinador sem licença/autorização registrada",
+    "candidato": null,
+    "primitiva": null,
+    "faltam": [],
+    "min": [
+      0,
+      0
+    ],
+    "pendencias": [
+      "permissão do titular da marca/pintura; a aula é sobre a marca? Se não, a forma genérica sem marca pode virar \"objeto novo\""
+    ]
+  },
+  {
+    "id": "s3-mp44-forma",
+    "slide": 3,
+    "classe": "objeto novo",
+    "caminho": "torno / revolução (perfil girado) (materiais/instrumentos.js (geo.revolucao) — instrumental-mao, seringa-carpule)",
+    "candidato": null,
+    "primitiva": "torno",
+    "faltam": [],
+    "min": [
+      40,
+      100
+    ],
+    "pendencias": []
+  },
+  {
+    "id": "s4-suzuka",
+    "slide": 4,
+    "classe": "objeto novo + primitiva",
+    "caminho": "primitiva que falta: esfera / terreno / globo procedural e geoespacial (relevo → malha, projeções) → acervo/geradores/terreno.js; depois o objeto fino com a fonte",
+    "candidato": null,
+    "primitiva": "terreno",
+    "faltam": [],
+    "min": [
+      100,
+      220
+    ],
+    "pendencias": []
+  }
+]

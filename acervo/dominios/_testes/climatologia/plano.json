@@ -1,0 +1,60 @@
+[
+  {
+    "id": "s1-co2",
+    "slide": 1,
+    "classe": "já existe",
+    "caminho": "node acervo/ferramentas/usar.mjs <deck> co2-mauna-loa; crescer → desenhar(t); pose('crescendo'), pose('espiral-crescendo'); comparar → destacar([[t0, t1], …])",
+    "candidato": "co2-mauna-loa",
+    "primitiva": null,
+    "faltam": [],
+    "min": [
+      5,
+      15
+    ],
+    "pendencias": []
+  },
+  {
+    "id": "s2-respira",
+    "slide": 2,
+    "classe": "já existe",
+    "caminho": "node acervo/ferramentas/usar.mjs <deck> co2-mauna-loa; transformar → enrolar(t); pose('linha') ↔ pose('espiral') (uma volta por ano); separar → mostrarTendencia(t); pose('tendencia') (coluna dessazonalizada da NOAA)",
+    "candidato": "co2-mauna-loa",
+    "primitiva": null,
+    "faltam": [],
+    "min": [
+      5,
+      15
+    ],
+    "pendencias": []
+  },
+  {
+    "id": "s3-temperatura",
+    "slide": 3,
+    "classe": "objeto novo",
+    "caminho": "série temporal (fita linha ↔ espiral, tendência, destaque) (geradores/serie-temporal.js (piloto: co2-mauna-loa))",
+    "candidato": null,
+    "primitiva": "serie-temporal",
+    "faltam": [],
+    "min": [
+      40,
+      100
+    ],
+    "pendencias": []
+  },
+  {
+    "id": "s4-cenarios",
+    "slide": 4,
+    "classe": "recusar",
+    "caminho": "obra (arte, foto, música, texto, filme, arquitetura autoral) sem licença/autorização registrada",
+    "candidato": null,
+    "primitiva": null,
+    "faltam": [],
+    "min": [
+      0,
+      0
+    ],
+    "pendencias": [
+      "status de domínio público da obra E licença da reprodução (foto/escaneamento); sem os dois, recusar"
+    ]
+  }
+]

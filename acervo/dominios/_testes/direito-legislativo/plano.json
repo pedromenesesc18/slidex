@@ -1,0 +1,60 @@
+[
+  {
+    "id": "s1-caminho",
+    "slide": 1,
+    "classe": "2D",
+    "caminho": "no próprio deck: SVG por estado / tipografia / gráfico (skills/slidex-design) (a natureza pede diagrama, não objeto)",
+    "candidato": null,
+    "primitiva": null,
+    "faltam": [],
+    "min": [
+      10,
+      30
+    ],
+    "pendencias": []
+  },
+  {
+    "id": "s2-projeto",
+    "slide": 2,
+    "classe": "objeto novo + primitiva",
+    "caminho": "primitiva que falta: linha do tempo 3D (eventos ancorados num trilho de tempo) → acervo/geradores/linha-do-tempo.js; depois o objeto fino com a fonte",
+    "candidato": null,
+    "primitiva": "linha-do-tempo",
+    "faltam": [],
+    "min": [
+      100,
+      220
+    ],
+    "pendencias": []
+  },
+  {
+    "id": "s3-veto",
+    "slide": 3,
+    "classe": "2D",
+    "caminho": "no próprio deck: SVG por estado / tipografia / gráfico (skills/slidex-design) (a natureza pede diagrama, não objeto)",
+    "candidato": null,
+    "primitiva": null,
+    "faltam": [],
+    "min": [
+      10,
+      30
+    ],
+    "pendencias": []
+  },
+  {
+    "id": "s4-plenario",
+    "slide": 4,
+    "classe": "recusar",
+    "caminho": "pessoa (rosto, corpo, voz identificáveis) sem licença/autorização registrada",
+    "candidato": null,
+    "primitiva": null,
+    "faltam": [],
+    "min": [
+      0,
+      0
+    ],
+    "pendencias": [
+      "autorização de uso de imagem da pessoa (ou foto que o autor tem direito de usar); sem ela: silhueta genérica, texto ou a pergunta fica com o autor"
+    ]
+  }
+]

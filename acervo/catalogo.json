@@ -1,7 +1,7 @@
 {
   "versao": 1,
   "acervo": "Slidex · acervo 3D",
-  "descricao": "Objetos 3D de odontologia com qualidade de vitrine, prontos para decks Slidex. Só objeto e técnica: nenhum fato de aula.",
+  "descricao": "Objetos 3D com qualidade de vitrine, prontos para decks Slidex, de qualquer nicho (odontologia, climatologia…): cada um com domínio, natureza e capacidades (verbos → API) para a esteira (skills/slidex-esteira). Só objeto, técnica e dado com fonte: nenhum fato de aula.",
   "niveis": {
     "piloto": "primeira versão completa: anatomia conferida por QA automático; falta a conferência do autor",
     "conferido": "anatomia conferida pelo autor (professor da área), com data",

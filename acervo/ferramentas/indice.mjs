@@ -26,8 +26,11 @@ const cartao = (o) => {
     <div class="corpo">
       <p class="nivel nivel-${esc(o.nivel)}">${esc(o.nivel)}</p>
       <h2>${esc(o.nome)}</h2>
+      <p class="esteira">${esc(o.dominio || '—')} · ${(o.natureza || []).map(esc).join(', ') || '—'}</p>
       <h3>O que mostra</h3>
       <ul>${(o.mostra || [o.fonte || '']).map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
+      ${(o.capacidades || []).length ? `<h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap">${o.capacidades.map((c) => `<li><b>${esc(c.verbo)}</b> <code>${esc(c.api)}</code></li>`).join('')}</ul>` : ''}
       <h3>Poses</h3>
       <div class="poses">${previas.map((p) => `<a href="ver.html?obj=${esc(o.id)}&amp;pose=${esc(p)}"><img src="${esc(pasta)}/previas/${esc(p)}.png" alt="${esc(p)}"><span>${esc(p)}</span></a>`).join('')}${(o.previasExtras || []).filter((x) => existsSync(path.join(ACERVO, pasta, 'previas', `${x.arquivo}.png`))).map((x) => `<a href="ver.html?obj=${esc(o.id)}&amp;${esc(x.ver)}"><img src="${esc(pasta)}/previas/${esc(x.arquivo)}.png" alt="${esc(x.titulo)}"><span>${esc(x.titulo)}</span></a>`).join('')}</div>
       <h3>Licença e crédito</h3>
@@ -61,6 +64,8 @@ const html = `<!doctype html>
   h2 { font-size: 28px; margin: 4px 0 12px; letter-spacing: -.01em; }
   h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--suave); margin: 20px 0 6px; }
   ul { margin: 0; padding-left: 18px; }
+  .esteira { color: var(--suave); font-size: 14px; margin: 6px 0 0; }
+  .cap { list-style: none; padding: 0; font-size: 14px; } .cap code { color: var(--suave); }
   .nivel { display: inline-block; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; border: 1px solid var(--acento); color: var(--acento); border-radius: 999px; padding: 2px 10px; margin: 0; }
   .poses { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
   .poses a { color: var(--suave); text-decoration: none; font-size: 13px; }

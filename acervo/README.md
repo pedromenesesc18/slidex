@@ -1,6 +1,6 @@
 # Acervo 3D do Slidex
 
-Objetos 3D de odontologia com acabamento de vitrine (luz de estúdio, materiais físicos, cortes limpos), prontos para entrar num deck Slidex e abrir **do disco, sem internet**. Catálogo navegável: [`index.html`](index.html) · visualizador ao vivo de qualquer objeto: [`ver.html?obj=<id>`](ver.html) · dados: [`catalogo.json`](catalogo.json) (o `catalogo.js` é gerado dele, para as páginas abertas do disco).
+Objetos 3D (hoje: odontologia e o primeiro de climatologia) com acabamento de vitrine (luz de estúdio, materiais físicos, cortes limpos), prontos para entrar num deck Slidex e abrir **do disco, sem internet**. Catálogo navegável: [`index.html`](index.html) · visualizador ao vivo de qualquer objeto: [`ver.html?obj=<id>`](ver.html) · dados: [`catalogo.json`](catalogo.json) (o `catalogo.js` é gerado dele, para as páginas abertas do disco).
 
 ## Objetos
 
@@ -18,10 +18,15 @@ Objetos 3D de odontologia com acabamento de vitrine (luz de estúdio, materiais 
 | [`lencol`](objetos/lencol/ficha.md) | Lençol de borracha (dique de látex) | isolamento | `dente-36` | — | piloto |
 | [`arco-young`](objetos/arco-young/ficha.md) | Arco de Young (porta-lençol em U) | isolamento | — | — | piloto |
 | [`arco-ostby`](objetos/arco-ostby/ficha.md) | Arco de Ostby (porta-lençol circular) | isolamento | — | — | piloto |
+| [`co2-mauna-loa`](objetos/co2-mauna-loa/ficha.md) | **Climatologia, natureza *dado*:** CO₂ de Mauna Loa (NOAA GML/Scripps), 824 médias mensais como fita linha ↔ espiral, com tendência, destaque e âncoras; a malha é lida de volta no dado na conferência. Primeiro objeto feito pela esteira | — | `geradores/serie-temporal.js` e o `.dados.js` (versão e sha256 do arquivo da NOAA) | — | piloto |
 
 Cada um em `objetos/<id>/`: o módulo, a `ficha.md` (medidas, fontes, o que o autor deve conferir), `previa.png` e `previas/`. Lista e dados completos: [`catalogo.json`](catalogo.json); ao vivo: `ver.html?obj=<id>`.
 
 **Gerador de dente** (`objetos/dente/dente.js`, `SlidexAcervo.dente`): a máquina comum dos dentes (campo de distância → esmalte, dentina, polpa; poses, cortes, acesso coronário, linhas centrais dos canais, esfera, âncoras, cache). Cada dente é uma **espécie** = um objeto de dados (contorno da coroa, cúspides, cristas, sulcos, raízes, câmara, cornos, canais, acesso, caixa) registrado por um módulo fino: `dente-36.js` traz a espécie 36; `dente-46.js` registra `dente.espelhar('36')` (o espelho no plano sagital). `SlidexAcervo.dente.criarDente(THREE, '46', opts)` é o mesmo que `SlidexAcervo.objetos['dente-46'].criar(THREE, opts)`. Conferência de qualquer dente: `bash acervo/ferramentas/conferir-dente.sh <id>` (anatomia) e `node acervo/objetos/dente/conferir.mjs --dente <id>` (acesso e canais).
+
+## A esteira: a aula diz o que precisa
+
+O acervo não cresce mais só sob pedido: o roteiro de uma aula, de **qualquer** nicho, vira pedidos (o que precisa ser visto, o verbo, a natureza, a fonte de verdade, a alternativa 2D) e `node acervo/ferramentas/esteira.mjs plano <pedidos.json>` cruza com este catálogo e diz, para cada um: já existe, variação de gerador, espécie nova, objeto novo (com a primitiva que existe ou falta), externo, cenário, 2D ou recusar — com tempo, custo e pendências do autor. Por isso cada entrada do catálogo tem **`dominio`** (o nicho, com dossiê em [`dominios/`](dominios/README.md)), **`natureza`** (forma, vivo, mecanismo, processo, procedimento, dado, lugar, abstracao, estrutura, historia, hipotese, sinal, pessoa, marca, obra, metafora) e **`capacidades`** (os verbos que o objeto sabe fazer, cada um com a API real: `{ "verbo": "cortar", "api": "cortar(plano); pose('corte-longitudinal')" }`). `esteira.mjs conferir` reprova capacidade que não existe no código e domínio sem dossiê. Primitivas universais novas (série temporal, e as que faltam: partículas, grafo, superfície, terreno, crescimento, cristal…) moram em [`geradores/`](geradores/). Procedimento completo: `skills/slidex-esteira/`.
 
 ## Regra de ouro
 
@@ -128,8 +133,10 @@ Os arquivos são **scripts clássicos** que registram em `window.SlidexAcervo` (
 | `luz/` | estúdio de produto (`estudio.js`: principal suave, dois recortes, preenchimento, fundo em degradê) e HDRI de estúdio Poly Haven (CC0) guardados em base64 (`hdri/*.hdr.js`) |
 | `render/` | presets **ultra** e **padrão** (abaixo) |
 | `objetos/<id>/` | `<id>.js`, `ficha.md`, `previa.png`, `previas/`, `secoes/` (cortes + conferência) |
+| `geradores/` | primitivas universais (sem nicho) que a esteira cria quando um plano aprovado pede: `serie-temporal.js` (valores no tempo: linha ↔ espiral, tendência, destaque, leitura de volta) |
+| `dominios/` | um dossiê por nicho (fontes de verdade, licenças, critérios, verbos, armadilhas) e `_testes/` (os 8 nichos fictícios da prova de generalidade) |
 | `cenas/` | cenas prontas (`cenas.js` máquina comum; `<id>/<id>.js`, `ficha.md`, `conferir.mjs`, `conferencia.md`, `previas/`; `catalogo.json`; `conferir-comum.mjs`) |
-| `ferramentas/` | `usar.mjs` (copia para um deck, com família, dependências e malhas; `cena:<id>` copia uma cena pronta), `previa.mjs` (PNG de qualquer objeto, de um slide ou de cada passo de uma cena), `referencias.mjs` (confere `referencias.md`: `<id>` ou `--todos [--estrito]`), `pregerar-malha.mjs`, `secoes.mjs`, `conferir-dente.sh <id>` (anatomia de qualquer dente do gerador; `conferir-dente-36.sh` é o atalho do 36), `hdri-js.mjs`, `vendorizar-addons.mjs`, `indice.mjs` (refaz `index.html` e `catalogo.js`), `novo-objeto.mjs` (esqueleto de objeto novo), `encaixe.mjs` (conferência de encaixe comum), `catalogo-mesclar.mjs` (mescla `catalogo.entrada.json` no catálogo) |
+| `ferramentas/` | `usar.mjs` (copia para um deck, com família, dependências e malhas; `cena:<id>` copia uma cena pronta), `previa.mjs` (PNG de qualquer objeto, de um slide ou de cada passo de uma cena), `referencias.mjs` (confere `referencias.md`: `<id>` ou `--todos [--estrito]`), `pregerar-malha.mjs`, `secoes.mjs`, `conferir-dente.sh <id>` (anatomia de qualquer dente do gerador; `conferir-dente-36.sh` é o atalho do 36), `hdri-js.mjs`, `vendorizar-addons.mjs`, `indice.mjs` (refaz `index.html` e `catalogo.js`), `novo-objeto.mjs` (esqueleto de objeto novo), `encaixe.mjs` (conferência de encaixe comum), `catalogo-mesclar.mjs` (mescla `catalogo.entrada.json` no catálogo), `esteira.mjs` (plano a partir dos pedidos de uma aula, esqueleto de dossiê, conferência das capacidades × API) |
 
 ## Qualidade: ultra × padrão
 

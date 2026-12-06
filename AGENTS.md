@@ -10,19 +10,21 @@ Slidex transforma conteúdo (PDF, PPTX, texto) em apresentações HTML com movim
 | `skills/slidex-create/` | Como criar um deck. O fluxo completo: `skills/slidex-create/references/fluxo-overdrive.md`. |
 | `skills/slidex-design/` | Sistema de design, componentes e o **modo de pensar**: `references/pensamento-cinematico.md` (leia antes de inventar qualquer animação). |
 | `skills/slidex-acervo/` | Como criar objetos 3D do acervo no padrão ultra: linha de pensamento, critérios, caminhos (preset, espécie de dente, gerador, modelo externo) e ferramentas. Comando: `commands/objeto.md`. |
+| `skills/slidex-esteira/` | **A esteira do acervo para qualquer assunto**: o roteiro vira pedidos por slide (o que ver, verbo, natureza, fonte de verdade, alternativa 2D), `node acervo/ferramentas/esteira.mjs plano` cruza com o catálogo e escreve o plano que o autor aprova; nicho novo ganha um dossiê (`acervo/dominios/<nicho>/dossie.md`) com fontes pesquisadas. Comando: `commands/esteira.md`. |
 | `skills/slidex-aprender/` | Aprendizado contínuo: lições com evidência (`node scripts/aprender.mjs ler|registrar|status`), lidas antes do trabalho e consolidadas em regras e checagens. O gancho `hooks/hooks.json` pede a revisão no fim da sessão; sem ganchos, rode `aprender.mjs` à mão. |
 | `skills/slidex-refine/` | Revisão e polimento; as regras de QA em `references/lint-rules.md`. |
 | `engine/` | O motor (`slidex.js`, `slidex.css`, Three.js local). Copie para `<deck>/slidex/`. |
 | `themes/`, `templates/` | Temas e modelos (mundo 3D em `templates/world/mundo.js`). |
 | `scripts/` | Ferramentas: extração do PDF, verificações, PDF, HTML único (tabela no `README.md`). |
 | `examples/` | Decks de exemplo. |
-| `acervo/` | **Acervo 3D**: objetos prontos em qualidade ultra (anatomia conferida), materiais, luzes de estúdio, presets de render. Catálogo em `acervo/index.html`, regras em `acervo/README.md`. Procure aqui antes de modelar do zero. |
+| `acervo/` | **Acervo 3D**: objetos prontos em qualidade ultra (anatomia conferida), materiais, luzes de estúdio, presets de render. Catálogo em `acervo/index.html`, regras em `acervo/README.md`. Procure aqui antes de modelar do zero. Cada item tem `dominio`, `natureza` e `capacidades` (verbos → API); primitivas universais em `acervo/geradores/`, dossiês por nicho em `acervo/dominios/`. |
 
 Os `.md` usam `${CLAUDE_PLUGIN_ROOT}`: troque pelo caminho desta pasta.
 
 ## Como usar
 
 1. Leia `commands/overdrive.md` e siga as etapas na ordem, com os arquivos que ele manda ler.
+   Depois do roteiro, o que o deck precisa de objeto/dado/simulação passa pela esteira (`skills/slidex-esteira/SKILL.md`): pedidos → `node acervo/ferramentas/esteira.mjs plano` → aprovação do autor; o deck usa a alternativa 2D até o objeto passar nos portões.
 2. Crie o deck: `node scripts/new-deck.mjs <pasta> --theme keynote --title "…"`.
 3. Ciclo ver → corrigir: `node scripts/frames.mjs <deck> 5:0:900 5:0:fim --grid g.png` e **olhe as imagens**.
 4. Portões antes de entregar (todos verdes):

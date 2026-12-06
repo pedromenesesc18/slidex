@@ -7,6 +7,8 @@
 // - acrescenta cada entrada no fim de "objetos" (a ordem do catálogo é a do index.html);
 // - id que já está no catálogo: recusa, a menos que --substituir (troca a entrada inteira, no lugar);
 // - confere o mínimo: arquivo, ficha e dependências ("depende") existem; avisa de TODO que sobrou;
+// - campos da esteira (dominio, natureza, capacidades): avisa se faltam; com --substituir, uma entrada
+//   antiga sem eles herda os do catálogo (não apaga o que a esteira registrou);
 // - --seco mostra o que faria, sem gravar; --catalogo / --raiz servem para testar numa cópia.
 // Não apaga o catalogo.entrada.json (apague-o depois de mesclar) e não refaz o índice: rode
 // `node acervo/ferramentas/indice.mjs` em seguida (index.html e catalogo.js, que o ver.html lê).
@@ -42,6 +44,11 @@ for (const id of pedidos) {
   if (todo) console.warn(`${id}: atenção, ${todo.length} TODO na entrada (mostra, fonte, poses…) — vão para o index.html assim`);
   const i = cat.objetos.findIndex((o) => o.id === id);
   if (i >= 0 && !args.includes('--substituir')) { console.error(`${id}: já está no catálogo (use --substituir para trocar a entrada)`); erros++; continue; }
+  // campos da esteira (dominio, natureza, capacidades): uma entrada antiga sem eles não apaga os do catálogo
+  const ESTEIRA = ['dominio', 'natureza', 'capacidades'];
+  if (i >= 0) { const herdados = ESTEIRA.filter((k) => e[k] === undefined && cat.objetos[i][k] !== undefined); herdados.forEach((k) => { e[k] = cat.objetos[i][k]; }); if (herdados.length) console.warn(`${id}: ${herdados.join(', ')} mantidos do catálogo (a entrada não os tem)`); }
+  const semEsteira = ESTEIRA.filter((k) => e[k] === undefined);
+  if (semEsteira.length) console.warn(`${id}: sem ${semEsteira.join(', ')} — node acervo/ferramentas/esteira.mjs conferir vai reprovar (skills/slidex-esteira/references/naturezas.md)`);
   if (i >= 0) cat.objetos[i] = e; else cat.objetos.push(e);
   console.log(`${id}: ${i >= 0 ? 'substituído' : 'acrescentado'}${seco ? ' (seco: nada gravado)' : ''}`);
 }

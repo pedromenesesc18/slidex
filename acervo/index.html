@@ -17,6 +17,8 @@
   h2 { font-size: 28px; margin: 4px 0 12px; letter-spacing: -.01em; }
   h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--suave); margin: 20px 0 6px; }
   ul { margin: 0; padding-left: 18px; }
+  .esteira { color: var(--suave); font-size: 14px; margin: 6px 0 0; }
+  .cap { list-style: none; padding: 0; font-size: 14px; } .cap code { color: var(--suave); }
   .nivel { display: inline-block; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; border: 1px solid var(--acento); color: var(--acento); border-radius: 999px; padding: 2px 10px; margin: 0; }
   .poses { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
   .poses a { color: var(--suave); text-decoration: none; font-size: 13px; }
@@ -34,7 +36,7 @@
 <body>
 <header>
   <h1>Slidex · acervo 3D</h1>
-  <p>Objetos 3D de odontologia com qualidade de vitrine, prontos para decks Slidex. Só objeto e técnica: nenhum fato de aula. Veja ao vivo em <a href="ver.html">ver.html</a> (<code>ver.html?obj=&lt;id&gt;</code>; teclas 1–9 trocam a pose, G liga o giro, Q alterna ultra ↔ padrão). Como usar e contribuir: <a href="README.md">README.md</a>.</p>
+  <p>Objetos 3D com qualidade de vitrine, prontos para decks Slidex, de qualquer nicho (odontologia, climatologia…): cada um com domínio, natureza e capacidades (verbos → API) para a esteira (skills/slidex-esteira). Só objeto, técnica e dado com fonte: nenhum fato de aula. Veja ao vivo em <a href="ver.html">ver.html</a> (<code>ver.html?obj=&lt;id&gt;</code>; teclas 1–9 trocam a pose, G liga o giro, Q alterna ultra ↔ padrão). Como usar e contribuir: <a href="README.md">README.md</a>.</p>
 </header>
 <main>
 
@@ -43,8 +45,11 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>Primeiro molar inferior esquerdo (36) com canais</h2>
+      <p class="esteira">odontologia · forma, vivo</p>
       <h3>O que mostra</h3>
       <ul><li>coroa com 5 cúspides (MV, DV, D, ML, DL), sulcos, fossetas e cristas marginais</li><li>duas raízes (mesial curva para distal, larga no sentido VL, com depressões; distal inclinada e curva para distal; curvaturas na faixa média da literatura) e furca</li><li>esmalte (só na coroa), dentina, cemento (abaixo da JAC), câmara pulpar com cornos</li><li>canais MV, ML (Vertucci IV) e D (achatado), cada um no eixo da sua raiz, com forame</li><li>cavidade de acesso coronário derivada do próprio modelo (projeção da câmara e das entradas MV, ML e D, paredes divergentes para oclusal), com abertura progressiva</li><li>linhas centrais dos canais (dente.canais: MV, ML, D) tiradas da polpa, com diâmetro local, da entrada ao forame</li><li>canal PREPARADO: o canal natural ∪ o volume da lima 25/.08 no comprimento de trabalho (preparar('preparo-corte'), poses acesso-preparado e acesso-corte-preparado), com preparo(t) do natural ao preparado</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>girar</b> <code>estado.velGiro (giro de vitrine)</code></li><li><b>cortar</b> <code>cortar(plano); pose('corte-longitudinal'), pose('corte-transversal')</code></li><li><b>explodir</b> <code>pose('explodido')</code></li><li><b>radiografar</b> <code>pose('raiox')</code></li><li><b>abrir</b> <code>abrir(t); pose('acesso'), pose('acesso-corte')</code></li><li><b>alargar</b> <code>preparo(t, canal); pose('acesso-preparado'), pose('acesso-corte-preparado')</code></li><li><b>guiar</b> <code>canais (linhas centrais que lima, cone e agulha seguem)</code></li><li><b>rotular</b> <code>ancoras</code></li><li><b>enquadrar</b> <code>esfera(pose)</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=dente-36&amp;pose=inteiro"><img src="objetos/dente-36/previas/inteiro.png" alt="inteiro"><span>inteiro</span></a><a href="ver.html?obj=dente-36&amp;pose=corte-longitudinal"><img src="objetos/dente-36/previas/corte-longitudinal.png" alt="corte-longitudinal"><span>corte-longitudinal</span></a><a href="ver.html?obj=dente-36&amp;pose=corte-transversal"><img src="objetos/dente-36/previas/corte-transversal.png" alt="corte-transversal"><span>corte-transversal</span></a><a href="ver.html?obj=dente-36&amp;pose=explodido"><img src="objetos/dente-36/previas/explodido.png" alt="explodido"><span>explodido</span></a><a href="ver.html?obj=dente-36&amp;pose=raiox"><img src="objetos/dente-36/previas/raiox.png" alt="raiox"><span>raiox</span></a><a href="ver.html?obj=dente-36&amp;pose=acesso"><img src="objetos/dente-36/previas/acesso.png" alt="acesso"><span>acesso</span></a><a href="ver.html?obj=dente-36&amp;pose=acesso-corte"><img src="objetos/dente-36/previas/acesso-corte.png" alt="acesso-corte"><span>acesso-corte</span></a><a href="ver.html?obj=dente-36&amp;pose=acesso-corte-preparado"><img src="objetos/dente-36/previas/acesso-corte-preparado.png" alt="acesso-corte-preparado"><span>acesso-corte-preparado</span></a><a href="ver.html?obj=dente-36&amp;pose=acesso&amp;vista=oclusal"><img src="objetos/dente-36/previas/acesso-oclusal.png" alt="acesso visto de oclusal"><span>acesso visto de oclusal</span></a><a href="ver.html?obj=dente-36&amp;pose=acesso&amp;abrir=0.5"><img src="objetos/dente-36/previas/abertura.png" alt="abertura (metade)"><span>abertura (metade)</span></a></div>
       <h3>Licença e crédito</h3>
@@ -63,8 +68,11 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>Primeiro molar inferior direito (46) com canais</h2>
+      <p class="esteira">odontologia · forma, vivo</p>
       <h3>O que mostra</h3>
       <ul><li>o espelho EXATO do dente-36 no plano sagital (campo46(x, y, z) = campo36(−x, y, z)): a mesma anatomia conferida, do lado direito</li><li>coroa com 5 cúspides (MV, DV, D, ML, DL), sulcos, fossetas e cristas marginais</li><li>duas raízes (mesial curva para distal, larga no sentido VL, com depressões; distal inclinada e curva para distal; curvaturas na faixa média da literatura) e furca</li><li>esmalte (só na coroa), dentina, cemento (abaixo da JAC), câmara pulpar com cornos</li><li>canais MV, ML (Vertucci IV) e D (achatado), cada um no eixo da sua raiz, com forame</li><li>cavidade de acesso coronário derivada do próprio modelo (projeção da câmara e das entradas MV, ML e D, paredes divergentes para oclusal), com abertura progressiva</li><li>linhas centrais dos canais (dente.canais: MV, ML, D) tiradas da polpa, com diâmetro local, da entrada ao forame</li><li>canal PREPARADO (o do 36, espelhado): o canal natural ∪ o volume da lima 25/.08 no comprimento de trabalho, com preparo(t)</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>girar</b> <code>estado.velGiro (giro de vitrine)</code></li><li><b>cortar</b> <code>cortar(plano); pose('corte-longitudinal'), pose('corte-transversal')</code></li><li><b>explodir</b> <code>pose('explodido')</code></li><li><b>radiografar</b> <code>pose('raiox')</code></li><li><b>abrir</b> <code>abrir(t); pose('acesso'), pose('acesso-corte')</code></li><li><b>alargar</b> <code>preparo(t, canal); pose('acesso-preparado'), pose('acesso-corte-preparado')</code></li><li><b>guiar</b> <code>canais (linhas centrais que lima, cone e agulha seguem)</code></li><li><b>rotular</b> <code>ancoras</code></li><li><b>enquadrar</b> <code>esfera(pose)</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=dente-46&amp;pose=inteiro"><img src="objetos/dente-46/previas/inteiro.png" alt="inteiro"><span>inteiro</span></a><a href="ver.html?obj=dente-46&amp;pose=corte-longitudinal"><img src="objetos/dente-46/previas/corte-longitudinal.png" alt="corte-longitudinal"><span>corte-longitudinal</span></a><a href="ver.html?obj=dente-46&amp;pose=corte-transversal"><img src="objetos/dente-46/previas/corte-transversal.png" alt="corte-transversal"><span>corte-transversal</span></a><a href="ver.html?obj=dente-46&amp;pose=explodido"><img src="objetos/dente-46/previas/explodido.png" alt="explodido"><span>explodido</span></a><a href="ver.html?obj=dente-46&amp;pose=raiox"><img src="objetos/dente-46/previas/raiox.png" alt="raiox"><span>raiox</span></a><a href="ver.html?obj=dente-46&amp;pose=acesso"><img src="objetos/dente-46/previas/acesso.png" alt="acesso"><span>acesso</span></a><a href="ver.html?obj=dente-46&amp;pose=acesso-corte"><img src="objetos/dente-46/previas/acesso-corte.png" alt="acesso-corte"><span>acesso-corte</span></a><a href="ver.html?obj=dente-46&amp;pose=acesso-corte-preparado"><img src="objetos/dente-46/previas/acesso-corte-preparado.png" alt="acesso-corte-preparado"><span>acesso-corte-preparado</span></a><a href="ver.html?obj=dente-46&amp;pose=acesso&amp;vista=oclusal"><img src="objetos/dente-46/previas/acesso-oclusal.png" alt="acesso visto de oclusal"><span>acesso visto de oclusal</span></a><a href="ver.html?obj=dente-46&amp;pose=acesso&amp;abrir=0.5"><img src="objetos/dente-46/previas/abertura.png" alt="abertura (metade)"><span>abertura (metade)</span></a></div>
       <h3>Licença e crédito</h3>
@@ -83,8 +91,11 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>Arcadas superior e inferior permanentes (FDI 11–48)</h2>
+      <p class="esteira">odontologia · forma, vivo</p>
       <h3>O que mostra</h3>
       <ul><li>32 dentes permanentes (terceiros molares opcionais) com a forma de cada grupo: incisivos (borda incisal, fossa lingual, cíngulo), caninos (ponta), pré-molares (o 14/24 com duas raízes), molares superiores com 3 raízes e romboides com crista oblíqua, inferiores com 2 raízes (o 36/46 é a forma do dente-36)</li><li>medidas da tabela de Wheeler (coroa, raiz, MD e VL na coroa e no colo, curvatura da JAC) em cada dente</li><li>curva de Spee e de Wilson suaves, oclusão (cada superior desce até o contato), relação de molar de Classe I</li><li>gengiva com papilas e palato, osso alveolar opcional, alvéolos</li><li>numeração FDI 11–48 como âncoras para rótulos HTML</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>abrir</b> <code>pose('abertura')</code></li><li><b>destacar</b> <code>destacar(fdi); pose('destaque')</code></li><li><b>separar</b> <code>pose('quadrantes')</code></li><li><b>revelar</b> <code>pose('raizes'), pose('osso')</code></li><li><b>rotular</b> <code>ancoras (FDI)</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=arcada&amp;pose=frontal"><img src="objetos/arcada/previas/frontal.png" alt="frontal"><span>frontal</span></a><a href="ver.html?obj=arcada&amp;pose=oclusal-inferior"><img src="objetos/arcada/previas/oclusal-inferior.png" alt="oclusal-inferior"><span>oclusal-inferior</span></a><a href="ver.html?obj=arcada&amp;pose=oclusal-superior"><img src="objetos/arcada/previas/oclusal-superior.png" alt="oclusal-superior"><span>oclusal-superior</span></a><a href="ver.html?obj=arcada&amp;pose=abertura"><img src="objetos/arcada/previas/abertura.png" alt="abertura"><span>abertura</span></a><a href="ver.html?obj=arcada&amp;pose=destaque"><img src="objetos/arcada/previas/destaque.png" alt="destaque"><span>destaque</span></a><a href="ver.html?obj=arcada&amp;pose=quadrantes"><img src="objetos/arcada/previas/quadrantes.png" alt="quadrantes"><span>quadrantes</span></a><a href="ver.html?obj=arcada&amp;pose=raizes"><img src="objetos/arcada/previas/raizes.png" alt="raizes"><span>raizes</span></a><a href="ver.html?obj=arcada&amp;pose=osso"><img src="objetos/arcada/previas/osso.png" alt="osso"><span>osso</span></a></div>
       <h3>Licença e crédito</h3>
@@ -103,8 +114,11 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>Tomografia (CBCT) do 36 no osso: voxels e cortes axial, coronal e sagital</h2>
+      <p class="esteira">odontologia · forma</p>
       <h3>O que mostra</h3>
       <ul><li>volume de voxels em tons de cinza gerado do campo do dente-36 (e dos vizinhos 35 e 37 da arcada): esmalte, dentina, polpa e canais, ligamento periodontal e lâmina dura, osso trabecular e cortical, canal mandibular, lesão periapical opcional</li><li>cortes axial, coronal e sagital que deslizam pelo volume e mostram a fatia voxel a voxel</li><li>recorte de um cubo em volta da raiz mesial</li><li>FOV pequeno × grande (cilindros) com o voxel maior no FOV grande</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>cortar</b> <code>pose('axial'), pose('coronal'), pose('sagital'), pose('tres-cortes')</code></li><li><b>deslizar</b> <code>deslizar(corte, posicao)</code></li><li><b>comparar</b> <code>pose('fov-pequeno'), pose('fov-grande')</code></li><li><b>revelar</b> <code>pose('volume'), pose('cubo')</code></li><li><b>rotular</b> <code>ancoras</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=tomografia&amp;pose=volume"><img src="objetos/tomografia/previas/volume.png" alt="volume"><span>volume</span></a><a href="ver.html?obj=tomografia&amp;pose=axial"><img src="objetos/tomografia/previas/axial.png" alt="axial"><span>axial</span></a><a href="ver.html?obj=tomografia&amp;pose=coronal"><img src="objetos/tomografia/previas/coronal.png" alt="coronal"><span>coronal</span></a><a href="ver.html?obj=tomografia&amp;pose=sagital"><img src="objetos/tomografia/previas/sagital.png" alt="sagital"><span>sagital</span></a><a href="ver.html?obj=tomografia&amp;pose=tres-cortes"><img src="objetos/tomografia/previas/tres-cortes.png" alt="tres-cortes"><span>tres-cortes</span></a><a href="ver.html?obj=tomografia&amp;pose=cubo"><img src="objetos/tomografia/previas/cubo.png" alt="cubo"><span>cubo</span></a><a href="ver.html?obj=tomografia&amp;pose=fov-pequeno"><img src="objetos/tomografia/previas/fov-pequeno.png" alt="fov-pequeno"><span>fov-pequeno</span></a><a href="ver.html?obj=tomografia&amp;pose=fov-grande"><img src="objetos/tomografia/previas/fov-grande.png" alt="fov-grande"><span>fov-grande</span></a></div>
       <h3>Licença e crédito</h3>
@@ -123,8 +137,11 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>Lima endodôntica de NiTi (rotatória/reciprocante)</h2>
+      <p class="esteira">odontologia · forma, mecanismo</p>
       <h3>O que mostra</h3>
       <ul><li>parte ativa com hélice de passo variável: seção triangular convexa, em S ou quadrada; arestas de corte vivas</li><li>D0 e conicidade pela ISO 3630-1 (tamanho #06–#140, .02–.08), diâmetro máximo</li><li>ponta inativa de 75° com nariz arredondado; saída da retífica, haste, cabo de contra-ângulo com anel de cor ISO e anéis de conicidade, cursor de silicone</li><li>NiTi natural, dourada ou azul (óxido de tratamento térmico: iridescência)</li><li>canal simulado (bloco de resina) com curva de raio e ângulo por opção; fratura com fragmento</li><li>segue a linha central 3D de qualquer canal (seguir: a hélice gira em volta do eixo curvo), com entrada animada até o comprimento de trabalho; com o dente-36, nos canais MV, ML e D dele</li><li>variante 25/.08 (decisão do autor, 2026-11-28: lima e cone 25/.08): conicidade .08 constante até Ø 1,2 mm; o canal PREPARADO do gerador de dente é o volume desta lima no CT</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>girar</b> <code>pose('girando')</code></li><li><b>reciprocar</b> <code>pose('reciprocando')</code></li><li><b>curvar</b> <code>pose('curvada'), pose('curvada-girando')</code></li><li><b>seguir</b> <code>seguir(curva, { profundidade })</code></li><li><b>fraturar</b> <code>pose('fraturada'), pose('fragmento')</code></li><li><b>aproximar</b> <code>pose('ponta')</code></li><li><b>rotular</b> <code>ancoras</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=lima-niti&amp;pose=inteira"><img src="objetos/lima-niti/previas/inteira.png" alt="inteira"><span>inteira</span></a><a href="ver.html?obj=lima-niti&amp;pose=ponta"><img src="objetos/lima-niti/previas/ponta.png" alt="ponta"><span>ponta</span></a><a href="ver.html?obj=lima-niti&amp;pose=girando"><img src="objetos/lima-niti/previas/girando.png" alt="girando"><span>girando</span></a><a href="ver.html?obj=lima-niti&amp;pose=curvada"><img src="objetos/lima-niti/previas/curvada.png" alt="curvada"><span>curvada</span></a><a href="ver.html?obj=lima-niti&amp;pose=fraturada"><img src="objetos/lima-niti/previas/fraturada.png" alt="fraturada"><span>fraturada</span></a><a href="ver.html?obj=lima-niti&amp;pose=fragmento"><img src="objetos/lima-niti/previas/fragmento.png" alt="fragmento"><span>fragmento</span></a><a href="ver.html?obj=lima-niti&amp;canal=MV&amp;profundidade=1&amp;tamanho=15&amp;conicidade=0.04"><img src="objetos/lima-niti/previas/canal-36-MV.png" alt="no canal MV do 36 (15/.04)"><span>no canal MV do 36 (15/.04)</span></a><a href="ver.html?obj=lima-niti&amp;canal=D&amp;profundidade=1&amp;tamanho=15&amp;conicidade=0.04"><img src="objetos/lima-niti/previas/canal-36-D.png" alt="no canal D do 36 (15/.04)"><span>no canal D do 36 (15/.04)</span></a><a href="ver.html?obj=lima-niti&amp;canal=MV&amp;profundidade=1&amp;variante=25/.08&amp;dentePose=acesso-corte-preparado"><img src="objetos/lima-niti/previas/canal-36-MV-preparado.png" alt="25/.08 no canal MV PREPARADO do 36"><span>25/.08 no canal MV PREPARADO do 36</span></a></div>
       <h3>Licença e crédito</h3>
@@ -143,8 +160,11 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>Lima tipo K manual (aço inoxidável)</h2>
+      <p class="esteira">odontologia · forma</p>
       <h3>O que mostra</h3>
       <ul><li>seção quadrada torcida em aço inox polido, conicidade .02, parte ativa de 16 mm (ISO 3630-1)</li><li>ponta inativa de 75°</li><li>cabo plástico na cor ISO do tamanho, com estrias; cursor de silicone</li><li>curvada no canal simulado; fratura</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>curvar</b> <code>pose('curvada')</code></li><li><b>seguir</b> <code>seguir(curva, { profundidade }) (gerador da lima-niti)</code></li><li><b>fraturar</b> <code>pose('fraturada'), pose('fragmento')</code></li><li><b>aproximar</b> <code>pose('ponta')</code></li><li><b>rotular</b> <code>ancoras</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=lima-k&amp;pose=inteira"><img src="objetos/lima-k/previas/inteira.png" alt="inteira"><span>inteira</span></a><a href="ver.html?obj=lima-k&amp;pose=ponta"><img src="objetos/lima-k/previas/ponta.png" alt="ponta"><span>ponta</span></a><a href="ver.html?obj=lima-k&amp;pose=curvada"><img src="objetos/lima-k/previas/curvada.png" alt="curvada"><span>curvada</span></a></div>
       <h3>Licença e crédito</h3>
@@ -163,8 +183,11 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>Seringa carpule com aspiração, tubete 1,8 mL e agulha</h2>
+      <p class="esteira">odontologia · forma, mecanismo</p>
       <h3>O que mostra</h3>
       <ul><li>corpo de aço com janela de carga e visor, empunhadura de duas asas, bico rosqueado</li><li>haste com arpão e anel de polegar</li><li>tubete pela ISO 11040-1 (vidro com solução, êmbolo de borracha com 3 anéis, selo de alumínio, diafragma; 1,8 mL conferido pelo volume)</li><li>agulha 27 G / 30 G pela ISO 9626 (bisel, ponta traseira, canhão rosqueado na cor ISO 6009), longa 32 mm / curta 20 mm</li><li>refluxo: fios de sangue entrando no tubete na aspiração</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>montar</b> <code>pose('montada')</code></li><li><b>explodir</b> <code>pose('explodida')</code></li><li><b>carregar</b> <code>pose('carregando')</code></li><li><b>aspirar</b> <code>pose('aspirando') (refluxo)</code></li><li><b>comparar</b> <code>pose('agulhas')</code></li><li><b>rotular</b> <code>ancoras</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=seringa-carpule&amp;pose=montada"><img src="objetos/seringa-carpule/previas/montada.png" alt="montada"><span>montada</span></a><a href="ver.html?obj=seringa-carpule&amp;pose=explodida"><img src="objetos/seringa-carpule/previas/explodida.png" alt="explodida"><span>explodida</span></a><a href="ver.html?obj=seringa-carpule&amp;pose=carregando"><img src="objetos/seringa-carpule/previas/carregando.png" alt="carregando"><span>carregando</span></a><a href="ver.html?obj=seringa-carpule&amp;pose=aspirando"><img src="objetos/seringa-carpule/previas/aspirando.png" alt="aspirando"><span>aspirando</span></a><a href="ver.html?obj=seringa-carpule&amp;pose=agulhas"><img src="objetos/seringa-carpule/previas/agulhas.png" alt="agulhas"><span>agulhas</span></a></div>
       <h3>Licença e crédito</h3>
@@ -183,8 +206,11 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>Pinça porta-grampo (estilo Palmer)</h2>
+      <p class="esteira">odontologia · forma, mecanismo</p>
       <h3>O que mostra</h3>
       <ul><li>bicos longos que divergem da articulação; pontas dobradas para baixo (inclinadas para fora), com ombro e estrias na face de fora</li><li>articulação em sobreposição (dois olhais) com parafuso de cabeça fendida e porca</li><li>mola helicoidal entre os cabos; trava (placa curva presa num cabo, passando pelo outro)</li><li>cabos que se abrem num grande anel; alavanca sem cruzamento: apertar os cabos abre os bicos</li><li>aço inox polido com escovado ao longo da peça (reflexo anisotrópico)</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>abrir</b> <code>pose('abrindo'), pose('abrindo-grampo')</code></li><li><b>segurar</b> <code>segurar(grampo); pose('segurando')</code></li><li><b>soltar</b> <code>pose('soltando')</code></li><li><b>apertar</b> <code>estado.aperto (0..1)</code></li><li><b>girar</b> <code>estado.velGiro (giro de vitrine)</code></li><li><b>rotular</b> <code>ancoras</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=pinca-palmer&amp;pose=fechada"><img src="objetos/pinca-palmer/previas/fechada.png" alt="fechada"><span>fechada</span></a><a href="ver.html?obj=pinca-palmer&amp;pose=abrindo"><img src="objetos/pinca-palmer/previas/abrindo.png" alt="abrindo"><span>abrindo</span></a><a href="ver.html?obj=pinca-palmer&amp;pose=segurando"><img src="objetos/pinca-palmer/previas/segurando.png" alt="segurando"><span>segurando</span></a><a href="ver.html?obj=pinca-palmer&amp;pose=abrindo-grampo"><img src="objetos/pinca-palmer/previas/abrindo-grampo.png" alt="abrindo-grampo"><span>abrindo-grampo</span></a></div>
       <h3>Licença e crédito</h3>
@@ -203,8 +229,11 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>Grampos para isolamento absoluto (nº 200 a 212, 26, W8A e 00, pela silhueta Golgran)</h2>
+      <p class="esteira">odontologia · forma</p>
       <h3>O que mostra</h3>
       <ul><li>um grampo por número (200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 26, W8A, 00) com a silhueta da foto de catálogo Golgran de cada um (contorno vetorizado em mm, escala pelo furo da pinça): placas recortadas com furo e fenda, asas, arco em fita</li><li>uma chapa de aço recortada e dobrada: placas quase planas no terço cervical, a lâmina de ancoragem (o C da foto) dobrada até o colo, arco em fita subindo das placas</li><li>as quatro pontas (os cantos do C da foto) tocam o colo abaixo da maior convexidade; só elas tocam</li><li>em repouso (pose parado) a forma exata da foto; assentado, cada garra aberta até o colo; abrir o grampo flexiona o(s) arco(s)</li><li>grampos de molar (200–205, 26, W8A) no dente-36 ou no dente-46 (arco sempre para distal), ajustados ao campo do próprio dente; os de pré-molar e anterior usam o colo da tabela de Wheeler (o acervo não tem o dente)</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>abrir</b> <code>pose('aberto'); aberturaLado</code></li><li><b>encaixar</b> <code>pose('assentado'), pose('sobre-o-dente')</code></li><li><b>comparar</b> <code>numero: '200'…'212', '26', 'W8A', '00' (catalogo, silhuetas)</code></li><li><b>girar</b> <code>estado.velGiro (giro de vitrine)</code></li><li><b>rotular</b> <code>ancoras</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=grampo&amp;pose=parado"><img src="objetos/grampo/previas/parado.png" alt="parado"><span>parado</span></a><a href="ver.html?obj=grampo&amp;pose=aberto"><img src="objetos/grampo/previas/aberto.png" alt="aberto"><span>aberto</span></a><a href="ver.html?obj=grampo&amp;pose=assentado"><img src="objetos/grampo/previas/assentado.png" alt="assentado"><span>assentado</span></a></div>
       <h3>Licença e crédito</h3>
@@ -223,8 +252,11 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>Lençol de borracha (dique de látex)</h2>
+      <p class="esteira">odontologia · forma, processo</p>
       <h3>O que mostra</h3>
       <ul><li>lâmina 127 × 127 mm (ou 152), espessura média 0,2 mm, com corpo nas bordas</li><li>malha polar deformável na CPU: furo do perfurador (Ø 2 mm) que estica até o contorno do colo do 36 ou por fora do grampo</li><li>membrana sob tração: plano com área conservada perto do furo e ALTURA harmônica resolvida na malha deformada (elementos finitos, CPU): superfícies suaves, sem vincos do furo aos cantos; borda solta em ondas largas; no arco, presa só nos pinos e cedendo em catenária entre eles, cantos caindo por cima do arco</li><li>látex fosco e aveludado (sheen): face fosca × face brilhante, mais claro e translúcido onde estica, casca de laranja, grão fino e espessura irregular procedurais; cores azul, verde, lilás</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>perfurar</b> <code>pose('perfurado')</code></li><li><b>esticar</b> <code>pose('esticado')</code></li><li><b>encaixar</b> <code>usarGrampo(grampo); pose('sobre-grampo')</code></li><li><b>prender</b> <code>prender(fn, { pinos }); pose('no-arco')</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=lencol&amp;pose=plano"><img src="objetos/lencol/previas/plano.png" alt="plano"><span>plano</span></a><a href="ver.html?obj=lencol&amp;pose=perfurado"><img src="objetos/lencol/previas/perfurado.png" alt="perfurado"><span>perfurado</span></a><a href="ver.html?obj=lencol&amp;pose=esticado"><img src="objetos/lencol/previas/esticado.png" alt="esticado"><span>esticado</span></a><a href="ver.html?obj=lencol&amp;pose=sobre-grampo"><img src="objetos/lencol/previas/sobre-grampo.png" alt="sobre-grampo"><span>sobre-grampo</span></a><a href="ver.html?obj=lencol&amp;pose=no-arco"><img src="objetos/lencol/previas/no-arco.png" alt="no-arco"><span>no-arco</span></a></div>
       <h3>Licença e crédito</h3>
@@ -243,8 +275,11 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>Arco de Young (porta-lençol em U)</h2>
+      <p class="esteira">odontologia · forma</p>
       <h3>O que mostra</h3>
       <ul><li>U com cantos arredondados, levemente curvo (as laterais descem)</li><li>pinos na borda de fora (3 na barra, 3 em cada lado)</li><li>metal (padrão: aço inox, fio redondo) ou plástico (barra chata com bisel)</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>prender</b> <code>pose('prendendo'); borda(xb, zb, lado)</code></li><li><b>girar</b> <code>estado.velGiro (giro de vitrine)</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=arco-young&amp;pose=sozinho"><img src="objetos/arco-young/previas/sozinho.png" alt="sozinho"><span>sozinho</span></a><a href="ver.html?obj=arco-young&amp;pose=prendendo"><img src="objetos/arco-young/previas/prendendo.png" alt="prendendo"><span>prendendo</span></a></div>
       <h3>Licença e crédito</h3>
@@ -263,8 +298,11 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>Arco de Ostby (porta-lençol circular)</h2>
+      <p class="esteira">odontologia · forma</p>
       <h3>O que mostra</h3>
       <ul><li>anel fechado, chato, quase circular (lados levemente achatados)</li><li>dez pontas para fora</li><li>plástico translúcido (transmissão)</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>prender</b> <code>pose('prendendo'); borda(xb, zb, lado)</code></li><li><b>girar</b> <code>estado.velGiro (giro de vitrine)</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=arco-ostby&amp;pose=sozinho"><img src="objetos/arco-ostby/previas/sozinho.png" alt="sozinho"><span>sozinho</span></a><a href="ver.html?obj=arco-ostby&amp;pose=prendendo"><img src="objetos/arco-ostby/previas/prendendo.png" alt="prendendo"><span>prendendo</span></a></div>
       <h3>Licença e crédito</h3>
@@ -283,8 +321,11 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>Instrumental clínico de mão (gerador: cabo, haste e ponta ativa)</h2>
+      <p class="esteira">odontologia · forma</p>
       <h3>O que mostra</h3>
       <ul><li>GERADOR comum: cabo de torno (Ø 6,35 mm, recartilhado, anéis, ponteiras em trombeta) + haste/pescoço varrido com curvas + ponta ativa intercambiável</li><li>presets: espelho-clinico, sonda-exploradora, sonda-endodontica, calcador, escavador, pinca-clinica (cada um também é objeto do acervo), com a forma conferida em referências reais (referencias.md de cada um)</li><li>sozinho: a sonda endodôntica (preset padrão)</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>tocar</b> <code>apontar(ponto, direcao, { cabo })</code></li><li><b>usar</b> <code>pose('uso')</code></li><li><b>aproximar</b> <code>pose('ponta')</code></li><li><b>girar</b> <code>estado.velGiro (giro de vitrine)</code></li><li><b>rotular</b> <code>ancoras</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"></div>
       <h3>Licença e crédito</h3>
@@ -303,8 +344,11 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>Espelho clínico (cabo e cabeça plana nº 4)</h2>
+      <p class="esteira">odontologia · forma</p>
       <h3>O que mostra</h3>
       <ul><li>cabeça plana Ø 22 mm (nº 4, ISO 9873): caixa de aço com borda formada abaixo da superfície de visão (Ø 20), vidro e camada refletora frontal</li><li>haste reta e coplanar com a cabeça (fotos de produto), colar e rosca M2,5 × 0,45 (ISO 724) que entra no soquete do cabo</li><li>cabo de torno recartilhado com cúpula na ponta; conjunto ≤ 178 mm (ISO 9873)</li><li>reflexo REAL da cena (ultra) ou do estúdio (padrão)</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>tocar</b> <code>apontar(ponto, direcao, { cabo })</code></li><li><b>usar</b> <code>pose('uso')</code></li><li><b>aproximar</b> <code>pose('ponta')</code></li><li><b>girar</b> <code>estado.velGiro (giro de vitrine)</code></li><li><b>rotular</b> <code>ancoras</code></li><li><b>refletir</b> <code>reflexo: 'real' | 'env'</code></li><li><b>desmontar</b> <code>pose('desmontado')</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=espelho-clinico&amp;pose=inteiro"><img src="objetos/espelho-clinico/previas/inteiro.png" alt="inteiro"><span>inteiro</span></a><a href="ver.html?obj=espelho-clinico&amp;pose=ponta"><img src="objetos/espelho-clinico/previas/ponta.png" alt="ponta"><span>ponta</span></a><a href="ver.html?obj=espelho-clinico&amp;pose=uso"><img src="objetos/espelho-clinico/previas/uso.png" alt="uso"><span>uso</span></a><a href="ver.html?obj=espelho-clinico&amp;pose=desmontado"><img src="objetos/espelho-clinico/previas/desmontado.png" alt="desmontado"><span>desmontado</span></a></div>
       <h3>Licença e crédito</h3>
@@ -323,8 +367,11 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>Sonda exploradora nº 5 (dupla: cajado + angulada)</h2>
+      <p class="esteira">odontologia · forma</p>
       <h3>O que mostra</h3>
       <ul><li>sonda dupla de pontas diferentes, medidas na foto do instrumento do autor: A = cajado (sobe, passa por cima e desce com a ponta para baixo), B = angulada (desce, sobe reta e a ponta vira para cima)</li><li>cabo com estrias anelares no centro, faixas lisas com anel e cones retos nas pontas (sem gravação)</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>tocar</b> <code>apontar(ponto, direcao, { cabo })</code></li><li><b>usar</b> <code>pose('uso')</code></li><li><b>aproximar</b> <code>pose('ponta')</code></li><li><b>girar</b> <code>estado.velGiro (giro de vitrine)</code></li><li><b>rotular</b> <code>ancoras</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=sonda-exploradora&amp;pose=inteiro"><img src="objetos/sonda-exploradora/previas/inteiro.png" alt="inteiro"><span>inteiro</span></a><a href="ver.html?obj=sonda-exploradora&amp;pose=ponta"><img src="objetos/sonda-exploradora/previas/ponta.png" alt="ponta"><span>ponta</span></a><a href="ver.html?obj=sonda-exploradora&amp;pose=pontaB"><img src="objetos/sonda-exploradora/previas/pontaB.png" alt="pontaB"><span>pontaB</span></a><a href="ver.html?obj=sonda-exploradora&amp;pose=uso"><img src="objetos/sonda-exploradora/previas/uso.png" alt="uso"><span>uso</span></a></div>
       <h3>Licença e crédito</h3>
@@ -343,8 +390,11 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>Sonda endodôntica (dupla, tipo DG16: 45° e 70°)</h2>
+      <p class="esteira">odontologia · forma</p>
       <h3>O que mostra</h3>
       <ul><li>sonda dupla de pontas RETAS de 16 mm, a 45° e a 70° do eixo do cabo (tipo DG16), ponta aguda; a de 45° com cotovelo e a de 70° numa haste reta de 23 mm (desenho de catálogo)</li><li>no 36 com acesso: a ponta na entrada dos canais MV, ML e D, sem tocar esmalte/dentina (conferido pelo módulo de encaixe)</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>tocar</b> <code>apontar(ponto, direcao, { cabo })</code></li><li><b>usar</b> <code>pose('uso')</code></li><li><b>aproximar</b> <code>pose('ponta')</code></li><li><b>girar</b> <code>estado.velGiro (giro de vitrine)</code></li><li><b>rotular</b> <code>ancoras</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=sonda-endodontica&amp;pose=inteiro"><img src="objetos/sonda-endodontica/previas/inteiro.png" alt="inteiro"><span>inteiro</span></a><a href="ver.html?obj=sonda-endodontica&amp;pose=ponta"><img src="objetos/sonda-endodontica/previas/ponta.png" alt="ponta"><span>ponta</span></a><a href="ver.html?obj=sonda-endodontica&amp;pose=pontaB"><img src="objetos/sonda-endodontica/previas/pontaB.png" alt="pontaB"><span>pontaB</span></a><a href="ver.html?obj=sonda-endodontica&amp;pose=uso"><img src="objetos/sonda-endodontica/previas/uso.png" alt="uso"><span>uso</span></a></div>
       <h3>Licença e crédito</h3>
@@ -363,8 +413,11 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>Calcador vertical (plugger) duplo de ponta plana</h2>
+      <p class="esteira">odontologia · forma</p>
       <h3>O que mostra</h3>
       <ul><li>calcador duplo de ponta PLANA (bisel de 0,03–0,045 mm), parte ativa de 21 mm com conicidade .02</li><li>pares de diâmetro de catálogo: 0,40/0,45 · 0,50/0,75 · 1,00/1,15 mm (opts.par)</li><li>haste em baioneta do desenho de catálogo: a parte ativa a 51,4° do eixo, pontas para lados opostos</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>tocar</b> <code>apontar(ponto, direcao, { cabo })</code></li><li><b>usar</b> <code>pose('uso')</code></li><li><b>aproximar</b> <code>pose('ponta')</code></li><li><b>girar</b> <code>estado.velGiro (giro de vitrine)</code></li><li><b>rotular</b> <code>ancoras</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=calcador&amp;pose=inteiro"><img src="objetos/calcador/previas/inteiro.png" alt="inteiro"><span>inteiro</span></a><a href="ver.html?obj=calcador&amp;pose=ponta"><img src="objetos/calcador/previas/ponta.png" alt="ponta"><span>ponta</span></a><a href="ver.html?obj=calcador&amp;pose=pontaB"><img src="objetos/calcador/previas/pontaB.png" alt="pontaB"><span>pontaB</span></a><a href="ver.html?obj=calcador&amp;pose=uso"><img src="objetos/calcador/previas/uso.png" alt="uso"><span>uso</span></a></div>
       <h3>Licença e crédito</h3>
@@ -383,8 +436,11 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>Escavador endodôntico de haste longa (colher)</h2>
+      <p class="esteira">odontologia · forma</p>
       <h3>O que mostra</h3>
       <ul><li>colher oval de Ø 1 / 1,5 / 2 mm (opts.diametro) nas duas pontas, borda cortante, por campo de distância</li><li>haste longa em S do desenho de catálogo, com a haste terminal de 12,7 mm a 53,8° do eixo</li><li>comprimento ≤ 178 mm (ISO 13397-4)</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>tocar</b> <code>apontar(ponto, direcao, { cabo })</code></li><li><b>usar</b> <code>pose('uso')</code></li><li><b>aproximar</b> <code>pose('ponta')</code></li><li><b>girar</b> <code>estado.velGiro (giro de vitrine)</code></li><li><b>rotular</b> <code>ancoras</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=escavador&amp;pose=inteiro"><img src="objetos/escavador/previas/inteiro.png" alt="inteiro"><span>inteiro</span></a><a href="ver.html?obj=escavador&amp;pose=ponta"><img src="objetos/escavador/previas/ponta.png" alt="ponta"><span>ponta</span></a><a href="ver.html?obj=escavador&amp;pose=pontaB"><img src="objetos/escavador/previas/pontaB.png" alt="pontaB"><span>pontaB</span></a><a href="ver.html?obj=escavador&amp;pose=uso"><img src="objetos/escavador/previas/uso.png" alt="uso"><span>uso</span></a></div>
       <h3>Licença e crédito</h3>
@@ -403,8 +459,11 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>Pinça clínica (tipo College, angulada)</h2>
+      <p class="esteira">odontologia · forma, mecanismo</p>
       <h3>O que mostra</h3>
       <ul><li>pinça de algodão tipo College angulada (ISO 15098-3 tipo 1): l 150, lâmina 10 mm a 40°, h1 8, b1 1,3, b2 1,1</li><li>lâminas dobradas no plano da face larga, pernas que fecham na direção da espessura (como nas fotos de produto)</li><li>cabo serrilhado (52–87 mm da ponta) e pontas serrilhadas, pino-guia a 47 mm da ponta, pernas unidas no fim</li><li>abre e fecha (estado.abrir)</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>tocar</b> <code>apontar(ponto, direcao, { cabo })</code></li><li><b>usar</b> <code>pose('uso')</code></li><li><b>aproximar</b> <code>pose('ponta')</code></li><li><b>girar</b> <code>estado.velGiro (giro de vitrine)</code></li><li><b>rotular</b> <code>ancoras</code></li><li><b>abrir</b> <code>estado.abrir (0..1); pose('fechada')</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=pinca-clinica&amp;pose=inteiro"><img src="objetos/pinca-clinica/previas/inteiro.png" alt="inteiro"><span>inteiro</span></a><a href="ver.html?obj=pinca-clinica&amp;pose=fechada"><img src="objetos/pinca-clinica/previas/fechada.png" alt="fechada"><span>fechada</span></a><a href="ver.html?obj=pinca-clinica&amp;pose=ponta"><img src="objetos/pinca-clinica/previas/ponta.png" alt="ponta"><span>ponta</span></a><a href="ver.html?obj=pinca-clinica&amp;pose=uso"><img src="objetos/pinca-clinica/previas/uso.png" alt="uso"><span>uso</span></a></div>
       <h3>Licença e crédito</h3>
@@ -423,8 +482,11 @@
     <div class="corpo">
       <p class="nivel nivel-externo">externo</p>
       <h2>Sistema de canais de um 36 real (micro-CT): 3 canais — tipo B2 (Jonker)</h2>
+      <p class="esteira">odontologia · forma</p>
       <h3>O que mostra</h3>
       <ul><li>https://doi.org/10.25403/UPresearchdata.25922332</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>girar</b> <code>estado.velGiro (giro de vitrine)</code></li><li><b>cortar</b> <code>cortar(plano); pose('corte-longitudinal'), pose('corte-transversal')</code></li><li><b>destacar</b> <code>pose('acesa')</code></li><li><b>rotular</b> <code>ancoras</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=canais-36-b2&amp;pose=corte-longitudinal"><img src="externos/canais-36-b2/previas/corte-longitudinal.png" alt="corte-longitudinal"><span>corte-longitudinal</span></a><a href="ver.html?obj=canais-36-b2&amp;pose=corte-transversal"><img src="externos/canais-36-b2/previas/corte-transversal.png" alt="corte-transversal"><span>corte-transversal</span></a></div>
       <h3>Licença e crédito</h3>
@@ -443,8 +505,11 @@
     <div class="corpo">
       <p class="nivel nivel-externo">externo</p>
       <h2>Sistema de canais de um 36 real (micro-CT): 2 canais — tipo A1 (Jonker)</h2>
+      <p class="esteira">odontologia · forma</p>
       <h3>O que mostra</h3>
       <ul><li>https://doi.org/10.25403/UPresearchdata.25922332</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>girar</b> <code>estado.velGiro (giro de vitrine)</code></li><li><b>cortar</b> <code>cortar(plano); pose('corte-longitudinal'), pose('corte-transversal')</code></li><li><b>destacar</b> <code>pose('acesa')</code></li><li><b>rotular</b> <code>ancoras</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=canais-36-a1&amp;pose=corte-longitudinal"><img src="externos/canais-36-a1/previas/corte-longitudinal.png" alt="corte-longitudinal"><span>corte-longitudinal</span></a><a href="ver.html?obj=canais-36-a1&amp;pose=corte-transversal"><img src="externos/canais-36-a1/previas/corte-transversal.png" alt="corte-transversal"><span>corte-transversal</span></a></div>
       <h3>Licença e crédito</h3>
@@ -463,8 +528,11 @@
     <div class="corpo">
       <p class="nivel nivel-externo">externo</p>
       <h2>Sistema de canais de um 36 real (micro-CT) com radix entomolaris</h2>
+      <p class="esteira">odontologia · forma</p>
       <h3>O que mostra</h3>
       <ul><li>https://doi.org/10.25403/UPresearchdata.25922332</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>girar</b> <code>estado.velGiro (giro de vitrine)</code></li><li><b>cortar</b> <code>cortar(plano); pose('corte-longitudinal'), pose('corte-transversal')</code></li><li><b>destacar</b> <code>pose('acesa')</code></li><li><b>rotular</b> <code>ancoras</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=canais-36-radix&amp;pose=corte-longitudinal"><img src="externos/canais-36-radix/previas/corte-longitudinal.png" alt="corte-longitudinal"><span>corte-longitudinal</span></a><a href="ver.html?obj=canais-36-radix&amp;pose=corte-transversal"><img src="externos/canais-36-radix/previas/corte-transversal.png" alt="corte-transversal"><span>corte-transversal</span></a></div>
       <h3>Licença e crédito</h3>
@@ -483,8 +551,11 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>Cone de guta-percha (padronizado ISO, conicidade maior e acessório)</h2>
+      <p class="esteira">odontologia · forma</p>
       <h3>O que mostra</h3>
       <ul><li>cone de guta-percha pela ISO 6877: tamanho = D × 100, conicidade .02 (Tabela 1: D, d3, d16) ou maior (.04, .06…), comprimento 28 mm; acessório M (ANSI/ADA 57)</li><li>ponta arredondada (forma do fabricante: desenhada), topo arredondado com a faixa de cor ISO do tamanho</li><li>gerador comum da família obturação: cone de papel, espaçador e agulha de irrigação são presets</li><li>segue a linha central 3D de qualquer canal (trilho do núcleo, o mesmo caminho da lima); com o dente-36, até o CT nos canais MV, ML e D</li><li>cone 25/.08 IGUAL à lima 25/.08 do canal preparado (variante: '25/.08', o mesmo Ø máximo da lima; decisão do autor, 2026-11-28): diferença de diâmetro cone × lima conferida ≤ 0,05 mm</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>seguir</b> <code>seguir(curva, { profundidade, ct, recuo, acima, aquem })</code></li><li><b>aproximar</b> <code>pose('ponta'), pose('topo')</code></li><li><b>rotular</b> <code>ancoras</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=cone-guta&amp;pose=inteiro"><img src="objetos/cone-guta/previas/inteiro.png" alt="inteiro"><span>inteiro</span></a><a href="ver.html?obj=cone-guta&amp;pose=ponta"><img src="objetos/cone-guta/previas/ponta.png" alt="ponta"><span>ponta</span></a><a href="ver.html?obj=cone-guta&amp;canal=MV&amp;profundidade=1&amp;tamanho=20&amp;conicidade=0.02"><img src="objetos/cone-guta/previas/canal-36-MV.png" alt="no canal MV do 36 (20/.02, até o CT)"><span>no canal MV do 36 (20/.02, até o CT)</span></a><a href="ver.html?obj=cone-guta&amp;canal=MV&amp;profundidade=1&amp;variante=25/.08&amp;dentePose=acesso-corte-preparado"><img src="objetos/cone-guta/previas/canal-36-MV-preparado.png" alt="25/.08 no canal MV PREPARADO do 36 (igual à lima, até o CT)"><span>25/.08 no canal MV PREPARADO do 36 (igual à lima, até o CT)</span></a></div>
       <h3>Licença e crédito</h3>
@@ -503,8 +574,11 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>Cone de papel absorvente</h2>
+      <p class="esteira">odontologia · forma</p>
       <h3>O que mostra</h3>
       <ul><li>cone de papel pela ISO 7551: Tabela 1 (D, d3, d16), comprimento 28 mm, cor ISO só no colo (opcional na norma)</li><li>papel enrolado: fibras alongadas e emenda helicoidal no shader (sem textura pintada)</li><li>umidade(t): a frente úmida sobe da ponta (mais escura e menos fosca), animável</li><li>segue o canal pelo trilho, até o CT</li><li>no canal preparado (cena obturacao): 25/.08 com a forma da lima 25/.08 (variante: '25/.08')</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>seguir</b> <code>seguir(curva, { profundidade })</code></li><li><b>umedecer</b> <code>umidade(t, { ate, duracao }); pose('umido')</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=cone-papel&amp;pose=ponta"><img src="objetos/cone-papel/previas/ponta.png" alt="ponta"><span>ponta</span></a><a href="ver.html?obj=cone-papel&amp;pose=topo"><img src="objetos/cone-papel/previas/topo.png" alt="topo"><span>topo</span></a><a href="ver.html?obj=cone-papel&amp;pose=umido"><img src="objetos/cone-papel/previas/umido.png" alt="umido"><span>umido</span></a><a href="ver.html?obj=cone-papel&amp;canal=MV&amp;profundidade=1&amp;tamanho=20&amp;conicidade=0.02"><img src="objetos/cone-papel/previas/canal-36-MV.png" alt="no canal MV do 36 (20/.02), úmido"><span>no canal MV do 36 (20/.02), úmido</span></a></div>
       <h3>Licença e crédito</h3>
@@ -523,8 +597,11 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>Espaçador digital (condensação lateral)</h2>
+      <p class="esteira">odontologia · forma</p>
       <h3>O que mostra</h3>
       <ul><li>espaçador digital pela ISO 3630-3 (Tabela 2: 010–045, d2 a 3 mm e d3 a 16 mm, ±0,02), ponta aguda, parte de trabalho de 16 mm</li><li>aço inox polido (ou NiTi), colo cônico, cabo plástico na cor ISO do tamanho</li><li>segue o canal pelo trilho até `aquem` mm do CT (escolha de desenho)</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>seguir</b> <code>seguir(curva, { profundidade, aquem })</code></li><li><b>aproximar</b> <code>pose('ponta')</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=espacador&amp;pose=ponta"><img src="objetos/espacador/previas/ponta.png" alt="ponta"><span>ponta</span></a><a href="ver.html?obj=espacador&amp;canal=MV&amp;profundidade=1&amp;tamanho=25"><img src="objetos/espacador/previas/canal-36-MV.png" alt="no canal MV do 36 (25/.02, a 1 mm do CT)"><span>no canal MV do 36 (25/.02, a 1 mm do CT)</span></a></div>
       <h3>Licença e crédito</h3>
@@ -543,8 +620,11 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>Agulha de irrigação endodôntica (ponta aberta ou com saída lateral)</h2>
+      <p class="esteira">odontologia · forma</p>
       <h3>O que mostra</h3>
       <ul><li>cânula de aço pela ISO 9626 (30 G: Ø 0,298–0,320; 27 G: Ø 0,400–0,420; lúmen ≥ mínimo da norma), oca</li><li>ponta fechada com janela lateral (fenda) ou ponta aberta (corte reto)</li><li>canhão Luer na cor ISO 6009 do calibre; seringa transparente com líquido e êmbolo (desenhada)</li><li>jato de irrigante animado (fluxo): para o lado na saída lateral, para a frente na ponta aberta</li><li>segue o canal pelo trilho até X mm do CT (o X que cabe no canal não preparado do modelo: conferir.mjs)</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>seguir</b> <code>seguir(curva, { profundidade, aquem })</code></li><li><b>irrigar</b> <code>pose('irrigando')</code></li><li><b>aproximar</b> <code>pose('ponta')</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=agulha-irrigacao&amp;pose=ponta"><img src="objetos/agulha-irrigacao/previas/ponta.png" alt="ponta"><span>ponta</span></a><a href="ver.html?obj=agulha-irrigacao&amp;pose=irrigando"><img src="objetos/agulha-irrigacao/previas/irrigando.png" alt="irrigando"><span>irrigando</span></a><a href="ver.html?obj=agulha-irrigacao&amp;canal=MV&amp;profundidade=1"><img src="objetos/agulha-irrigacao/previas/canal-36-MV.png" alt="no canal MV do 36 (30 G, saída lateral, a 2,5 mm do CT)"><span>no canal MV do 36 (30 G, saída lateral, a 2,5 mm do CT)</span></a></div>
       <h3>Licença e crédito</h3>
@@ -563,8 +643,11 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>Obturação do canal (guta-percha e cimento) preenchendo o canal</h2>
+      <p class="esteira">odontologia · forma, processo</p>
       <h3>O que mostra</h3>
       <ul><li>o material obturador com a forma do canal do PRÓPRIO dente (seções tiradas do campo da polpa ao longo do trilho), recuado 0,01 mm da parede</li><li>duas camadas: cimento (fina, externa) e guta-percha (núcleo); ou o líquido irrigador (conteudo: 'irrigante')</li><li>preencher(t): o nível sobe do CT até a entrada (apical → cervical), com tampa na frente</li><li>corte: acompanha o corte longitudinal do dente (face cortada com o núcleo e a borda de cimento)</li><li>no canal PREPARADO: campoCanal = dente.canalPreparado.espaco (o canal natural ∪ o volume da lima 25/.08 no CT); o corte 'auto' acompanha também o corte 'preparo' do dente</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>preencher</b> <code>preencher(t); pose('vazio'), pose('metade'), pose('cheio')</code></li><li><b>seguir</b> <code>seguir(canal, { ct, recuo, topo })</code></li><li><b>cortar</b> <code>cortar(plano)</code></li></ul>
       <h3>Poses</h3>
       <div class="poses"><a href="ver.html?obj=obturacao&amp;pose=inteiro"><img src="objetos/obturacao/previas/inteiro.png" alt="inteiro"><span>inteiro</span></a><a href="ver.html?obj=obturacao&amp;canal=MV&amp;profundidade=1"><img src="objetos/obturacao/previas/canal-36-MV.png" alt="no canal MV do 36, cheio, no corte"><span>no canal MV do 36, cheio, no corte</span></a><a href="ver.html?obj=obturacao&amp;canal=MV&amp;profundidade=0.5&amp;distancia=48&amp;alvoY=-5"><img src="objetos/obturacao/previas/canal-36-MV-metade.png" alt="no canal MV do 36, até a metade"><span>no canal MV do 36, até a metade</span></a></div>
       <h3>Licença e crédito</h3>
@@ -583,10 +666,13 @@
     <div class="corpo">
       <p class="nivel nivel-piloto">piloto</p>
       <h2>CO₂ do ar em Mauna Loa (NOAA GML / Scripps), médias mensais desde 1958</h2>
+      <p class="esteira">climatologia · dado</p>
       <h3>O que mostra</h3>
       <ul><li>as 824 médias mensais de CO₂ medidas em Mauna Loa (mar/1958 → out/2026, versão NOAA de 19/11/2026), cada mês um anel da fita</li><li>linha (tempo × ppm, o gráfico clássico) e espiral (uma volta por ano: a oscilação sazonal vira a ondulação de cada volta), com morph entre as duas</li><li>a coluna dessazonalizada da NOAA como uma segunda fita (laranja)</li><li>meses medidos em Maunakea (dez/2022–jul/2023) e meses interpolados pela NOAA em cinza</li><li>linhas de referência de 320 a 420 ppm (na linha) e âncoras por década para rótulos HTML</li></ul>
+      <h3>Sabe fazer (verbo → API)</h3>
+      <ul class="cap"><li><b>crescer</b> <code>desenhar(t); pose('crescendo'), pose('espiral-crescendo')</code></li><li><b>transformar</b> <code>enrolar(t); pose('linha') ↔ pose('espiral') (uma volta por ano)</code></li><li><b>separar</b> <code>mostrarTendencia(t); pose('tendencia') (coluna dessazonalizada da NOAA)</code></li><li><b>comparar</b> <code>destacar([[t0, t1], …])</code></li><li><b>rotular</b> <code>ancoras (inicio, fim, ano-1960…, grade-320…); ancoraEm(t)</code></li><li><b>girar</b> <code>estado.velGiro (na espiral)</code></li><li><b>ler</b> <code>valorEm(ponto, forma) (inverso do mapa: ponto → ano, ppm)</code></li></ul>
       <h3>Poses</h3>
-      <div class="poses"></div>
+      <div class="poses"><a href="ver.html?obj=co2-mauna-loa&amp;pose=linha"><img src="objetos/co2-mauna-loa/previas/linha.png" alt="linha"><span>linha</span></a><a href="ver.html?obj=co2-mauna-loa&amp;pose=tendencia"><img src="objetos/co2-mauna-loa/previas/tendencia.png" alt="tendencia"><span>tendencia</span></a><a href="ver.html?obj=co2-mauna-loa&amp;pose=espiral"><img src="objetos/co2-mauna-loa/previas/espiral.png" alt="espiral"><span>espiral</span></a></div>
       <h3>Licença e crédito</h3>
       <p>MIT (código do Slidex); dados NOAA GML/Scripps de uso livre com citação (cabeçalho do arquivo) · Dr. Xin Lan, NOAA/GML (gml.noaa.gov/ccgg/trends/) e Dr. Ralph Keeling, Scripps Institution of Oceanography (scrippsco2.ucsd.edu/). Fonte: NOAA GML, co2_mm_mlo.txt (mar/1958–abr/1974: Scripps, C. D. Keeling) — ver ficha.md e referencias.md.</p>
       <h3>Conferências</h3>

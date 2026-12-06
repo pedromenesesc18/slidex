@@ -197,3 +197,58 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - checagem: acervo/objetos/grampo/conferir.mjs: Silhueta × foto (IoU ≥ 0,93) por número
 - estado: ativa
 - vezes: 1
+
+### L-2026-12-06-01 · Homônimo de outro domínio casa como o mesmo objeto
+- tipo: tecnica
+- skill: acervo
+- quando: 2026-12-06
+- tags: esteira,correspondencia
+- evidência: 1ª rodada dos 8 testes (2026-12-06): o canal iônico (neurofisiologia) virou 'variação de gerador' do dente-36, 'angulo' (botânica) e 'voltagem' (radical volta) casaram com a lima-niti, 'de' (palavra vazia) com o dente-36
+- regra: Na esteira, um termo de OUTRO domínio só torna um item do catálogo candidato com dois termos ou com base explícita; no mesmo domínio basta um
+- checagem: acervo/dominios/_testes/rodar.sh (planos versionados; git diff mostra regressão)
+- estado: ativa
+- vezes: 1
+
+### L-2026-12-06-02 · Licença negada lida como licença
+- tipo: tecnica
+- skill: acervo
+- quando: 2026-12-06
+- tags: esteira,licenca
+- evidência: plano de automobilismo (2026-12-06): a pintura de patrocinador com 'marca e pintura de terceiros: sem permissão' saiu como externo; corrigido em esteira.mjs (\bsem\b reprova) e o pedido passou a recusar
+- regra: Ao ler licença em texto livre, procure a negação antes da palavra-chave (sem, a confirmar, não verificada): 'sem permissão' contém 'permiss'
+- checagem: acervo/dominios/_testes/automobilismo/plano.md: s2-mp44-pintura = recusar
+- estado: ativa
+- vezes: 1
+
+### L-2026-12-06-03 · Dado do mundo se confere lendo a malha de volta
+- tipo: tecnica
+- skill: acervo
+- quando: 2026-12-06
+- tags: esteira,dado,conferencia
+- evidência: co2-mauna-loa/conferir.mjs: +0,5 ppm em jun/1988 reprovou em 3 checagens independentes (célula do arquivo, malha linha/espiral 0,5000 ppm, média anual 0,042 ppm); sem o erro, máx 3,9e-6 ppm
+- regra: Objeto de natureza dado: o conferir.mjs lê CADA ponto da malha de volta pelo inverso do mapa e compara com o arquivo original (sha256 e versão), mais uma conferência independente com outro arquivo da mesma fonte; --simular-erro tem de reprovar
+- checagem: node acervo/objetos/co2-mauna-loa/conferir.mjs [--simular-erro]
+- estado: ativa
+- vezes: 1
+
+### L-2026-12-06-04 · Tubo com um anel por ponto vira polígono na espiral
+- tipo: tecnica
+- skill: acervo
+- quando: 2026-12-06
+- tags: esteira,geracao
+- evidência: prévia da espiral do co2-mauna-loa (2026-12-06): 12 meses por volta = dodecágono facetado; com 5 anéis por intervalo pelo mapa ficou liso e a leitura de volta continuou ≤ 4e-6 ppm
+- regra: Primitiva que muda de forma (linha → espiral) subdivide cada intervalo passando os pontos do meio pelo MESMO mapa; os anéis dos pontos do dado continuam exatos para a conferência
+- checagem: co2-mauna-loa/conferir.mjs §3 lê só os anéis i·passo
+- estado: ativa
+- vezes: 1
+
+### L-2026-12-06-05 · Prévia frontal de objeto que não deve girar
+- tipo: tecnica
+- skill: acervo
+- quando: 2026-12-06
+- tags: previa,dado
+- evidência: previa linha do co2-mauna-loa saiu em perspectiva (linhas de grade convergindo) até passar --giro 0; o lado a lado com o gráfico da NOAA só bateu depois
+- regra: Prévia de gráfico/diagrama/objeto que se lê de frente: previa.mjs --giro 0 --extra "azimute=0&elevacao=0" (o padrão do previa.mjs é giro 0.6 rad)
+- checagem: nenhuma
+- estado: ativa
+- vezes: 1

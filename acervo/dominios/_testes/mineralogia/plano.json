@@ -1,0 +1,58 @@
+[
+  {
+    "id": "s1-quartzo",
+    "slide": 1,
+    "classe": "objeto novo + primitiva",
+    "caminho": "primitiva que falta: rede periódica / molécula (célula unitária + simetria; PDB, CIF) → acervo/geradores/cristal.js; depois o objeto fino com a fonte",
+    "candidato": null,
+    "primitiva": "cristal",
+    "faltam": [],
+    "min": [
+      100,
+      220
+    ],
+    "pendencias": []
+  },
+  {
+    "id": "s2-tetraedros",
+    "slide": 2,
+    "classe": "objeto novo + primitiva",
+    "caminho": "primitiva que falta: rede periódica / molécula (célula unitária + simetria; PDB, CIF) → acervo/geradores/cristal.js; depois o objeto fino com a fonte",
+    "candidato": null,
+    "primitiva": "cristal",
+    "faltam": [],
+    "min": [
+      100,
+      220
+    ],
+    "pendencias": []
+  },
+  {
+    "id": "s3-steno",
+    "slide": 3,
+    "classe": "objeto novo + primitiva",
+    "caminho": "primitiva que falta: rede periódica / molécula (célula unitária + simetria; PDB, CIF) → acervo/geradores/cristal.js; depois o objeto fino com a fonte",
+    "candidato": null,
+    "primitiva": "cristal",
+    "faltam": [],
+    "min": [
+      100,
+      220
+    ],
+    "pendencias": []
+  },
+  {
+    "id": "s4-geodo",
+    "slide": 4,
+    "classe": "externo",
+    "caminho": "imagem/modelo com licença registrada (CC BY-SA 4.0 (Wikimedia Commons; crédito ao fotógrafo)) em externos/<id>/LICENCA.md; crédito visível",
+    "candidato": null,
+    "primitiva": null,
+    "faltam": [],
+    "min": [
+      40,
+      80
+    ],
+    "pendencias": []
+  }
+]

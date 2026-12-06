@@ -9,6 +9,8 @@ Você é, ao mesmo tempo, **modelador de produto** (o objeto tem de parecer de v
 
 > **Aprendizado:** antes de começar, leia as lições ativas desta skill (`node scripts/aprender.mjs ler --skill acervo`, a partir da raiz do plugin); no fim da sessão, registre o que ela ensinou conforme `skills/slidex-aprender/SKILL.md`.
 
+**Pedido vindo de uma aula?** Antes desta skill, a esteira (`skills/slidex-esteira/`) classifica o pedido pela natureza (forma, processo, dado, abstração…), cruza com o catálogo e diz o caminho; esta skill constrói. Fora da odontologia, leia o dossiê do nicho (`acervo/dominios/<nicho>/dossie.md`) e use as primitivas universais (`acervo/geradores/`).
+
 O acervo fica em `../../acervo/` (relativo a esta skill): leia `acervo/README.md` (API comum, pastas, níveis, qualidade ultra × padrão, "Contribuir com um objeto").
 
 | Arquivo | Quando ler |

@@ -1,0 +1,60 @@
+[
+  {
+    "id": "s1-filotaxia",
+    "slide": 1,
+    "classe": "objeto novo + primitiva",
+    "caminho": "primitiva que falta: crescimento e morfologia (L-system, filotaxia, reação-difusão, acreção) → acervo/geradores/crescimento.js; depois o objeto fino com a fonte",
+    "candidato": null,
+    "primitiva": "crescimento",
+    "faltam": [],
+    "min": [
+      100,
+      220
+    ],
+    "pendencias": []
+  },
+  {
+    "id": "s2-espirais",
+    "slide": 2,
+    "classe": "objeto novo + primitiva",
+    "caminho": "primitiva que falta: crescimento e morfologia (L-system, filotaxia, reação-difusão, acreção) → acervo/geradores/crescimento.js; depois o objeto fino com a fonte",
+    "candidato": null,
+    "primitiva": "crescimento",
+    "faltam": [],
+    "min": [
+      100,
+      220
+    ],
+    "pendencias": []
+  },
+  {
+    "id": "s3-angulos",
+    "slide": 3,
+    "classe": "objeto novo + primitiva",
+    "caminho": "primitiva que falta: crescimento e morfologia (L-system, filotaxia, reação-difusão, acreção) → acervo/geradores/crescimento.js; depois o objeto fino com a fonte",
+    "candidato": null,
+    "primitiva": "crescimento",
+    "faltam": [],
+    "min": [
+      100,
+      220
+    ],
+    "pendencias": []
+  },
+  {
+    "id": "s4-vangogh",
+    "slide": 4,
+    "classe": "recusar",
+    "caminho": "obra (arte, foto, música, texto, filme, arquitetura autoral) sem licença/autorização registrada",
+    "candidato": null,
+    "primitiva": null,
+    "faltam": [],
+    "min": [
+      0,
+      0
+    ],
+    "pendencias": [
+      "status de domínio público da obra E licença da reprodução (foto/escaneamento); sem os dois, recusar"
+    ]
+  }
+]

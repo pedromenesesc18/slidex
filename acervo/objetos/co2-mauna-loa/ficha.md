@@ -33,7 +33,7 @@ Gerador: `acervo/geradores/serie-temporal.js` (primitiva universal "série tempo
 
 ## Conferência (natureza "dado")
 
-`node acervo/objetos/co2-mauna-loa/conferir.mjs` → `secoes/conferencia.md`. Resultado de 2026-12-06: arquivo × `.dados.js` (sha256, versão, 824 × 8 células, 0 diferenças); **malha → dado** (centro de cada anel lido de volta pelo inverso do mapa: máx 3,9 × 10⁻⁶ ppm e 9 × 10⁻⁷ ano, na linha e na espiral, série e tendência; grade 2 × 10⁻⁶ ppm); **independente**: média dos 12 meses × média anual publicada em outro arquivo da NOAA, 67 anos, máx 0,006 ppm (arredondamento da fonte); 10/10 meses de Maunakea/interpolados em cinza; desenho pela fração do tempo; fim animado = instantâneo em todas as poses. `--simular-erro` (+0,5 ppm em jun/1988) reprova.
+`node acervo/objetos/co2-mauna-loa/conferir.mjs` → `secoes/conferencia.md`. Resultado de 2026-12-06: arquivo × `.dados.js` (sha256, versão, 824 × 8 células, 0 diferenças); **malha → dado** (centro de cada anel lido de volta pelo inverso do mapa: máx 4 × 10⁻⁶ ppm e 10⁻⁶ ano, na linha e na espiral, série e tendência; grade 2 × 10⁻⁶ ppm); **independente**: média dos 12 meses × média anual publicada em outro arquivo da NOAA, 67 anos, máx 0,006 ppm (arredondamento da fonte); 10/10 meses de Maunakea/interpolados em cinza; desenho pela fração do tempo; fim animado = instantâneo em todas as poses. `--simular-erro` (+0,5 ppm em jun/1988) reprova.
 
 ## Paridade visual
 

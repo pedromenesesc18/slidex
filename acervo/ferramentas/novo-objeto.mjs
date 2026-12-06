@@ -3,7 +3,7 @@
 // catálogo, prontos para preencher (TODO). Não mexe no catalogo.json.
 //
 //   node acervo/ferramentas/novo-objeto.mjs <id> --familia instrumentos|isolamento|arcada|nenhuma
-//        [--nome "Cone de guta-percha"] [--categoria instrumento] [--base <objeto-gerador> --preset <nome>]
+//        [--nome "Cone de guta-percha"] [--categoria instrumento] [--base <objeto-gerador> --preset <nome>] [--dominio <nicho>]
 //        [--raiz <pasta>] [--forcar]
 //
 // Cria <raiz>/objetos/<id>/ (raiz padrão: acervo/; --raiz <pasta> para testar fora do acervo):
@@ -38,7 +38,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ACERVO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
-const comValor = new Set(['--familia', '--nome', '--categoria', '--base', '--preset', '--raiz']);
+const comValor = new Set(['--familia', '--nome', '--categoria', '--base', '--preset', '--raiz', '--dominio']);
 const pos = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && comValor.has(args[i - 1])));
 const id = pos[0];
 const uso = 'Uso: node acervo/ferramentas/novo-objeto.mjs <id> --familia instrumentos|isolamento|arcada|nenhuma [--nome "…"] [--categoria …] [--base <gerador> --preset <nome>] [--raiz <pasta>] [--forcar]';
@@ -518,7 +518,13 @@ nunca no repositório; aqui ficam o link, o que mostra e as medidas. O conferir.
 
 // ------------------------------------------------------------------ catalogo.entrada.json
 const entrada = {
-  id, nome, categoria, nivel: 'rascunho',
+  id, nome, categoria,
+  // esteira (skills/slidex-esteira): o nicho (acervo/dominios/<nicho>/dossie.md), a natureza (naturezas.md)
+  // e os verbos que o objeto sabe fazer, cada um com a API REAL que o cumpre (esteira.mjs conferir confere)
+  dominio: opt('dominio', 'TODO: nicho (acervo/dominios/<nicho>)'),
+  natureza: ['TODO: ids de skills/slidex-esteira/references/naturezas.md (forma, vivo, mecanismo, processo, dado…)'],
+  capacidades: [{ verbo: 'girar', api: 'estado.velGiro (giro de vitrine)' }, { verbo: 'TODO', api: "TODO: pose('…') ou função da API real" }],
+  nivel: 'rascunho',
   arquivo: `objetos/${id}/${id}.js`,
   ...(materiaisFam ? { materiais: materiaisFam } : {}),
   depende: base ? [base] : [],

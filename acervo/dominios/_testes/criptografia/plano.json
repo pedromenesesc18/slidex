@@ -1,0 +1,58 @@
+[
+  {
+    "id": "s1-avalanche",
+    "slide": 1,
+    "classe": "objeto novo + primitiva",
+    "caminho": "primitiva que falta: visualização de dados 3D (barras, dispersão, mapa coroplético, superfície de dados) → acervo/geradores/dados-3d.js; depois o objeto fino com a fonte",
+    "candidato": null,
+    "primitiva": "dados-3d",
+    "faltam": [],
+    "min": [
+      100,
+      220
+    ],
+    "pendencias": []
+  },
+  {
+    "id": "s2-rodadas",
+    "slide": 2,
+    "classe": "objeto novo + primitiva",
+    "caminho": "primitiva que falta: grafo / rede / árvore (nós e arestas com layout) → acervo/geradores/grafo.js; depois o objeto fino com a fonte",
+    "candidato": null,
+    "primitiva": "grafo",
+    "faltam": [],
+    "min": [
+      100,
+      220
+    ],
+    "pendencias": []
+  },
+  {
+    "id": "s3-tintas",
+    "slide": 3,
+    "classe": "2D",
+    "caminho": "no próprio deck: SVG por estado / tipografia / gráfico (skills/slidex-design) (a natureza pede diagrama, não objeto)",
+    "candidato": null,
+    "primitiva": null,
+    "faltam": [],
+    "min": [
+      10,
+      30
+    ],
+    "pendencias": []
+  },
+  {
+    "id": "s4-curva",
+    "slide": 4,
+    "classe": "objeto novo + primitiva",
+    "caminho": "primitiva que falta: superfície e curva matemática (z = f(x, y), paramétrica, campo vetorial, atrator) → acervo/geradores/superficie.js; depois o objeto fino com a fonte",
+    "candidato": null,
+    "primitiva": "superficie",
+    "faltam": [],
+    "min": [
+      100,
+      220
+    ],
+    "pendencias": []
+  }
+]
