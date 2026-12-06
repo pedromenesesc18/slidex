@@ -16,13 +16,14 @@
 //     são muitas) (padrão: acervo/cenas/<id>/previas/) e, sem --passo, previa.jpg (o último passo no 36).
 //     Qualidade padrão aqui: padrao (são muitas imagens; --qualidade ultra para a vitrine).
 //
+// GPU de verdade: SLIDEX_GPU=1 (ou --gpu); o log mostra o renderer (scripts/lib.mjs → argsGL).
 // Sem GPU (este ambiente de QA), o Chromium usa SwiftShader: lento e com AO/DOF/bloom no mesmo
 // algoritmo, mas sem a nitidez nem o tempo real de uma GPU. A qualidade final só aparece numa GPU.
 // Força ?qualidade=ultra (o deck cai para padrão sozinho numa GPU de software).
 import path from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { loadPlaywright, launchBrowser } from '../../scripts/lib.mjs';
+import { loadPlaywright, launchBrowser, argsGL, rendererGL } from '../../scripts/lib.mjs';
 
 const ACERVO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -33,8 +34,9 @@ const largura = Number(opt('largura', modo === 'cena' ? 1280 : 1600));
 const altura = Math.round((largura * 9) / 16);
 const qualidade = opt('qualidade', modo === 'cena' ? 'padrao' : 'ultra');
 const { chromium } = loadPlaywright();
-const browser = await launchBrowser(chromium, { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await launchBrowser(chromium, { args: argsGL() });
 const page = await browser.newPage({ viewport: { width: largura, height: altura } });
+console.log(`renderer: ${await rendererGL(page)}`);
 const erros = [];
 page.on('pageerror', (e) => erros.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') erros.push(m.text()); });

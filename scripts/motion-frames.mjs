@@ -17,7 +17,7 @@
 import path from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-import { loadPlaywright, launchBrowser, resolveDeck, openDeck, parseArgs } from './lib.mjs';
+import { loadPlaywright, launchBrowser, argsGL, resolveDeck, openDeck, parseArgs } from './lib.mjs';
 import { CLOCK_INIT, hold, advance } from './qa-clock.mjs';
 import { deckEngineNote } from './engine-check.mjs';
 
@@ -32,7 +32,7 @@ const out = path.resolve(args.out || path.join(path.dirname(file), '.slidex', 'm
 mkdirSync(out, { recursive: true });
 
 const { chromium } = loadPlaywright();
-const browser = await launchBrowser(chromium, { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await launchBrowser(chromium, { args: argsGL() });
 const page = await browser.newPage({
   viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 0.5,
   reducedMotion: reduced ? 'reduce' : 'no-preference',

@@ -16,3 +16,14 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - estado: promovida
 - vezes: 1
 - nota: 2026-12-06: → checagem em usar.mjs (stdout só com tags)
+
+### L-2026-12-06-08 · Checkout no Windows com CRLF quebra os leitores de texto
+- tipo: tecnica
+- skill: create
+- quando: 2026-12-06
+- tags: windows,crlf
+- evidência: Clone no Windows com core.autocrlf=true: aprender.mjs ler listou as lições com todos os campos undefined (regex com \r no fim da linha); com LF, normal (2026-12-06)
+- regra: O repositório força LF (.gitattributes: * text=auto eol=lf); num clone antigo com core.autocrlf=true, refaça o checkout (git rm -r --cached . && git reset --hard) antes de rodar qualquer script
+- checagem: nenhuma
+- estado: ativa
+- vezes: 1

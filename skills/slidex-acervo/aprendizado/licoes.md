@@ -265,3 +265,14 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - estado: promovida
 - vezes: 1
 - nota: 2026-12-06: → slidex-acervo/references/caminhos.md §0 (previa frontal)
+
+### L-2026-12-06-07 · GPU muda o tempo real, não a imagem parada
+- tipo: tecnica
+- skill: acervo
+- quando: 2026-12-06
+- tags: gpu,render,previa
+- evidência: dente-36 previa.png SwiftShader x RTX 3060 D3D11: diferença média 0,47/255, 0,01% dos pixels > 8 níveis; ver.html ultra 1920x1080: 60 fps na GPU x 0,1 fps no SwiftShader; prévia 7-15 s na GPU (2026-12-06)
+- regra: Prévia parada do acervo sai igual no SwiftShader e na GPU (mesmos shaders: GTAO, DOF, bloom, sombras 4096); melhorar o acabamento é trabalho de material/luz/render, não de trocar de máquina. A GPU (SLIDEX_GPU=1) serve para ver o deck ao vivo em ultra e para gerar prévias rápido
+- checagem: previa.mjs imprime o renderer; scripts/lib.mjs argsGL
+- estado: ativa
+- vezes: 1
