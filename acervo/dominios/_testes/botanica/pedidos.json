@@ -1,0 +1,103 @@
+{
+  "aula": "Por que o girassol tem espirais (teste)",
+  "dominio": "botanica",
+  "ficticio": true,
+  "pedidos": [
+    {
+      "id": "s1-filotaxia",
+      "slide": 1,
+      "ver": "as sementes nascendo uma a uma do centro, cada uma girada do mesmo ângulo, o capítulo crescendo",
+      "verbos": [
+        "crescer",
+        "girar"
+      ],
+      "natureza": [
+        "vivo",
+        "abstracao"
+      ],
+      "termos": [
+        "girassol",
+        "semente",
+        "filotaxia"
+      ],
+      "fonte": {
+        "tipo": "literatura",
+        "ref": "Vogel H. 1979, Math Biosci 44:179, doi:10.1016/0025-5564(79)90080-4 (modelo)"
+      },
+      "prioridade": "alta",
+      "alternativa2d": "pontos em SVG aparecendo em lotes"
+    },
+    {
+      "id": "s2-espirais",
+      "slide": 2,
+      "ver": "as espirais de cada sentido acendendo e a contagem, com a distribuição real de capítulos contados",
+      "verbos": [
+        "destacar",
+        "comparar"
+      ],
+      "natureza": [
+        "dado",
+        "vivo"
+      ],
+      "termos": [
+        "espirais",
+        "parastichy",
+        "contagem"
+      ],
+      "fonte": {
+        "tipo": "base-publica",
+        "ref": "Swinton & Ochu 2016, R Soc Open Sci 3:160091 (PMC4892450); dados no Dryad doi:10.5061/dryad.f9k77",
+        "licenca": "Dryad: CC0"
+      },
+      "prioridade": "media",
+      "alternativa2d": "SVG das espirais acesas + histograma dos dados"
+    },
+    {
+      "id": "s3-angulos",
+      "slide": 3,
+      "ver": "três capítulos lado a lado com ângulos ligeiramente diferentes",
+      "verbos": [
+        "comparar",
+        "transformar"
+      ],
+      "natureza": [
+        "abstracao"
+      ],
+      "termos": [
+        "angulo",
+        "girassol",
+        "comparacao"
+      ],
+      "fonte": {
+        "tipo": "calculo",
+        "ref": "o modelo de Vogel avaliado com três ângulos"
+      },
+      "prioridade": "media",
+      "visual": "crescimento",
+      "alternativa2d": "três SVG lado a lado"
+    },
+    {
+      "id": "s4-vangogh",
+      "slide": 4,
+      "ver": "a pintura Os Girassóis de Van Gogh",
+      "verbos": [
+        "aproximar"
+      ],
+      "natureza": [
+        "obra"
+      ],
+      "termos": [
+        "van gogh",
+        "girassois",
+        "pintura"
+      ],
+      "fonte": {
+        "tipo": "licenca",
+        "ref": "reprodução de museu (a escolher)",
+        "licenca": "a confirmar: obra em domínio público; licença da reprodução do museu não lida"
+      },
+      "prioridade": "baixa",
+      "alternativa2d": "só o nome da obra; o autor mostra a dele"
+    }
+  ]
+}

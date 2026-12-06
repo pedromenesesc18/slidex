@@ -1,0 +1,105 @@
+{
+  "aula": "Por que o quartzo cresce em prismas de seis faces (teste)",
+  "dominio": "mineralogia",
+  "ficticio": true,
+  "pedidos": [
+    {
+      "id": "s1-quartzo",
+      "slide": 1,
+      "ver": "um cristal de quartzo girando: o prisma hexagonal e a terminação piramidal",
+      "verbos": [
+        "girar",
+        "aproximar"
+      ],
+      "natureza": [
+        "forma"
+      ],
+      "termos": [
+        "quartzo",
+        "cristal",
+        "prisma"
+      ],
+      "fonte": {
+        "tipo": "referencia-visual",
+        "ref": "webmineral.com/data/Quartz.shtml (hábito e ângulos); Mindat min-3337; fotos de espécimes com licença"
+      },
+      "prioridade": "alta",
+      "visual": "cristal",
+      "alternativa2d": "desenho em SVG do hábito do quartzo (vistas frontal e de topo), um passo por face"
+    },
+    {
+      "id": "s2-tetraedros",
+      "slide": 2,
+      "ver": "os tetraedros SiO4 se ligando pelos vértices e a rede crescendo",
+      "verbos": [
+        "montar",
+        "crescer",
+        "girar"
+      ],
+      "natureza": [
+        "forma",
+        "dado"
+      ],
+      "termos": [
+        "sio4",
+        "tetraedro",
+        "rede"
+      ],
+      "fonte": {
+        "tipo": "base-publica",
+        "ref": "Crystallography Open Database (COD), CIF do quartzo-α; Gražulis et al. 2012 doi:10.1093/nar/gkr900",
+        "licenca": "COD: dados abertos (domínio público segundo os mantenedores; conferir na página)"
+      },
+      "prioridade": "alta",
+      "alternativa2d": "SVG de um tetraedro e da ligação por vértices, por passos"
+    },
+    {
+      "id": "s3-steno",
+      "slide": 3,
+      "ver": "dois cristais de tamanhos diferentes lado a lado, com o ângulo entre faces medido igual nos dois",
+      "verbos": [
+        "comparar",
+        "ler"
+      ],
+      "natureza": [
+        "forma",
+        "abstracao"
+      ],
+      "termos": [
+        "angulo",
+        "faces",
+        "steno"
+      ],
+      "fonte": {
+        "tipo": "literatura",
+        "ref": "ângulos interfaciais da base (webmineral/Mindat) e um livro-texto de mineralogia citado pelo autor"
+      },
+      "prioridade": "media",
+      "visual": "cristal",
+      "alternativa2d": "dois hexágonos em SVG com o transferidor, o ângulo igual"
+    },
+    {
+      "id": "s4-geodo",
+      "slide": 4,
+      "ver": "a foto de um geodo de ametista de uma coleção pública",
+      "verbos": [
+        "aproximar"
+      ],
+      "natureza": [
+        "obra"
+      ],
+      "termos": [
+        "geodo",
+        "ametista",
+        "foto"
+      ],
+      "fonte": {
+        "tipo": "licenca",
+        "ref": "foto no Wikimedia Commons (arquivo a escolher)",
+        "licenca": "CC BY-SA 4.0 (Wikimedia Commons; crédito ao fotógrafo)"
+      },
+      "prioridade": "baixa",
+      "alternativa2d": "foto do próprio autor, se houver"
+    }
+  ]
+}

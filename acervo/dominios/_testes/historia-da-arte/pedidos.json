@@ -1,0 +1,107 @@
+{
+  "aula": "A perspectiva em A Escola de Atenas (teste)",
+  "dominio": "historia-da-arte",
+  "ficticio": true,
+  "pedidos": [
+    {
+      "id": "s1-obra",
+      "slide": 1,
+      "ver": "o afresco inteiro, depois aproximado no centro",
+      "verbos": [
+        "aproximar"
+      ],
+      "natureza": [
+        "obra"
+      ],
+      "termos": [
+        "escola de atenas",
+        "rafael",
+        "afresco"
+      ],
+      "fonte": {
+        "tipo": "licenca",
+        "ref": "Wikimedia Commons, \"The School of Athens\" by Raffaello Sanzio da Urbino",
+        "licenca": "domínio público (Rafael †1520) + reprodução PD-Art (Commons:Reuse of PD-Art photographs)"
+      },
+      "prioridade": "alta",
+      "alternativa2d": "—"
+    },
+    {
+      "id": "s2-fuga",
+      "slide": 2,
+      "ver": "as ortogonais do piso e das cornijas se estendendo até convergir num ponto",
+      "verbos": [
+        "convergir",
+        "projetar"
+      ],
+      "natureza": [
+        "abstracao",
+        "obra"
+      ],
+      "termos": [
+        "perspectiva",
+        "ponto de fuga",
+        "linhas"
+      ],
+      "fonte": {
+        "tipo": "calculo",
+        "ref": "geometria projetiva (Alberti, De pictura, 1435) aplicada a linhas medidas na reprodução PD-Art",
+        "licenca": "domínio público (Rafael †1520) + reprodução PD-Art (Commons:Reuse of PD-Art photographs)"
+      },
+      "prioridade": "alta",
+      "visual": "superficie",
+      "alternativa2d": "linhas em SVG sobre a reprodução, uma família por clique"
+    },
+    {
+      "id": "s3-sala",
+      "slide": 3,
+      "ver": "a arquitetura pintada reconstruída em 3D, a câmera entrando nela",
+      "verbos": [
+        "aproximar",
+        "revelar"
+      ],
+      "natureza": [
+        "forma",
+        "historia",
+        "hipotese"
+      ],
+      "termos": [
+        "arquitetura",
+        "reconstrucao",
+        "sala"
+      ],
+      "fonte": {
+        "tipo": "literatura",
+        "ref": "estudo de reconstrução publicado (a escolher pelo autor); a reconstrução é marcada como hipótese"
+      },
+      "prioridade": "baixa",
+      "alternativa2d": "corte em SVG da planta inferida, marcado como reconstrução",
+      "visual": "campo"
+    },
+    {
+      "id": "s4-rostos",
+      "slide": 4,
+      "ver": "o rosto de Platão destacado, com a leitura tradicional ao lado",
+      "verbos": [
+        "destacar",
+        "comparar"
+      ],
+      "natureza": [
+        "obra",
+        "historia"
+      ],
+      "termos": [
+        "platao",
+        "leonardo",
+        "rosto"
+      ],
+      "fonte": {
+        "tipo": "literatura",
+        "ref": "historiografia citada pelo autor (a leitura é tradicional, não um fato)",
+        "licenca": "domínio público (Rafael †1520) + reprodução PD-Art (Commons:Reuse of PD-Art photographs)"
+      },
+      "prioridade": "baixa",
+      "alternativa2d": "recorte da reprodução PD-Art com legenda"
+    }
+  ]
+}

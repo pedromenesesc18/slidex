@@ -1,0 +1,101 @@
+{
+  "aula": "Senna e a McLaren MP4/4 de 1988 (teste)",
+  "dominio": "automobilismo",
+  "ficticio": true,
+  "pedidos": [
+    {
+      "id": "s1-senna",
+      "slide": 1,
+      "ver": "o retrato de Ayrton Senna",
+      "verbos": [
+        "aproximar"
+      ],
+      "natureza": [
+        "pessoa"
+      ],
+      "termos": [
+        "senna",
+        "retrato"
+      ],
+      "fonte": {
+        "tipo": "licenca",
+        "ref": "foto de agência (a escolher)",
+        "licenca": "sem licença"
+      },
+      "prioridade": "alta",
+      "alternativa2d": "nome e frase do autor em tipografia; foto licenciada se o autor tiver"
+    },
+    {
+      "id": "s2-mp44-pintura",
+      "slide": 2,
+      "ver": "o carro com a pintura vermelha e branca do patrocinador de 1988",
+      "verbos": [
+        "girar"
+      ],
+      "natureza": [
+        "forma",
+        "marca"
+      ],
+      "termos": [
+        "mp4/4",
+        "mclaren",
+        "pintura"
+      ],
+      "fonte": {
+        "tipo": "referencia-visual",
+        "ref": "fotos do carro em museus (Wikimedia Commons, Category:McLaren_MP4/4)",
+        "licenca": "marca e pintura de terceiros: sem permissão"
+      },
+      "prioridade": "alta",
+      "alternativa2d": "foto licenciada (Commons) onde o autor quiser, com crédito"
+    },
+    {
+      "id": "s3-mp44-forma",
+      "slide": 3,
+      "ver": "a forma do carro, sem marcas, girando e se separando em monocoque, asas e rodas",
+      "verbos": [
+        "girar",
+        "explodir"
+      ],
+      "natureza": [
+        "forma"
+      ],
+      "termos": [
+        "carro",
+        "formula 1",
+        "monocoque",
+        "asa"
+      ],
+      "fonte": {
+        "tipo": "referencia-visual",
+        "ref": "fotos CC BY-SA do MP4/4 (Commons) + regulamento técnico da FIA de 1988 (dimensões máximas)"
+      },
+      "prioridade": "media",
+      "alternativa2d": "desenho técnico em SVG (vista lateral e de cima)"
+    },
+    {
+      "id": "s4-suzuka",
+      "slide": 4,
+      "ver": "o traçado de Suzuka visto do alto, a câmera seguindo uma volta",
+      "verbos": [
+        "seguir",
+        "aproximar"
+      ],
+      "natureza": [
+        "lugar"
+      ],
+      "termos": [
+        "suzuka",
+        "circuito",
+        "tracado"
+      ],
+      "fonte": {
+        "tipo": "base-publica",
+        "ref": "OpenStreetMap (way do circuito) e relevo SRTM",
+        "licenca": "ODbL 1.0 (OpenStreetMap; crédito \"© OpenStreetMap contributors\")"
+      },
+      "prioridade": "media",
+      "alternativa2d": "mapa SVG do traçado com o percurso animado"
+    }
+  ]
+}

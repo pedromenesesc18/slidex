@@ -1,0 +1,103 @@
+{
+  "aula": "O ar que respiramos mudou (teste)",
+  "dominio": "climatologia",
+  "ficticio": true,
+  "pedidos": [
+    {
+      "id": "s1-co2",
+      "slide": 1,
+      "ver": "a série de CO₂ de Mauna Loa se desenhando de 1958 até hoje",
+      "verbos": [
+        "crescer",
+        "comparar"
+      ],
+      "natureza": [
+        "dado"
+      ],
+      "termos": [
+        "co2",
+        "mauna loa",
+        "keeling"
+      ],
+      "fonte": {
+        "tipo": "base-publica",
+        "ref": "NOAA GML co2_mm_mlo.txt",
+        "licenca": "uso livre com citação (cabeçalho da NOAA)"
+      },
+      "prioridade": "alta",
+      "alternativa2d": "gráfico de linha SVG que se desenha por década"
+    },
+    {
+      "id": "s2-respira",
+      "slide": 2,
+      "ver": "a oscilação de cada ano virando voltas de uma espiral, com a tendência separada",
+      "verbos": [
+        "transformar",
+        "separar"
+      ],
+      "natureza": [
+        "dado"
+      ],
+      "termos": [
+        "co2",
+        "sazonal",
+        "tendencia"
+      ],
+      "fonte": {
+        "tipo": "base-publica",
+        "ref": "NOAA GML co2_mm_mlo.txt (colunas média e dessazonalizada)",
+        "licenca": "uso livre com citação (cabeçalho da NOAA)"
+      },
+      "prioridade": "media",
+      "alternativa2d": "dois gráficos SVG: série e tendência"
+    },
+    {
+      "id": "s3-temperatura",
+      "slide": 3,
+      "ver": "a anomalia de temperatura global, ano a ano, crescendo",
+      "verbos": [
+        "crescer",
+        "comparar"
+      ],
+      "natureza": [
+        "dado"
+      ],
+      "termos": [
+        "temperatura",
+        "anomalia",
+        "gistemp"
+      ],
+      "fonte": {
+        "tipo": "base-publica",
+        "ref": "NASA GISS GISTEMP v4, tabela global anual (GLB.Ts+dSST)",
+        "licenca": "dados públicos da NASA; citar GISTEMP Team"
+      },
+      "prioridade": "alta",
+      "alternativa2d": "barras SVG por ano (azul/vermelho)"
+    },
+    {
+      "id": "s4-cenarios",
+      "slide": 4,
+      "ver": "a figura dos cenários de emissão do AR6",
+      "verbos": [
+        "comparar"
+      ],
+      "natureza": [
+        "obra",
+        "hipotese"
+      ],
+      "termos": [
+        "ipcc",
+        "cenarios",
+        "ssp"
+      ],
+      "fonte": {
+        "tipo": "licenca",
+        "ref": "IPCC AR6 WG1, figura SPM (a escolher)",
+        "licenca": "a confirmar: política do IPCC (sem alteração, uso não comercial limitado; outros usos pedem pedido formal)"
+      },
+      "prioridade": "media",
+      "alternativa2d": "os dados dos cenários redesenhados por nós como faixas (hipótese), citando o conjunto de dados"
+    }
+  ]
+}

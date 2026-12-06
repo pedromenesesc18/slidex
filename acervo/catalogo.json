@@ -12,6 +12,49 @@
       "id": "dente-36",
       "nome": "Primeiro molar inferior esquerdo (36) com canais",
       "categoria": "dente",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma",
+        "vivo"
+      ],
+      "capacidades": [
+        {
+          "verbo": "girar",
+          "api": "estado.velGiro (giro de vitrine)"
+        },
+        {
+          "verbo": "cortar",
+          "api": "cortar(plano); pose('corte-longitudinal'), pose('corte-transversal')"
+        },
+        {
+          "verbo": "explodir",
+          "api": "pose('explodido')"
+        },
+        {
+          "verbo": "radiografar",
+          "api": "pose('raiox')"
+        },
+        {
+          "verbo": "abrir",
+          "api": "abrir(t); pose('acesso'), pose('acesso-corte')"
+        },
+        {
+          "verbo": "alargar",
+          "api": "preparo(t, canal); pose('acesso-preparado'), pose('acesso-corte-preparado')"
+        },
+        {
+          "verbo": "guiar",
+          "api": "canais (linhas centrais que lima, cone e agulha seguem)"
+        },
+        {
+          "verbo": "rotular",
+          "api": "ancoras"
+        },
+        {
+          "verbo": "enquadrar",
+          "api": "esfera(pose)"
+        }
+      ],
       "nivel": "piloto",
       "arquivo": "objetos/dente-36/dente-36.js",
       "depende": [
@@ -85,6 +128,49 @@
       "id": "dente-46",
       "nome": "Primeiro molar inferior direito (46) com canais",
       "categoria": "dente",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma",
+        "vivo"
+      ],
+      "capacidades": [
+        {
+          "verbo": "girar",
+          "api": "estado.velGiro (giro de vitrine)"
+        },
+        {
+          "verbo": "cortar",
+          "api": "cortar(plano); pose('corte-longitudinal'), pose('corte-transversal')"
+        },
+        {
+          "verbo": "explodir",
+          "api": "pose('explodido')"
+        },
+        {
+          "verbo": "radiografar",
+          "api": "pose('raiox')"
+        },
+        {
+          "verbo": "abrir",
+          "api": "abrir(t); pose('acesso'), pose('acesso-corte')"
+        },
+        {
+          "verbo": "alargar",
+          "api": "preparo(t, canal); pose('acesso-preparado'), pose('acesso-corte-preparado')"
+        },
+        {
+          "verbo": "guiar",
+          "api": "canais (linhas centrais que lima, cone e agulha seguem)"
+        },
+        {
+          "verbo": "rotular",
+          "api": "ancoras"
+        },
+        {
+          "verbo": "enquadrar",
+          "api": "esfera(pose)"
+        }
+      ],
       "nivel": "piloto",
       "arquivo": "objetos/dente-46/dente-46.js",
       "depende": [
@@ -163,6 +249,33 @@
       "id": "arcada",
       "nome": "Arcadas superior e inferior permanentes (FDI 11–48)",
       "categoria": "anatomia",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma",
+        "vivo"
+      ],
+      "capacidades": [
+        {
+          "verbo": "abrir",
+          "api": "pose('abertura')"
+        },
+        {
+          "verbo": "destacar",
+          "api": "destacar(fdi); pose('destaque')"
+        },
+        {
+          "verbo": "separar",
+          "api": "pose('quadrantes')"
+        },
+        {
+          "verbo": "revelar",
+          "api": "pose('raizes'), pose('osso')"
+        },
+        {
+          "verbo": "rotular",
+          "api": "ancoras (FDI)"
+        }
+      ],
       "nivel": "piloto",
       "arquivo": "objetos/arcada/arcada.js",
       "materiais": "materiais/arcada.js",
@@ -210,6 +323,32 @@
       "id": "tomografia",
       "nome": "Tomografia (CBCT) do 36 no osso: voxels e cortes axial, coronal e sagital",
       "categoria": "imagem",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma"
+      ],
+      "capacidades": [
+        {
+          "verbo": "cortar",
+          "api": "pose('axial'), pose('coronal'), pose('sagital'), pose('tres-cortes')"
+        },
+        {
+          "verbo": "deslizar",
+          "api": "deslizar(corte, posicao)"
+        },
+        {
+          "verbo": "comparar",
+          "api": "pose('fov-pequeno'), pose('fov-grande')"
+        },
+        {
+          "verbo": "revelar",
+          "api": "pose('volume'), pose('cubo')"
+        },
+        {
+          "verbo": "rotular",
+          "api": "ancoras"
+        }
+      ],
       "nivel": "piloto",
       "arquivo": "objetos/tomografia/tomografia.js",
       "materiais": "materiais/arcada.js",
@@ -255,6 +394,41 @@
       "id": "lima-niti",
       "nome": "Lima endodôntica de NiTi (rotatória/reciprocante)",
       "categoria": "instrumento",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma",
+        "mecanismo"
+      ],
+      "capacidades": [
+        {
+          "verbo": "girar",
+          "api": "pose('girando')"
+        },
+        {
+          "verbo": "reciprocar",
+          "api": "pose('reciprocando')"
+        },
+        {
+          "verbo": "curvar",
+          "api": "pose('curvada'), pose('curvada-girando')"
+        },
+        {
+          "verbo": "seguir",
+          "api": "seguir(curva, { profundidade })"
+        },
+        {
+          "verbo": "fraturar",
+          "api": "pose('fraturada'), pose('fragmento')"
+        },
+        {
+          "verbo": "aproximar",
+          "api": "pose('ponta')"
+        },
+        {
+          "verbo": "rotular",
+          "api": "ancoras"
+        }
+      ],
       "nivel": "piloto",
       "arquivo": "objetos/lima-niti/lima-niti.js",
       "materiais": "materiais/instrumentos.js",
@@ -326,6 +500,32 @@
       "id": "lima-k",
       "nome": "Lima tipo K manual (aço inoxidável)",
       "categoria": "instrumento",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma"
+      ],
+      "capacidades": [
+        {
+          "verbo": "curvar",
+          "api": "pose('curvada')"
+        },
+        {
+          "verbo": "seguir",
+          "api": "seguir(curva, { profundidade }) (gerador da lima-niti)"
+        },
+        {
+          "verbo": "fraturar",
+          "api": "pose('fraturada'), pose('fragmento')"
+        },
+        {
+          "verbo": "aproximar",
+          "api": "pose('ponta')"
+        },
+        {
+          "verbo": "rotular",
+          "api": "ancoras"
+        }
+      ],
       "nivel": "piloto",
       "arquivo": "objetos/lima-k/lima-k.js",
       "materiais": "materiais/instrumentos.js",
@@ -369,6 +569,37 @@
       "id": "seringa-carpule",
       "nome": "Seringa carpule com aspiração, tubete 1,8 mL e agulha",
       "categoria": "instrumento",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma",
+        "mecanismo"
+      ],
+      "capacidades": [
+        {
+          "verbo": "montar",
+          "api": "pose('montada')"
+        },
+        {
+          "verbo": "explodir",
+          "api": "pose('explodida')"
+        },
+        {
+          "verbo": "carregar",
+          "api": "pose('carregando')"
+        },
+        {
+          "verbo": "aspirar",
+          "api": "pose('aspirando') (refluxo)"
+        },
+        {
+          "verbo": "comparar",
+          "api": "pose('agulhas')"
+        },
+        {
+          "verbo": "rotular",
+          "api": "ancoras"
+        }
+      ],
       "nivel": "piloto",
       "arquivo": "objetos/seringa-carpule/seringa-carpule.js",
       "materiais": "materiais/instrumentos.js",
@@ -412,6 +643,37 @@
       "id": "pinca-palmer",
       "nome": "Pinça porta-grampo (estilo Palmer)",
       "categoria": "instrumento",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma",
+        "mecanismo"
+      ],
+      "capacidades": [
+        {
+          "verbo": "abrir",
+          "api": "pose('abrindo'), pose('abrindo-grampo')"
+        },
+        {
+          "verbo": "segurar",
+          "api": "segurar(grampo); pose('segurando')"
+        },
+        {
+          "verbo": "soltar",
+          "api": "pose('soltando')"
+        },
+        {
+          "verbo": "apertar",
+          "api": "estado.aperto (0..1)"
+        },
+        {
+          "verbo": "girar",
+          "api": "estado.velGiro (giro de vitrine)"
+        },
+        {
+          "verbo": "rotular",
+          "api": "ancoras"
+        }
+      ],
       "nivel": "piloto",
       "arquivo": "objetos/pinca-palmer/pinca-palmer.js",
       "materiais": "materiais/isolamento.js",
@@ -453,6 +715,32 @@
       "id": "grampo",
       "nome": "Grampos para isolamento absoluto (nº 200 a 212, 26, W8A e 00, pela silhueta Golgran)",
       "categoria": "instrumento",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma"
+      ],
+      "capacidades": [
+        {
+          "verbo": "abrir",
+          "api": "pose('aberto'); aberturaLado"
+        },
+        {
+          "verbo": "encaixar",
+          "api": "pose('assentado'), pose('sobre-o-dente')"
+        },
+        {
+          "verbo": "comparar",
+          "api": "numero: '200'…'212', '26', 'W8A', '00' (catalogo, silhuetas)"
+        },
+        {
+          "verbo": "girar",
+          "api": "estado.velGiro (giro de vitrine)"
+        },
+        {
+          "verbo": "rotular",
+          "api": "ancoras"
+        }
+      ],
       "nivel": "piloto",
       "arquivo": "objetos/grampo/grampo.js",
       "materiais": "materiais/isolamento.js",
@@ -500,6 +788,29 @@
       "id": "lencol",
       "nome": "Lençol de borracha (dique de látex)",
       "categoria": "material",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma",
+        "processo"
+      ],
+      "capacidades": [
+        {
+          "verbo": "perfurar",
+          "api": "pose('perfurado')"
+        },
+        {
+          "verbo": "esticar",
+          "api": "pose('esticado')"
+        },
+        {
+          "verbo": "encaixar",
+          "api": "usarGrampo(grampo); pose('sobre-grampo')"
+        },
+        {
+          "verbo": "prender",
+          "api": "prender(fn, { pinos }); pose('no-arco')"
+        }
+      ],
       "nivel": "piloto",
       "arquivo": "objetos/lencol/lencol.js",
       "materiais": "materiais/isolamento.js",
@@ -547,6 +858,20 @@
       "id": "arco-young",
       "nome": "Arco de Young (porta-lençol em U)",
       "categoria": "instrumento",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma"
+      ],
+      "capacidades": [
+        {
+          "verbo": "prender",
+          "api": "pose('prendendo'); borda(xb, zb, lado)"
+        },
+        {
+          "verbo": "girar",
+          "api": "estado.velGiro (giro de vitrine)"
+        }
+      ],
       "nivel": "piloto",
       "arquivo": "objetos/arco-young/arco-young.js",
       "materiais": "materiais/isolamento.js",
@@ -583,6 +908,20 @@
       "id": "arco-ostby",
       "nome": "Arco de Ostby (porta-lençol circular)",
       "categoria": "instrumento",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma"
+      ],
+      "capacidades": [
+        {
+          "verbo": "prender",
+          "api": "pose('prendendo'); borda(xb, zb, lado)"
+        },
+        {
+          "verbo": "girar",
+          "api": "estado.velGiro (giro de vitrine)"
+        }
+      ],
       "nivel": "piloto",
       "arquivo": "objetos/arco-ostby/arco-ostby.js",
       "materiais": "materiais/isolamento.js",
@@ -617,6 +956,32 @@
       "id": "instrumental-mao",
       "nome": "Instrumental clínico de mão (gerador: cabo, haste e ponta ativa)",
       "categoria": "instrumento",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma"
+      ],
+      "capacidades": [
+        {
+          "verbo": "tocar",
+          "api": "apontar(ponto, direcao, { cabo })"
+        },
+        {
+          "verbo": "usar",
+          "api": "pose('uso')"
+        },
+        {
+          "verbo": "aproximar",
+          "api": "pose('ponta')"
+        },
+        {
+          "verbo": "girar",
+          "api": "estado.velGiro (giro de vitrine)"
+        },
+        {
+          "verbo": "rotular",
+          "api": "ancoras"
+        }
+      ],
       "nivel": "piloto",
       "arquivo": "objetos/instrumental-mao/instrumental-mao.js",
       "materiais": "materiais/instrumentos.js",
@@ -662,6 +1027,40 @@
       "id": "espelho-clinico",
       "nome": "Espelho clínico (cabo e cabeça plana nº 4)",
       "categoria": "instrumento",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma"
+      ],
+      "capacidades": [
+        {
+          "verbo": "tocar",
+          "api": "apontar(ponto, direcao, { cabo })"
+        },
+        {
+          "verbo": "usar",
+          "api": "pose('uso')"
+        },
+        {
+          "verbo": "aproximar",
+          "api": "pose('ponta')"
+        },
+        {
+          "verbo": "girar",
+          "api": "estado.velGiro (giro de vitrine)"
+        },
+        {
+          "verbo": "rotular",
+          "api": "ancoras"
+        },
+        {
+          "verbo": "refletir",
+          "api": "reflexo: 'real' | 'env'"
+        },
+        {
+          "verbo": "desmontar",
+          "api": "pose('desmontado')"
+        }
+      ],
       "nivel": "piloto",
       "arquivo": "objetos/espelho-clinico/espelho-clinico.js",
       "materiais": "materiais/instrumentos.js",
@@ -707,6 +1106,32 @@
       "id": "sonda-exploradora",
       "nome": "Sonda exploradora nº 5 (dupla: cajado + angulada)",
       "categoria": "instrumento",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma"
+      ],
+      "capacidades": [
+        {
+          "verbo": "tocar",
+          "api": "apontar(ponto, direcao, { cabo })"
+        },
+        {
+          "verbo": "usar",
+          "api": "pose('uso')"
+        },
+        {
+          "verbo": "aproximar",
+          "api": "pose('ponta')"
+        },
+        {
+          "verbo": "girar",
+          "api": "estado.velGiro (giro de vitrine)"
+        },
+        {
+          "verbo": "rotular",
+          "api": "ancoras"
+        }
+      ],
       "nivel": "piloto",
       "arquivo": "objetos/sonda-exploradora/sonda-exploradora.js",
       "materiais": "materiais/instrumentos.js",
@@ -748,6 +1173,32 @@
       "id": "sonda-endodontica",
       "nome": "Sonda endodôntica (dupla, tipo DG16: 45° e 70°)",
       "categoria": "instrumento",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma"
+      ],
+      "capacidades": [
+        {
+          "verbo": "tocar",
+          "api": "apontar(ponto, direcao, { cabo })"
+        },
+        {
+          "verbo": "usar",
+          "api": "pose('uso')"
+        },
+        {
+          "verbo": "aproximar",
+          "api": "pose('ponta')"
+        },
+        {
+          "verbo": "girar",
+          "api": "estado.velGiro (giro de vitrine)"
+        },
+        {
+          "verbo": "rotular",
+          "api": "ancoras"
+        }
+      ],
       "nivel": "piloto",
       "arquivo": "objetos/sonda-endodontica/sonda-endodontica.js",
       "materiais": "materiais/instrumentos.js",
@@ -793,6 +1244,32 @@
       "id": "calcador",
       "nome": "Calcador vertical (plugger) duplo de ponta plana",
       "categoria": "instrumento",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma"
+      ],
+      "capacidades": [
+        {
+          "verbo": "tocar",
+          "api": "apontar(ponto, direcao, { cabo })"
+        },
+        {
+          "verbo": "usar",
+          "api": "pose('uso')"
+        },
+        {
+          "verbo": "aproximar",
+          "api": "pose('ponta')"
+        },
+        {
+          "verbo": "girar",
+          "api": "estado.velGiro (giro de vitrine)"
+        },
+        {
+          "verbo": "rotular",
+          "api": "ancoras"
+        }
+      ],
       "nivel": "piloto",
       "arquivo": "objetos/calcador/calcador.js",
       "materiais": "materiais/instrumentos.js",
@@ -836,6 +1313,32 @@
       "id": "escavador",
       "nome": "Escavador endodôntico de haste longa (colher)",
       "categoria": "instrumento",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma"
+      ],
+      "capacidades": [
+        {
+          "verbo": "tocar",
+          "api": "apontar(ponto, direcao, { cabo })"
+        },
+        {
+          "verbo": "usar",
+          "api": "pose('uso')"
+        },
+        {
+          "verbo": "aproximar",
+          "api": "pose('ponta')"
+        },
+        {
+          "verbo": "girar",
+          "api": "estado.velGiro (giro de vitrine)"
+        },
+        {
+          "verbo": "rotular",
+          "api": "ancoras"
+        }
+      ],
       "nivel": "piloto",
       "arquivo": "objetos/escavador/escavador.js",
       "materiais": "materiais/instrumentos.js",
@@ -879,6 +1382,37 @@
       "id": "pinca-clinica",
       "nome": "Pinça clínica (tipo College, angulada)",
       "categoria": "instrumento",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma",
+        "mecanismo"
+      ],
+      "capacidades": [
+        {
+          "verbo": "tocar",
+          "api": "apontar(ponto, direcao, { cabo })"
+        },
+        {
+          "verbo": "usar",
+          "api": "pose('uso')"
+        },
+        {
+          "verbo": "aproximar",
+          "api": "pose('ponta')"
+        },
+        {
+          "verbo": "girar",
+          "api": "estado.velGiro (giro de vitrine)"
+        },
+        {
+          "verbo": "rotular",
+          "api": "ancoras"
+        },
+        {
+          "verbo": "abrir",
+          "api": "estado.abrir (0..1); pose('fechada')"
+        }
+      ],
       "nivel": "piloto",
       "arquivo": "objetos/pinca-clinica/pinca-clinica.js",
       "materiais": "materiais/instrumentos.js",
@@ -923,6 +1457,28 @@
       "id": "canais-36-b2",
       "nome": "Sistema de canais de um 36 real (micro-CT): 3 canais — tipo B2 (Jonker)",
       "categoria": "dente",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma"
+      ],
+      "capacidades": [
+        {
+          "verbo": "girar",
+          "api": "estado.velGiro (giro de vitrine)"
+        },
+        {
+          "verbo": "cortar",
+          "api": "cortar(plano); pose('corte-longitudinal'), pose('corte-transversal')"
+        },
+        {
+          "verbo": "destacar",
+          "api": "pose('acesa')"
+        },
+        {
+          "verbo": "rotular",
+          "api": "ancoras"
+        }
+      ],
       "nivel": "externo",
       "origem": "externo",
       "arquivo": "externos/canais-36-b2/canais-36-b2.js",
@@ -960,6 +1516,28 @@
       "id": "canais-36-a1",
       "nome": "Sistema de canais de um 36 real (micro-CT): 2 canais — tipo A1 (Jonker)",
       "categoria": "dente",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma"
+      ],
+      "capacidades": [
+        {
+          "verbo": "girar",
+          "api": "estado.velGiro (giro de vitrine)"
+        },
+        {
+          "verbo": "cortar",
+          "api": "cortar(plano); pose('corte-longitudinal'), pose('corte-transversal')"
+        },
+        {
+          "verbo": "destacar",
+          "api": "pose('acesa')"
+        },
+        {
+          "verbo": "rotular",
+          "api": "ancoras"
+        }
+      ],
       "nivel": "externo",
       "origem": "externo",
       "arquivo": "externos/canais-36-a1/canais-36-a1.js",
@@ -997,6 +1575,28 @@
       "id": "canais-36-radix",
       "nome": "Sistema de canais de um 36 real (micro-CT) com radix entomolaris",
       "categoria": "dente",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma"
+      ],
+      "capacidades": [
+        {
+          "verbo": "girar",
+          "api": "estado.velGiro (giro de vitrine)"
+        },
+        {
+          "verbo": "cortar",
+          "api": "cortar(plano); pose('corte-longitudinal'), pose('corte-transversal')"
+        },
+        {
+          "verbo": "destacar",
+          "api": "pose('acesa')"
+        },
+        {
+          "verbo": "rotular",
+          "api": "ancoras"
+        }
+      ],
       "nivel": "externo",
       "origem": "externo",
       "arquivo": "externos/canais-36-radix/canais-36-radix.js",
@@ -1034,6 +1634,24 @@
       "id": "cone-guta",
       "nome": "Cone de guta-percha (padronizado ISO, conicidade maior e acessório)",
       "categoria": "instrumento",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma"
+      ],
+      "capacidades": [
+        {
+          "verbo": "seguir",
+          "api": "seguir(curva, { profundidade, ct, recuo, acima, aquem })"
+        },
+        {
+          "verbo": "aproximar",
+          "api": "pose('ponta'), pose('topo')"
+        },
+        {
+          "verbo": "rotular",
+          "api": "ancoras"
+        }
+      ],
       "nivel": "piloto",
       "arquivo": "objetos/cone-guta/cone-guta.js",
       "materiais": "materiais/instrumentos.js",
@@ -1092,6 +1710,20 @@
       "id": "cone-papel",
       "nome": "Cone de papel absorvente",
       "categoria": "instrumento",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma"
+      ],
+      "capacidades": [
+        {
+          "verbo": "seguir",
+          "api": "seguir(curva, { profundidade })"
+        },
+        {
+          "verbo": "umedecer",
+          "api": "umidade(t, { ate, duracao }); pose('umido')"
+        }
+      ],
       "nivel": "piloto",
       "arquivo": "objetos/cone-papel/cone-papel.js",
       "materiais": "materiais/instrumentos.js",
@@ -1145,6 +1777,20 @@
       "id": "espacador",
       "nome": "Espaçador digital (condensação lateral)",
       "categoria": "instrumento",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma"
+      ],
+      "capacidades": [
+        {
+          "verbo": "seguir",
+          "api": "seguir(curva, { profundidade, aquem })"
+        },
+        {
+          "verbo": "aproximar",
+          "api": "pose('ponta')"
+        }
+      ],
       "nivel": "piloto",
       "arquivo": "objetos/espacador/espacador.js",
       "materiais": "materiais/instrumentos.js",
@@ -1194,6 +1840,24 @@
       "id": "agulha-irrigacao",
       "nome": "Agulha de irrigação endodôntica (ponta aberta ou com saída lateral)",
       "categoria": "instrumento",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma"
+      ],
+      "capacidades": [
+        {
+          "verbo": "seguir",
+          "api": "seguir(curva, { profundidade, aquem })"
+        },
+        {
+          "verbo": "irrigar",
+          "api": "pose('irrigando')"
+        },
+        {
+          "verbo": "aproximar",
+          "api": "pose('ponta')"
+        }
+      ],
       "nivel": "piloto",
       "arquivo": "objetos/agulha-irrigacao/agulha-irrigacao.js",
       "materiais": "materiais/instrumentos.js",
@@ -1246,6 +1910,25 @@
       "id": "obturacao",
       "nome": "Obturação do canal (guta-percha e cimento) preenchendo o canal",
       "categoria": "material",
+      "dominio": "odontologia",
+      "natureza": [
+        "forma",
+        "processo"
+      ],
+      "capacidades": [
+        {
+          "verbo": "preencher",
+          "api": "preencher(t); pose('vazio'), pose('metade'), pose('cheio')"
+        },
+        {
+          "verbo": "seguir",
+          "api": "seguir(canal, { ct, recuo, topo })"
+        },
+        {
+          "verbo": "cortar",
+          "api": "cortar(plano)"
+        }
+      ],
       "nivel": "piloto",
       "arquivo": "objetos/obturacao/obturacao.js",
       "materiais": "materiais/instrumentos.js",
@@ -1297,6 +1980,83 @@
         }
       ],
       "referencias": "objetos/obturacao/referencias.md"
+    },
+    {
+      "id": "co2-mauna-loa",
+      "nome": "CO₂ do ar em Mauna Loa (NOAA GML / Scripps), médias mensais desde 1958",
+      "categoria": "dado",
+      "dominio": "climatologia",
+      "natureza": [
+        "dado"
+      ],
+      "capacidades": [
+        {
+          "verbo": "crescer",
+          "api": "desenhar(t); pose('crescendo'), pose('espiral-crescendo')"
+        },
+        {
+          "verbo": "transformar",
+          "api": "enrolar(t); pose('linha') ↔ pose('espiral') (uma volta por ano)"
+        },
+        {
+          "verbo": "separar",
+          "api": "mostrarTendencia(t); pose('tendencia') (coluna dessazonalizada da NOAA)"
+        },
+        {
+          "verbo": "comparar",
+          "api": "destacar([[t0, t1], …])"
+        },
+        {
+          "verbo": "rotular",
+          "api": "ancoras (inicio, fim, ano-1960…, grade-320…); ancoraEm(t)"
+        },
+        {
+          "verbo": "girar",
+          "api": "estado.velGiro (na espiral)"
+        },
+        {
+          "verbo": "ler",
+          "api": "valorEm(ponto, forma) (inverso do mapa: ponto → ano, ppm)"
+        }
+      ],
+      "nivel": "piloto",
+      "arquivo": "objetos/co2-mauna-loa/co2-mauna-loa.js",
+      "depende": [
+        "objetos/co2-mauna-loa/co2-mauna-loa.dados.js",
+        "geradores/serie-temporal.js"
+      ],
+      "gerador": "geradores/serie-temporal.js",
+      "ficha": "objetos/co2-mauna-loa/ficha.md",
+      "previa": "objetos/co2-mauna-loa/previa.png",
+      "mostra": [
+        "as 824 médias mensais de CO₂ medidas em Mauna Loa (mar/1958 → out/2026, versão NOAA de 19/11/2026), cada mês um anel da fita",
+        "linha (tempo × ppm, o gráfico clássico) e espiral (uma volta por ano: a oscilação sazonal vira a ondulação de cada volta), com morph entre as duas",
+        "a coluna dessazonalizada da NOAA como uma segunda fita (laranja)",
+        "meses medidos em Maunakea (dez/2022–jul/2023) e meses interpolados pela NOAA em cinza",
+        "linhas de referência de 320 a 420 ppm (na linha) e âncoras por década para rótulos HTML"
+      ],
+      "poses": [
+        "linha",
+        "crescendo",
+        "tendencia",
+        "espiral",
+        "espiral-crescendo"
+      ],
+      "recursos": [
+        "gerador universal de série temporal (geradores/serie-temporal.js): qualquer série com ou sem ciclo",
+        "desenhar(t) pela fração do tempo, enrolar(t), mostrarTendencia(t), destacar(trechos), ancoraEm(t), valorEm(ponto)",
+        "dado com versão e sha256 (dados.mjs regenera do arquivo da NOAA; --baixar atualiza)",
+        "qualidade ultra/padrão (anéis de 14/10 vértices)"
+      ],
+      "fonte": "NOAA GML, co2_mm_mlo.txt (mar/1958–abr/1974: Scripps, C. D. Keeling) — ver ficha.md e referencias.md",
+      "licenca": "MIT (código do Slidex); dados NOAA GML/Scripps de uso livre com citação (cabeçalho do arquivo)",
+      "credito": "Dr. Xin Lan, NOAA/GML (gml.noaa.gov/ccgg/trends/) e Dr. Ralph Keeling, Scripps Institution of Oceanography (scrippsco2.ucsd.edu/)",
+      "conferencias": "objetos/co2-mauna-loa/secoes/conferencia.md",
+      "conferir": "node acervo/objetos/co2-mauna-loa/conferir.mjs",
+      "addons": [
+        "postprocessing/EffectComposer"
+      ],
+      "importar": "node acervo/ferramentas/usar.mjs <deck> co2-mauna-loa"
     }
   ],
   "materiais": "materiais/materiais.js",

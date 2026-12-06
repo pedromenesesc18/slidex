@@ -6,6 +6,9 @@
     {
       "id": "isolamento",
       "nome": "Isolamento absoluto de um molar inferior (grampo, lençol, arco)",
+      "dominio": "odontologia",
+      "natureza": ["procedimento", "forma"],
+      "capacidades": [{ "verbo": "isolar", "api": "passo('dente' → 'grampo' → 'sobre-grampo' → 'no-colo' → 'arco')" }, { "verbo": "encaixar", "api": "passo('no-colo')" }, { "verbo": "prender", "api": "passo('arco')" }, { "verbo": "segurar", "api": "passo('grampo') (pinça leva ao colo)" }, { "verbo": "rotular", "api": "ancoras; rotulos(i)" }],
       "arquivo": "cenas/isolamento/isolamento.js",
       "objetos": ["grampo", "lencol", "arco-young", "pinca-palmer"],
       "materiais": ["materiais/isolamento.js"],
@@ -20,6 +23,9 @@
     {
       "id": "acesso",
       "nome": "Acesso coronário: o dente abrindo a cavidade (fechado → abrindo → corte)",
+      "dominio": "odontologia",
+      "natureza": ["procedimento", "forma"],
+      "capacidades": [{ "verbo": "abrir", "api": "passo('fechado' → 'abrindo')" }, { "verbo": "cortar", "api": "passo('corte')" }, { "verbo": "rotular", "api": "ancoras; rotulos(i)" }],
       "arquivo": "cenas/acesso/acesso.js",
       "objetos": [],
       "materiais": [],
@@ -34,6 +40,9 @@
     {
       "id": "instrumentacao",
       "nome": "Instrumentação: a lima 25/.08 entra no canal até o CT e o canal se alarga (natural → preparado), rotação → reciprocação",
+      "dominio": "odontologia",
+      "natureza": ["procedimento", "mecanismo"],
+      "capacidades": [{ "verbo": "seguir", "api": "passo('rotacao') (lima até o CT)" }, { "verbo": "girar", "api": "passo('rotacao')" }, { "verbo": "reciprocar", "api": "passo('reciprocacao')" }, { "verbo": "alargar", "api": "dente.preparo sincronizado com a ponta" }, { "verbo": "rotular", "api": "ancoras; rotulos(i)" }],
       "arquivo": "cenas/instrumentacao/instrumentacao.js",
       "objetos": ["lima-niti"],
       "materiais": ["materiais/instrumentos.js"],
@@ -48,6 +57,9 @@
     {
       "id": "obturacao",
       "nome": "Obturação no canal preparado: irrigação → cone de papel → cone de guta-percha 25/.08 (igual à lima) → espaçador → obturação subindo",
+      "dominio": "odontologia",
+      "natureza": ["procedimento", "forma"],
+      "capacidades": [{ "verbo": "irrigar", "api": "passo('irrigacao')" }, { "verbo": "secar", "api": "passo('papel') (umidade do cone de papel)" }, { "verbo": "seguir", "api": "passo('guta'), passo('espacador')" }, { "verbo": "preencher", "api": "passo('obturacao')" }, { "verbo": "rotular", "api": "ancoras; rotulos(i)" }],
       "arquivo": "cenas/obturacao/obturacao.js",
       "objetos": ["agulha-irrigacao", "cone-papel", "cone-guta", "espacador", "obturacao"],
       "materiais": ["materiais/instrumentos.js"],

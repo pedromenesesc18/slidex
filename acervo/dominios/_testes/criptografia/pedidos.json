@@ -1,0 +1,103 @@
+{
+  "aula": "O que um hash faz com uma mensagem (teste)",
+  "dominio": "criptografia",
+  "ficticio": true,
+  "pedidos": [
+    {
+      "id": "s1-avalanche",
+      "slide": 1,
+      "ver": "os 256 bits do SHA-256 de duas mensagens que diferem em um bit, os bits diferentes acesos",
+      "verbos": [
+        "comparar",
+        "destacar"
+      ],
+      "natureza": [
+        "abstracao"
+      ],
+      "termos": [
+        "sha-256",
+        "hash",
+        "bits",
+        "avalanche"
+      ],
+      "fonte": {
+        "tipo": "calculo",
+        "ref": "FIPS 180-4 (SHA-256) + vetores de teste do NIST CAVP; o cálculo executado de verdade"
+      },
+      "prioridade": "alta",
+      "visual": "dados-3d",
+      "alternativa2d": "duas grades SVG 16×16 de bits, as diferenças acesas"
+    },
+    {
+      "id": "s2-rodadas",
+      "slide": 2,
+      "ver": "o estado de 8 palavras sendo misturado rodada a rodada",
+      "verbos": [
+        "transformar",
+        "ordenar",
+        "embaralhar"
+      ],
+      "natureza": [
+        "abstracao",
+        "estrutura"
+      ],
+      "termos": [
+        "rodada",
+        "compressao",
+        "sha-256"
+      ],
+      "fonte": {
+        "tipo": "norma",
+        "ref": "FIPS 180-4 §6.2 (função de compressão)"
+      },
+      "prioridade": "media",
+      "alternativa2d": "diagrama SVG de uma rodada, uma operação por clique"
+    },
+    {
+      "id": "s3-tintas",
+      "slide": 3,
+      "ver": "a metáfora das tintas: cada lado mistura a sua cor secreta com a cor pública",
+      "verbos": [
+        "misturar",
+        "comparar"
+      ],
+      "natureza": [
+        "metafora"
+      ],
+      "termos": [
+        "diffie-hellman",
+        "tintas"
+      ],
+      "fonte": {
+        "tipo": "autor",
+        "ref": "roteiro (metáfora do autor do curso)"
+      },
+      "prioridade": "baixa",
+      "doAutor": true,
+      "alternativa2d": "três baldes em SVG, um passo por clique"
+    },
+    {
+      "id": "s4-curva",
+      "slide": 4,
+      "ver": "dois pontos de uma curva elíptica e a reta que acha a soma, a curva girando no plano",
+      "verbos": [
+        "somar",
+        "projetar"
+      ],
+      "natureza": [
+        "abstracao"
+      ],
+      "termos": [
+        "curva eliptica",
+        "pontos",
+        "soma"
+      ],
+      "fonte": {
+        "tipo": "norma",
+        "ref": "RFC 7748 / RFC 8032 (curvas e vetores de teste); a curva real y² = x³ + ax + b avaliada"
+      },
+      "prioridade": "media",
+      "alternativa2d": "gráfico SVG da curva com a construção geométrica"
+    }
+  ]
+}

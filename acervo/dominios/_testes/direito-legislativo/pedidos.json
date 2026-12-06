@@ -1,0 +1,101 @@
+{
+  "aula": "Como uma lei ordinária nasce (teste)",
+  "dominio": "direito-legislativo",
+  "ficticio": true,
+  "pedidos": [
+    {
+      "id": "s1-caminho",
+      "slide": 1,
+      "ver": "o fluxo da tramitação, uma etapa por clique",
+      "verbos": [
+        "seguir",
+        "ordenar"
+      ],
+      "natureza": [
+        "estrutura"
+      ],
+      "termos": [
+        "tramitacao",
+        "fluxo",
+        "lei"
+      ],
+      "fonte": {
+        "tipo": "norma",
+        "ref": "Constituição Federal de 1988, arts. 61 a 69 (Planalto)"
+      },
+      "prioridade": "alta",
+      "alternativa2d": "fluxograma SVG por estado"
+    },
+    {
+      "id": "s2-projeto",
+      "slide": 2,
+      "ver": "um projeto real percorrendo as etapas no tempo, cada parada com a data",
+      "verbos": [
+        "seguir",
+        "comparar"
+      ],
+      "natureza": [
+        "dado",
+        "historia"
+      ],
+      "termos": [
+        "projeto",
+        "tramitacao",
+        "datas"
+      ],
+      "fonte": {
+        "tipo": "base-publica",
+        "ref": "API de Dados Abertos da Câmara (/proposicoes/{id}/tramitacoes) e do Senado",
+        "licenca": "dados abertos governamentais (citar a Câmara dos Deputados)"
+      },
+      "prioridade": "alta",
+      "alternativa2d": "linha do tempo SVG com as datas da API"
+    },
+    {
+      "id": "s3-veto",
+      "slide": 3,
+      "ver": "o veto voltando ao Congresso e a votação que pode derrubá-lo",
+      "verbos": [
+        "decidir",
+        "seguir"
+      ],
+      "natureza": [
+        "estrutura"
+      ],
+      "termos": [
+        "veto",
+        "derrubada"
+      ],
+      "fonte": {
+        "tipo": "norma",
+        "ref": "CF/88 art. 66 §§ 1º a 6º"
+      },
+      "prioridade": "media",
+      "alternativa2d": "o mesmo fluxograma com o ramo do veto"
+    },
+    {
+      "id": "s4-plenario",
+      "slide": 4,
+      "ver": "a foto do plenário com os deputados votando",
+      "verbos": [
+        "aproximar"
+      ],
+      "natureza": [
+        "pessoa",
+        "lugar"
+      ],
+      "termos": [
+        "plenario",
+        "foto",
+        "deputados"
+      ],
+      "fonte": {
+        "tipo": "licenca",
+        "ref": "banco de imagens da Agência Câmara (foto a escolher)",
+        "licenca": "não verificada"
+      },
+      "prioridade": "baixa",
+      "alternativa2d": "desenho do plenário sem pessoas (planta), ou só o título"
+    }
+  ]
+}

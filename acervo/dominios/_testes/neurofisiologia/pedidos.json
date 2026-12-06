@@ -1,0 +1,106 @@
+{
+  "aula": "O potencial de ação (teste)",
+  "dominio": "neurofisiologia",
+  "ficticio": true,
+  "pedidos": [
+    {
+      "id": "s1-neuronio",
+      "slide": 1,
+      "ver": "um neurônio piramidal real (árvore dendrítica e axônio) girando",
+      "verbos": [
+        "girar",
+        "aproximar",
+        "rotular"
+      ],
+      "natureza": [
+        "forma",
+        "vivo"
+      ],
+      "termos": [
+        "neuronio",
+        "piramidal",
+        "dendrito"
+      ],
+      "fonte": {
+        "tipo": "base-publica",
+        "ref": "NeuroMorpho.Org (reconstrução SWC de um neurônio piramidal; escolher a célula)",
+        "licenca": "por reconstrução (ler na página da célula; NeuroMorpho pede citação do artigo de origem)"
+      },
+      "prioridade": "alta",
+      "visual": "trilho",
+      "alternativa2d": "prancha esquemática do neurônio (SVG) com as partes acesas uma por clique"
+    },
+    {
+      "id": "s2-propagacao",
+      "slide": 2,
+      "ver": "o pulso viajando ao longo do axônio, a região despolarizada andando",
+      "verbos": [
+        "seguir",
+        "fluir",
+        "oscilar"
+      ],
+      "natureza": [
+        "processo"
+      ],
+      "termos": [
+        "potencial",
+        "axonio",
+        "propagacao"
+      ],
+      "fonte": {
+        "tipo": "literatura",
+        "ref": "Hodgkin & Huxley 1952, J Physiol 117:500, PMC1392413 (equações e parâmetros)"
+      },
+      "prioridade": "alta",
+      "alternativa2d": "axônio em SVG com a faixa despolarizada andando (CSS)"
+    },
+    {
+      "id": "s3-canais",
+      "slide": 3,
+      "ver": "um canal de Na+ abrindo e íons entrando; depois K+ saindo",
+      "verbos": [
+        "abrir",
+        "fluir"
+      ],
+      "natureza": [
+        "mecanismo",
+        "processo"
+      ],
+      "termos": [
+        "canal",
+        "sodio",
+        "potassio"
+      ],
+      "fonte": {
+        "tipo": "literatura",
+        "ref": "OpenStax Anatomy and Physiology 2e, cap. 12 (CC BY 4.0)"
+      },
+      "prioridade": "media",
+      "alternativa2d": "SVG por estado: fechado → aberto Na+ → aberto K+"
+    },
+    {
+      "id": "s4-curva",
+      "slide": 4,
+      "ver": "a curva de voltagem × tempo de um potencial de ação se desenhando",
+      "verbos": [
+        "crescer",
+        "comparar"
+      ],
+      "natureza": [
+        "processo"
+      ],
+      "termos": [
+        "potencial",
+        "voltagem",
+        "curva"
+      ],
+      "fonte": {
+        "tipo": "calculo",
+        "ref": "simulação das equações de Hodgkin-Huxley 1952 (parâmetros do artigo), conferida contra os valores publicados"
+      },
+      "prioridade": "alta",
+      "visual": "serie-temporal",
+      "alternativa2d": "gráfico SVG da curva, um trecho por clique"
+    }
+  ]
+}
