@@ -1,8 +1,8 @@
 # grampo, lençol e pinça · conferência sobre o 36 e o 46
 
-Gerado por `acervo/objetos/grampo/conferir.mjs` em 2026-11-28 (qualidade padrao). Coordenadas do modelo de cada dente (mm, JAC vestibular em y = 0, +z vestibular, x = m·lado: no 36 a distal fica em +x; no 46, em −x).
+Gerado por `acervo/objetos/grampo/conferir.mjs` em 2026-12-07 (qualidade padrao). Coordenadas do modelo de cada dente (mm, JAC vestibular em y = 0, +z vestibular, x = m·lado: no 36 a distal fica em +x; no 46, em −x).
 
-- Referências reais (`objetos/grampo/referencias.md`, ferramentas/referencias.mjs): ok (65 referências; mudou; lado a lado)
+- Referências reais (`objetos\grampo\referencias.md`, ferramentas/referencias.mjs): ok (65 referências; mudou; lado a lado)
 
 # Forma de cada número (colo genérico da tabela)
 
@@ -10,22 +10,22 @@ Medido na malha de cada grampo, sem dente do acervo (o colo genérico da classe:
 
 | Nº | Dente (catálogo) | Silhueta × foto (IoU) | Asas: esperado · medido (garra − arco, mm) | Garras: esperado · medido (queda da borda) | Arcos: esperado · medido (vértices D/M) | Pontas no colo genérico (mm) | Encaixe |
 |---|---|---|---|---|---|---|---|
-| 200 | molares inferiores; garras planas | 0,980 ok | sim · 0,10 ok | planas · 0,87 mm (planas) ok | 1 · 1 (36243/0) ok | 0,031 ok | no 36 e no 46 (abaixo) |
-| 201 | molares superiores; garras levemente festonadas | 0,975 ok | sim · -0,20 ok | levemente festonadas · 1,42 mm (levemente festonadas) ok | 1 · 1 (33170/0) ok | 0,024 ok | no 36 e no 46 (abaixo) |
-| 202 | molares superiores mais volumosos; garras planas | 0,963 ok | sim · 1,10 ok | planas · 0,92 mm (planas) ok | 1 · 1 (28842/0) ok | 0,021 ok | no 36 e no 46 (abaixo) |
-| 203 | molares do lado direito (par do 204); garras planas, assimétricas | 0,975 ok | sim · 1,00 ok | planas · 0,86 mm (planas) ok | 1 · 1 (28138/0) ok | 0,022 ok | no 36 e no 46 (abaixo) |
-| 204 | molares do lado esquerdo (par do 203); garras planas, assimétricas | 0,975 ok | sim · 1,00 ok | planas · 0,86 mm (planas) ok | 1 · 1 (28083/0) ok | 0,023 ok | no 36 e no 46 (abaixo) |
-| 205 | molares superiores mais volumosos; garras levemente festonadas | 0,949 ok | sim · 1,60 ok | levemente festonadas · 1,24 mm (levemente festonadas) ok | 1 · 1 (28288/0) ok | 0,028 ok | no 36 e no 46 (abaixo) |
-| 206 | pré-molares superiores e inferiores; garras festonadas | 0,979 ok | sim · -0,70 ok | festonadas · 1,86 mm (festonadas) ok | 1 · 1 (26803/0) ok | 0,053 ok | pendente: o acervo não tem o dente |
-| 207 | pré-molares superiores e inferiores; garras planas | 0,978 ok | sim · -0,50 ok | planas · 0,65 mm (planas) ok | 1 · 1 (24974/0) ok | 0,021 ok | pendente: o acervo não tem o dente |
-| 208 | pré-molares superiores e inferiores; garras planas | 0,979 ok | sim · -0,40 ok | planas · 0,66 mm (planas) ok | 1 · 1 (24796/0) ok | 0,024 ok | pendente: o acervo não tem o dente |
-| 209 | pré-molares inferiores pequenos; garras planas e pequenas; arco firme | 0,976 ok | sim · -0,10 ok | planas · 0,60 mm (planas) ok | 1 · 1 (23242/0) ok | 0,023 ok | pendente: o acervo não tem o dente |
-| 210 | bateria labial: incisivos, caninos e às vezes pré-molares; dois arcos | 0,978 ok | sim · pela silhueta (dois arcos) ok | planas · 0,67 mm (planas) ok | 2 · 2 (43285/43390) ok | 0,023 ok | pendente: o acervo não tem o dente |
-| 211 | universal para anteriores e pré-molares; dois arcos; garras levemente desniveladas | 0,980 ok | sim · pela silhueta (dois arcos) ok | planas · 0,67 mm (planas) ok | 2 · 2 (41679/41698) ok | 0,026 ok | pendente: o acervo não tem o dente |
-| 212 | caninos e incisivos (retração cervical); dois arcos; sem asas; garras planas desniveladas | 0,994 ok | não · pela silhueta (dois arcos) ok | planas · 0,54 mm (planas) ok | 2 · 2 (57382/58005) ok | 0,029 ok | pendente: o acervo não tem o dente |
-| 26 | molares; sem asas; garras levemente festonadas | 0,964 ok | não · -1,60 ok | levemente festonadas · 1,35 mm (levemente festonadas) ok | 1 · 1 (33818/0) ok | 0,046 ok | no 36 e no 46 (abaixo) |
-| W8A | molares parcialmente erupcionados ou de forma irregular (e decíduos); sem asas; quatro pontas, festonadas | 0,963 ok | não · -1,30 ok | festonadas · 1,96 mm (festonadas) ok | 1 · 1 (39528/0) ok | 0,029 ok | no 36 e no 46 (abaixo) |
-| 00 | pré-molares pequenos (e odontopediatria); garras planas e estreitas; arco alto | 0,982 ok | sim · -0,50 ok | planas · 0,59 mm (planas) ok | 1 · 1 (27665/0) ok | 0,025 ok | pendente: o acervo não tem o dente |
+| 200 | molares inferiores; garras planas | 0,962 ok | sim · 0,10 ok | planas · 0,87 mm (planas) ok | 1 · 1 (36449/0) ok | 0,031 ok | no 36 e no 46 (abaixo) |
+| 201 | molares superiores; garras levemente festonadas | 0,960 ok | sim · -0,20 ok | levemente festonadas · 1,42 mm (levemente festonadas) ok | 1 · 1 (33429/0) ok | 0,024 ok | no 36 e no 46 (abaixo) |
+| 202 | molares superiores mais volumosos; garras planas | 0,953 ok | sim · 1,10 ok | planas · 0,92 mm (planas) ok | 1 · 1 (28987/0) ok | 0,021 ok | no 36 e no 46 (abaixo) |
+| 203 | molares do lado direito (par do 204); garras planas, assimétricas | 0,963 ok | sim · 1,00 ok | planas · 0,86 mm (planas) ok | 1 · 1 (28222/0) ok | 0,022 ok | no 36 e no 46 (abaixo) |
+| 204 | molares do lado esquerdo (par do 203); garras planas, assimétricas | 0,963 ok | sim · 1,00 ok | planas · 0,86 mm (planas) ok | 1 · 1 (28194/0) ok | 0,023 ok | no 36 e no 46 (abaixo) |
+| 205 | molares superiores mais volumosos; garras levemente festonadas | 0,938 ok | sim · 1,60 ok | levemente festonadas · 1,24 mm (levemente festonadas) ok | 1 · 1 (28495/0) ok | 0,028 ok | no 36 e no 46 (abaixo) |
+| 206 | pré-molares superiores e inferiores; garras festonadas | 0,968 ok | sim · -0,70 ok | festonadas · 1,86 mm (festonadas) ok | 1 · 1 (27040/0) ok | 0,053 ok | pendente: o acervo não tem o dente |
+| 207 | pré-molares superiores e inferiores; garras planas | 0,962 ok | sim · -0,50 ok | planas · 0,65 mm (planas) ok | 1 · 1 (24998/0) ok | 0,021 ok | pendente: o acervo não tem o dente |
+| 208 | pré-molares superiores e inferiores; garras planas | 0,966 ok | sim · -0,40 ok | planas · 0,66 mm (planas) ok | 1 · 1 (24972/0) ok | 0,024 ok | pendente: o acervo não tem o dente |
+| 209 | pré-molares inferiores pequenos; garras planas e pequenas; arco firme | 0,968 ok | sim · -0,10 ok | planas · 0,60 mm (planas) ok | 1 · 1 (23305/0) ok | 0,023 ok | pendente: o acervo não tem o dente |
+| 210 | bateria labial: incisivos, caninos e às vezes pré-molares; dois arcos | 0,961 ok | sim · pela silhueta (dois arcos) ok | planas · 0,67 mm (planas) ok | 2 · 2 (43572/43662) ok | 0,022 ok | pendente: o acervo não tem o dente |
+| 211 | universal para anteriores e pré-molares; dois arcos; garras levemente desniveladas | 0,960 ok | sim · pela silhueta (dois arcos) ok | planas · 0,67 mm (planas) ok | 2 · 2 (41925/41993) ok | 0,026 ok | pendente: o acervo não tem o dente |
+| 212 | caninos e incisivos (retração cervical); dois arcos; sem asas; garras planas desniveladas | 0,975 ok | não · pela silhueta (dois arcos) ok | planas · 0,54 mm (planas) ok | 2 · 2 (57741/58002) ok | 0,029 ok | pendente: o acervo não tem o dente |
+| 26 | molares; sem asas; garras levemente festonadas | 0,952 ok | não · -1,60 ok | levemente festonadas · 1,35 mm (levemente festonadas) ok | 1 · 1 (33888/0) ok | 0,046 ok | no 36 e no 46 (abaixo) |
+| W8A | molares parcialmente erupcionados ou de forma irregular (e decíduos); sem asas; quatro pontas, festonadas | 0,942 ok | não · -1,30 ok | festonadas · 1,96 mm (festonadas) ok | 1 · 1 (39322/0) ok | 0,029 ok | no 36 e no 46 (abaixo) |
+| 00 | pré-molares pequenos (e odontopediatria); garras planas e estreitas; arco alto | 0,970 ok | sim · -0,50 ok | planas · 0,59 mm (planas) ok | 1 · 1 (27999/0) ok | 0,025 ok | pendente: o acervo não tem o dente |
 
 - Nº 211, garras desniveladas: a vestibular desce 0,49 mm além da lingual (desnível do preset 0,50 mm) ok
 - Nº 212, garras desniveladas: a vestibular desce 1,50 mm além da lingual (desnível do preset 1,50 mm) ok
@@ -38,9 +38,9 @@ Distal pela anatomia do próprio dente (ápice D − ápice M e cúspide DV − 
 
 ## Grampo nº 200 (200) no 36
 
-Malha: 256.408 triângulos · grampo.distal = +1 · abertura de assento por lado (mm): vestibular -0,013, lingual -0,013 (calculada: as garras abrem até encostar)
+Malha: 257.432 triângulos · grampo.distal = +1 · abertura de assento por lado (mm): vestibular -0,013, lingual -0,013 (calculada: as garras abrem até encostar)
 
-- **Arco pela distal**: 5231 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 8,62 mm além da face distal; x médio 15,29 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
+- **Arco pela distal**: 5199 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 8,67 mm além da face distal; x médio 15,32 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
 
 | Ponta | Ângulo (modelo) | Menor distância ao dente (mm) | Altura do contato (y) | Maior convexidade na direção (y) | Abaixo dela? |
 |---|---|---|---|---|---|
@@ -50,7 +50,7 @@ Malha: 256.408 triângulos · grampo.distal = +1 · abertura de assento por lado
 | DL (distolingual) | 145,25° | 0,020 ok | 1,16 | 4,50 | sim ok |
 
 - Nada entra no dente: menor distância entre todos os vértices e o dente = 0,020 mm ok
-- Regiões a menos de 0,1 mm do dente: 4 (-147,53° a -140,07°; -37,78° a -31,47°; 29,97° a 34,64°; 143,97° a 148,36°) ok — só as pontas tocam
+- Regiões a menos de 0,1 mm do dente: 4 (-147,53° a -140,07°; -37,79° a -31,47°; 29,97° a 35,22°; 143,97° a 148,36°) ok — só as pontas tocam
 - Pinça porta-grampo segurando o grampo: o anel (cabos) fica em x = -128,04 mm, y = 79,92 mm — para a mesial ok
 
 ### Lençol de borracha (127 mm) com este grampo assentado, no 36
@@ -59,13 +59,13 @@ Malha: 256.408 triângulos · grampo.distal = +1 · abertura de assento por lado
 |---|---|---|---|
 | esticado | 0,153 ok | 1,062 ok | 5,23 |
 | no-arco | 0,153 ok | 0,556 ok | 5,23 |
-| sobre-grampo | 2,150 ok | 0,267 ok | 12,68 |
+| sobre-grampo | 2,100 ok | 0,262 ok | 12,75 |
 
 ## Grampo nº 201 (201) no 36
 
-Malha: 229.128 triângulos · grampo.distal = +1 · abertura de assento por lado (mm): vestibular -0,009, lingual -0,010 (calculada: as garras abrem até encostar)
+Malha: 230.168 triângulos · grampo.distal = +1 · abertura de assento por lado (mm): vestibular -0,009, lingual -0,010 (calculada: as garras abrem até encostar)
 
-- **Arco pela distal**: 5525 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 4,35 mm além da face distal; x médio 11,01 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
+- **Arco pela distal**: 5488 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 4,36 mm além da face distal; x médio 11,02 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
 
 | Ponta | Ângulo (modelo) | Menor distância ao dente (mm) | Altura do contato (y) | Maior convexidade na direção (y) | Abaixo dela? |
 |---|---|---|---|---|---|
@@ -75,13 +75,13 @@ Malha: 229.128 triângulos · grampo.distal = +1 · abertura de assento por lado
 | DL (distolingual) | 143,73° | 0,024 ok | 1,16 | 4,50 | sim ok |
 
 - Nada entra no dente: menor distância entre todos os vértices e o dente = 0,020 mm ok
-- Regiões a menos de 0,1 mm do dente: 4 (-148,28° a -142,32°; -36,31° a -31,25°; 30,86° a 36,08°; 142,10° a 146,33°) ok — só as pontas tocam
+- Regiões a menos de 0,1 mm do dente: 4 (-148,28° a -142,32°; -36,30° a -31,25°; 30,86° a 36,08°; 142,10° a 146,33°) ok — só as pontas tocam
 
 ## Grampo nº 202 (202) no 36
 
-Malha: 239.504 triângulos · grampo.distal = +1 · abertura de assento por lado (mm): vestibular -0,016, lingual -0,012 (calculada: as garras abrem até encostar)
+Malha: 240.416 triângulos · grampo.distal = +1 · abertura de assento por lado (mm): vestibular -0,016, lingual -0,012 (calculada: as garras abrem até encostar)
 
-- **Arco pela distal**: 5050 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 3,92 mm além da face distal; x médio 10,46 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
+- **Arco pela distal**: 5036 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 3,94 mm além da face distal; x médio 10,49 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
 
 | Ponta | Ângulo (modelo) | Menor distância ao dente (mm) | Altura do contato (y) | Maior convexidade na direção (y) | Abaixo dela? |
 |---|---|---|---|---|---|
@@ -91,13 +91,13 @@ Malha: 239.504 triângulos · grampo.distal = +1 · abertura de assento por lado
 | DL (distolingual) | 138,86° | 0,023 ok | 1,16 | 4,30 | sim ok |
 
 - Nada entra no dente: menor distância entre todos os vértices e o dente = 0,020 mm ok
-- Regiões a menos de 0,1 mm do dente: 4 (-141,66° a -133,49°; -44,19° a -37,72°; 35,75° a 40,65°; 137,73° a 141,72°) ok — só as pontas tocam
+- Regiões a menos de 0,1 mm do dente: 4 (-141,66° a -133,48°; -44,19° a -37,72°; 35,75° a 40,67°; 137,73° a 141,72°) ok — só as pontas tocam
 
 ## Grampo nº 203 (203) no 36 — indicado para o lado direito (46)
 
-Malha: 231.564 triângulos · grampo.distal = +1 · abertura de assento por lado (mm): vestibular -0,010, lingual -0,008 (calculada: as garras abrem até encostar)
+Malha: 232.424 triângulos · grampo.distal = +1 · abertura de assento por lado (mm): vestibular -0,010, lingual -0,008 (calculada: as garras abrem até encostar)
 
-- **Arco pela distal**: 5671 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 5,62 mm além da face distal; x médio 12,59 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
+- **Arco pela distal**: 5700 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 5,66 mm além da face distal; x médio 12,62 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
 
 | Ponta | Ângulo (modelo) | Menor distância ao dente (mm) | Altura do contato (y) | Maior convexidade na direção (y) | Abaixo dela? |
 |---|---|---|---|---|---|
@@ -107,14 +107,14 @@ Malha: 231.564 triângulos · grampo.distal = +1 · abertura de assento por lado
 | DL (distolingual) | 138,66° | 0,024 ok | 1,16 | 4,30 | sim ok |
 
 - Nada entra no dente: menor distância entre todos os vértices e o dente = 0,020 mm ok
-- Regiões a menos de 0,1 mm do dente: 4 (-148,14° a -136,60°; -32,26° a -27,57°; 34,93° a 40,57°; 137,07° a 140,81°) ok — só as pontas tocam
-- Garras assimétricas (par 203/204): área da garra vestibular 68,35 mm², lingual 79,83 mm² (planta) → garra larga na **lingual**; fora do lado indicado (o mesmo grampo, girado para o arco ir à distal): tem de ser a lingual ok
+- Regiões a menos de 0,1 mm do dente: 4 (-148,14° a -136,60°; -32,26° a -27,57°; 34,93° a 40,80°; 137,07° a 140,81°) ok — só as pontas tocam
+- Garras assimétricas (par 203/204): área da garra vestibular 68,67 mm², lingual 80,40 mm² (planta) → garra larga na **lingual**; fora do lado indicado (o mesmo grampo, girado para o arco ir à distal): tem de ser a lingual ok
 
 ## Grampo nº 204 (204) no 36 — indicado para o lado esquerdo (36)
 
-Malha: 232.660 triângulos · grampo.distal = +1 · abertura de assento por lado (mm): vestibular -0,014, lingual -0,007 (calculada: as garras abrem até encostar)
+Malha: 233.660 triângulos · grampo.distal = +1 · abertura de assento por lado (mm): vestibular -0,014, lingual -0,007 (calculada: as garras abrem até encostar)
 
-- **Arco pela distal**: 5686 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 5,61 mm além da face distal; x médio 12,59 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
+- **Arco pela distal**: 5681 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 5,67 mm além da face distal; x médio 12,62 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
 
 | Ponta | Ângulo (modelo) | Menor distância ao dente (mm) | Altura do contato (y) | Maior convexidade na direção (y) | Abaixo dela? |
 |---|---|---|---|---|---|
@@ -125,13 +125,13 @@ Malha: 232.660 triângulos · grampo.distal = +1 · abertura de assento por lado
 
 - Nada entra no dente: menor distância entre todos os vértices e o dente = 0,020 mm ok
 - Regiões a menos de 0,1 mm do dente: 4 (-150,57° a -146,15°; -41,19° a -32,65°; 35,89° a 40,05°; 138,20° a 143,01°) ok — só as pontas tocam
-- Garras assimétricas (par 203/204): área da garra vestibular 80,47 mm², lingual 68,61 mm² (planta) → garra larga na **vestibular**; lado indicado: tem de ser a vestibular ok
+- Garras assimétricas (par 203/204): área da garra vestibular 81,10 mm², lingual 69,12 mm² (planta) → garra larga na **vestibular**; lado indicado: tem de ser a vestibular ok
 
 ## Grampo nº 205 (205) no 36
 
-Malha: 241.856 triângulos · grampo.distal = +1 · abertura de assento por lado (mm): vestibular -0,016, lingual -0,012 (calculada: as garras abrem até encostar)
+Malha: 242.600 triângulos · grampo.distal = +1 · abertura de assento por lado (mm): vestibular -0,016, lingual -0,012 (calculada: as garras abrem até encostar)
 
-- **Arco pela distal**: 4950 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 4,30 mm além da face distal; x médio 10,74 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
+- **Arco pela distal**: 4962 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 4,34 mm além da face distal; x médio 10,76 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
 
 | Ponta | Ângulo (modelo) | Menor distância ao dente (mm) | Altura do contato (y) | Maior convexidade na direção (y) | Abaixo dela? |
 |---|---|---|---|---|---|
@@ -141,13 +141,13 @@ Malha: 241.856 triângulos · grampo.distal = +1 · abertura de assento por lado
 | DL (distolingual) | 134,91° | 0,021 ok | 1,16 | 4,50 | sim ok |
 
 - Nada entra no dente: menor distância entre todos os vértices e o dente = 0,020 mm ok
-- Regiões a menos de 0,1 mm do dente: 4 (-145,55° a -130,26°; -47,41° a -37,18°; 36,88° a 44,25°; 133,80° a 139,13°) ok — só as pontas tocam
+- Regiões a menos de 0,1 mm do dente: 4 (-145,55° a -130,26°; -47,41° a -37,18°; 36,88° a 44,27°; 133,20° a 139,13°) ok — só as pontas tocam
 
 ## Grampo nº 26 (26) no 36
 
-Malha: 200.304 triângulos · grampo.distal = +1 · abertura de assento por lado (mm): vestibular -0,009, lingual -0,008 (calculada: as garras abrem até encostar)
+Malha: 200.164 triângulos · grampo.distal = +1 · abertura de assento por lado (mm): vestibular -0,009, lingual -0,008 (calculada: as garras abrem até encostar)
 
-- **Arco pela distal**: 5530 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 6,57 mm além da face distal; x médio 13,32 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
+- **Arco pela distal**: 5554 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 6,63 mm além da face distal; x médio 13,38 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
 
 | Ponta | Ângulo (modelo) | Menor distância ao dente (mm) | Altura do contato (y) | Maior convexidade na direção (y) | Abaixo dela? |
 |---|---|---|---|---|---|
@@ -161,9 +161,9 @@ Malha: 200.304 triângulos · grampo.distal = +1 · abertura de assento por lado
 
 ## Grampo nº W8A (W8A) no 36
 
-Malha: 204.104 triângulos · grampo.distal = +1 · abertura de assento por lado (mm): vestibular -0,005, lingual -0,003 (calculada: as garras abrem até encostar)
+Malha: 203.356 triângulos · grampo.distal = +1 · abertura de assento por lado (mm): vestibular -0,005, lingual -0,003 (calculada: as garras abrem até encostar)
 
-- **Arco pela distal**: 5800 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 9,16 mm além da face distal; x médio 15,99 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
+- **Arco pela distal**: 5750 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 9,24 mm além da face distal; x médio 16,05 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
 
 | Ponta | Ângulo (modelo) | Menor distância ao dente (mm) | Altura do contato (y) | Maior convexidade na direção (y) | Abaixo dela? |
 |---|---|---|---|---|---|
@@ -181,10 +181,10 @@ Distal pela anatomia do próprio dente (ápice D − ápice M e cúspide DV − 
 
 ## Grampo nº 200 (200) no 46
 
-Malha: 256.148 triângulos · grampo.distal = −1 · abertura de assento por lado (mm): vestibular -0,008, lingual -0,012 (calculada: as garras abrem até encostar)
+Malha: 257.100 triângulos · grampo.distal = −1 · abertura de assento por lado (mm): vestibular -0,008, lingual -0,012 (calculada: as garras abrem até encostar)
 
-- **Arco pela distal**: 5237 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 8,62 mm além da face distal; x médio -15,30 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
-- Espelho do grampo  do 36 (x → −x): maior distância entre um vértice e o vértice refletido mais perto do outro lado = 0,092 mm ok (tolerância 1,5 × o passo da malha = 0,128 mm; 127.986 × 128.093 vértices: a malha é refeita no campo espelhado — a grade muda, a forma não)
+- **Arco pela distal**: 5229 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 8,67 mm além da face distal; x médio -15,32 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
+- Espelho do grampo  do 36 (x → −x): maior distância entre um vértice e o vértice refletido mais perto do outro lado = 0,092 mm ok (tolerância 1,5 × o passo da malha = 0,128 mm; 128.463 × 128.609 vértices: a malha é refeita no campo espelhado — a grade muda, a forma não)
 
 | Ponta | Ângulo (modelo) | Menor distância ao dente (mm) | Altura do contato (y) | Maior convexidade na direção (y) | Abaixo dela? |
 |---|---|---|---|---|---|
@@ -194,7 +194,7 @@ Malha: 256.148 triângulos · grampo.distal = −1 · abertura de assento por la
 | DL (distolingual) | -145,25° | 0,025 ok | 1,15 | 4,50 | sim ok |
 
 - Nada entra no dente: menor distância entre todos os vértices e o dente = 0,020 mm ok
-- Regiões a menos de 0,1 mm do dente: 4 (-148,27° a -143,96°; -34,74° a -29,62°; 31,87° a 37,64°; 140,12° a 147,64°) ok — só as pontas tocam
+- Regiões a menos de 0,1 mm do dente: 4 (-148,27° a -143,96°; -34,73° a -29,62°; 31,87° a 37,65°; 140,00° a 147,64°) ok — só as pontas tocam
 - Pinça porta-grampo segurando o grampo: o anel (cabos) fica em x = 128,04 mm, y = 79,91 mm — para a mesial ok
 
 ### Lençol de borracha (127 mm) com este grampo assentado, no 46
@@ -203,14 +203,14 @@ Malha: 256.148 triângulos · grampo.distal = −1 · abertura de assento por la
 |---|---|---|---|
 | esticado | 0,153 ok | 1,061 ok | 5,41 |
 | no-arco | 0,153 ok | 0,556 ok | 5,41 |
-| sobre-grampo | 2,163 ok | 0,267 ok | 10,22 |
+| sobre-grampo | 2,147 ok | 0,262 ok | 10,23 |
 
 ## Grampo nº 201 (201) no 46
 
-Malha: 229.052 triângulos · grampo.distal = −1 · abertura de assento por lado (mm): vestibular -0,009, lingual -0,012 (calculada: as garras abrem até encostar)
+Malha: 230.364 triângulos · grampo.distal = −1 · abertura de assento por lado (mm): vestibular -0,009, lingual -0,012 (calculada: as garras abrem até encostar)
 
-- **Arco pela distal**: 5470 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 4,35 mm além da face distal; x médio -11,02 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
-- Espelho do grampo  do 36 (x → −x): maior distância entre um vértice e o vértice refletido mais perto do outro lado = 0,098 mm ok (tolerância 1,5 × o passo da malha = 0,128 mm; 114.431 × 114.457 vértices: a malha é refeita no campo espelhado — a grade muda, a forma não)
+- **Arco pela distal**: 5515 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 4,36 mm além da face distal; x médio -11,04 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
+- Espelho do grampo  do 36 (x → −x): maior distância entre um vértice e o vértice refletido mais perto do outro lado = 0,098 mm ok (tolerância 1,5 × o passo da malha = 0,128 mm; 115.087 × 114.979 vértices: a malha é refeita no campo espelhado — a grade muda, a forma não)
 
 | Ponta | Ângulo (modelo) | Menor distância ao dente (mm) | Altura do contato (y) | Maior convexidade na direção (y) | Abaixo dela? |
 |---|---|---|---|---|---|
@@ -224,10 +224,10 @@ Malha: 229.052 triângulos · grampo.distal = −1 · abertura de assento por la
 
 ## Grampo nº 202 (202) no 46
 
-Malha: 239.304 triângulos · grampo.distal = −1 · abertura de assento por lado (mm): vestibular -0,016, lingual -0,011 (calculada: as garras abrem até encostar)
+Malha: 240.356 triângulos · grampo.distal = −1 · abertura de assento por lado (mm): vestibular -0,016, lingual -0,011 (calculada: as garras abrem até encostar)
 
-- **Arco pela distal**: 5056 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 3,92 mm além da face distal; x médio -10,46 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
-- Espelho do grampo  do 36 (x → −x): maior distância entre um vértice e o vértice refletido mais perto do outro lado = 0,092 mm ok (tolerância 1,5 × o passo da malha = 0,128 mm; 119.556 × 119.660 vértices: a malha é refeita no campo espelhado — a grade muda, a forma não)
+- **Arco pela distal**: 5028 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 3,94 mm além da face distal; x médio -10,49 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
+- Espelho do grampo  do 36 (x → −x): maior distância entre um vértice e o vértice refletido mais perto do outro lado = 0,092 mm ok (tolerância 1,5 × o passo da malha = 0,128 mm; 120.082 × 120.115 vértices: a malha é refeita no campo espelhado — a grade muda, a forma não)
 
 | Ponta | Ângulo (modelo) | Menor distância ao dente (mm) | Altura do contato (y) | Maior convexidade na direção (y) | Abaixo dela? |
 |---|---|---|---|---|---|
@@ -237,14 +237,14 @@ Malha: 239.304 triângulos · grampo.distal = −1 · abertura de assento por la
 | DL (distolingual) | -138,86° | 0,024 ok | 1,16 | 4,30 | sim ok |
 
 - Nada entra no dente: menor distância entre todos os vértices e o dente = 0,020 mm ok
-- Regiões a menos de 0,1 mm do dente: 4 (-141,85° a -137,26°; -40,71° a -35,72°; 37,83° a 44,28°; 133,48° a 141,56°) ok — só as pontas tocam
+- Regiões a menos de 0,1 mm do dente: 4 (-141,85° a -137,26°; -40,72° a -35,72°; 37,83° a 44,28°; 133,47° a 141,56°) ok — só as pontas tocam
 
 ## Grampo nº 203 (203) no 46 — indicado para o lado direito (46)
 
-Malha: 232.840 triângulos · grampo.distal = −1 · abertura de assento por lado (mm): vestibular -0,012, lingual -0,012 (calculada: as garras abrem até encostar)
+Malha: 233.844 triângulos · grampo.distal = −1 · abertura de assento por lado (mm): vestibular -0,012, lingual -0,012 (calculada: as garras abrem até encostar)
 
-- **Arco pela distal**: 5675 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 5,62 mm além da face distal; x médio -12,59 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
-- Espelho do grampo nº 204 (o par) do 36 (x → −x): maior distância entre um vértice e o vértice refletido mais perto do outro lado = 0,095 mm ok (tolerância 1,5 × o passo da malha = 0,128 mm; 116.319 × 116.230 vértices: a malha é refeita no campo espelhado — a grade muda, a forma não)
+- **Arco pela distal**: 5696 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 5,67 mm além da face distal; x médio -12,63 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
+- Espelho do grampo nº 204 (o par) do 36 (x → −x): maior distância entre um vértice e o vértice refletido mais perto do outro lado = 0,095 mm ok (tolerância 1,5 × o passo da malha = 0,128 mm; 116.817 × 116.729 vértices: a malha é refeita no campo espelhado — a grade muda, a forma não)
 
 | Ponta | Ângulo (modelo) | Menor distância ao dente (mm) | Altura do contato (y) | Maior convexidade na direção (y) | Abaixo dela? |
 |---|---|---|---|---|---|
@@ -255,14 +255,14 @@ Malha: 232.840 triângulos · grampo.distal = −1 · abertura de assento por la
 
 - Nada entra no dente: menor distância entre todos os vértices e o dente = 0,020 mm ok
 - Regiões a menos de 0,1 mm do dente: 4 (-142,66° a -137,82°; -39,98° a -36,23°; 32,97° a 40,98°; 146,08° a 150,85°) ok — só as pontas tocam
-- Garras assimétricas (par 203/204): área da garra vestibular 80,43 mm², lingual 68,59 mm² (planta) → garra larga na **vestibular**; lado indicado: tem de ser a vestibular ok
+- Garras assimétricas (par 203/204): área da garra vestibular 81,03 mm², lingual 69,17 mm² (planta) → garra larga na **vestibular**; lado indicado: tem de ser a vestibular ok
 
 ## Grampo nº 204 (204) no 46 — indicado para o lado esquerdo (36)
 
-Malha: 231.324 triângulos · grampo.distal = −1 · abertura de assento por lado (mm): vestibular -0,010, lingual -0,010 (calculada: as garras abrem até encostar)
+Malha: 232.240 triângulos · grampo.distal = −1 · abertura de assento por lado (mm): vestibular -0,010, lingual -0,010 (calculada: as garras abrem até encostar)
 
-- **Arco pela distal**: 5674 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 5,62 mm além da face distal; x médio -12,58 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
-- Espelho do grampo nº 203 (o par) do 36 (x → −x): maior distância entre um vértice e o vértice refletido mais perto do outro lado = 0,085 mm ok (tolerância 1,5 × o passo da malha = 0,128 mm; 115.589 × 115.683 vértices: a malha é refeita no campo espelhado — a grade muda, a forma não)
+- **Arco pela distal**: 5711 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 5,66 mm além da face distal; x médio -12,62 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
+- Espelho do grampo nº 203 (o par) do 36 (x → −x): maior distância entre um vértice e o vértice refletido mais perto do outro lado = 0,085 mm ok (tolerância 1,5 × o passo da malha = 0,128 mm; 116.049 × 116.115 vértices: a malha é refeita no campo espelhado — a grade muda, a forma não)
 
 | Ponta | Ângulo (modelo) | Menor distância ao dente (mm) | Altura do contato (y) | Maior convexidade na direção (y) | Abaixo dela? |
 |---|---|---|---|---|---|
@@ -272,15 +272,15 @@ Malha: 231.324 triângulos · grampo.distal = −1 · abertura de assento por la
 | DL (distolingual) | -138,66° | 0,027 ok | 1,15 | 4,30 | sim ok |
 
 - Nada entra no dente: menor distância entre todos os vértices e o dente = 0,020 mm ok
-- Regiões a menos de 0,1 mm do dente: 4 (-141,24° a -137,12°; -40,56° a -35,04°; 27,80° a 32,47°; 136,27° a 148,41°) ok — só as pontas tocam
-- Garras assimétricas (par 203/204): área da garra vestibular 68,32 mm², lingual 79,79 mm² (planta) → garra larga na **lingual**; fora do lado indicado (o mesmo grampo, girado para o arco ir à distal): tem de ser a lingual ok
+- Regiões a menos de 0,1 mm do dente: 4 (-141,24° a -137,12°; -40,58° a -35,04°; 27,80° a 32,47°; 136,29° a 148,41°) ok — só as pontas tocam
+- Garras assimétricas (par 203/204): área da garra vestibular 68,66 mm², lingual 80,35 mm² (planta) → garra larga na **lingual**; fora do lado indicado (o mesmo grampo, girado para o arco ir à distal): tem de ser a lingual ok
 
 ## Grampo nº 205 (205) no 46
 
-Malha: 241.908 triângulos · grampo.distal = −1 · abertura de assento por lado (mm): vestibular -0,015, lingual -0,011 (calculada: as garras abrem até encostar)
+Malha: 242.612 triângulos · grampo.distal = −1 · abertura de assento por lado (mm): vestibular -0,015, lingual -0,011 (calculada: as garras abrem até encostar)
 
-- **Arco pela distal**: 4964 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 4,30 mm além da face distal; x médio -10,74 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
-- Espelho do grampo  do 36 (x → −x): maior distância entre um vértice e o vértice refletido mais perto do outro lado = 0,088 mm ok (tolerância 1,5 × o passo da malha = 0,128 mm; 120.847 × 120.826 vértices: a malha é refeita no campo espelhado — a grade muda, a forma não)
+- **Arco pela distal**: 4963 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 4,34 mm além da face distal; x médio -10,79 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
+- Espelho do grampo  do 36 (x → −x): maior distância entre um vértice e o vértice refletido mais perto do outro lado = 0,088 mm ok (tolerância 1,5 × o passo da malha = 0,128 mm; 121.202 × 121.200 vértices: a malha é refeita no campo espelhado — a grade muda, a forma não)
 
 | Ponta | Ângulo (modelo) | Menor distância ao dente (mm) | Altura do contato (y) | Maior convexidade na direção (y) | Abaixo dela? |
 |---|---|---|---|---|---|
@@ -290,14 +290,14 @@ Malha: 241.908 triângulos · grampo.distal = −1 · abertura de assento por la
 | DL (distolingual) | -134,91° | 0,024 ok | 1,24 | 4,50 | sim ok |
 
 - Nada entra no dente: menor distância entre todos os vértices e o dente = 0,020 mm ok
-- Regiões a menos de 0,1 mm do dente: 4 (-139,47° a -133,48°; -44,59° a -37,25°; 36,88° a 47,00°; 130,20° a 145,25°) ok — só as pontas tocam
+- Regiões a menos de 0,1 mm do dente: 4 (-139,47° a -133,47°; -44,60° a -37,25°; 36,88° a 47,00°; 130,20° a 145,25°) ok — só as pontas tocam
 
 ## Grampo nº 26 (26) no 46
 
-Malha: 200.456 triângulos · grampo.distal = −1 · abertura de assento por lado (mm): vestibular -0,010, lingual -0,010 (calculada: as garras abrem até encostar)
+Malha: 200.300 triângulos · grampo.distal = −1 · abertura de assento por lado (mm): vestibular -0,010, lingual -0,010 (calculada: as garras abrem até encostar)
 
-- **Arco pela distal**: 5557 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 6,57 mm além da face distal; x médio -13,32 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
-- Espelho do grampo  do 36 (x → −x): maior distância entre um vértice e o vértice refletido mais perto do outro lado = 0,091 mm ok (tolerância 1,5 × o passo da malha = 0,128 mm; 100.109 × 100.035 vértices: a malha é refeita no campo espelhado — a grade muda, a forma não)
+- **Arco pela distal**: 5556 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 6,63 mm além da face distal; x médio -13,38 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
+- Espelho do grampo  do 36 (x → −x): maior distância entre um vértice e o vértice refletido mais perto do outro lado = 0,091 mm ok (tolerância 1,5 × o passo da malha = 0,128 mm; 100.031 × 99.966 vértices: a malha é refeita no campo espelhado — a grade muda, a forma não)
 
 | Ponta | Ângulo (modelo) | Menor distância ao dente (mm) | Altura do contato (y) | Maior convexidade na direção (y) | Abaixo dela? |
 |---|---|---|---|---|---|
@@ -311,10 +311,10 @@ Malha: 200.456 triângulos · grampo.distal = −1 · abertura de assento por la
 
 ## Grampo nº W8A (W8A) no 46
 
-Malha: 204.032 triângulos · grampo.distal = −1 · abertura de assento por lado (mm): vestibular 0,004, lingual -0,005 (calculada: as garras abrem até encostar)
+Malha: 203.340 triângulos · grampo.distal = −1 · abertura de assento por lado (mm): vestibular 0,004, lingual -0,005 (calculada: as garras abrem até encostar)
 
-- **Arco pela distal**: 5810 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 9,16 mm além da face distal; x médio -15,98 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
-- Espelho do grampo  do 36 (x → −x): maior distância entre um vértice e o vértice refletido mais perto do outro lado = 0,103 mm ok (tolerância 1,5 × o passo da malha = 0,128 mm; 101.931 × 101.955 vértices: a malha é refeita no campo espelhado — a grade muda, a forma não)
+- **Arco pela distal**: 5751 vértices do arco (|z| < 2 mm), 0 do lado mesial; o mais perto do dente fica 9,24 mm além da face distal; x médio -16,05 mm ok — pontas MV/DV/ML/DL, furos V/L e âncora do arco do lado certo
+- Espelho do grampo  do 36 (x → −x): maior distância entre um vértice e o vértice refletido mais perto do outro lado = 0,103 mm ok (tolerância 1,5 × o passo da malha = 0,128 mm; 101.583 × 101.582 vértices: a malha é refeita no campo espelhado — a grade muda, a forma não)
 
 | Ponta | Ângulo (modelo) | Menor distância ao dente (mm) | Altura do contato (y) | Maior convexidade na direção (y) | Abaixo dela? |
 |---|---|---|---|---|---|

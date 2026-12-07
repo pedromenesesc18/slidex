@@ -127,6 +127,19 @@
     if (P.bloom) {
       const { UnrealBloomPass } = usar('postprocessing/UnrealBloomPass');
       const bloom = new UnrealBloomPass(new THREE.Vector2(tam.x, tam.y), opts.bloom?.forca ?? 0.22, opts.bloom?.raio ?? 0.55, opts.bloom?.limiar ?? 1.3);
+      // Bloom só do EXCESSO, com teto. O passa-alta do three passa o pixel INTEIRO acima do limiar:
+      // o aço sob o HDRI de estúdio fica quase todo acima de 1,3 e o reflexo do softbox chega a
+      // dezenas de vezes isso; o desfoque espalhava essa energia e a peça inteira "acendia" (grampo:
+      // halo em 16% da tela, área aparente 2× a real; 2026-12-06). Aqui entra no bloom só o que passa
+      // do limiar (luminância v − limiar), limitado a `teto`: o brilho fica no reflexo, a peça não brilha.
+      const hp = bloom.materialHighPassFilter;
+      hp.uniforms.uTeto = { value: opts.bloom?.teto ?? 1.0 };
+      hp.fragmentShader = hp.fragmentShader
+        .replace('uniform float luminosityThreshold;', 'uniform float luminosityThreshold;\n\t\tuniform float uTeto;')
+        .replace('gl_FragColor = mix( outputColor, texel, alpha );', 'texel.rgb *= clamp( v - luminosityThreshold, 0.0, uTeto ) / max( v, 1e-4 );\n\t\t\tgl_FragColor = mix( outputColor, texel, alpha );');
+      if (!/luminosityThreshold, 0\.0, uTeto/.test(hp.fragmentShader)) console.warn('[acervo] teto do bloom não aplicado (shader do three mudou?)');
+      hp.needsUpdate = true;
+      ctl.tetoBloom = (t) => { hp.uniforms.uTeto.value = t; };
       composer.addPass(bloom);
       passes.bloom = bloom;
     }

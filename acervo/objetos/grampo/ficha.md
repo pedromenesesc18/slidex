@@ -8,6 +8,8 @@
 
 Prévias (qualidade **padrão**: o ultra no SwiftShader, sem GPU, estoura o brilho do aço — o bloom satura; numa GPU real, conferir): `previa.png`, `previas/parado.png`, `previas/aberto.png`, `previas/assentado.png` (no 36) e uma por número, `previas/numero-<n>.png` (nº 200 … 212, 26, W8A, 00).
 
+**Ultra (2026-12-06, RTX 3060):** o estouro não era do SwiftShader (GPU e SwiftShader dão a mesma imagem): era o bloom, que passava o pixel inteiro do aço acima do limiar. Corrigido em `render/render.js` (bloom só do excesso, com teto): `previas/ultra.png` (nº 200 parado; `SLIDEX_GPU=1 node acervo/ferramentas/previa.mjs objeto grampo --pose parado --extra "numero=200" --saida acervo/objetos/grampo/previas/ultra.png`). As prévias acima seguem em padrão até serem refeitas com a câmera original. **Contorno:** a malha usa o anel da foto suavizado (Catmull-Rom centrípeto interpolante; furos inteiros, contorno de fora a meia força, quinas > 55° vivas) — os furos deixaram de ser octógonos; IoU × contorno cru da foto ≥ 0,938 em todos os números (`conferencia/conferencia.md`).
+
 ## Decisões do autor
 
 - **2026-11-28** — "Grampos 200 até 212, além do 26, W8A e 00": um preset por número.

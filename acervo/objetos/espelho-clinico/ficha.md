@@ -8,6 +8,8 @@
 
 Prévias (ultra no SwiftShader, sem GPU — servem para conferir forma e composição; a nitidez real só aparece numa GPU): `previas/inteiro.png`, `previas/ponta.png`, `previas/uso.png`, `previas/desmontado.png`.
 
+**Reflexo real com assunto** (2026-12-06, RTX 3060): `previas/reflexo.png` — o espelho atrás do 36, com a normal na bissetriz câmera × lingual: o disco mostra a outra face do dente (2º passe de render). Nas prévias sozinho, a face sai escura porque reflete o fundo vazio atrás da câmera: o reflexo funciona, falta o que refletir. Cena: `previas/reflexo-cena.js` (deck com `new-deck.mjs` + `usar.mjs <deck> dente-36 espelho-clinico` + este script; prévia com `previa.mjs deck <deck> --slide 1`).
+
 ## O que mostra
 
 - **Cabeça plana Ø 22 mm** (tamanho 4 da ISO 9873): caixa de aço polido com **borda formada abaixo da superfície de visão**, vidro (borda esverdeada visível no bisel) e **camada refletora frontal** (sem imagem dupla).

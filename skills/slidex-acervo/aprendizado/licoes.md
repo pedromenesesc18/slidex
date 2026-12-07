@@ -276,3 +276,36 @@ numa referência ou checagem — fica aqui só como histórico), **aposentada** 
 - checagem: previa.mjs imprime o renderer; scripts/lib.mjs argsGL
 - estado: ativa
 - vezes: 1
+
+### L-2026-12-07-01 · Bloom do three passa o pixel inteiro: o aço acende
+- tipo: tecnica
+- skill: acervo
+- quando: 2026-12-07
+- tags: bloom,aco,render
+- evidência: grampo nº 200 ultra: halo 16,2% da tela e área aparente 15% (real 7,1%); sem bloom 0,12%; limiar 2,5/8/16 → halo 15,9/10,7/8,5%; excesso com teto 1 → área 7,7% (2026-12-06)
+- regra: No UnrealBloomPass do three o passa-alta manda o pixel INTEIRO acima do limiar; aço sob HDRI de estúdio fica quase todo acima de 1,3 e a peça inteira brilha. render.js manda só o excesso (v - limiar) com teto (bloom.teto, padrão 1). Subir o limiar não resolve (limiar 16 ainda deixava halo)
+- checagem: render.js avisa no console se o remendo do shader não entrar ('teto do bloom não aplicado')
+- estado: ativa
+- vezes: 1
+
+### L-2026-12-07-02 · Não regenerar previa.png sem o comando original
+- tipo: tecnica
+- skill: acervo
+- quando: 2026-12-07
+- tags: previa,regressao
+- evidência: Regenerei as 27 previa.png com previa.mjs objeto <id>: 22 com silhueta × HEAD entre 0,03 e 0,84 (lima, seringa, lençol, arcos, instrumental, arcada em outro tamanho); restauradas do HEAD; só dente-36 (0,955) e tomografia (0,988) refeitas (2026-12-06)
+- regra: Antes de refazer prévias em lote, compare a silhueta nova × a do HEAD: muitas previa.png são composições próprias (deck, câmera escolhida) sem comando registrado; regenere só as que batem (IoU de silhueta > 0,9) e registre na ficha o comando de toda prévia nova
+- checagem: nenhuma
+- estado: ativa
+- vezes: 1
+
+### L-2026-12-07-03 · IoU de chapa fina pune suavização sub-pixel
+- tipo: tecnica
+- skill: acervo
+- quando: 2026-12-07
+- tags: grampo,silhueta,iou
+- evidência: grampo: Catmull-Rom inteiro → 205 com IoU 0,925 < 0,93; furos inteiros + fora a meia força → mínimo 0,938 (205), todos verdes (2026-12-06)
+- regra: Suavizar o contorno de uma peça fina custa muito IoU mesmo com desvio sub-pixel (~0,04 mm dá -3%); meça o custo por anel antes (furos custam ~0,2%) e use força parcial no contorno de fora; nunca afrouxe o portão para caber
+- checagem: acervo/objetos/grampo/conferir.mjs: Silhueta × foto (IoU ≥ 0,93)
+- estado: ativa
+- vezes: 1

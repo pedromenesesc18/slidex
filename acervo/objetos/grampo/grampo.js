@@ -207,12 +207,56 @@
   // Grade (passo 0,05 mm) do contorno de cada número, feita uma vez por número: distância à aresta
   // mais próxima (todos os anéis) com sinal pela regra par-ímpar (furo, fenda e vão = fora).
   const GRADES = new Map();
+  // Contorno liso entre os pontos da foto: o anel vetorizado é uma polilinha grossa (nº 200: 63 pontos,
+  // segmento médio 2,1 mm; furos com 12) e a borda do arco e os furos saíam facetados no close
+  // (2026-12-06). Catmull-Rom INTERPOLANTE: passa por todos os pontos medidos (o furo de Ø 1,9 mm, que dá
+  // a escala, não encolhe, como encolheria com Chaikin) e arredonda só entre eles; vértice com virada
+  // > QUINA_GRAUS (ponta de garra, entalhe) continua quina viva. Só a malha usa o anel liso: o
+  // conferir.mjs compara a silhueta da malha com o contorno CRU da foto (IoU ≥ 0,93).
+  // Força por anel: furos e fendas (anéis 1…) inteiros: custam ≤ 0,2 % de IoU 2D × o contorno cru; o anel
+  // de fora a meia força (a curva só vai até a metade do caminho a partir da corda): inteiro, o desvio
+  // médio é ~0,04 mm (sub-pixel na foto de 0,126 mm/px), mas numa chapa fina isso tira ~3 % do IoU e o
+  // nº 205 (0,949 cru) caía para 0,925 < 0,93 no conferir.mjs.
+  const QUINA_GRAUS = 55; const PASSO_ANEL = 0.2; const FORCA_FORA = 0.5;
+  function suavizarAnel(a, forca = 1) {
+    const n = a.length / 2; if (n < 4) return a;
+    const P = (i) => { const k = ((i % n) + n) % n; return [a[2 * k], a[2 * k + 1]]; };
+    const quina = (i) => {
+      const p = P(i - 1); const q = P(i); const r = P(i + 1);
+      const a1 = Math.atan2(q[1] - p[1], q[0] - p[0]); const a2 = Math.atan2(r[1] - q[1], r[0] - q[0]);
+      let d = Math.abs(a2 - a1); if (d > Math.PI) d = 2 * Math.PI - d;
+      return d > (QUINA_GRAUS * Math.PI) / 180;
+    };
+    const Q = Array.from({ length: n }, (_, i) => quina(i));
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const p1 = P(i); const p2 = P(i + 1);
+      // numa quina, o vizinho fantasma alinha a tangente com o próprio segmento (a quina fica viva)
+      const p0 = Q[i] ? [2 * p1[0] - p2[0], 2 * p1[1] - p2[1]] : P(i - 1);
+      const p3 = Q[(i + 1) % n] ? [2 * p2[0] - p1[0], 2 * p2[1] - p1[1]] : P(i + 2);
+      const m = Math.max(1, Math.min(24, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / PASSO_ANEL)));
+      // centrípeto (α = 0,5, Barry–Goldman): sem laço nem sobrepasso quando um segmento longo encosta
+      // num curto (o uniforme passava do contorno e derrubava o IoU × foto de 0,977 para 0,953 em média)
+      const dt = (a, b) => Math.max(1e-6, Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1])));
+      const t0 = 0; const t1 = t0 + dt(p0, p1); const t2 = t1 + dt(p1, p2); const t3 = t2 + dt(p2, p3);
+      const L = (a, b, ta, tb, t) => [((tb - t) * a[0] + (t - ta) * b[0]) / (tb - ta), ((tb - t) * a[1] + (t - ta) * b[1]) / (tb - ta)];
+      for (let k = 0; k < m; k++) {
+        const t = t1 + ((t2 - t1) * k) / m;
+        const A1 = L(p0, p1, t0, t1, t); const A2 = L(p1, p2, t1, t2, t); const A3 = L(p2, p3, t2, t3, t);
+        const B1 = L(A1, A2, t0, t2, t); const B2 = L(A2, A3, t1, t3, t);
+        const C = L(B1, B2, t1, t2, t);
+        const s = k / m;   // a corda no mesmo ponto: forca 0 = polilinha crua, 1 = curva inteira
+        out.push(p1[0] + (p2[0] - p1[0]) * s + forca * (C[0] - p1[0] - (p2[0] - p1[0]) * s), p1[1] + (p2[1] - p1[1]) * s + forca * (C[1] - p1[1] - (p2[1] - p1[1]) * s));
+      }
+    }
+    return out;
+  }
   function gradeSilhueta(numero) {
     if (GRADES.has(numero)) return GRADES.get(numero);
     const S = SILHUETAS[numero];
     const ar = [];
     let u0 = Infinity; let u1 = -Infinity; let z0 = Infinity; let z1 = -Infinity;
-    for (const a of S.aneis) {
+    for (const a of S.aneis.map((anel, k) => suavizarAnel(anel, k === 0 ? FORCA_FORA : 1))) {
       const n = a.length / 2;
       for (let i = 0; i < n; i++) {
         const j = (i + 1) % n;
