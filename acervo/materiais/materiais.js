@@ -120,8 +120,10 @@
     catalogo,
     translucidez, comCemento, comCavidade, encadear,
     esmalte: (THREE, o = {}) => comCavidade(THREE, translucidez(THREE, fis(THREE, {
-      color: '#ebe8df', roughness: 0.2, metalness: 0, ior: 1.62, specularIntensity: 1,
-      transmission: 0.5, thickness: 1.4, attenuationColor: new THREE.Color('#e6cfa4'), attenuationDistance: 2.6,
+      // marfim, não porcelana (2026-12-06, na GPU: #ebe8df / transmissão 0,5 / atenuação 2,6 dava a coroa
+      // branca e opaca com salto duro na JAC; mais translúcido que isto (0,8) puxa para cinza-vidro)
+      color: '#e8e1cf', roughness: 0.2, metalness: 0, ior: 1.62, specularIntensity: 1,
+      transmission: 0.65, thickness: 1.4, attenuationColor: new THREE.Color('#e6cfa4'), attenuationDistance: 2.0,
       clearcoat: 0.3, clearcoatRoughness: 0.1, envMapIntensity: 1.0,
       polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
     }, o), { cor: '#ffd2a8', forca: 0.55, distorcao: 0.3, potencia: 4, ambiente: 0.05 }), 0.8),

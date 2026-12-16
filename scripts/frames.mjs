@@ -26,7 +26,7 @@
 import path from 'node:path';
 import os from 'node:os';
 import { mkdirSync, readFileSync, statSync, existsSync } from 'node:fs';
-import { loadPlaywright, launchBrowser, resolveDeck, parseArgs } from './lib.mjs';
+import { loadPlaywright, launchBrowser, argsGL, resolveDeck, parseArgs } from './lib.mjs';
 import { CLOCK_INIT, hold, advance } from './qa-clock.mjs';
 import { deckEngineNote } from './engine-check.mjs';
 
@@ -55,7 +55,7 @@ const engineNote = deckEngineNote(file);
 if (engineNote) console.log(`aviso · ${engineNote}`);
 
 const { chromium } = loadPlaywright();
-const browser = await launchBrowser(chromium, { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await launchBrowser(chromium, { args: argsGL() });
 const gap = Number(args.gap || 1500);
 const virtual = !args.real;
 // Escala 1 por padrão: com 0,5, canvas 2D + WebGL derrubavam o renderer do Chromium na captura

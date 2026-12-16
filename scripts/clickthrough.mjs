@@ -25,7 +25,7 @@
 //
 //   node scripts/clickthrough.mjs <deck ou arquivo.html> [--online]
 import { readFileSync } from 'node:fs';
-import { loadPlaywright, launchBrowser, resolveDeck, parseArgs } from './lib.mjs';
+import { loadPlaywright, launchBrowser, argsGL, resolveDeck, parseArgs } from './lib.mjs';
 import { deckEngineNote } from './engine-check.mjs';
 
 const args = parseArgs(process.argv.slice(2));
@@ -106,7 +106,7 @@ function leaks() {
 }
 
 const { chromium } = loadPlaywright();
-const browser = await launchBrowser(chromium, { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await launchBrowser(chromium, { args: argsGL() });
 let fail = false;
 for (const reduced of ['no-preference', 'reduce']) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 0.5, reducedMotion: reduced });

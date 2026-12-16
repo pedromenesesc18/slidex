@@ -24,6 +24,27 @@ export function loadPlaywright() {
   process.exit(2);
 }
 
+// GPU de verdade × SwiftShader. Padrão: SwiftShader (software, igual em qualquer máquina e na nuvem:
+// é o que os portões usam). SLIDEX_GPU=1 no ambiente, ou --gpu na linha de comando, usa a placa de
+// vídeo (ANGLE D3D11 no Windows, Metal no macOS, GL do sistema no Linux): é o que mostra o ultra de
+// verdade (sombras 4096, GTAO, DOF, supersampling) e em tempo real. Conferido numa RTX 3060 Laptop
+// (2026-12-06): com d3d11 até o headless-shell do Playwright dá "ANGLE (NVIDIA … Direct3D11)".
+export const USAR_GPU = process.env.SLIDEX_GPU === '1' || process.argv.includes('--gpu');
+export function argsGL(gpu = USAR_GPU) {
+  if (!gpu) return ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+  const angle = { win32: ['--use-angle=d3d11'], darwin: ['--use-angle=metal'] }[process.platform] || [];
+  return [...angle, '--enable-gpu', '--ignore-gpu-blocklist'];
+}
+// O renderer WebGL que a página recebeu de fato (para conferir que a GPU não caiu para software).
+export async function rendererGL(page) {
+  return page.evaluate(() => {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) return 'sem WebGL2';
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+  });
+}
+
 export async function launchBrowser(chromium, opts = {}) {
   const fallback = '/opt/pw-browsers/chromium';
   try {
@@ -54,6 +75,8 @@ export function deckUrl(file, query = '') {
   return url.href;
 }
 
+// Opções que nunca levam valor (senão "--gpu deck/" engoliria o deck).
+const BOOLEANAS = new Set(['gpu']);
 export function parseArgs(argv) {
   const args = { _: [] };
   for (let i = 0; i < argv.length; i++) {
@@ -61,7 +84,7 @@ export function parseArgs(argv) {
     if (a.startsWith('--')) {
       const key = a.slice(2);
       const next = argv[i + 1];
-      if (next && !next.startsWith('--')) { args[key] = next; i++; } else args[key] = true;
+      if (!BOOLEANAS.has(key) && next && !next.startsWith('--')) { args[key] = next; i++; } else args[key] = true;
     } else args._.push(a);
   }
   return args;

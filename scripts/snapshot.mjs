@@ -19,7 +19,7 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync } from 'no
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { loadPlaywright, launchBrowser, resolveDeck, parseArgs, deckUrl } from './lib.mjs';
+import { loadPlaywright, launchBrowser, argsGL, resolveDeck, parseArgs, deckUrl } from './lib.mjs';
 import { deckEngineNote } from './engine-check.mjs';
 import { lintDeck, lintPixels, lintGeometry, geoCriterio, lintStepOverlap, layoutProbe, printOnlyCuts, CANVAS_TEXT_RECORDER } from './lint-rules.mjs';
 
@@ -55,7 +55,7 @@ async function abrir(pg, query) {
 }
 
 const { chromium } = loadPlaywright();
-const browser = await launchBrowser(chromium, { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await launchBrowser(chromium, { args: argsGL() });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: scale });
 const consoleErrors = [];
 page.on('pageerror', (e) => consoleErrors.push(String(e)));
