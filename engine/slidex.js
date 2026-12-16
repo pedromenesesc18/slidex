@@ -53,14 +53,15 @@
  *   class="sx-math"          → TeX rendered with KaTeX (loaded on demand)
  *   <aside class="sx-notes"> → speaker notes (press N)
  *
- * Keys: → / Space / PgDn next · ← / PgUp prev · Home/End · O overview ·
+ * Keys: → / Space / PgDn next · ← / PgUp prev · R repeat the current step's demonstration ·
+ *       Home/End · O overview ·
  *       N notes · F fullscreen · T cycle themes · ? help
  * URL:  #7 opens slide 7 · ?print renders every slide statically (PDF/QA)
  */
 (() => {
   'use strict';
 
-  const VERSION = '2026.11.28';
+  const VERSION = '2026.12.16';
   const W = 1920;
   const H = 1080;
   const root = document.documentElement;
@@ -1242,7 +1243,7 @@
         inst.bg.target.set(m.slide.dataset.worldFundo);
         if (instant || PRINT || isOpening) inst.bg.cur.copy(inst.bg.target);   // reduced motion keeps the colour fade (no motion)
       }
-      inst.slideFns.forEach((fn) => fn({ index: m.index, slide: m.slide, step: s, instant: Boolean(instant || REDUCED), opening: isOpening }));
+      inst.slideFns.forEach((fn) => fn({ index: m.index, slide: m.slide, step: s, instant: Boolean(instant || REDUCED), opening: isOpening, replay: replaying }));
     });
   }
 
@@ -1351,7 +1352,7 @@
     sceneInstances.forEach((inst) => {
       if (inst.slide !== m.slide || inst.step === s) return;
       inst.step = s;
-      inst.steps.forEach((fn) => fn(s, instant));
+      inst.steps.forEach((fn) => fn(s, instant, { replay: replaying }));
     });
   }
 
@@ -3693,6 +3694,37 @@ vec4 transition(vec2 uv) {
     document.dispatchEvent(new CustomEvent('slidex:change', { detail: { index, step } }));
   }
 
+  // R (or a click on [data-repetir]): the teacher repeats the demonstration of the current step.
+  // Step > 0: back to the previous step instantly, then this step plays again (entrances, tracks,
+  // scenes). Step 0: the slide's entrance plays again and its scenes hear step 0 again (their
+  // onStep gets a third argument { replay: true }; global scenes get replay: true in onSlide; the
+  // per-slide onEnter runs again). Decks can also listen to the 'slidex:repetir' event.
+  let replaying = false;
+  function replay() {
+    if (current < 0 || overview) return;
+    const m = model[current];
+    finishTransition();
+    resetBusy();
+    opening = null;
+    const s = step;
+    if (s > 0) {
+      (m.groups[s] || []).forEach(hide);
+      step = s - 1;
+      applyStepEffects(m, step, true);
+      step = s;
+      playGroup(m, step, 0);
+      applyStepEffects(m, step, false);
+    } else {
+      m.groups.forEach((els) => els.forEach(hide));
+      sceneInstances.forEach((inst) => { if (inst.slide === m.slide) inst.step = -1; if (inst.global) inst.key = ''; });
+      setSlideState(m, 0, !REDUCED, 0);
+      replaying = true;
+      try { applyStepEffects(m, 0, REDUCED); onEnterSlide(m, REDUCED); } finally { replaying = false; }
+    }
+    updateUI();
+    document.dispatchEvent(new CustomEvent('slidex:repetir', { detail: { index: current, step } }));
+  }
+
   function next() {
     const m = model[current];
     if (step < m.steps) {
@@ -3769,6 +3801,7 @@ vec4 transition(vec2 uv) {
         <dl>
           <dt>→ · Espaço</dt><dd>Avançar</dd>
           <dt>←</dt><dd>Voltar</dd>
+          <dt>R</dt><dd>Repetir a demonstração</dd>
           <dt>O</dt><dd>Visão geral</dd>
           <dt>N</dt><dd>Notas</dd>
           <dt>F</dt><dd>Tela cheia</dd>
@@ -3887,10 +3920,16 @@ vec4 transition(vec2 uv) {
         else document.documentElement.requestFullscreen?.().catch(() => {});
         break;
       case 't': case 'T': cycleTheme(); break;
+      case 'r': case 'R': e.preventDefault(); replay(); break;
       case '?': help.hidden = !help.hidden; break;
       default: break;
     }
   });
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-repetir]');
+    if (b) { e.preventDefault(); e.stopPropagation(); replay(); }
+  }, true);
 
   let touch = null;
   stage.addEventListener('touchstart', (e) => { touch = e.touches[0]; }, { passive: true });
@@ -4127,6 +4166,7 @@ vec4 transition(vec2 uv) {
     goto: (i, o) => goto(i, o),
     next,
     prev,
+    replay,
     overview: toggleOverview,
     ready: () => Promise.all([mathReady, scenesReady, document.fonts ? document.fonts.ready : null, printReady]),
     scene: registerScene,
